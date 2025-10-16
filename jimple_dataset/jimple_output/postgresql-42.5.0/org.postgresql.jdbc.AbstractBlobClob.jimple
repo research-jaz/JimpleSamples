@@ -1,0 +1,638 @@
+public abstract class org.postgresql.jdbc.AbstractBlobClob extends java.lang.Object
+{
+    protected org.postgresql.core.BaseConnection conn;
+    private org.postgresql.largeobject.LargeObject currentLo;
+    private boolean currentLoIsWriteable;
+    private boolean support64bit;
+    private java.util.ArrayList subLOs;
+    private final long oid;
+
+    public void <init>(org.postgresql.core.BaseConnection, long) throws java.sql.SQLException
+    {
+        org.postgresql.jdbc.AbstractBlobClob r0;
+        org.postgresql.core.BaseConnection r2;
+        long l0;
+        java.util.ArrayList $r1;
+        boolean $z0;
+
+        r0 := @this: org.postgresql.jdbc.AbstractBlobClob;
+
+        r2 := @parameter0: org.postgresql.core.BaseConnection;
+
+        l0 := @parameter1: long;
+
+        specialinvoke r0.<java.lang.Object: void <init>()>();
+
+        $r1 = new java.util.ArrayList;
+
+        specialinvoke $r1.<java.util.ArrayList: void <init>()>();
+
+        r0.<org.postgresql.jdbc.AbstractBlobClob: java.util.ArrayList subLOs> = $r1;
+
+        r0.<org.postgresql.jdbc.AbstractBlobClob: org.postgresql.core.BaseConnection conn> = r2;
+
+        r0.<org.postgresql.jdbc.AbstractBlobClob: long oid> = l0;
+
+        r0.<org.postgresql.jdbc.AbstractBlobClob: boolean currentLoIsWriteable> = 0;
+
+        $z0 = interfaceinvoke r2.<org.postgresql.core.BaseConnection: boolean haveMinimumServerVersion(int)>(90300);
+
+        r0.<org.postgresql.jdbc.AbstractBlobClob: boolean support64bit> = $z0;
+
+        return;
+    }
+
+    public synchronized void free() throws java.sql.SQLException
+    {
+        java.util.Iterator r4;
+        org.postgresql.jdbc.AbstractBlobClob r0;
+        java.util.ArrayList $r2, $r3;
+        java.lang.Object $r5;
+        org.postgresql.largeobject.LargeObject $r1, r6, $r7;
+        boolean $z0;
+
+        r0 := @this: org.postgresql.jdbc.AbstractBlobClob;
+
+        $r1 = r0.<org.postgresql.jdbc.AbstractBlobClob: org.postgresql.largeobject.LargeObject currentLo>;
+
+        if $r1 == null goto label1;
+
+        $r7 = r0.<org.postgresql.jdbc.AbstractBlobClob: org.postgresql.largeobject.LargeObject currentLo>;
+
+        virtualinvoke $r7.<org.postgresql.largeobject.LargeObject: void close()>();
+
+        r0.<org.postgresql.jdbc.AbstractBlobClob: org.postgresql.largeobject.LargeObject currentLo> = null;
+
+        r0.<org.postgresql.jdbc.AbstractBlobClob: boolean currentLoIsWriteable> = 0;
+
+     label1:
+        $r2 = r0.<org.postgresql.jdbc.AbstractBlobClob: java.util.ArrayList subLOs>;
+
+        if $r2 == null goto label3;
+
+        $r3 = r0.<org.postgresql.jdbc.AbstractBlobClob: java.util.ArrayList subLOs>;
+
+        r4 = virtualinvoke $r3.<java.util.ArrayList: java.util.Iterator iterator()>();
+
+     label2:
+        $z0 = interfaceinvoke r4.<java.util.Iterator: boolean hasNext()>();
+
+        if $z0 == false goto label3;
+
+        $r5 = interfaceinvoke r4.<java.util.Iterator: java.lang.Object next()>();
+
+        r6 = (org.postgresql.largeobject.LargeObject) $r5;
+
+        virtualinvoke r6.<org.postgresql.largeobject.LargeObject: void close()>();
+
+        goto label2;
+
+     label3:
+        r0.<org.postgresql.jdbc.AbstractBlobClob: java.util.ArrayList subLOs> = null;
+
+        return;
+    }
+
+    public synchronized void truncate(long) throws java.sql.SQLException
+    {
+        java.lang.Object[] $r5, $r11, $r15;
+        org.postgresql.jdbc.AbstractBlobClob r0;
+        long l0;
+        java.lang.Integer $r6;
+        org.postgresql.util.PSQLException $r18, $r19, $r20;
+        byte $b1, $b2;
+        org.postgresql.core.BaseConnection $r2;
+        int $i3, $i4, $i5;
+        org.postgresql.largeobject.LargeObject $r3, $r9;
+        java.lang.String $r8, $r13, $r17;
+        boolean $z0, $z1;
+        org.postgresql.util.PSQLState $r7, $r12, $r16;
+        org.postgresql.core.ServerVersion $r1;
+
+        r0 := @this: org.postgresql.jdbc.AbstractBlobClob;
+
+        l0 := @parameter0: long;
+
+        virtualinvoke r0.<org.postgresql.jdbc.AbstractBlobClob: void checkFreed()>();
+
+        $r2 = r0.<org.postgresql.jdbc.AbstractBlobClob: org.postgresql.core.BaseConnection conn>;
+
+        $r1 = <org.postgresql.core.ServerVersion: org.postgresql.core.ServerVersion v8_3>;
+
+        $z0 = interfaceinvoke $r2.<org.postgresql.core.BaseConnection: boolean haveMinimumServerVersion(org.postgresql.core.Version)>($r1);
+
+        if $z0 != 0 goto label1;
+
+        $r18 = new org.postgresql.util.PSQLException;
+
+        $r15 = newarray (java.lang.Object)[0];
+
+        $r17 = staticinvoke <org.postgresql.util.GT: java.lang.String tr(java.lang.String,java.lang.Object[])>("Truncation of large objects is only implemented in 8.3 and later servers.", $r15);
+
+        $r16 = <org.postgresql.util.PSQLState: org.postgresql.util.PSQLState NOT_IMPLEMENTED>;
+
+        specialinvoke $r18.<org.postgresql.util.PSQLException: void <init>(java.lang.String,org.postgresql.util.PSQLState)>($r17, $r16);
+
+        throw $r18;
+
+     label1:
+        $b1 = l0 cmp 0L;
+
+        $i4 = (int) $b1;
+
+        if $i4 >= 0 goto label2;
+
+        $r19 = new org.postgresql.util.PSQLException;
+
+        $r11 = newarray (java.lang.Object)[0];
+
+        $r13 = staticinvoke <org.postgresql.util.GT: java.lang.String tr(java.lang.String,java.lang.Object[])>("Cannot truncate LOB to a negative length.", $r11);
+
+        $r12 = <org.postgresql.util.PSQLState: org.postgresql.util.PSQLState INVALID_PARAMETER_VALUE>;
+
+        specialinvoke $r19.<org.postgresql.util.PSQLException: void <init>(java.lang.String,org.postgresql.util.PSQLState)>($r13, $r12);
+
+        throw $r19;
+
+     label2:
+        $b2 = l0 cmp 2147483647L;
+
+        $i5 = (int) $b2;
+
+        if $i5 <= 0 goto label4;
+
+        $z1 = r0.<org.postgresql.jdbc.AbstractBlobClob: boolean support64bit>;
+
+        if $z1 == false goto label3;
+
+        $r9 = virtualinvoke r0.<org.postgresql.jdbc.AbstractBlobClob: org.postgresql.largeobject.LargeObject getLo(boolean)>(1);
+
+        virtualinvoke $r9.<org.postgresql.largeobject.LargeObject: void truncate64(long)>(l0);
+
+        goto label5;
+
+     label3:
+        $r20 = new org.postgresql.util.PSQLException;
+
+        $r5 = newarray (java.lang.Object)[1];
+
+        $r6 = staticinvoke <java.lang.Integer: java.lang.Integer valueOf(int)>(2147483647);
+
+        $r5[0] = $r6;
+
+        $r8 = staticinvoke <org.postgresql.util.GT: java.lang.String tr(java.lang.String,java.lang.Object[])>("PostgreSQL LOBs can only index to: {0}", $r5);
+
+        $r7 = <org.postgresql.util.PSQLState: org.postgresql.util.PSQLState INVALID_PARAMETER_VALUE>;
+
+        specialinvoke $r20.<org.postgresql.util.PSQLException: void <init>(java.lang.String,org.postgresql.util.PSQLState)>($r8, $r7);
+
+        throw $r20;
+
+     label4:
+        $r3 = virtualinvoke r0.<org.postgresql.jdbc.AbstractBlobClob: org.postgresql.largeobject.LargeObject getLo(boolean)>(1);
+
+        $i3 = (int) l0;
+
+        virtualinvoke $r3.<org.postgresql.largeobject.LargeObject: void truncate(int)>($i3);
+
+     label5:
+        return;
+    }
+
+    public synchronized long length() throws java.sql.SQLException
+    {
+        org.postgresql.jdbc.AbstractBlobClob r0;
+        int $i0;
+        long $l1, $l2;
+        org.postgresql.largeobject.LargeObject $r1, $r2;
+        boolean $z0;
+
+        r0 := @this: org.postgresql.jdbc.AbstractBlobClob;
+
+        virtualinvoke r0.<org.postgresql.jdbc.AbstractBlobClob: void checkFreed()>();
+
+        $z0 = r0.<org.postgresql.jdbc.AbstractBlobClob: boolean support64bit>;
+
+        if $z0 == false goto label1;
+
+        $r2 = virtualinvoke r0.<org.postgresql.jdbc.AbstractBlobClob: org.postgresql.largeobject.LargeObject getLo(boolean)>(0);
+
+        $l2 = virtualinvoke $r2.<org.postgresql.largeobject.LargeObject: long size64()>();
+
+        return $l2;
+
+     label1:
+        $r1 = virtualinvoke r0.<org.postgresql.jdbc.AbstractBlobClob: org.postgresql.largeobject.LargeObject getLo(boolean)>(0);
+
+        $i0 = virtualinvoke $r1.<org.postgresql.largeobject.LargeObject: int size()>();
+
+        $l1 = (long) $i0;
+
+        return $l1;
+    }
+
+    public synchronized byte[] getBytes(long, int) throws java.sql.SQLException
+    {
+        byte[] $r3;
+        org.postgresql.jdbc.AbstractBlobClob r0;
+        long l0, $l1;
+        int $i2, i3;
+        org.postgresql.largeobject.LargeObject $r1, $r2;
+
+        r0 := @this: org.postgresql.jdbc.AbstractBlobClob;
+
+        l0 := @parameter0: long;
+
+        i3 := @parameter1: int;
+
+        virtualinvoke r0.<org.postgresql.jdbc.AbstractBlobClob: void assertPosition(long)>(l0);
+
+        $r1 = virtualinvoke r0.<org.postgresql.jdbc.AbstractBlobClob: org.postgresql.largeobject.LargeObject getLo(boolean)>(0);
+
+        $l1 = l0 - 1L;
+
+        $i2 = (int) $l1;
+
+        virtualinvoke $r1.<org.postgresql.largeobject.LargeObject: void seek(int,int)>($i2, 0);
+
+        $r2 = virtualinvoke r0.<org.postgresql.jdbc.AbstractBlobClob: org.postgresql.largeobject.LargeObject getLo(boolean)>(0);
+
+        $r3 = virtualinvoke $r2.<org.postgresql.largeobject.LargeObject: byte[] read(int)>(i3);
+
+        return $r3;
+    }
+
+    public synchronized java.io.InputStream getBinaryStream() throws java.sql.SQLException
+    {
+        org.postgresql.jdbc.AbstractBlobClob r0;
+        org.postgresql.largeobject.LargeObject $r1, r2;
+        java.io.InputStream $r3;
+
+        r0 := @this: org.postgresql.jdbc.AbstractBlobClob;
+
+        virtualinvoke r0.<org.postgresql.jdbc.AbstractBlobClob: void checkFreed()>();
+
+        $r1 = virtualinvoke r0.<org.postgresql.jdbc.AbstractBlobClob: org.postgresql.largeobject.LargeObject getLo(boolean)>(0);
+
+        r2 = virtualinvoke $r1.<org.postgresql.largeobject.LargeObject: org.postgresql.largeobject.LargeObject copy()>();
+
+        virtualinvoke r0.<org.postgresql.jdbc.AbstractBlobClob: void addSubLO(org.postgresql.largeobject.LargeObject)>(r2);
+
+        virtualinvoke r2.<org.postgresql.largeobject.LargeObject: void seek(int,int)>(0, 0);
+
+        $r3 = virtualinvoke r2.<org.postgresql.largeobject.LargeObject: java.io.InputStream getInputStream()>();
+
+        return $r3;
+    }
+
+    public synchronized java.io.OutputStream setBinaryStream(long) throws java.sql.SQLException
+    {
+        java.io.OutputStream $r3;
+        org.postgresql.jdbc.AbstractBlobClob r0;
+        int $i2;
+        long l0, $l1;
+        org.postgresql.largeobject.LargeObject $r1, r2;
+
+        r0 := @this: org.postgresql.jdbc.AbstractBlobClob;
+
+        l0 := @parameter0: long;
+
+        virtualinvoke r0.<org.postgresql.jdbc.AbstractBlobClob: void assertPosition(long)>(l0);
+
+        $r1 = virtualinvoke r0.<org.postgresql.jdbc.AbstractBlobClob: org.postgresql.largeobject.LargeObject getLo(boolean)>(1);
+
+        r2 = virtualinvoke $r1.<org.postgresql.largeobject.LargeObject: org.postgresql.largeobject.LargeObject copy()>();
+
+        virtualinvoke r0.<org.postgresql.jdbc.AbstractBlobClob: void addSubLO(org.postgresql.largeobject.LargeObject)>(r2);
+
+        $l1 = l0 - 1L;
+
+        $i2 = (int) $l1;
+
+        virtualinvoke r2.<org.postgresql.largeobject.LargeObject: void seek(int)>($i2);
+
+        $r3 = virtualinvoke r2.<org.postgresql.largeobject.LargeObject: java.io.OutputStream getOutputStream()>();
+
+        return $r3;
+    }
+
+    public synchronized long position(byte[], long) throws java.sql.SQLException
+    {
+        byte[] r1;
+        org.postgresql.jdbc.AbstractBlobClob r0;
+        long l0, $l2, $l3, l9;
+        org.postgresql.jdbc.AbstractBlobClob$LOIterator $r3;
+        byte b4, $b5;
+        int $i1, $i6, i7, i8, i10, $i11, $i12;
+        boolean $z0;
+
+        r0 := @this: org.postgresql.jdbc.AbstractBlobClob;
+
+        r1 := @parameter0: byte[];
+
+        l0 := @parameter1: long;
+
+        $i1 = lengthof r1;
+
+        $l2 = (long) $i1;
+
+        virtualinvoke r0.<org.postgresql.jdbc.AbstractBlobClob: void assertPosition(long,long)>(l0, $l2);
+
+        i7 = 1;
+
+        i8 = 0;
+
+        l9 = -1L;
+
+        i10 = 1;
+
+        $r3 = new org.postgresql.jdbc.AbstractBlobClob$LOIterator;
+
+        $l3 = l0 - 1L;
+
+        specialinvoke $r3.<org.postgresql.jdbc.AbstractBlobClob$LOIterator: void <init>(org.postgresql.jdbc.AbstractBlobClob,long)>(r0, $l3);
+
+     label1:
+        $z0 = virtualinvoke $r3.<org.postgresql.jdbc.AbstractBlobClob$LOIterator: boolean hasNext()>();
+
+        if $z0 == false goto label5;
+
+        b4 = staticinvoke <org.postgresql.jdbc.AbstractBlobClob$LOIterator: byte access$000(org.postgresql.jdbc.AbstractBlobClob$LOIterator)>($r3);
+
+        $b5 = r1[i8];
+
+        $i11 = (int) b4;
+
+        $i12 = (int) $b5;
+
+        if $i11 != $i12 goto label3;
+
+        if i8 != 0 goto label2;
+
+        i10 = i7;
+
+     label2:
+        i8 = i8 + 1;
+
+        $i6 = lengthof r1;
+
+        if i8 != $i6 goto label4;
+
+        l9 = (long) i10;
+
+        goto label5;
+
+     label3:
+        i8 = 0;
+
+     label4:
+        i7 = i7 + 1;
+
+        goto label1;
+
+     label5:
+        return l9;
+    }
+
+    public synchronized long position(java.sql.Blob, long) throws java.sql.SQLException
+    {
+        byte[] $r2;
+        org.postgresql.jdbc.AbstractBlobClob r0;
+        int $i1;
+        long $l0, l2, $l3;
+        java.sql.Blob r1;
+
+        r0 := @this: org.postgresql.jdbc.AbstractBlobClob;
+
+        r1 := @parameter0: java.sql.Blob;
+
+        l2 := @parameter1: long;
+
+        $l0 = interfaceinvoke r1.<java.sql.Blob: long length()>();
+
+        $i1 = (int) $l0;
+
+        $r2 = interfaceinvoke r1.<java.sql.Blob: byte[] getBytes(long,int)>(1L, $i1);
+
+        $l3 = virtualinvoke r0.<org.postgresql.jdbc.AbstractBlobClob: long position(byte[],long)>($r2, l2);
+
+        return $l3;
+    }
+
+    protected void assertPosition(long) throws java.sql.SQLException
+    {
+        long l0;
+        org.postgresql.jdbc.AbstractBlobClob r0;
+
+        r0 := @this: org.postgresql.jdbc.AbstractBlobClob;
+
+        l0 := @parameter0: long;
+
+        virtualinvoke r0.<org.postgresql.jdbc.AbstractBlobClob: void assertPosition(long,long)>(l0, 0L);
+
+        return;
+    }
+
+    protected void assertPosition(long, long) throws java.sql.SQLException
+    {
+        java.lang.Object[] $r2, $r7;
+        org.postgresql.jdbc.AbstractBlobClob r0;
+        long l0, l2, $l3, $l4;
+        java.lang.Integer $r3;
+        org.postgresql.util.PSQLException $r10, $r11;
+        byte $b1, $b5;
+        int $i6, $i7;
+        java.lang.String $r5, $r9;
+        org.postgresql.util.PSQLState $r4, $r8;
+
+        r0 := @this: org.postgresql.jdbc.AbstractBlobClob;
+
+        l0 := @parameter0: long;
+
+        l2 := @parameter1: long;
+
+        virtualinvoke r0.<org.postgresql.jdbc.AbstractBlobClob: void checkFreed()>();
+
+        $b1 = l0 cmp 1L;
+
+        $i6 = (int) $b1;
+
+        if $i6 >= 0 goto label1;
+
+        $r10 = new org.postgresql.util.PSQLException;
+
+        $r7 = newarray (java.lang.Object)[0];
+
+        $r9 = staticinvoke <org.postgresql.util.GT: java.lang.String tr(java.lang.String,java.lang.Object[])>("LOB positioning offsets start at 1.", $r7);
+
+        $r8 = <org.postgresql.util.PSQLState: org.postgresql.util.PSQLState INVALID_PARAMETER_VALUE>;
+
+        specialinvoke $r10.<org.postgresql.util.PSQLException: void <init>(java.lang.String,org.postgresql.util.PSQLState)>($r9, $r8);
+
+        throw $r10;
+
+     label1:
+        $l3 = l0 + l2;
+
+        $l4 = $l3 - 1L;
+
+        $b5 = $l4 cmp 2147483647L;
+
+        $i7 = (int) $b5;
+
+        if $i7 <= 0 goto label2;
+
+        $r11 = new org.postgresql.util.PSQLException;
+
+        $r2 = newarray (java.lang.Object)[1];
+
+        $r3 = staticinvoke <java.lang.Integer: java.lang.Integer valueOf(int)>(2147483647);
+
+        $r2[0] = $r3;
+
+        $r5 = staticinvoke <org.postgresql.util.GT: java.lang.String tr(java.lang.String,java.lang.Object[])>("PostgreSQL LOBs can only index to: {0}", $r2);
+
+        $r4 = <org.postgresql.util.PSQLState: org.postgresql.util.PSQLState INVALID_PARAMETER_VALUE>;
+
+        specialinvoke $r11.<org.postgresql.util.PSQLException: void <init>(java.lang.String,org.postgresql.util.PSQLState)>($r5, $r4);
+
+        throw $r11;
+
+     label2:
+        return;
+    }
+
+    protected void checkFreed() throws java.sql.SQLException
+    {
+        java.lang.Object[] $r3;
+        org.postgresql.jdbc.AbstractBlobClob r0;
+        org.postgresql.util.PSQLState $r4;
+        java.lang.String $r5;
+        org.postgresql.util.PSQLException $r2;
+        java.util.ArrayList $r1;
+
+        r0 := @this: org.postgresql.jdbc.AbstractBlobClob;
+
+        $r1 = r0.<org.postgresql.jdbc.AbstractBlobClob: java.util.ArrayList subLOs>;
+
+        if $r1 != null goto label1;
+
+        $r2 = new org.postgresql.util.PSQLException;
+
+        $r3 = newarray (java.lang.Object)[0];
+
+        $r5 = staticinvoke <org.postgresql.util.GT: java.lang.String tr(java.lang.String,java.lang.Object[])>("free() was called on this LOB previously", $r3);
+
+        $r4 = <org.postgresql.util.PSQLState: org.postgresql.util.PSQLState OBJECT_NOT_IN_STATE>;
+
+        specialinvoke $r2.<org.postgresql.util.PSQLException: void <init>(java.lang.String,org.postgresql.util.PSQLState)>($r5, $r4);
+
+        throw $r2;
+
+     label1:
+        return;
+    }
+
+    protected synchronized org.postgresql.largeobject.LargeObject getLo(boolean) throws java.sql.SQLException
+    {
+        org.postgresql.jdbc.AbstractBlobClob r0;
+        long $l0, $l1;
+        java.util.ArrayList $r6, $r8;
+        org.postgresql.core.BaseConnection $r1, $r3;
+        int i2, $i3;
+        org.postgresql.largeobject.LargeObjectManager r4, r10;
+        org.postgresql.largeobject.LargeObject $r2, r5, r9;
+        boolean z0, $z1;
+        java.lang.Object $r7;
+
+        r0 := @this: org.postgresql.jdbc.AbstractBlobClob;
+
+        z0 := @parameter0: boolean;
+
+        r9 = r0.<org.postgresql.jdbc.AbstractBlobClob: org.postgresql.largeobject.LargeObject currentLo>;
+
+        if r9 == null goto label2;
+
+        if z0 == false goto label1;
+
+        $z1 = r0.<org.postgresql.jdbc.AbstractBlobClob: boolean currentLoIsWriteable>;
+
+        if $z1 != 0 goto label1;
+
+        i2 = virtualinvoke r9.<org.postgresql.largeobject.LargeObject: int tell()>();
+
+        $r3 = r0.<org.postgresql.jdbc.AbstractBlobClob: org.postgresql.core.BaseConnection conn>;
+
+        r4 = interfaceinvoke $r3.<org.postgresql.core.BaseConnection: org.postgresql.largeobject.LargeObjectManager getLargeObjectAPI()>();
+
+        $l1 = r0.<org.postgresql.jdbc.AbstractBlobClob: long oid>;
+
+        r5 = virtualinvoke r4.<org.postgresql.largeobject.LargeObjectManager: org.postgresql.largeobject.LargeObject open(long,int)>($l1, 393216);
+
+        $r6 = r0.<org.postgresql.jdbc.AbstractBlobClob: java.util.ArrayList subLOs>;
+
+        $r7 = staticinvoke <org.postgresql.util.internal.Nullness: java.lang.Object castNonNull(java.lang.Object)>($r6);
+
+        $r8 = (java.util.ArrayList) $r7;
+
+        virtualinvoke $r8.<java.util.ArrayList: boolean add(java.lang.Object)>(r9);
+
+        r9 = r5;
+
+        r0.<org.postgresql.jdbc.AbstractBlobClob: org.postgresql.largeobject.LargeObject currentLo> = r5;
+
+        if i2 == false goto label1;
+
+        virtualinvoke r5.<org.postgresql.largeobject.LargeObject: void seek(int)>(i2);
+
+     label1:
+        return r9;
+
+     label2:
+        $r1 = r0.<org.postgresql.jdbc.AbstractBlobClob: org.postgresql.core.BaseConnection conn>;
+
+        r10 = interfaceinvoke $r1.<org.postgresql.core.BaseConnection: org.postgresql.largeobject.LargeObjectManager getLargeObjectAPI()>();
+
+        $l0 = r0.<org.postgresql.jdbc.AbstractBlobClob: long oid>;
+
+        if z0 == false goto label3;
+
+        $i3 = 393216;
+
+        goto label4;
+
+     label3:
+        $i3 = 262144;
+
+     label4:
+        $r2 = virtualinvoke r10.<org.postgresql.largeobject.LargeObjectManager: org.postgresql.largeobject.LargeObject open(long,int)>($l0, $i3);
+
+        r0.<org.postgresql.jdbc.AbstractBlobClob: org.postgresql.largeobject.LargeObject currentLo> = $r2;
+
+        r0.<org.postgresql.jdbc.AbstractBlobClob: boolean currentLoIsWriteable> = z0;
+
+        return $r2;
+    }
+
+    protected void addSubLO(org.postgresql.largeobject.LargeObject)
+    {
+        org.postgresql.jdbc.AbstractBlobClob r0;
+        java.lang.Object $r2;
+        org.postgresql.largeobject.LargeObject r3;
+        java.util.ArrayList $r1, $r4;
+
+        r0 := @this: org.postgresql.jdbc.AbstractBlobClob;
+
+        r3 := @parameter0: org.postgresql.largeobject.LargeObject;
+
+        $r1 = r0.<org.postgresql.jdbc.AbstractBlobClob: java.util.ArrayList subLOs>;
+
+        $r2 = staticinvoke <org.postgresql.util.internal.Nullness: java.lang.Object castNonNull(java.lang.Object)>($r1);
+
+        $r4 = (java.util.ArrayList) $r2;
+
+        virtualinvoke $r4.<java.util.ArrayList: boolean add(java.lang.Object)>(r3);
+
+        return;
+    }
+}

@@ -1,0 +1,988 @@
+public abstract class org.hibernate.loader.plan.exec.internal.AbstractLoadPlanBasedLoader extends java.lang.Object
+{
+    private static final org.hibernate.internal.CoreMessageLogger log;
+    private final org.hibernate.engine.spi.SessionFactoryImplementor factory;
+    private org.hibernate.engine.jdbc.ColumnNameCache columnNameCache;
+
+    public void <init>(org.hibernate.engine.spi.SessionFactoryImplementor)
+    {
+        org.hibernate.loader.plan.exec.internal.AbstractLoadPlanBasedLoader r0;
+        org.hibernate.engine.spi.SessionFactoryImplementor r1;
+
+        r0 := @this: org.hibernate.loader.plan.exec.internal.AbstractLoadPlanBasedLoader;
+
+        r1 := @parameter0: org.hibernate.engine.spi.SessionFactoryImplementor;
+
+        specialinvoke r0.<java.lang.Object: void <init>()>();
+
+        r0.<org.hibernate.loader.plan.exec.internal.AbstractLoadPlanBasedLoader: org.hibernate.engine.spi.SessionFactoryImplementor factory> = r1;
+
+        return;
+    }
+
+    protected org.hibernate.engine.spi.SessionFactoryImplementor getFactory()
+    {
+        org.hibernate.loader.plan.exec.internal.AbstractLoadPlanBasedLoader r0;
+        org.hibernate.engine.spi.SessionFactoryImplementor $r1;
+
+        r0 := @this: org.hibernate.loader.plan.exec.internal.AbstractLoadPlanBasedLoader;
+
+        $r1 = r0.<org.hibernate.loader.plan.exec.internal.AbstractLoadPlanBasedLoader: org.hibernate.engine.spi.SessionFactoryImplementor factory>;
+
+        return $r1;
+    }
+
+    protected abstract org.hibernate.loader.plan.exec.spi.LoadQueryDetails getStaticLoadQuery();
+
+    protected abstract int[] getNamedParameterLocs(java.lang.String);
+
+    protected abstract void autoDiscoverTypes(java.sql.ResultSet);
+
+    protected java.util.List executeLoad(org.hibernate.engine.spi.SharedSessionContractImplementor, org.hibernate.engine.spi.QueryParameters, org.hibernate.loader.plan.exec.spi.LoadQueryDetails, boolean, org.hibernate.transform.ResultTransformer) throws java.sql.SQLException
+    {
+        java.lang.Throwable $r15, $r16;
+        org.hibernate.engine.spi.PersistenceContext r1;
+        java.sql.ResultSet $r8;
+        java.lang.String $r12;
+        boolean z0, $z1, $z2, z3, $z4, $z5;
+        org.hibernate.engine.spi.QueryParameters r2;
+        org.hibernate.engine.jdbc.spi.JdbcCoordinator r17, r21;
+        org.hibernate.loader.plan.exec.internal.AbstractLoadPlanBasedLoader r4;
+        org.hibernate.loader.plan.exec.process.spi.ResultSetProcessor $r9;
+        org.hibernate.loader.plan.exec.internal.AbstractLoadPlanBasedLoader$1 $r5;
+        java.util.List $r7, $r14;
+        org.hibernate.loader.plan.exec.internal.AbstractLoadPlanBasedLoader$SqlStatementWrapper $r13, r20;
+        org.hibernate.loader.plan.exec.spi.LoadQueryDetails r3;
+        org.hibernate.resource.jdbc.ResourceRegistry r10, r18;
+        java.sql.Statement $r11, $r19;
+        org.hibernate.transform.ResultTransformer r6;
+        org.hibernate.engine.spi.SharedSessionContractImplementor r0;
+
+        r4 := @this: org.hibernate.loader.plan.exec.internal.AbstractLoadPlanBasedLoader;
+
+        r0 := @parameter0: org.hibernate.engine.spi.SharedSessionContractImplementor;
+
+        r2 := @parameter1: org.hibernate.engine.spi.QueryParameters;
+
+        r3 := @parameter2: org.hibernate.loader.plan.exec.spi.LoadQueryDetails;
+
+        z3 := @parameter3: boolean;
+
+        r6 := @parameter4: org.hibernate.transform.ResultTransformer;
+
+        r1 = interfaceinvoke r0.<org.hibernate.engine.spi.SharedSessionContractImplementor: org.hibernate.engine.spi.PersistenceContext getPersistenceContextInternal()>();
+
+        z0 = interfaceinvoke r1.<org.hibernate.engine.spi.PersistenceContext: boolean isDefaultReadOnly()>();
+
+        $z1 = virtualinvoke r2.<org.hibernate.engine.spi.QueryParameters: boolean isReadOnlyInitialized()>();
+
+        if $z1 == false goto label01;
+
+        $z5 = virtualinvoke r2.<org.hibernate.engine.spi.QueryParameters: boolean isReadOnly()>();
+
+        interfaceinvoke r1.<org.hibernate.engine.spi.PersistenceContext: void setDefaultReadOnly(boolean)>($z5);
+
+        goto label02;
+
+     label01:
+        $z2 = interfaceinvoke r1.<org.hibernate.engine.spi.PersistenceContext: boolean isDefaultReadOnly()>();
+
+        virtualinvoke r2.<org.hibernate.engine.spi.QueryParameters: void setReadOnly(boolean)>($z2);
+
+     label02:
+        interfaceinvoke r1.<org.hibernate.engine.spi.PersistenceContext: void beforeLoad()>();
+
+     label03:
+        $r12 = interfaceinvoke r3.<org.hibernate.loader.plan.exec.spi.LoadQueryDetails: java.lang.String getSqlStatement()>();
+
+        r20 = null;
+
+     label04:
+        $r13 = virtualinvoke r4.<org.hibernate.loader.plan.exec.internal.AbstractLoadPlanBasedLoader: org.hibernate.loader.plan.exec.internal.AbstractLoadPlanBasedLoader$SqlStatementWrapper executeQueryStatement(java.lang.String,org.hibernate.engine.spi.QueryParameters,boolean,org.hibernate.engine.spi.SharedSessionContractImplementor)>($r12, r2, 0, r0);
+
+        r20 = $r13;
+
+        $r9 = interfaceinvoke r3.<org.hibernate.loader.plan.exec.spi.LoadQueryDetails: org.hibernate.loader.plan.exec.process.spi.ResultSetProcessor getResultSetProcessor()>();
+
+        $r8 = virtualinvoke $r13.<org.hibernate.loader.plan.exec.internal.AbstractLoadPlanBasedLoader$SqlStatementWrapper: java.sql.ResultSet getResultSet()>();
+
+        $r5 = new org.hibernate.loader.plan.exec.internal.AbstractLoadPlanBasedLoader$1;
+
+        specialinvoke $r5.<org.hibernate.loader.plan.exec.internal.AbstractLoadPlanBasedLoader$1: void <init>(org.hibernate.loader.plan.exec.internal.AbstractLoadPlanBasedLoader)>(r4);
+
+        $z4 = virtualinvoke r2.<org.hibernate.engine.spi.QueryParameters: boolean isReadOnly()>();
+
+        $r7 = <java.util.Collections: java.util.List EMPTY_LIST>;
+
+        $r14 = interfaceinvoke $r9.<org.hibernate.loader.plan.exec.process.spi.ResultSetProcessor: java.util.List extractResults(java.sql.ResultSet,org.hibernate.engine.spi.SharedSessionContractImplementor,org.hibernate.engine.spi.QueryParameters,org.hibernate.loader.plan.exec.query.spi.NamedParameterContext,boolean,boolean,org.hibernate.transform.ResultTransformer,java.util.List)>($r8, r0, r2, $r5, z3, $z4, r6, $r7);
+
+     label05:
+        if $r13 == null goto label06;
+
+        r21 = interfaceinvoke r0.<org.hibernate.engine.spi.SharedSessionContractImplementor: org.hibernate.engine.jdbc.spi.JdbcCoordinator getJdbcCoordinator()>();
+
+        r10 = interfaceinvoke r21.<org.hibernate.engine.jdbc.spi.JdbcCoordinator: org.hibernate.resource.jdbc.ResourceRegistry getResourceRegistry()>();
+
+        $r11 = virtualinvoke $r13.<org.hibernate.loader.plan.exec.internal.AbstractLoadPlanBasedLoader$SqlStatementWrapper: java.sql.Statement getStatement()>();
+
+        interfaceinvoke r10.<org.hibernate.resource.jdbc.ResourceRegistry: void release(java.sql.Statement)>($r11);
+
+        interfaceinvoke r21.<org.hibernate.engine.jdbc.spi.JdbcCoordinator: void afterStatementExecution()>();
+
+     label06:
+        interfaceinvoke r1.<org.hibernate.engine.spi.PersistenceContext: void afterLoad()>();
+
+        goto label10;
+
+     label07:
+        $r16 := @caughtexception;
+
+     label08:
+        if r20 == null goto label09;
+
+        r17 = interfaceinvoke r0.<org.hibernate.engine.spi.SharedSessionContractImplementor: org.hibernate.engine.jdbc.spi.JdbcCoordinator getJdbcCoordinator()>();
+
+        r18 = interfaceinvoke r17.<org.hibernate.engine.jdbc.spi.JdbcCoordinator: org.hibernate.resource.jdbc.ResourceRegistry getResourceRegistry()>();
+
+        $r19 = virtualinvoke r20.<org.hibernate.loader.plan.exec.internal.AbstractLoadPlanBasedLoader$SqlStatementWrapper: java.sql.Statement getStatement()>();
+
+        interfaceinvoke r18.<org.hibernate.resource.jdbc.ResourceRegistry: void release(java.sql.Statement)>($r19);
+
+        interfaceinvoke r17.<org.hibernate.engine.jdbc.spi.JdbcCoordinator: void afterStatementExecution()>();
+
+     label09:
+        interfaceinvoke r1.<org.hibernate.engine.spi.PersistenceContext: void afterLoad()>();
+
+        throw $r16;
+
+     label10:
+        interfaceinvoke r1.<org.hibernate.engine.spi.PersistenceContext: void initializeNonLazyCollections()>();
+
+     label11:
+        interfaceinvoke r1.<org.hibernate.engine.spi.PersistenceContext: void setDefaultReadOnly(boolean)>(z0);
+
+        return $r14;
+
+     label12:
+        $r15 := @caughtexception;
+
+     label13:
+        interfaceinvoke r1.<org.hibernate.engine.spi.PersistenceContext: void setDefaultReadOnly(boolean)>(z0);
+
+        throw $r15;
+
+        catch java.lang.Throwable from label04 to label05 with label07;
+        catch java.lang.Throwable from label07 to label08 with label07;
+        catch java.lang.Throwable from label03 to label11 with label12;
+        catch java.lang.Throwable from label12 to label13 with label12;
+    }
+
+    protected org.hibernate.loader.plan.exec.internal.AbstractLoadPlanBasedLoader$SqlStatementWrapper executeQueryStatement(java.lang.String, org.hibernate.engine.spi.QueryParameters, boolean, org.hibernate.engine.spi.SharedSessionContractImplementor) throws java.sql.SQLException
+    {
+        org.hibernate.engine.jdbc.env.spi.JdbcEnvironment $r8;
+        org.hibernate.boot.spi.SessionFactoryOptions $r10;
+        java.sql.ResultSet $r15;
+        java.lang.String r1, $r6, r16, r17;
+        org.hibernate.engine.spi.SessionFactoryImplementor $r9;
+        boolean $z0, z1, $z2;
+        org.hibernate.engine.spi.QueryParameters r0;
+        org.hibernate.loader.plan.exec.internal.AbstractLoadPlanBasedLoader r3;
+        org.hibernate.engine.spi.RowSelection $r4, $r14;
+        org.hibernate.engine.jdbc.spi.JdbcServices $r7;
+        java.sql.PreparedStatement r12;
+        org.hibernate.dialect.pagination.LimitHandler r5;
+        org.hibernate.loader.plan.exec.internal.AbstractLoadPlanBasedLoader$SqlStatementWrapper $r13;
+        org.hibernate.dialect.Dialect $r11;
+        org.hibernate.engine.spi.SharedSessionContractImplementor r2;
+
+        r3 := @this: org.hibernate.loader.plan.exec.internal.AbstractLoadPlanBasedLoader;
+
+        r1 := @parameter0: java.lang.String;
+
+        r0 := @parameter1: org.hibernate.engine.spi.QueryParameters;
+
+        z1 := @parameter2: boolean;
+
+        r2 := @parameter3: org.hibernate.engine.spi.SharedSessionContractImplementor;
+
+        virtualinvoke r0.<org.hibernate.engine.spi.QueryParameters: void processFilters(java.lang.String,org.hibernate.engine.spi.SharedSessionContractImplementor)>(r1, r2);
+
+        $r4 = virtualinvoke r0.<org.hibernate.engine.spi.QueryParameters: org.hibernate.engine.spi.RowSelection getRowSelection()>();
+
+        r5 = virtualinvoke r3.<org.hibernate.loader.plan.exec.internal.AbstractLoadPlanBasedLoader: org.hibernate.dialect.pagination.LimitHandler getLimitHandler(org.hibernate.engine.spi.RowSelection)>($r4);
+
+        $r6 = virtualinvoke r0.<org.hibernate.engine.spi.QueryParameters: java.lang.String getFilteredSQL()>();
+
+        r16 = interfaceinvoke r5.<org.hibernate.dialect.pagination.LimitHandler: java.lang.String processSql(java.lang.String,org.hibernate.engine.spi.QueryParameters)>($r6, r0);
+
+        $r7 = interfaceinvoke r2.<org.hibernate.engine.spi.SharedSessionContractImplementor: org.hibernate.engine.jdbc.spi.JdbcServices getJdbcServices()>();
+
+        $r8 = interfaceinvoke $r7.<org.hibernate.engine.jdbc.spi.JdbcServices: org.hibernate.engine.jdbc.env.spi.JdbcEnvironment getJdbcEnvironment()>();
+
+        $r11 = interfaceinvoke $r8.<org.hibernate.engine.jdbc.env.spi.JdbcEnvironment: org.hibernate.dialect.Dialect getDialect()>();
+
+        $r9 = interfaceinvoke r2.<org.hibernate.engine.spi.SharedSessionContractImplementor: org.hibernate.engine.spi.SessionFactoryImplementor getFactory()>();
+
+        $r10 = interfaceinvoke $r9.<org.hibernate.engine.spi.SessionFactoryImplementor: org.hibernate.boot.spi.SessionFactoryOptions getSessionFactoryOptions()>();
+
+        $z0 = interfaceinvoke $r10.<org.hibernate.boot.spi.SessionFactoryOptions: boolean isCommentsEnabled()>();
+
+        r17 = virtualinvoke $r11.<org.hibernate.dialect.Dialect: java.lang.String addSqlHintOrComment(java.lang.String,org.hibernate.engine.spi.QueryParameters,boolean)>(r16, r0, $z0);
+
+        r12 = virtualinvoke r3.<org.hibernate.loader.plan.exec.internal.AbstractLoadPlanBasedLoader: java.sql.PreparedStatement prepareQueryStatement(java.lang.String,org.hibernate.engine.spi.QueryParameters,org.hibernate.dialect.pagination.LimitHandler,boolean,org.hibernate.engine.spi.SharedSessionContractImplementor)>(r17, r0, r5, z1, r2);
+
+        $r13 = new org.hibernate.loader.plan.exec.internal.AbstractLoadPlanBasedLoader$SqlStatementWrapper;
+
+        $r14 = virtualinvoke r0.<org.hibernate.engine.spi.QueryParameters: org.hibernate.engine.spi.RowSelection getRowSelection()>();
+
+        $z2 = virtualinvoke r0.<org.hibernate.engine.spi.QueryParameters: boolean hasAutoDiscoverScalarTypes()>();
+
+        $r15 = virtualinvoke r3.<org.hibernate.loader.plan.exec.internal.AbstractLoadPlanBasedLoader: java.sql.ResultSet getResultSet(java.sql.PreparedStatement,org.hibernate.engine.spi.RowSelection,org.hibernate.dialect.pagination.LimitHandler,boolean,org.hibernate.engine.spi.SharedSessionContractImplementor)>(r12, $r14, r5, $z2, r2);
+
+        specialinvoke $r13.<org.hibernate.loader.plan.exec.internal.AbstractLoadPlanBasedLoader$SqlStatementWrapper: void <init>(java.sql.Statement,java.sql.ResultSet,org.hibernate.loader.plan.exec.internal.AbstractLoadPlanBasedLoader$1)>(r12, $r15, null);
+
+        return $r13;
+    }
+
+    protected org.hibernate.dialect.pagination.LimitHandler getLimitHandler(org.hibernate.engine.spi.RowSelection)
+    {
+        org.hibernate.dialect.pagination.LimitHandler r3, $r5;
+        org.hibernate.loader.plan.exec.internal.AbstractLoadPlanBasedLoader r0;
+        org.hibernate.dialect.Dialect $r2;
+        org.hibernate.engine.spi.RowSelection r4;
+        org.hibernate.engine.spi.SessionFactoryImplementor $r1;
+        boolean $z0;
+
+        r0 := @this: org.hibernate.loader.plan.exec.internal.AbstractLoadPlanBasedLoader;
+
+        r4 := @parameter0: org.hibernate.engine.spi.RowSelection;
+
+        $r1 = virtualinvoke r0.<org.hibernate.loader.plan.exec.internal.AbstractLoadPlanBasedLoader: org.hibernate.engine.spi.SessionFactoryImplementor getFactory()>();
+
+        $r2 = interfaceinvoke $r1.<org.hibernate.engine.spi.SessionFactoryImplementor: org.hibernate.dialect.Dialect getDialect()>();
+
+        r3 = virtualinvoke $r2.<org.hibernate.dialect.Dialect: org.hibernate.dialect.pagination.LimitHandler getLimitHandler()>();
+
+        $z0 = staticinvoke <org.hibernate.dialect.pagination.LimitHelper: boolean useLimit(org.hibernate.dialect.pagination.LimitHandler,org.hibernate.engine.spi.RowSelection)>(r3, r4);
+
+        if $z0 == false goto label1;
+
+        $r5 = r3;
+
+        goto label2;
+
+     label1:
+        $r5 = <org.hibernate.dialect.pagination.NoopLimitHandler: org.hibernate.dialect.pagination.NoopLimitHandler INSTANCE>;
+
+     label2:
+        return $r5;
+    }
+
+    protected final java.sql.PreparedStatement prepareQueryStatement(java.lang.String, org.hibernate.engine.spi.QueryParameters, org.hibernate.dialect.pagination.LimitHandler, boolean, org.hibernate.engine.spi.SharedSessionContractImplementor) throws java.sql.SQLException, org.hibernate.HibernateException
+    {
+        java.lang.Integer $r10, $r13, $r14, $r15, $r16;
+        boolean z0, z1, z2, $z3, $z4, $z5, $z6, $z7, $z8, $z9;
+        org.hibernate.engine.jdbc.spi.JdbcCoordinator $r19, $r21, $r23;
+        org.hibernate.LockOptions $r26;
+        org.hibernate.loader.plan.exec.internal.AbstractLoadPlanBasedLoader r7;
+        java.sql.PreparedStatement $r25;
+        org.hibernate.dialect.Dialect r3;
+        org.hibernate.resource.jdbc.ResourceRegistry $r20;
+        org.hibernate.ScrollMode $r22;
+        org.hibernate.engine.jdbc.spi.StatementPreparer $r24;
+        java.sql.CallableStatement $r17;
+        org.hibernate.engine.spi.SharedSessionContractImplementor r0;
+        org.hibernate.engine.jdbc.env.spi.JdbcEnvironment $r2;
+        org.hibernate.internal.CoreMessageLogger $r9, $r11, $r12, $r27;
+        java.sql.SQLException $r18;
+        int $i0, $i1, $i2, $i3, $i4, $i5, $i6, $i7, $i8, $i9, $i10, i11, i12, $i14;
+        java.lang.String r8;
+        org.hibernate.engine.spi.QueryParameters r4;
+        org.hibernate.engine.jdbc.spi.JdbcServices $r1;
+        org.hibernate.engine.spi.RowSelection r5;
+        org.hibernate.dialect.pagination.LimitHandler r6;
+
+        r7 := @this: org.hibernate.loader.plan.exec.internal.AbstractLoadPlanBasedLoader;
+
+        r8 := @parameter0: java.lang.String;
+
+        r4 := @parameter1: org.hibernate.engine.spi.QueryParameters;
+
+        r6 := @parameter2: org.hibernate.dialect.pagination.LimitHandler;
+
+        z2 := @parameter3: boolean;
+
+        r0 := @parameter4: org.hibernate.engine.spi.SharedSessionContractImplementor;
+
+        $r1 = interfaceinvoke r0.<org.hibernate.engine.spi.SharedSessionContractImplementor: org.hibernate.engine.jdbc.spi.JdbcServices getJdbcServices()>();
+
+        $r2 = interfaceinvoke $r1.<org.hibernate.engine.jdbc.spi.JdbcServices: org.hibernate.engine.jdbc.env.spi.JdbcEnvironment getJdbcEnvironment()>();
+
+        r3 = interfaceinvoke $r2.<org.hibernate.engine.jdbc.env.spi.JdbcEnvironment: org.hibernate.dialect.Dialect getDialect()>();
+
+        r5 = virtualinvoke r4.<org.hibernate.engine.spi.QueryParameters: org.hibernate.engine.spi.RowSelection getRowSelection()>();
+
+        z0 = staticinvoke <org.hibernate.dialect.pagination.LimitHelper: boolean useLimit(org.hibernate.dialect.pagination.LimitHandler,org.hibernate.engine.spi.RowSelection)>(r6, r5);
+
+        z1 = staticinvoke <org.hibernate.dialect.pagination.LimitHelper: boolean hasFirstRow(org.hibernate.engine.spi.RowSelection)>(r5);
+
+        if z1 == false goto label01;
+
+        if z0 == false goto label01;
+
+        $z6 = interfaceinvoke r6.<org.hibernate.dialect.pagination.LimitHandler: boolean supportsLimitOffset()>();
+
+        if $z6 == false goto label01;
+
+        $z7 = 1;
+
+        goto label02;
+
+     label01:
+        $z7 = 0;
+
+     label02:
+        $z8 = virtualinvoke r4.<org.hibernate.engine.spi.QueryParameters: boolean isCallable()>();
+
+        $r22 = virtualinvoke r7.<org.hibernate.loader.plan.exec.internal.AbstractLoadPlanBasedLoader: org.hibernate.ScrollMode getScrollMode(boolean,boolean,boolean,org.hibernate.engine.spi.QueryParameters)>(z2, z1, $z7, r4);
+
+        $r23 = interfaceinvoke r0.<org.hibernate.engine.spi.SharedSessionContractImplementor: org.hibernate.engine.jdbc.spi.JdbcCoordinator getJdbcCoordinator()>();
+
+        $r24 = interfaceinvoke $r23.<org.hibernate.engine.jdbc.spi.JdbcCoordinator: org.hibernate.engine.jdbc.spi.StatementPreparer getStatementPreparer()>();
+
+        $r25 = interfaceinvoke $r24.<org.hibernate.engine.jdbc.spi.StatementPreparer: java.sql.PreparedStatement prepareQueryStatement(java.lang.String,boolean,org.hibernate.ScrollMode)>(r8, $z8, $r22);
+
+     label03:
+        $i9 = interfaceinvoke r6.<org.hibernate.dialect.pagination.LimitHandler: int bindLimitParametersAtStartOfQuery(org.hibernate.engine.spi.RowSelection,java.sql.PreparedStatement,int)>(r5, $r25, 1);
+
+        $i10 = 1 + $i9;
+
+        i11 = $i10;
+
+        if $z8 == false goto label04;
+
+        $r17 = (java.sql.CallableStatement) $r25;
+
+        i11 = virtualinvoke r3.<org.hibernate.dialect.Dialect: int registerResultSetOutParameter(java.sql.CallableStatement,int)>($r17, $i10);
+
+     label04:
+        $i0 = virtualinvoke r7.<org.hibernate.loader.plan.exec.internal.AbstractLoadPlanBasedLoader: int bindParameterValues(java.sql.PreparedStatement,org.hibernate.engine.spi.QueryParameters,int,org.hibernate.engine.spi.SharedSessionContractImplementor)>($r25, r4, i11, r0);
+
+        $i7 = i11 + $i0;
+
+        $i1 = interfaceinvoke r6.<org.hibernate.dialect.pagination.LimitHandler: int bindLimitParametersAtEndOfQuery(org.hibernate.engine.spi.RowSelection,java.sql.PreparedStatement,int)>(r5, $r25, $i7);
+
+        $i8 = $i7 + $i1;
+
+        i12 = $i8;
+
+        interfaceinvoke r6.<org.hibernate.dialect.pagination.LimitHandler: void setMaxRows(org.hibernate.engine.spi.RowSelection,java.sql.PreparedStatement)>(r5, $r25);
+
+        if r5 == null goto label06;
+
+        $r13 = virtualinvoke r5.<org.hibernate.engine.spi.RowSelection: java.lang.Integer getTimeout()>();
+
+        if $r13 == null goto label05;
+
+        $r16 = virtualinvoke r5.<org.hibernate.engine.spi.RowSelection: java.lang.Integer getTimeout()>();
+
+        $i6 = virtualinvoke $r16.<java.lang.Integer: int intValue()>();
+
+        interfaceinvoke $r25.<java.sql.PreparedStatement: void setQueryTimeout(int)>($i6);
+
+     label05:
+        $r14 = virtualinvoke r5.<org.hibernate.engine.spi.RowSelection: java.lang.Integer getFetchSize()>();
+
+        if $r14 == null goto label06;
+
+        $r15 = virtualinvoke r5.<org.hibernate.engine.spi.RowSelection: java.lang.Integer getFetchSize()>();
+
+        $i5 = virtualinvoke $r15.<java.lang.Integer: int intValue()>();
+
+        interfaceinvoke $r25.<java.sql.PreparedStatement: void setFetchSize(int)>($i5);
+
+     label06:
+        $r26 = virtualinvoke r4.<org.hibernate.engine.spi.QueryParameters: org.hibernate.LockOptions getLockOptions()>();
+
+        if $r26 == null goto label08;
+
+        $i2 = virtualinvoke $r26.<org.hibernate.LockOptions: int getTimeOut()>();
+
+        $i14 = (int) -1;
+
+        if $i2 == $i14 goto label08;
+
+        $z3 = virtualinvoke r3.<org.hibernate.dialect.Dialect: boolean supportsLockTimeouts()>();
+
+        if $z3 != 0 goto label07;
+
+        $r11 = <org.hibernate.loader.plan.exec.internal.AbstractLoadPlanBasedLoader: org.hibernate.internal.CoreMessageLogger log>;
+
+        $z5 = interfaceinvoke $r11.<org.hibernate.internal.CoreMessageLogger: boolean isDebugEnabled()>();
+
+        if $z5 == false goto label08;
+
+        $r12 = <org.hibernate.loader.plan.exec.internal.AbstractLoadPlanBasedLoader: org.hibernate.internal.CoreMessageLogger log>;
+
+        $i4 = virtualinvoke $r26.<org.hibernate.LockOptions: int getTimeOut()>();
+
+        interfaceinvoke $r12.<org.hibernate.internal.CoreMessageLogger: void debugf(java.lang.String,int)>("Lock timeout [%s] requested but dialect reported to not support lock timeouts", $i4);
+
+        goto label08;
+
+     label07:
+        $z4 = virtualinvoke r3.<org.hibernate.dialect.Dialect: boolean isLockTimeoutParameterized()>();
+
+        if $z4 == false goto label08;
+
+        i12 = $i8 + 1;
+
+        $i3 = virtualinvoke $r26.<org.hibernate.LockOptions: int getTimeOut()>();
+
+        interfaceinvoke $r25.<java.sql.PreparedStatement: void setInt(int,int)>($i8, $i3);
+
+     label08:
+        $r27 = <org.hibernate.loader.plan.exec.internal.AbstractLoadPlanBasedLoader: org.hibernate.internal.CoreMessageLogger log>;
+
+        $z9 = interfaceinvoke $r27.<org.hibernate.internal.CoreMessageLogger: boolean isTraceEnabled()>();
+
+        if $z9 == false goto label09;
+
+        $r9 = <org.hibernate.loader.plan.exec.internal.AbstractLoadPlanBasedLoader: org.hibernate.internal.CoreMessageLogger log>;
+
+        $r10 = staticinvoke <java.lang.Integer: java.lang.Integer valueOf(int)>(i12);
+
+        interfaceinvoke $r9.<org.hibernate.internal.CoreMessageLogger: void tracev(java.lang.String,java.lang.Object)>("Bound [{0}] parameters total", $r10);
+
+     label09:
+        goto label11;
+
+     label10:
+        $r18 := @caughtexception;
+
+        $r19 = interfaceinvoke r0.<org.hibernate.engine.spi.SharedSessionContractImplementor: org.hibernate.engine.jdbc.spi.JdbcCoordinator getJdbcCoordinator()>();
+
+        $r20 = interfaceinvoke $r19.<org.hibernate.engine.jdbc.spi.JdbcCoordinator: org.hibernate.resource.jdbc.ResourceRegistry getResourceRegistry()>();
+
+        interfaceinvoke $r20.<org.hibernate.resource.jdbc.ResourceRegistry: void release(java.sql.Statement)>($r25);
+
+        $r21 = interfaceinvoke r0.<org.hibernate.engine.spi.SharedSessionContractImplementor: org.hibernate.engine.jdbc.spi.JdbcCoordinator getJdbcCoordinator()>();
+
+        interfaceinvoke $r21.<org.hibernate.engine.jdbc.spi.JdbcCoordinator: void afterStatementExecution()>();
+
+        throw $r18;
+
+     label11:
+        return $r25;
+
+        catch java.sql.SQLException from label03 to label09 with label10;
+    }
+
+    protected org.hibernate.ScrollMode getScrollMode(boolean, boolean, boolean, org.hibernate.engine.spi.QueryParameters)
+    {
+        org.hibernate.engine.spi.QueryParameters r4;
+        org.hibernate.loader.plan.exec.internal.AbstractLoadPlanBasedLoader r0;
+        org.hibernate.cfg.Settings $r2;
+        org.hibernate.ScrollMode $r3, $r5;
+        org.hibernate.engine.spi.SessionFactoryImplementor $r1;
+        boolean z0, z1, z2, z3;
+
+        r0 := @this: org.hibernate.loader.plan.exec.internal.AbstractLoadPlanBasedLoader;
+
+        z1 := @parameter0: boolean;
+
+        z2 := @parameter1: boolean;
+
+        z3 := @parameter2: boolean;
+
+        r4 := @parameter3: org.hibernate.engine.spi.QueryParameters;
+
+        $r1 = virtualinvoke r0.<org.hibernate.loader.plan.exec.internal.AbstractLoadPlanBasedLoader: org.hibernate.engine.spi.SessionFactoryImplementor getFactory()>();
+
+        $r2 = interfaceinvoke $r1.<org.hibernate.engine.spi.SessionFactoryImplementor: org.hibernate.cfg.Settings getSettings()>();
+
+        z0 = virtualinvoke $r2.<org.hibernate.cfg.Settings: boolean isScrollableResultSetsEnabled()>();
+
+        if z0 == false goto label2;
+
+        if z1 == false goto label1;
+
+        $r5 = virtualinvoke r4.<org.hibernate.engine.spi.QueryParameters: org.hibernate.ScrollMode getScrollMode()>();
+
+        return $r5;
+
+     label1:
+        if z2 == false goto label2;
+
+        if z3 != 0 goto label2;
+
+        $r3 = <org.hibernate.ScrollMode: org.hibernate.ScrollMode SCROLL_INSENSITIVE>;
+
+        return $r3;
+
+     label2:
+        return null;
+    }
+
+    protected int bindParameterValues(java.sql.PreparedStatement, org.hibernate.engine.spi.QueryParameters, int, org.hibernate.engine.spi.SharedSessionContractImplementor) throws java.sql.SQLException
+    {
+        org.hibernate.engine.spi.QueryParameters r2;
+        org.hibernate.loader.plan.exec.internal.AbstractLoadPlanBasedLoader r0;
+        java.sql.PreparedStatement r1;
+        java.util.Map $r4;
+        int i0, $i1, $i2, $i3, i4, i5;
+        org.hibernate.engine.spi.SharedSessionContractImplementor r3;
+
+        r0 := @this: org.hibernate.loader.plan.exec.internal.AbstractLoadPlanBasedLoader;
+
+        r1 := @parameter0: java.sql.PreparedStatement;
+
+        r2 := @parameter1: org.hibernate.engine.spi.QueryParameters;
+
+        i0 := @parameter2: int;
+
+        r3 := @parameter3: org.hibernate.engine.spi.SharedSessionContractImplementor;
+
+        $i1 = virtualinvoke r0.<org.hibernate.loader.plan.exec.internal.AbstractLoadPlanBasedLoader: int bindPositionalParameters(java.sql.PreparedStatement,org.hibernate.engine.spi.QueryParameters,int,org.hibernate.engine.spi.SharedSessionContractImplementor)>(r1, r2, i0, r3);
+
+        i4 = 0 + $i1;
+
+        $r4 = virtualinvoke r2.<org.hibernate.engine.spi.QueryParameters: java.util.Map getNamedParameters()>();
+
+        $i2 = i0 + i4;
+
+        $i3 = virtualinvoke r0.<org.hibernate.loader.plan.exec.internal.AbstractLoadPlanBasedLoader: int bindNamedParameters(java.sql.PreparedStatement,java.util.Map,int,org.hibernate.engine.spi.SharedSessionContractImplementor)>(r1, $r4, $i2, r3);
+
+        i5 = i4 + $i3;
+
+        return i5;
+    }
+
+    protected int bindPositionalParameters(java.sql.PreparedStatement, org.hibernate.engine.spi.QueryParameters, int, org.hibernate.engine.spi.SharedSessionContractImplementor) throws java.sql.SQLException, org.hibernate.HibernateException
+    {
+        java.lang.Object[] r1;
+        int $i0, i1, $i2, $i3, i4, i5;
+        org.hibernate.engine.spi.SessionFactoryImplementor $r9;
+        org.hibernate.engine.spi.QueryParameters r0;
+        org.hibernate.loader.plan.exec.internal.AbstractLoadPlanBasedLoader r7;
+        java.sql.PreparedStatement r3;
+        org.hibernate.type.Type[] r2;
+        java.lang.Object $r5;
+        org.hibernate.type.Type $r6, $r8;
+        org.hibernate.engine.spi.SharedSessionContractImplementor r4;
+
+        r7 := @this: org.hibernate.loader.plan.exec.internal.AbstractLoadPlanBasedLoader;
+
+        r3 := @parameter0: java.sql.PreparedStatement;
+
+        r0 := @parameter1: org.hibernate.engine.spi.QueryParameters;
+
+        i1 := @parameter2: int;
+
+        r4 := @parameter3: org.hibernate.engine.spi.SharedSessionContractImplementor;
+
+        r1 = virtualinvoke r0.<org.hibernate.engine.spi.QueryParameters: java.lang.Object[] getFilteredPositionalParameterValues()>();
+
+        r2 = virtualinvoke r0.<org.hibernate.engine.spi.QueryParameters: org.hibernate.type.Type[] getFilteredPositionalParameterTypes()>();
+
+        i4 = 0;
+
+        i5 = 0;
+
+     label1:
+        $i0 = lengthof r1;
+
+        if i5 >= $i0 goto label2;
+
+        $r6 = r2[i5];
+
+        $r5 = r1[i5];
+
+        $i2 = i1 + i4;
+
+        interfaceinvoke $r6.<org.hibernate.type.Type: void nullSafeSet(java.sql.PreparedStatement,java.lang.Object,int,org.hibernate.engine.spi.SharedSessionContractImplementor)>(r3, $r5, $i2, r4);
+
+        $r8 = r2[i5];
+
+        $r9 = virtualinvoke r7.<org.hibernate.loader.plan.exec.internal.AbstractLoadPlanBasedLoader: org.hibernate.engine.spi.SessionFactoryImplementor getFactory()>();
+
+        $i3 = interfaceinvoke $r8.<org.hibernate.type.Type: int getColumnSpan(org.hibernate.engine.spi.Mapping)>($r9);
+
+        i4 = i4 + $i3;
+
+        i5 = i5 + 1;
+
+        goto label1;
+
+     label2:
+        return i4;
+    }
+
+    protected int bindNamedParameters(java.sql.PreparedStatement, java.util.Map, int, org.hibernate.engine.spi.SharedSessionContractImplementor) throws java.sql.SQLException, org.hibernate.HibernateException
+    {
+        org.hibernate.internal.CoreMessageLogger $r11, $r16;
+        java.lang.Integer $r17;
+        org.hibernate.engine.spi.TypedValue r8;
+        int[] r10;
+        java.util.Map r0;
+        int i0, $i1, i2, i3, $i4, $i5, i6, i7;
+        java.lang.String r6;
+        boolean $z0, $z1;
+        java.util.Map$Entry r4;
+        java.util.Iterator r2;
+        org.hibernate.loader.plan.exec.internal.AbstractLoadPlanBasedLoader r9;
+        java.util.Set $r1;
+        java.sql.PreparedStatement r12;
+        java.lang.Object $r3, $r5, $r7, $r14, $r18;
+        org.hibernate.type.Type $r15;
+        org.hibernate.engine.spi.SharedSessionContractImplementor r13;
+
+        r9 := @this: org.hibernate.loader.plan.exec.internal.AbstractLoadPlanBasedLoader;
+
+        r12 := @parameter0: java.sql.PreparedStatement;
+
+        r0 := @parameter1: java.util.Map;
+
+        i3 := @parameter2: int;
+
+        r13 := @parameter3: org.hibernate.engine.spi.SharedSessionContractImplementor;
+
+        if r0 == null goto label6;
+
+        $r1 = interfaceinvoke r0.<java.util.Map: java.util.Set entrySet()>();
+
+        r2 = interfaceinvoke $r1.<java.util.Set: java.util.Iterator iterator()>();
+
+        i6 = 0;
+
+     label1:
+        $z0 = interfaceinvoke r2.<java.util.Iterator: boolean hasNext()>();
+
+        if $z0 == false goto label5;
+
+        $r3 = interfaceinvoke r2.<java.util.Iterator: java.lang.Object next()>();
+
+        r4 = (java.util.Map$Entry) $r3;
+
+        $r5 = interfaceinvoke r4.<java.util.Map$Entry: java.lang.Object getKey()>();
+
+        r6 = (java.lang.String) $r5;
+
+        $r7 = interfaceinvoke r4.<java.util.Map$Entry: java.lang.Object getValue()>();
+
+        r8 = (org.hibernate.engine.spi.TypedValue) $r7;
+
+        r10 = virtualinvoke r9.<org.hibernate.loader.plan.exec.internal.AbstractLoadPlanBasedLoader: int[] getNamedParameterLocs(java.lang.String)>(r6);
+
+        i0 = lengthof r10;
+
+        i7 = 0;
+
+     label2:
+        if i7 >= i0 goto label4;
+
+        i2 = r10[i7];
+
+        $r11 = <org.hibernate.loader.plan.exec.internal.AbstractLoadPlanBasedLoader: org.hibernate.internal.CoreMessageLogger log>;
+
+        $z1 = interfaceinvoke $r11.<org.hibernate.internal.CoreMessageLogger: boolean isDebugEnabled()>();
+
+        if $z1 == false goto label3;
+
+        $r16 = <org.hibernate.loader.plan.exec.internal.AbstractLoadPlanBasedLoader: org.hibernate.internal.CoreMessageLogger log>;
+
+        $r18 = virtualinvoke r8.<org.hibernate.engine.spi.TypedValue: java.lang.Object getValue()>();
+
+        $i5 = i2 + i3;
+
+        $r17 = staticinvoke <java.lang.Integer: java.lang.Integer valueOf(int)>($i5);
+
+        interfaceinvoke $r16.<org.hibernate.internal.CoreMessageLogger: void debugf(java.lang.String,java.lang.Object,java.lang.Object,java.lang.Object)>("bindNamedParameters() %s -> %s [%s]", $r18, r6, $r17);
+
+     label3:
+        $r15 = virtualinvoke r8.<org.hibernate.engine.spi.TypedValue: org.hibernate.type.Type getType()>();
+
+        $r14 = virtualinvoke r8.<org.hibernate.engine.spi.TypedValue: java.lang.Object getValue()>();
+
+        $i4 = i2 + i3;
+
+        interfaceinvoke $r15.<org.hibernate.type.Type: void nullSafeSet(java.sql.PreparedStatement,java.lang.Object,int,org.hibernate.engine.spi.SharedSessionContractImplementor)>(r12, $r14, $i4, r13);
+
+        i7 = i7 + 1;
+
+        goto label2;
+
+     label4:
+        $i1 = lengthof r10;
+
+        i6 = i6 + $i1;
+
+        goto label1;
+
+     label5:
+        return i6;
+
+     label6:
+        return 0;
+    }
+
+    protected final java.sql.ResultSet getResultSet(java.sql.PreparedStatement, org.hibernate.engine.spi.RowSelection, org.hibernate.dialect.pagination.LimitHandler, boolean, org.hibernate.engine.spi.SharedSessionContractImplementor) throws java.sql.SQLException, org.hibernate.HibernateException
+    {
+        java.lang.Throwable $r7;
+        org.hibernate.engine.jdbc.spi.ResultSetReturn $r3;
+        java.sql.ResultSet r11, r12;
+        boolean $z0, z1, $z2;
+        org.hibernate.engine.jdbc.spi.JdbcCoordinator $r1, $r8, $r10;
+        org.hibernate.loader.plan.exec.internal.AbstractLoadPlanBasedLoader r4;
+        org.hibernate.engine.spi.RowSelection r6;
+        java.sql.PreparedStatement r2;
+        org.hibernate.dialect.pagination.LimitHandler r5;
+        org.hibernate.resource.jdbc.ResourceRegistry $r9;
+        org.hibernate.engine.spi.SharedSessionContractImplementor r0;
+
+        r4 := @this: org.hibernate.loader.plan.exec.internal.AbstractLoadPlanBasedLoader;
+
+        r2 := @parameter0: java.sql.PreparedStatement;
+
+        r6 := @parameter1: org.hibernate.engine.spi.RowSelection;
+
+        r5 := @parameter2: org.hibernate.dialect.pagination.LimitHandler;
+
+        z1 := @parameter3: boolean;
+
+        r0 := @parameter4: org.hibernate.engine.spi.SharedSessionContractImplementor;
+
+     label1:
+        $r1 = interfaceinvoke r0.<org.hibernate.engine.spi.SharedSessionContractImplementor: org.hibernate.engine.jdbc.spi.JdbcCoordinator getJdbcCoordinator()>();
+
+        $r3 = interfaceinvoke $r1.<org.hibernate.engine.jdbc.spi.JdbcCoordinator: org.hibernate.engine.jdbc.spi.ResultSetReturn getResultSetReturn()>();
+
+        r11 = interfaceinvoke $r3.<org.hibernate.engine.jdbc.spi.ResultSetReturn: java.sql.ResultSet extract(java.sql.PreparedStatement)>(r2);
+
+        r12 = specialinvoke r4.<org.hibernate.loader.plan.exec.internal.AbstractLoadPlanBasedLoader: java.sql.ResultSet wrapResultSetIfEnabled(java.sql.ResultSet,org.hibernate.engine.spi.SharedSessionContractImplementor)>(r11, r0);
+
+        $z0 = interfaceinvoke r5.<org.hibernate.dialect.pagination.LimitHandler: boolean supportsLimitOffset()>();
+
+        if $z0 == false goto label2;
+
+        $z2 = staticinvoke <org.hibernate.dialect.pagination.LimitHelper: boolean useLimit(org.hibernate.dialect.pagination.LimitHandler,org.hibernate.engine.spi.RowSelection)>(r5, r6);
+
+        if $z2 != 0 goto label3;
+
+     label2:
+        virtualinvoke r4.<org.hibernate.loader.plan.exec.internal.AbstractLoadPlanBasedLoader: void advance(java.sql.ResultSet,org.hibernate.engine.spi.RowSelection)>(r12, r6);
+
+     label3:
+        if z1 == false goto label4;
+
+        virtualinvoke r4.<org.hibernate.loader.plan.exec.internal.AbstractLoadPlanBasedLoader: void autoDiscoverTypes(java.sql.ResultSet)>(r12);
+
+     label4:
+        return r12;
+
+     label5:
+        $r7 := @caughtexception;
+
+        $r8 = interfaceinvoke r0.<org.hibernate.engine.spi.SharedSessionContractImplementor: org.hibernate.engine.jdbc.spi.JdbcCoordinator getJdbcCoordinator()>();
+
+        $r9 = interfaceinvoke $r8.<org.hibernate.engine.jdbc.spi.JdbcCoordinator: org.hibernate.resource.jdbc.ResourceRegistry getResourceRegistry()>();
+
+        interfaceinvoke $r9.<org.hibernate.resource.jdbc.ResourceRegistry: void release(java.sql.Statement)>(r2);
+
+        $r10 = interfaceinvoke r0.<org.hibernate.engine.spi.SharedSessionContractImplementor: org.hibernate.engine.jdbc.spi.JdbcCoordinator getJdbcCoordinator()>();
+
+        interfaceinvoke $r10.<org.hibernate.engine.jdbc.spi.JdbcCoordinator: void afterStatementExecution()>();
+
+        throw $r7;
+
+        catch java.sql.SQLException from label1 to label4 with label5;
+        catch org.hibernate.HibernateException from label1 to label4 with label5;
+    }
+
+    protected void advance(java.sql.ResultSet, org.hibernate.engine.spi.RowSelection) throws java.sql.SQLException
+    {
+        org.hibernate.loader.plan.exec.internal.AbstractLoadPlanBasedLoader r1;
+        org.hibernate.engine.spi.RowSelection r0;
+        org.hibernate.cfg.Settings $r3;
+        java.sql.ResultSet r4;
+        int i0, i1;
+        org.hibernate.engine.spi.SessionFactoryImplementor $r2;
+        boolean $z0;
+
+        r1 := @this: org.hibernate.loader.plan.exec.internal.AbstractLoadPlanBasedLoader;
+
+        r4 := @parameter0: java.sql.ResultSet;
+
+        r0 := @parameter1: org.hibernate.engine.spi.RowSelection;
+
+        i0 = staticinvoke <org.hibernate.dialect.pagination.LimitHelper: int getFirstRow(org.hibernate.engine.spi.RowSelection)>(r0);
+
+        if i0 == false goto label3;
+
+        $r2 = virtualinvoke r1.<org.hibernate.loader.plan.exec.internal.AbstractLoadPlanBasedLoader: org.hibernate.engine.spi.SessionFactoryImplementor getFactory()>();
+
+        $r3 = interfaceinvoke $r2.<org.hibernate.engine.spi.SessionFactoryImplementor: org.hibernate.cfg.Settings getSettings()>();
+
+        $z0 = virtualinvoke $r3.<org.hibernate.cfg.Settings: boolean isScrollableResultSetsEnabled()>();
+
+        if $z0 == false goto label1;
+
+        interfaceinvoke r4.<java.sql.ResultSet: boolean absolute(int)>(i0);
+
+        goto label3;
+
+     label1:
+        i1 = 0;
+
+     label2:
+        if i1 >= i0 goto label3;
+
+        interfaceinvoke r4.<java.sql.ResultSet: boolean next()>();
+
+        i1 = i1 + 1;
+
+        goto label2;
+
+     label3:
+        return;
+    }
+
+    private java.sql.ResultSet wrapResultSetIfEnabled(java.sql.ResultSet, org.hibernate.engine.spi.SharedSessionContractImplementor)
+    {
+        java.lang.Throwable $r16;
+        org.hibernate.internal.CoreMessageLogger $r4, $r12, $r15;
+        org.hibernate.boot.spi.SessionFactoryOptions $r2;
+        org.hibernate.service.Service $r7;
+        java.sql.SQLException $r14;
+        org.hibernate.engine.jdbc.spi.ResultSetWrapper $r13;
+        java.sql.ResultSet r3, $r11;
+        org.hibernate.service.spi.ServiceRegistryImplementor $r6;
+        org.hibernate.engine.spi.SessionFactoryImplementor $r1, $r5;
+        org.hibernate.engine.jdbc.ColumnNameCache $r10;
+        boolean $z0, $z1;
+        org.hibernate.loader.plan.exec.internal.AbstractLoadPlanBasedLoader r9;
+        org.hibernate.engine.jdbc.spi.JdbcServices $r8;
+        org.hibernate.engine.spi.SharedSessionContractImplementor r0;
+
+        r9 := @this: org.hibernate.loader.plan.exec.internal.AbstractLoadPlanBasedLoader;
+
+        r3 := @parameter0: java.sql.ResultSet;
+
+        r0 := @parameter1: org.hibernate.engine.spi.SharedSessionContractImplementor;
+
+        $r1 = interfaceinvoke r0.<org.hibernate.engine.spi.SharedSessionContractImplementor: org.hibernate.engine.spi.SessionFactoryImplementor getFactory()>();
+
+        $r2 = interfaceinvoke $r1.<org.hibernate.engine.spi.SessionFactoryImplementor: org.hibernate.boot.spi.SessionFactoryOptions getSessionFactoryOptions()>();
+
+        $z0 = interfaceinvoke $r2.<org.hibernate.boot.spi.SessionFactoryOptions: boolean isWrapResultSetsEnabled()>();
+
+        if $z0 == false goto label8;
+
+     label1:
+        $r4 = <org.hibernate.loader.plan.exec.internal.AbstractLoadPlanBasedLoader: org.hibernate.internal.CoreMessageLogger log>;
+
+        $z1 = interfaceinvoke $r4.<org.hibernate.internal.CoreMessageLogger: boolean isDebugEnabled()>();
+
+        if $z1 == false goto label2;
+
+        $r12 = <org.hibernate.loader.plan.exec.internal.AbstractLoadPlanBasedLoader: org.hibernate.internal.CoreMessageLogger log>;
+
+        interfaceinvoke $r12.<org.hibernate.internal.CoreMessageLogger: void debugf(java.lang.String,java.lang.Object)>("Wrapping result set [%s]", r3);
+
+     label2:
+        $r5 = interfaceinvoke r0.<org.hibernate.engine.spi.SharedSessionContractImplementor: org.hibernate.engine.spi.SessionFactoryImplementor getFactory()>();
+
+        $r6 = interfaceinvoke $r5.<org.hibernate.engine.spi.SessionFactoryImplementor: org.hibernate.service.spi.ServiceRegistryImplementor getServiceRegistry()>();
+
+        $r7 = interfaceinvoke $r6.<org.hibernate.service.spi.ServiceRegistryImplementor: org.hibernate.service.Service getService(java.lang.Class)>(class "Lorg/hibernate/engine/jdbc/spi/JdbcServices;");
+
+        $r8 = (org.hibernate.engine.jdbc.spi.JdbcServices) $r7;
+
+        $r13 = interfaceinvoke $r8.<org.hibernate.engine.jdbc.spi.JdbcServices: org.hibernate.engine.jdbc.spi.ResultSetWrapper getResultSetWrapper()>();
+
+        entermonitor r9;
+
+     label3:
+        $r10 = specialinvoke r9.<org.hibernate.loader.plan.exec.internal.AbstractLoadPlanBasedLoader: org.hibernate.engine.jdbc.ColumnNameCache retreiveColumnNameToIndexCache(java.sql.ResultSet)>(r3);
+
+        $r11 = interfaceinvoke $r13.<org.hibernate.engine.jdbc.spi.ResultSetWrapper: java.sql.ResultSet wrap(java.sql.ResultSet,org.hibernate.engine.jdbc.ColumnNameCache)>(r3, $r10);
+
+        exitmonitor r9;
+
+     label4:
+        return $r11;
+
+     label5:
+        $r16 := @caughtexception;
+
+        exitmonitor r9;
+
+     label6:
+        throw $r16;
+
+     label7:
+        $r14 := @caughtexception;
+
+        $r15 = <org.hibernate.loader.plan.exec.internal.AbstractLoadPlanBasedLoader: org.hibernate.internal.CoreMessageLogger log>;
+
+        interfaceinvoke $r15.<org.hibernate.internal.CoreMessageLogger: void unableToWrapResultSet(java.sql.SQLException)>($r14);
+
+        return r3;
+
+     label8:
+        return r3;
+
+        catch java.lang.Throwable from label3 to label4 with label5;
+        catch java.lang.Throwable from label5 to label6 with label5;
+        catch java.sql.SQLException from label1 to label4 with label7;
+        catch java.sql.SQLException from label5 to label7 with label7;
+    }
+
+    private org.hibernate.engine.jdbc.ColumnNameCache retreiveColumnNameToIndexCache(java.sql.ResultSet) throws java.sql.SQLException
+    {
+        org.hibernate.internal.CoreMessageLogger $r3;
+        org.hibernate.loader.plan.exec.internal.AbstractLoadPlanBasedLoader r0;
+        java.sql.ResultSet r5;
+        int $i0;
+        org.hibernate.engine.jdbc.ColumnNameCache $r1, $r2, $r4;
+        java.sql.ResultSetMetaData $r6;
+
+        r0 := @this: org.hibernate.loader.plan.exec.internal.AbstractLoadPlanBasedLoader;
+
+        r5 := @parameter0: java.sql.ResultSet;
+
+        $r1 = r0.<org.hibernate.loader.plan.exec.internal.AbstractLoadPlanBasedLoader: org.hibernate.engine.jdbc.ColumnNameCache columnNameCache>;
+
+        if $r1 != null goto label1;
+
+        $r3 = <org.hibernate.loader.plan.exec.internal.AbstractLoadPlanBasedLoader: org.hibernate.internal.CoreMessageLogger log>;
+
+        interfaceinvoke $r3.<org.hibernate.internal.CoreMessageLogger: void trace(java.lang.Object)>("Building columnName->columnIndex cache");
+
+        $r4 = new org.hibernate.engine.jdbc.ColumnNameCache;
+
+        $r6 = interfaceinvoke r5.<java.sql.ResultSet: java.sql.ResultSetMetaData getMetaData()>();
+
+        $i0 = interfaceinvoke $r6.<java.sql.ResultSetMetaData: int getColumnCount()>();
+
+        specialinvoke $r4.<org.hibernate.engine.jdbc.ColumnNameCache: void <init>(int)>($i0);
+
+        r0.<org.hibernate.loader.plan.exec.internal.AbstractLoadPlanBasedLoader: org.hibernate.engine.jdbc.ColumnNameCache columnNameCache> = $r4;
+
+     label1:
+        $r2 = r0.<org.hibernate.loader.plan.exec.internal.AbstractLoadPlanBasedLoader: org.hibernate.engine.jdbc.ColumnNameCache columnNameCache>;
+
+        return $r2;
+    }
+
+    static void <clinit>()
+    {
+        org.hibernate.internal.CoreMessageLogger $r0;
+
+        $r0 = staticinvoke <org.hibernate.internal.CoreLogging: org.hibernate.internal.CoreMessageLogger messageLogger(java.lang.Class)>(class "Lorg/hibernate/loader/plan/exec/internal/AbstractLoadPlanBasedLoader;");
+
+        <org.hibernate.loader.plan.exec.internal.AbstractLoadPlanBasedLoader: org.hibernate.internal.CoreMessageLogger log> = $r0;
+
+        return;
+    }
+}

@@ -1,0 +1,2618 @@
+public class org.h2.server.web.WebServer extends java.lang.Object implements org.h2.server.Service
+{
+    static final java.lang.String[][] LANGUAGES;
+    private static final java.lang.String COMMAND_HISTORY;
+    private static final java.lang.String DEFAULT_LANGUAGE;
+    private static final java.lang.String[] GENERIC;
+    private static int ticker;
+    private static final long SESSION_TIMEOUT;
+    private int port;
+    private boolean allowOthers;
+    private java.lang.String externalNames;
+    private boolean isDaemon;
+    private final java.util.Set running;
+    private boolean ssl;
+    private byte[] adminPassword;
+    private final java.util.HashMap connInfoMap;
+    private long lastTimeoutCheck;
+    private final java.util.HashMap sessions;
+    private final java.util.HashSet languages;
+    private java.lang.String startDateTime;
+    private java.net.ServerSocket serverSocket;
+    private java.lang.String host;
+    private java.lang.String url;
+    private org.h2.server.ShutdownHandler shutdownHandler;
+    private java.lang.Thread listenerThread;
+    private boolean ifExists;
+    private java.lang.String key;
+    private boolean allowSecureCreation;
+    private boolean trace;
+    private org.h2.server.web.WebServer$TranslateThread translateThread;
+    private boolean allowChunked;
+    private java.lang.String serverPropertiesDir;
+    private java.lang.String commandHistoryString;
+
+    public void <init>()
+    {
+        java.util.HashSet $r1, $r5;
+        org.h2.server.web.WebServer r0;
+        java.util.Set $r2;
+        java.util.HashMap $r3, $r4;
+
+        r0 := @this: org.h2.server.web.WebServer;
+
+        specialinvoke r0.<java.lang.Object: void <init>()>();
+
+        $r1 = new java.util.HashSet;
+
+        specialinvoke $r1.<java.util.HashSet: void <init>()>();
+
+        $r2 = staticinvoke <java.util.Collections: java.util.Set synchronizedSet(java.util.Set)>($r1);
+
+        r0.<org.h2.server.web.WebServer: java.util.Set running> = $r2;
+
+        $r3 = new java.util.HashMap;
+
+        specialinvoke $r3.<java.util.HashMap: void <init>()>();
+
+        r0.<org.h2.server.web.WebServer: java.util.HashMap connInfoMap> = $r3;
+
+        $r4 = new java.util.HashMap;
+
+        specialinvoke $r4.<java.util.HashMap: void <init>()>();
+
+        r0.<org.h2.server.web.WebServer: java.util.HashMap sessions> = $r4;
+
+        $r5 = new java.util.HashSet;
+
+        specialinvoke $r5.<java.util.HashSet: void <init>()>();
+
+        r0.<org.h2.server.web.WebServer: java.util.HashSet languages> = $r5;
+
+        r0.<org.h2.server.web.WebServer: boolean ifExists> = 1;
+
+        r0.<org.h2.server.web.WebServer: boolean allowChunked> = 1;
+
+        r0.<org.h2.server.web.WebServer: java.lang.String serverPropertiesDir> = "~";
+
+        return;
+    }
+
+    byte[] getFile(java.lang.String) throws java.io.IOException
+    {
+        byte[] r11;
+        int $i0;
+        java.lang.String r2, $r6, $r10, $r15;
+        org.h2.server.web.WebServer r0;
+        java.lang.StringBuilder $r1, $r3, $r4, $r5, $r7, $r8, $r9, $r12, $r13, $r14;
+
+        r0 := @this: org.h2.server.web.WebServer;
+
+        r2 := @parameter0: java.lang.String;
+
+        $r1 = new java.lang.StringBuilder;
+
+        specialinvoke $r1.<java.lang.StringBuilder: void <init>()>();
+
+        $r3 = virtualinvoke $r1.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("getFile <");
+
+        $r4 = virtualinvoke $r3.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r2);
+
+        $r5 = virtualinvoke $r4.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(">");
+
+        $r6 = virtualinvoke $r5.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        virtualinvoke r0.<org.h2.server.web.WebServer: void trace(java.lang.String)>($r6);
+
+        $r7 = new java.lang.StringBuilder;
+
+        specialinvoke $r7.<java.lang.StringBuilder: void <init>()>();
+
+        $r8 = virtualinvoke $r7.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("/org/h2/server/web/res/");
+
+        $r9 = virtualinvoke $r8.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r2);
+
+        $r10 = virtualinvoke $r9.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        r11 = staticinvoke <org.h2.util.Utils: byte[] getResource(java.lang.String)>($r10);
+
+        if r11 != null goto label1;
+
+        virtualinvoke r0.<org.h2.server.web.WebServer: void trace(java.lang.String)>(" null");
+
+        goto label2;
+
+     label1:
+        $r12 = new java.lang.StringBuilder;
+
+        specialinvoke $r12.<java.lang.StringBuilder: void <init>()>();
+
+        $r13 = virtualinvoke $r12.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(" size=");
+
+        $i0 = lengthof r11;
+
+        $r14 = virtualinvoke $r13.<java.lang.StringBuilder: java.lang.StringBuilder append(int)>($i0);
+
+        $r15 = virtualinvoke $r14.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        virtualinvoke r0.<org.h2.server.web.WebServer: void trace(java.lang.String)>($r15);
+
+     label2:
+        return r11;
+    }
+
+    synchronized void remove(org.h2.server.web.WebThread)
+    {
+        java.util.Set $r2;
+        org.h2.server.web.WebServer r0;
+        org.h2.server.web.WebThread r1;
+
+        r0 := @this: org.h2.server.web.WebServer;
+
+        r1 := @parameter0: org.h2.server.web.WebThread;
+
+        $r2 = r0.<org.h2.server.web.WebServer: java.util.Set running>;
+
+        interfaceinvoke $r2.<java.util.Set: boolean remove(java.lang.Object)>(r1);
+
+        return;
+    }
+
+    private static java.lang.String generateSessionId()
+    {
+        byte[] r0;
+        java.lang.String $r1;
+
+        r0 = staticinvoke <org.h2.util.MathUtils: byte[] secureRandomBytes(int)>(16);
+
+        $r1 = staticinvoke <org.h2.util.StringUtils: java.lang.String convertBytesToHex(byte[])>(r0);
+
+        return $r1;
+    }
+
+    org.h2.server.web.WebSession getSession(java.lang.String)
+    {
+        org.h2.server.web.WebSession $r7, r12;
+        byte $b4, $b9;
+        boolean $z0;
+        org.h2.server.web.WebServer r0;
+        java.util.Set $r6;
+        java.lang.StringBuilder $r14, $r15, $r20;
+        long l0, $l1, $l2, $l3, $l5, $l6, $l7, $l8;
+        java.util.HashMap $r2, $r5, $r10, $r17;
+        java.util.ArrayList $r19;
+        int $i10, $i11;
+        java.lang.String r1, r9, $r16;
+        java.util.Iterator r18;
+        java.lang.Object $r3, $r8, $r11;
+
+        r0 := @this: org.h2.server.web.WebServer;
+
+        r1 := @parameter0: java.lang.String;
+
+        l0 = staticinvoke <java.lang.System: long currentTimeMillis()>();
+
+        $l2 = r0.<org.h2.server.web.WebServer: long lastTimeoutCheck>;
+
+        $l1 = <org.h2.server.web.WebServer: long SESSION_TIMEOUT>;
+
+        $l3 = $l2 + $l1;
+
+        $b4 = $l3 cmp l0;
+
+        $i10 = (int) $b4;
+
+        if $i10 >= 0 goto label4;
+
+        $r19 = new java.util.ArrayList;
+
+        $r5 = r0.<org.h2.server.web.WebServer: java.util.HashMap sessions>;
+
+        $r6 = virtualinvoke $r5.<java.util.HashMap: java.util.Set keySet()>();
+
+        specialinvoke $r19.<java.util.ArrayList: void <init>(java.util.Collection)>($r6);
+
+        r18 = virtualinvoke $r19.<java.util.ArrayList: java.util.Iterator iterator()>();
+
+     label1:
+        $z0 = interfaceinvoke r18.<java.util.Iterator: boolean hasNext()>();
+
+        if $z0 == false goto label3;
+
+        $r8 = interfaceinvoke r18.<java.util.Iterator: java.lang.Object next()>();
+
+        r9 = (java.lang.String) $r8;
+
+        $r10 = r0.<org.h2.server.web.WebServer: java.util.HashMap sessions>;
+
+        $r11 = virtualinvoke $r10.<java.util.HashMap: java.lang.Object get(java.lang.Object)>(r9);
+
+        r12 = (org.h2.server.web.WebSession) $r11;
+
+        $l7 = r12.<org.h2.server.web.WebSession: long lastAccess>;
+
+        $l6 = <org.h2.server.web.WebServer: long SESSION_TIMEOUT>;
+
+        $l8 = $l7 + $l6;
+
+        $b9 = $l8 cmp l0;
+
+        $i11 = (int) $b9;
+
+        if $i11 >= 0 goto label2;
+
+        $r20 = new java.lang.StringBuilder;
+
+        specialinvoke $r20.<java.lang.StringBuilder: void <init>()>();
+
+        $r14 = virtualinvoke $r20.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("timeout for ");
+
+        $r15 = virtualinvoke $r14.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r9);
+
+        $r16 = virtualinvoke $r15.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        virtualinvoke r0.<org.h2.server.web.WebServer: void trace(java.lang.String)>($r16);
+
+        $r17 = r0.<org.h2.server.web.WebServer: java.util.HashMap sessions>;
+
+        virtualinvoke $r17.<java.util.HashMap: java.lang.Object remove(java.lang.Object)>(r9);
+
+     label2:
+        goto label1;
+
+     label3:
+        r0.<org.h2.server.web.WebServer: long lastTimeoutCheck> = l0;
+
+     label4:
+        $r2 = r0.<org.h2.server.web.WebServer: java.util.HashMap sessions>;
+
+        $r3 = virtualinvoke $r2.<java.util.HashMap: java.lang.Object get(java.lang.Object)>(r1);
+
+        $r7 = (org.h2.server.web.WebSession) $r3;
+
+        if $r7 == null goto label5;
+
+        $l5 = staticinvoke <java.lang.System: long currentTimeMillis()>();
+
+        $r7.<org.h2.server.web.WebSession: long lastAccess> = $l5;
+
+     label5:
+        return $r7;
+    }
+
+    org.h2.server.web.WebSession createNewSession(java.lang.String)
+    {
+        org.h2.server.web.WebServer r0;
+        java.util.HashMap $r1, $r6;
+        long $l0;
+        org.h2.server.web.WebSession $r4, $r7;
+        java.lang.Object $r2;
+        java.lang.String $r3, r5;
+
+        r0 := @this: org.h2.server.web.WebServer;
+
+        r5 := @parameter0: java.lang.String;
+
+     label1:
+        $r3 = staticinvoke <org.h2.server.web.WebServer: java.lang.String generateSessionId()>();
+
+        $r1 = r0.<org.h2.server.web.WebServer: java.util.HashMap sessions>;
+
+        $r2 = virtualinvoke $r1.<java.util.HashMap: java.lang.Object get(java.lang.Object)>($r3);
+
+        if $r2 != null goto label1;
+
+        $r4 = new org.h2.server.web.WebSession;
+
+        specialinvoke $r4.<org.h2.server.web.WebSession: void <init>(org.h2.server.web.WebServer)>(r0);
+
+        $l0 = staticinvoke <java.lang.System: long currentTimeMillis()>();
+
+        $r4.<org.h2.server.web.WebSession: long lastAccess> = $l0;
+
+        virtualinvoke $r4.<org.h2.server.web.WebSession: void put(java.lang.String,java.lang.Object)>("sessionId", $r3);
+
+        virtualinvoke $r4.<org.h2.server.web.WebSession: void put(java.lang.String,java.lang.Object)>("ip", r5);
+
+        virtualinvoke $r4.<org.h2.server.web.WebSession: void put(java.lang.String,java.lang.Object)>("language", "en");
+
+        virtualinvoke $r4.<org.h2.server.web.WebSession: void put(java.lang.String,java.lang.Object)>("frame-border", "0");
+
+        virtualinvoke $r4.<org.h2.server.web.WebSession: void put(java.lang.String,java.lang.Object)>("frameset-border", "4");
+
+        $r6 = r0.<org.h2.server.web.WebServer: java.util.HashMap sessions>;
+
+        virtualinvoke $r6.<java.util.HashMap: java.lang.Object put(java.lang.Object,java.lang.Object)>($r3, $r4);
+
+        virtualinvoke r0.<org.h2.server.web.WebServer: void readTranslations(org.h2.server.web.WebSession,java.lang.String)>($r4, "en");
+
+        $r7 = virtualinvoke r0.<org.h2.server.web.WebServer: org.h2.server.web.WebSession getSession(java.lang.String)>($r3);
+
+        return $r7;
+    }
+
+    java.lang.String getStartDateTime()
+    {
+        org.h2.server.web.WebServer r0;
+        java.time.ZonedDateTime $r5;
+        java.time.ZoneId $r4;
+        java.util.Locale $r3;
+        java.time.format.DateTimeFormatter $r6;
+        java.lang.String $r1, $r2, $r7;
+
+        r0 := @this: org.h2.server.web.WebServer;
+
+        $r1 = r0.<org.h2.server.web.WebServer: java.lang.String startDateTime>;
+
+        if $r1 != null goto label1;
+
+        $r3 = <java.util.Locale: java.util.Locale ENGLISH>;
+
+        $r6 = staticinvoke <java.time.format.DateTimeFormatter: java.time.format.DateTimeFormatter ofPattern(java.lang.String,java.util.Locale)>("EEE, d MMM yyyy HH:mm:ss z", $r3);
+
+        $r4 = staticinvoke <java.time.ZoneId: java.time.ZoneId of(java.lang.String)>("UTC");
+
+        $r5 = staticinvoke <java.time.ZonedDateTime: java.time.ZonedDateTime now(java.time.ZoneId)>($r4);
+
+        $r7 = virtualinvoke $r6.<java.time.format.DateTimeFormatter: java.lang.String format(java.time.temporal.TemporalAccessor)>($r5);
+
+        r0.<org.h2.server.web.WebServer: java.lang.String startDateTime> = $r7;
+
+     label1:
+        $r2 = r0.<org.h2.server.web.WebServer: java.lang.String startDateTime>;
+
+        return $r2;
+    }
+
+    java.lang.String getKey()
+    {
+        org.h2.server.web.WebServer r0;
+        java.lang.String $r1;
+
+        r0 := @this: org.h2.server.web.WebServer;
+
+        $r1 = r0.<org.h2.server.web.WebServer: java.lang.String key>;
+
+        return $r1;
+    }
+
+    public void setKey(java.lang.String)
+    {
+        org.h2.server.web.WebServer r0;
+        java.lang.String r1;
+        boolean $z0;
+
+        r0 := @this: org.h2.server.web.WebServer;
+
+        r1 := @parameter0: java.lang.String;
+
+        $z0 = r0.<org.h2.server.web.WebServer: boolean allowOthers>;
+
+        if $z0 != 0 goto label1;
+
+        r0.<org.h2.server.web.WebServer: java.lang.String key> = r1;
+
+     label1:
+        return;
+    }
+
+    public void setAllowSecureCreation(boolean)
+    {
+        org.h2.server.web.WebServer r0;
+        boolean $z0, z1;
+
+        r0 := @this: org.h2.server.web.WebServer;
+
+        z1 := @parameter0: boolean;
+
+        $z0 = r0.<org.h2.server.web.WebServer: boolean allowOthers>;
+
+        if $z0 != 0 goto label1;
+
+        r0.<org.h2.server.web.WebServer: boolean allowSecureCreation> = z1;
+
+     label1:
+        return;
+    }
+
+    public transient void init(java.lang.String[])
+    {
+        java.lang.Integer $r12;
+        boolean $z0, $z1, $z2, $z3, $z4, $z5, $z6, $z7, $z8, $z9, $z10, $z11, $z12, $z13, $z14;
+        org.h2.server.web.WebServer r1;
+        java.lang.String[] r0, r5;
+        java.util.HashSet $r7;
+        int $i0, $i1, $i2, $i3, $i4, i5, i6, i7;
+        java.lang.String $r2, $r3, $r4, $r6, $r9, $r10, $r11, $r14, $r15, $r16, r17, r18;
+        java.util.Properties $r13;
+        java.lang.String[][] $r8;
+
+        r1 := @this: org.h2.server.web.WebServer;
+
+        r0 := @parameter0: java.lang.String[];
+
+        i5 = 0;
+
+     label01:
+        if r0 == null goto label03;
+
+        $i4 = lengthof r0;
+
+        if i5 >= $i4 goto label03;
+
+        $r15 = "-properties";
+
+        $r14 = r0[i5];
+
+        $z14 = virtualinvoke $r15.<java.lang.String: boolean equals(java.lang.Object)>($r14);
+
+        if $z14 == false goto label02;
+
+        i5 = i5 + 1;
+
+        $r16 = r0[i5];
+
+        r1.<org.h2.server.web.WebServer: java.lang.String serverPropertiesDir> = $r16;
+
+     label02:
+        i5 = i5 + 1;
+
+        goto label01;
+
+     label03:
+        $r13 = specialinvoke r1.<org.h2.server.web.WebServer: java.util.Properties loadProperties()>();
+
+        $i0 = staticinvoke <org.h2.util.SortedProperties: int getIntProperty(java.util.Properties,java.lang.String,int)>($r13, "webPort", 8082);
+
+        r1.<org.h2.server.web.WebServer: int port> = $i0;
+
+        $z0 = staticinvoke <org.h2.util.SortedProperties: boolean getBooleanProperty(java.util.Properties,java.lang.String,boolean)>($r13, "webSSL", 0);
+
+        r1.<org.h2.server.web.WebServer: boolean ssl> = $z0;
+
+        $z1 = staticinvoke <org.h2.util.SortedProperties: boolean getBooleanProperty(java.util.Properties,java.lang.String,boolean)>($r13, "webAllowOthers", 0);
+
+        r1.<org.h2.server.web.WebServer: boolean allowOthers> = $z1;
+
+        $r2 = staticinvoke <org.h2.util.SortedProperties: java.lang.String getStringProperty(java.util.Properties,java.lang.String,java.lang.String)>($r13, "webExternalNames", null);
+
+        virtualinvoke r1.<org.h2.server.web.WebServer: void setExternalNames(java.lang.String)>($r2);
+
+        $r3 = staticinvoke <org.h2.util.SortedProperties: java.lang.String getStringProperty(java.util.Properties,java.lang.String,java.lang.String)>($r13, "webAdminPassword", null);
+
+        virtualinvoke r1.<org.h2.server.web.WebServer: void setAdminPassword(java.lang.String)>($r3);
+
+        $r4 = virtualinvoke $r13.<java.util.Properties: java.lang.String getProperty(java.lang.String)>("commandHistory");
+
+        r1.<org.h2.server.web.WebServer: java.lang.String commandHistoryString> = $r4;
+
+        i6 = 0;
+
+     label04:
+        if r0 == null goto label16;
+
+        $i1 = lengthof r0;
+
+        if i6 >= $i1 goto label16;
+
+        r17 = r0[i6];
+
+        $z3 = staticinvoke <org.h2.util.Tool: boolean isOption(java.lang.String,java.lang.String)>(r17, "-webPort");
+
+        if $z3 == false goto label05;
+
+        i6 = i6 + 1;
+
+        $r11 = r0[i6];
+
+        $r12 = staticinvoke <java.lang.Integer: java.lang.Integer decode(java.lang.String)>($r11);
+
+        $i3 = virtualinvoke $r12.<java.lang.Integer: int intValue()>();
+
+        r1.<org.h2.server.web.WebServer: int port> = $i3;
+
+        goto label15;
+
+     label05:
+        $z4 = staticinvoke <org.h2.util.Tool: boolean isOption(java.lang.String,java.lang.String)>(r17, "-webSSL");
+
+        if $z4 == false goto label06;
+
+        r1.<org.h2.server.web.WebServer: boolean ssl> = 1;
+
+        goto label15;
+
+     label06:
+        $z5 = staticinvoke <org.h2.util.Tool: boolean isOption(java.lang.String,java.lang.String)>(r17, "-webAllowOthers");
+
+        if $z5 == false goto label07;
+
+        r1.<org.h2.server.web.WebServer: boolean allowOthers> = 1;
+
+        goto label15;
+
+     label07:
+        $z6 = staticinvoke <org.h2.util.Tool: boolean isOption(java.lang.String,java.lang.String)>(r17, "-webExternalNames");
+
+        if $z6 == false goto label08;
+
+        i6 = i6 + 1;
+
+        $r10 = r0[i6];
+
+        virtualinvoke r1.<org.h2.server.web.WebServer: void setExternalNames(java.lang.String)>($r10);
+
+        goto label15;
+
+     label08:
+        $z7 = staticinvoke <org.h2.util.Tool: boolean isOption(java.lang.String,java.lang.String)>(r17, "-webDaemon");
+
+        if $z7 == false goto label09;
+
+        r1.<org.h2.server.web.WebServer: boolean isDaemon> = 1;
+
+        goto label15;
+
+     label09:
+        $z8 = staticinvoke <org.h2.util.Tool: boolean isOption(java.lang.String,java.lang.String)>(r17, "-baseDir");
+
+        if $z8 == false goto label10;
+
+        i6 = i6 + 1;
+
+        r18 = r0[i6];
+
+        staticinvoke <org.h2.engine.SysProperties: void setBaseDir(java.lang.String)>(r18);
+
+        goto label15;
+
+     label10:
+        $z9 = staticinvoke <org.h2.util.Tool: boolean isOption(java.lang.String,java.lang.String)>(r17, "-ifExists");
+
+        if $z9 == false goto label11;
+
+        r1.<org.h2.server.web.WebServer: boolean ifExists> = 1;
+
+        goto label15;
+
+     label11:
+        $z10 = staticinvoke <org.h2.util.Tool: boolean isOption(java.lang.String,java.lang.String)>(r17, "-ifNotExists");
+
+        if $z10 == false goto label12;
+
+        r1.<org.h2.server.web.WebServer: boolean ifExists> = 0;
+
+        goto label15;
+
+     label12:
+        $z11 = staticinvoke <org.h2.util.Tool: boolean isOption(java.lang.String,java.lang.String)>(r17, "-webAdminPassword");
+
+        if $z11 == false goto label13;
+
+        i6 = i6 + 1;
+
+        $r9 = r0[i6];
+
+        virtualinvoke r1.<org.h2.server.web.WebServer: void setAdminPassword(java.lang.String)>($r9);
+
+        goto label15;
+
+     label13:
+        $z12 = staticinvoke <org.h2.util.Tool: boolean isOption(java.lang.String,java.lang.String)>(r17, "-properties");
+
+        if $z12 == false goto label14;
+
+        i6 = i6 + 1;
+
+        goto label15;
+
+     label14:
+        $z13 = staticinvoke <org.h2.util.Tool: boolean isOption(java.lang.String,java.lang.String)>(r17, "-trace");
+
+        if $z13 == false goto label15;
+
+        r1.<org.h2.server.web.WebServer: boolean trace> = 1;
+
+     label15:
+        i6 = i6 + 1;
+
+        goto label04;
+
+     label16:
+        $r8 = <org.h2.server.web.WebServer: java.lang.String[][] LANGUAGES>;
+
+        $i2 = lengthof $r8;
+
+        i7 = 0;
+
+     label17:
+        if i7 >= $i2 goto label18;
+
+        r5 = $r8[i7];
+
+        $r7 = r1.<org.h2.server.web.WebServer: java.util.HashSet languages>;
+
+        $r6 = r5[0];
+
+        virtualinvoke $r7.<java.util.HashSet: boolean add(java.lang.Object)>($r6);
+
+        i7 = i7 + 1;
+
+        goto label17;
+
+     label18:
+        $z2 = r1.<org.h2.server.web.WebServer: boolean allowOthers>;
+
+        if $z2 == false goto label19;
+
+        r1.<org.h2.server.web.WebServer: java.lang.String key> = null;
+
+     label19:
+        specialinvoke r1.<org.h2.server.web.WebServer: void updateURL()>();
+
+        return;
+    }
+
+    public java.lang.String getURL()
+    {
+        org.h2.server.web.WebServer r0;
+        java.lang.String $r1;
+
+        r0 := @this: org.h2.server.web.WebServer;
+
+        specialinvoke r0.<org.h2.server.web.WebServer: void updateURL()>();
+
+        $r1 = r0.<org.h2.server.web.WebServer: java.lang.String url>;
+
+        return $r1;
+    }
+
+    public java.lang.String getHost()
+    {
+        org.h2.server.web.WebServer r0;
+        java.lang.String $r1, $r2;
+
+        r0 := @this: org.h2.server.web.WebServer;
+
+        $r1 = r0.<org.h2.server.web.WebServer: java.lang.String host>;
+
+        if $r1 != null goto label1;
+
+        specialinvoke r0.<org.h2.server.web.WebServer: void updateURL()>();
+
+     label1:
+        $r2 = r0.<org.h2.server.web.WebServer: java.lang.String host>;
+
+        return $r2;
+    }
+
+    private void updateURL()
+    {
+        java.net.ServerSocket $r9;
+        int $i0;
+        java.lang.String $r1, $r2, $r4, $r8, $r10, $r14, $r15;
+        java.lang.NoClassDefFoundError $r13;
+        boolean $z0;
+        org.h2.server.web.WebServer r0;
+        java.lang.StringBuilder $r3, $r5, $r6, $r7, $r11, $r12;
+
+        r0 := @this: org.h2.server.web.WebServer;
+
+     label1:
+        $r1 = staticinvoke <org.h2.util.NetUtils: java.lang.String getLocalAddress()>();
+
+        $r2 = staticinvoke <org.h2.util.StringUtils: java.lang.String toLowerEnglish(java.lang.String)>($r1);
+
+        r0.<org.h2.server.web.WebServer: java.lang.String host> = $r2;
+
+        $r3 = new java.lang.StringBuilder;
+
+        $z0 = r0.<org.h2.server.web.WebServer: boolean ssl>;
+
+        if $z0 == false goto label2;
+
+        $r14 = "https";
+
+        goto label3;
+
+     label2:
+        $r14 = "http";
+
+     label3:
+        specialinvoke $r3.<java.lang.StringBuilder: void <init>(java.lang.String)>($r14);
+
+        $r5 = virtualinvoke $r3.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("://");
+
+        $r4 = r0.<org.h2.server.web.WebServer: java.lang.String host>;
+
+        $r6 = virtualinvoke $r5.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r4);
+
+        $r7 = virtualinvoke $r6.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(58);
+
+        $i0 = r0.<org.h2.server.web.WebServer: int port>;
+
+        $r12 = virtualinvoke $r7.<java.lang.StringBuilder: java.lang.StringBuilder append(int)>($i0);
+
+        $r8 = r0.<org.h2.server.web.WebServer: java.lang.String key>;
+
+        if $r8 == null goto label4;
+
+        $r9 = r0.<org.h2.server.web.WebServer: java.net.ServerSocket serverSocket>;
+
+        if $r9 == null goto label4;
+
+        $r11 = virtualinvoke $r12.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("?key=");
+
+        $r10 = r0.<org.h2.server.web.WebServer: java.lang.String key>;
+
+        virtualinvoke $r11.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r10);
+
+     label4:
+        $r15 = virtualinvoke $r12.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        r0.<org.h2.server.web.WebServer: java.lang.String url> = $r15;
+
+     label5:
+        goto label7;
+
+     label6:
+        $r13 := @caughtexception;
+
+     label7:
+        return;
+
+        catch java.lang.NoClassDefFoundError from label1 to label5 with label6;
+    }
+
+    public void start()
+    {
+        java.net.ServerSocket $r1, $r2;
+        org.h2.server.web.WebServer r0;
+        int $i0, $i1;
+        boolean $z0;
+
+        r0 := @this: org.h2.server.web.WebServer;
+
+        $i0 = r0.<org.h2.server.web.WebServer: int port>;
+
+        $z0 = r0.<org.h2.server.web.WebServer: boolean ssl>;
+
+        $r1 = staticinvoke <org.h2.util.NetUtils: java.net.ServerSocket createServerSocket(int,boolean)>($i0, $z0);
+
+        r0.<org.h2.server.web.WebServer: java.net.ServerSocket serverSocket> = $r1;
+
+        $r2 = r0.<org.h2.server.web.WebServer: java.net.ServerSocket serverSocket>;
+
+        $i1 = virtualinvoke $r2.<java.net.ServerSocket: int getLocalPort()>();
+
+        r0.<org.h2.server.web.WebServer: int port> = $i1;
+
+        specialinvoke r0.<org.h2.server.web.WebServer: void updateURL()>();
+
+        return;
+    }
+
+    public void listen()
+    {
+        org.h2.server.web.WebServer r0;
+        java.net.Socket r8;
+        java.util.Set $r5;
+        java.lang.Exception $r6;
+        java.net.ServerSocket $r2, $r3;
+        java.lang.Thread $r1;
+        java.lang.String $r7;
+        org.h2.server.web.WebThread $r4;
+
+        r0 := @this: org.h2.server.web.WebServer;
+
+        $r1 = staticinvoke <java.lang.Thread: java.lang.Thread currentThread()>();
+
+        r0.<org.h2.server.web.WebServer: java.lang.Thread listenerThread> = $r1;
+
+     label1:
+        $r2 = r0.<org.h2.server.web.WebServer: java.net.ServerSocket serverSocket>;
+
+        if $r2 == null goto label2;
+
+        $r3 = r0.<org.h2.server.web.WebServer: java.net.ServerSocket serverSocket>;
+
+        r8 = virtualinvoke $r3.<java.net.ServerSocket: java.net.Socket accept()>();
+
+        $r4 = new org.h2.server.web.WebThread;
+
+        specialinvoke $r4.<org.h2.server.web.WebThread: void <init>(java.net.Socket,org.h2.server.web.WebServer)>(r8, r0);
+
+        $r5 = r0.<org.h2.server.web.WebServer: java.util.Set running>;
+
+        interfaceinvoke $r5.<java.util.Set: boolean add(java.lang.Object)>($r4);
+
+        virtualinvoke $r4.<org.h2.server.web.WebThread: void start()>();
+
+        goto label1;
+
+     label2:
+        goto label4;
+
+     label3:
+        $r6 := @caughtexception;
+
+        $r7 = virtualinvoke $r6.<java.lang.Exception: java.lang.String toString()>();
+
+        virtualinvoke r0.<org.h2.server.web.WebServer: void trace(java.lang.String)>($r7);
+
+     label4:
+        return;
+
+        catch java.lang.Exception from label1 to label2 with label3;
+    }
+
+    public boolean isRunning(boolean)
+    {
+        java.net.ServerSocket $r1;
+        org.h2.server.web.WebServer r0;
+        java.net.Socket r3;
+        int $i0;
+        java.lang.Exception $r2;
+        boolean $z0, z1;
+
+        r0 := @this: org.h2.server.web.WebServer;
+
+        z1 := @parameter0: boolean;
+
+        $r1 = r0.<org.h2.server.web.WebServer: java.net.ServerSocket serverSocket>;
+
+        if $r1 != null goto label1;
+
+        return 0;
+
+     label1:
+        $i0 = r0.<org.h2.server.web.WebServer: int port>;
+
+        $z0 = r0.<org.h2.server.web.WebServer: boolean ssl>;
+
+        r3 = staticinvoke <org.h2.util.NetUtils: java.net.Socket createLoopbackSocket(int,boolean)>($i0, $z0);
+
+        virtualinvoke r3.<java.net.Socket: void close()>();
+
+     label2:
+        return 1;
+
+     label3:
+        $r2 := @caughtexception;
+
+        if z1 == false goto label4;
+
+        virtualinvoke r0.<org.h2.server.web.WebServer: void traceError(java.lang.Throwable)>($r2);
+
+     label4:
+        return 0;
+
+        catch java.lang.Exception from label1 to label2 with label3;
+    }
+
+    public boolean isStopped()
+    {
+        java.net.ServerSocket $r1;
+        org.h2.server.web.WebServer r0;
+        boolean $z0;
+
+        r0 := @this: org.h2.server.web.WebServer;
+
+        $r1 = r0.<org.h2.server.web.WebServer: java.net.ServerSocket serverSocket>;
+
+        if $r1 != null goto label1;
+
+        $z0 = 1;
+
+        goto label2;
+
+     label1:
+        $z0 = 0;
+
+     label2:
+        return $z0;
+    }
+
+    public void stop()
+    {
+        java.util.HashMap $r13;
+        java.util.ArrayList $r2, $r12;
+        java.net.ServerSocket $r1, $r7;
+        org.h2.server.web.WebSession r16;
+        java.lang.Thread $r6, $r11;
+        org.h2.server.web.WebThread r18;
+        boolean $z0, $z1;
+        org.h2.server.web.WebServer r0;
+        java.util.Iterator $r15, r17;
+        java.util.Collection $r14;
+        java.util.Set $r3;
+        java.io.IOException $r10;
+        java.lang.Exception $r8;
+        java.lang.InterruptedException $r9;
+        java.lang.Object $r4, $r5;
+
+        r0 := @this: org.h2.server.web.WebServer;
+
+        $r1 = r0.<org.h2.server.web.WebServer: java.net.ServerSocket serverSocket>;
+
+        if $r1 == null goto label05;
+
+     label01:
+        $r7 = r0.<org.h2.server.web.WebServer: java.net.ServerSocket serverSocket>;
+
+        virtualinvoke $r7.<java.net.ServerSocket: void close()>();
+
+     label02:
+        goto label04;
+
+     label03:
+        $r10 := @caughtexception;
+
+        virtualinvoke r0.<org.h2.server.web.WebServer: void traceError(java.lang.Throwable)>($r10);
+
+     label04:
+        r0.<org.h2.server.web.WebServer: java.net.ServerSocket serverSocket> = null;
+
+     label05:
+        $r11 = r0.<org.h2.server.web.WebServer: java.lang.Thread listenerThread>;
+
+        if $r11 == null goto label09;
+
+     label06:
+        $r6 = r0.<org.h2.server.web.WebServer: java.lang.Thread listenerThread>;
+
+        virtualinvoke $r6.<java.lang.Thread: void join(long)>(1000L);
+
+     label07:
+        goto label09;
+
+     label08:
+        $r9 := @caughtexception;
+
+        staticinvoke <org.h2.message.DbException: void traceThrowable(java.lang.Throwable)>($r9);
+
+     label09:
+        $r12 = new java.util.ArrayList;
+
+        $r13 = r0.<org.h2.server.web.WebServer: java.util.HashMap sessions>;
+
+        $r14 = virtualinvoke $r13.<java.util.HashMap: java.util.Collection values()>();
+
+        specialinvoke $r12.<java.util.ArrayList: void <init>(java.util.Collection)>($r14);
+
+        $r15 = virtualinvoke $r12.<java.util.ArrayList: java.util.Iterator iterator()>();
+
+     label10:
+        $z1 = interfaceinvoke $r15.<java.util.Iterator: boolean hasNext()>();
+
+        if $z1 == false goto label11;
+
+        $r5 = interfaceinvoke $r15.<java.util.Iterator: java.lang.Object next()>();
+
+        r16 = (org.h2.server.web.WebSession) $r5;
+
+        virtualinvoke r16.<org.h2.server.web.WebSession: void close()>();
+
+        goto label10;
+
+     label11:
+        $r2 = new java.util.ArrayList;
+
+        $r3 = r0.<org.h2.server.web.WebServer: java.util.Set running>;
+
+        specialinvoke $r2.<java.util.ArrayList: void <init>(java.util.Collection)>($r3);
+
+        r17 = virtualinvoke $r2.<java.util.ArrayList: java.util.Iterator iterator()>();
+
+     label12:
+        $z0 = interfaceinvoke r17.<java.util.Iterator: boolean hasNext()>();
+
+        if $z0 == false goto label17;
+
+        $r4 = interfaceinvoke r17.<java.util.Iterator: java.lang.Object next()>();
+
+        r18 = (org.h2.server.web.WebThread) $r4;
+
+     label13:
+        virtualinvoke r18.<org.h2.server.web.WebThread: void stopNow()>();
+
+        virtualinvoke r18.<org.h2.server.web.WebThread: void join(int)>(100);
+
+     label14:
+        goto label16;
+
+     label15:
+        $r8 := @caughtexception;
+
+        virtualinvoke r0.<org.h2.server.web.WebServer: void traceError(java.lang.Throwable)>($r8);
+
+     label16:
+        goto label12;
+
+     label17:
+        return;
+
+        catch java.io.IOException from label01 to label02 with label03;
+        catch java.lang.InterruptedException from label06 to label07 with label08;
+        catch java.lang.Exception from label13 to label14 with label15;
+    }
+
+    void trace(java.lang.String)
+    {
+        java.io.PrintStream $r2;
+        org.h2.server.web.WebServer r0;
+        java.lang.String r1;
+        boolean $z0;
+
+        r0 := @this: org.h2.server.web.WebServer;
+
+        r1 := @parameter0: java.lang.String;
+
+        $z0 = r0.<org.h2.server.web.WebServer: boolean trace>;
+
+        if $z0 == false goto label1;
+
+        $r2 = <java.lang.System: java.io.PrintStream out>;
+
+        virtualinvoke $r2.<java.io.PrintStream: void println(java.lang.String)>(r1);
+
+     label1:
+        return;
+    }
+
+    void traceError(java.lang.Throwable)
+    {
+        java.lang.Throwable r1;
+        org.h2.server.web.WebServer r0;
+        boolean $z0;
+
+        r0 := @this: org.h2.server.web.WebServer;
+
+        r1 := @parameter0: java.lang.Throwable;
+
+        $z0 = r0.<org.h2.server.web.WebServer: boolean trace>;
+
+        if $z0 == false goto label1;
+
+        virtualinvoke r1.<java.lang.Throwable: void printStackTrace()>();
+
+     label1:
+        return;
+    }
+
+    boolean supportsLanguage(java.lang.String)
+    {
+        java.util.HashSet $r2;
+        org.h2.server.web.WebServer r0;
+        java.lang.String r1;
+        boolean $z0;
+
+        r0 := @this: org.h2.server.web.WebServer;
+
+        r1 := @parameter0: java.lang.String;
+
+        $r2 = r0.<org.h2.server.web.WebServer: java.util.HashSet languages>;
+
+        $z0 = virtualinvoke $r2.<java.util.HashSet: boolean contains(java.lang.Object)>(r1);
+
+        return $z0;
+    }
+
+    void readTranslations(org.h2.server.web.WebSession, java.lang.String)
+    {
+        byte[] r29;
+        org.h2.server.web.WebSession r20;
+        boolean $z0, $z1;
+        org.h2.server.web.WebServer r1;
+        java.util.Set $r18;
+        java.lang.StringBuilder $r2, $r4, $r5, $r7, $r8, $r9, $r10, $r14, $r15, $r16;
+        java.util.HashMap $r21;
+        java.nio.charset.Charset $r13;
+        java.lang.String r3, $r6, $r11, $r12, $r17, r25, $r26;
+        java.util.Map$Entry r23;
+        java.util.Properties $r0, r28;
+        java.util.Iterator r19;
+        java.io.IOException $r27;
+        java.lang.Object $r22, $r24;
+
+        r1 := @this: org.h2.server.web.WebServer;
+
+        r20 := @parameter0: org.h2.server.web.WebSession;
+
+        r3 := @parameter1: java.lang.String;
+
+        $r0 = new java.util.Properties;
+
+        specialinvoke $r0.<java.util.Properties: void <init>()>();
+
+        r28 = $r0;
+
+     label1:
+        $r2 = new java.lang.StringBuilder;
+
+        specialinvoke $r2.<java.lang.StringBuilder: void <init>()>();
+
+        $r4 = virtualinvoke $r2.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("translation: ");
+
+        $r5 = virtualinvoke $r4.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r3);
+
+        $r6 = virtualinvoke $r5.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        virtualinvoke r1.<org.h2.server.web.WebServer: void trace(java.lang.String)>($r6);
+
+        $r7 = new java.lang.StringBuilder;
+
+        specialinvoke $r7.<java.lang.StringBuilder: void <init>()>();
+
+        $r8 = virtualinvoke $r7.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("_text_");
+
+        $r9 = virtualinvoke $r8.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r3);
+
+        $r10 = virtualinvoke $r9.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(".prop");
+
+        $r11 = virtualinvoke $r10.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        r29 = virtualinvoke r1.<org.h2.server.web.WebServer: byte[] getFile(java.lang.String)>($r11);
+
+        $r12 = new java.lang.String;
+
+        $r13 = <java.nio.charset.StandardCharsets: java.nio.charset.Charset UTF_8>;
+
+        specialinvoke $r12.<java.lang.String: void <init>(byte[],java.nio.charset.Charset)>(r29, $r13);
+
+        $r14 = new java.lang.StringBuilder;
+
+        specialinvoke $r14.<java.lang.StringBuilder: void <init>()>();
+
+        $r15 = virtualinvoke $r14.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("  ");
+
+        $r16 = virtualinvoke $r15.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r12);
+
+        $r17 = virtualinvoke $r16.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        virtualinvoke r1.<org.h2.server.web.WebServer: void trace(java.lang.String)>($r17);
+
+        r28 = staticinvoke <org.h2.util.SortedProperties: org.h2.util.SortedProperties fromLines(java.lang.String)>($r12);
+
+        $r18 = virtualinvoke r28.<java.util.Properties: java.util.Set entrySet()>();
+
+        r19 = interfaceinvoke $r18.<java.util.Set: java.util.Iterator iterator()>();
+
+     label2:
+        $z0 = interfaceinvoke r19.<java.util.Iterator: boolean hasNext()>();
+
+        if $z0 == false goto label4;
+
+        $r22 = interfaceinvoke r19.<java.util.Iterator: java.lang.Object next()>();
+
+        r23 = (java.util.Map$Entry) $r22;
+
+        $r24 = interfaceinvoke r23.<java.util.Map$Entry: java.lang.Object getValue()>();
+
+        r25 = (java.lang.String) $r24;
+
+        $z1 = virtualinvoke r25.<java.lang.String: boolean startsWith(java.lang.String)>("#");
+
+        if $z1 == false goto label3;
+
+        $r26 = virtualinvoke r25.<java.lang.String: java.lang.String substring(int)>(1);
+
+        interfaceinvoke r23.<java.util.Map$Entry: java.lang.Object setValue(java.lang.Object)>($r26);
+
+     label3:
+        goto label2;
+
+     label4:
+        goto label6;
+
+     label5:
+        $r27 := @caughtexception;
+
+        staticinvoke <org.h2.message.DbException: void traceThrowable(java.lang.Throwable)>($r27);
+
+     label6:
+        $r21 = new java.util.HashMap;
+
+        specialinvoke $r21.<java.util.HashMap: void <init>(java.util.Map)>(r28);
+
+        virtualinvoke r20.<org.h2.server.web.WebSession: void put(java.lang.String,java.lang.Object)>("text", $r21);
+
+        return;
+
+        catch java.io.IOException from label1 to label4 with label5;
+    }
+
+    java.util.ArrayList getSessions()
+    {
+        org.h2.server.web.WebServer r1;
+        java.util.Iterator r5;
+        java.util.Collection $r4;
+        java.util.HashMap $r2, $r3, $r8;
+        java.util.ArrayList $r0;
+        org.h2.server.web.WebSession r7;
+        int $i0;
+        java.lang.Object $r6;
+        boolean $z0;
+
+        r1 := @this: org.h2.server.web.WebServer;
+
+        $r0 = new java.util.ArrayList;
+
+        $r2 = r1.<org.h2.server.web.WebServer: java.util.HashMap sessions>;
+
+        $i0 = virtualinvoke $r2.<java.util.HashMap: int size()>();
+
+        specialinvoke $r0.<java.util.ArrayList: void <init>(int)>($i0);
+
+        $r3 = r1.<org.h2.server.web.WebServer: java.util.HashMap sessions>;
+
+        $r4 = virtualinvoke $r3.<java.util.HashMap: java.util.Collection values()>();
+
+        r5 = interfaceinvoke $r4.<java.util.Collection: java.util.Iterator iterator()>();
+
+     label1:
+        $z0 = interfaceinvoke r5.<java.util.Iterator: boolean hasNext()>();
+
+        if $z0 == false goto label2;
+
+        $r6 = interfaceinvoke r5.<java.util.Iterator: java.lang.Object next()>();
+
+        r7 = (org.h2.server.web.WebSession) $r6;
+
+        $r8 = virtualinvoke r7.<org.h2.server.web.WebSession: java.util.HashMap getInfo()>();
+
+        virtualinvoke $r0.<java.util.ArrayList: boolean add(java.lang.Object)>($r8);
+
+        goto label1;
+
+     label2:
+        return $r0;
+    }
+
+    public java.lang.String getType()
+    {
+        org.h2.server.web.WebServer r0;
+
+        r0 := @this: org.h2.server.web.WebServer;
+
+        return "Web Console";
+    }
+
+    public java.lang.String getName()
+    {
+        org.h2.server.web.WebServer r0;
+
+        r0 := @this: org.h2.server.web.WebServer;
+
+        return "H2 Console Server";
+    }
+
+    void setAllowOthers(boolean)
+    {
+        org.h2.server.web.WebServer r0;
+        boolean z0;
+
+        r0 := @this: org.h2.server.web.WebServer;
+
+        z0 := @parameter0: boolean;
+
+        if z0 == false goto label1;
+
+        r0.<org.h2.server.web.WebServer: java.lang.String key> = null;
+
+     label1:
+        r0.<org.h2.server.web.WebServer: boolean allowOthers> = z0;
+
+        return;
+    }
+
+    public boolean getAllowOthers()
+    {
+        org.h2.server.web.WebServer r0;
+        boolean $z0;
+
+        r0 := @this: org.h2.server.web.WebServer;
+
+        $z0 = r0.<org.h2.server.web.WebServer: boolean allowOthers>;
+
+        return $z0;
+    }
+
+    void setExternalNames(java.lang.String)
+    {
+        org.h2.server.web.WebServer r0;
+        java.lang.String r1, $r2;
+
+        r0 := @this: org.h2.server.web.WebServer;
+
+        r1 := @parameter0: java.lang.String;
+
+        if r1 == null goto label1;
+
+        $r2 = staticinvoke <org.h2.util.StringUtils: java.lang.String toLowerEnglish(java.lang.String)>(r1);
+
+        goto label2;
+
+     label1:
+        $r2 = null;
+
+     label2:
+        r0.<org.h2.server.web.WebServer: java.lang.String externalNames> = $r2;
+
+        return;
+    }
+
+    java.lang.String getExternalNames()
+    {
+        org.h2.server.web.WebServer r0;
+        java.lang.String $r1;
+
+        r0 := @this: org.h2.server.web.WebServer;
+
+        $r1 = r0.<org.h2.server.web.WebServer: java.lang.String externalNames>;
+
+        return $r1;
+    }
+
+    void setSSL(boolean)
+    {
+        org.h2.server.web.WebServer r0;
+        boolean z0;
+
+        r0 := @this: org.h2.server.web.WebServer;
+
+        z0 := @parameter0: boolean;
+
+        r0.<org.h2.server.web.WebServer: boolean ssl> = z0;
+
+        return;
+    }
+
+    void setPort(int)
+    {
+        int i0;
+        org.h2.server.web.WebServer r0;
+
+        r0 := @this: org.h2.server.web.WebServer;
+
+        i0 := @parameter0: int;
+
+        r0.<org.h2.server.web.WebServer: int port> = i0;
+
+        return;
+    }
+
+    boolean getSSL()
+    {
+        org.h2.server.web.WebServer r0;
+        boolean $z0;
+
+        r0 := @this: org.h2.server.web.WebServer;
+
+        $z0 = r0.<org.h2.server.web.WebServer: boolean ssl>;
+
+        return $z0;
+    }
+
+    public int getPort()
+    {
+        int $i0;
+        org.h2.server.web.WebServer r0;
+
+        r0 := @this: org.h2.server.web.WebServer;
+
+        $i0 = r0.<org.h2.server.web.WebServer: int port>;
+
+        return $i0;
+    }
+
+    public boolean isCommandHistoryAllowed()
+    {
+        org.h2.server.web.WebServer r0;
+        java.lang.String $r1;
+        boolean $z0;
+
+        r0 := @this: org.h2.server.web.WebServer;
+
+        $r1 = r0.<org.h2.server.web.WebServer: java.lang.String commandHistoryString>;
+
+        if $r1 == null goto label1;
+
+        $z0 = 1;
+
+        goto label2;
+
+     label1:
+        $z0 = 0;
+
+     label2:
+        return $z0;
+    }
+
+    public void setCommandHistoryAllowed(boolean)
+    {
+        org.h2.server.web.WebServer r0;
+        java.lang.String $r1;
+        boolean z0;
+
+        r0 := @this: org.h2.server.web.WebServer;
+
+        z0 := @parameter0: boolean;
+
+        if z0 == false goto label1;
+
+        $r1 = r0.<org.h2.server.web.WebServer: java.lang.String commandHistoryString>;
+
+        if $r1 != null goto label2;
+
+        r0.<org.h2.server.web.WebServer: java.lang.String commandHistoryString> = "";
+
+        goto label2;
+
+     label1:
+        r0.<org.h2.server.web.WebServer: java.lang.String commandHistoryString> = null;
+
+     label2:
+        return;
+    }
+
+    public java.util.ArrayList getCommandHistoryList()
+    {
+        java.util.ArrayList $r12;
+        int $i0, $i1, $i2, $i3, $i7, $i8, i10, $i11, $i12;
+        java.lang.String $r2, $r4, $r5, $r6, $r7, $r8, $r9, $r10, $r11;
+        org.h2.server.web.WebServer r1;
+        char $c4, $c5, $c6, $c9;
+        java.lang.StringBuilder $r13;
+
+        r1 := @this: org.h2.server.web.WebServer;
+
+        $r12 = new java.util.ArrayList;
+
+        specialinvoke $r12.<java.util.ArrayList: void <init>()>();
+
+        $r2 = r1.<org.h2.server.web.WebServer: java.lang.String commandHistoryString>;
+
+        if $r2 != null goto label1;
+
+        return $r12;
+
+     label1:
+        $r13 = new java.lang.StringBuilder;
+
+        specialinvoke $r13.<java.lang.StringBuilder: void <init>()>();
+
+        i10 = 0;
+
+     label2:
+        $r4 = r1.<org.h2.server.web.WebServer: java.lang.String commandHistoryString>;
+
+        $i0 = virtualinvoke $r4.<java.lang.String: int length()>();
+
+        if i10 == $i0 goto label3;
+
+        $r7 = r1.<org.h2.server.web.WebServer: java.lang.String commandHistoryString>;
+
+        $c4 = virtualinvoke $r7.<java.lang.String: char charAt(int)>(i10);
+
+        $i11 = (int) $c4;
+
+        if $i11 != 59 goto label5;
+
+     label3:
+        $i1 = virtualinvoke $r13.<java.lang.StringBuilder: int length()>();
+
+        if $i1 <= 0 goto label4;
+
+        $r6 = virtualinvoke $r13.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        virtualinvoke $r12.<java.util.ArrayList: boolean add(java.lang.Object)>($r6);
+
+        $i3 = virtualinvoke $r13.<java.lang.StringBuilder: int length()>();
+
+        virtualinvoke $r13.<java.lang.StringBuilder: java.lang.StringBuilder delete(int,int)>(0, $i3);
+
+     label4:
+        $r5 = r1.<org.h2.server.web.WebServer: java.lang.String commandHistoryString>;
+
+        $i2 = virtualinvoke $r5.<java.lang.String: int length()>();
+
+        if i10 != $i2 goto label7;
+
+        goto label8;
+
+     label5:
+        $r8 = r1.<org.h2.server.web.WebServer: java.lang.String commandHistoryString>;
+
+        $c5 = virtualinvoke $r8.<java.lang.String: char charAt(int)>(i10);
+
+        $i12 = (int) $c5;
+
+        if $i12 != 92 goto label6;
+
+        $r10 = r1.<org.h2.server.web.WebServer: java.lang.String commandHistoryString>;
+
+        $i7 = virtualinvoke $r10.<java.lang.String: int length()>();
+
+        $i8 = $i7 - 1;
+
+        if i10 >= $i8 goto label6;
+
+        $r11 = r1.<org.h2.server.web.WebServer: java.lang.String commandHistoryString>;
+
+        i10 = i10 + 1;
+
+        $c9 = virtualinvoke $r11.<java.lang.String: char charAt(int)>(i10);
+
+        virtualinvoke $r13.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>($c9);
+
+        goto label7;
+
+     label6:
+        $r9 = r1.<org.h2.server.web.WebServer: java.lang.String commandHistoryString>;
+
+        $c6 = virtualinvoke $r9.<java.lang.String: char charAt(int)>(i10);
+
+        virtualinvoke $r13.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>($c6);
+
+     label7:
+        i10 = i10 + 1;
+
+        goto label2;
+
+     label8:
+        return $r12;
+    }
+
+    public void saveCommandHistoryList(java.util.ArrayList)
+    {
+        org.h2.server.web.WebServer r3;
+        java.util.Iterator r2;
+        java.util.ArrayList r1;
+        int $i0;
+        java.lang.StringBuilder $r0;
+        java.lang.Object $r5;
+        java.lang.String $r4, r6, $r7, $r8;
+        boolean $z0;
+
+        r3 := @this: org.h2.server.web.WebServer;
+
+        r1 := @parameter0: java.util.ArrayList;
+
+        $r0 = new java.lang.StringBuilder;
+
+        specialinvoke $r0.<java.lang.StringBuilder: void <init>()>();
+
+        r2 = virtualinvoke r1.<java.util.ArrayList: java.util.Iterator iterator()>();
+
+     label1:
+        $z0 = interfaceinvoke r2.<java.util.Iterator: boolean hasNext()>();
+
+        if $z0 == false goto label3;
+
+        $r5 = interfaceinvoke r2.<java.util.Iterator: java.lang.Object next()>();
+
+        r6 = (java.lang.String) $r5;
+
+        $i0 = virtualinvoke $r0.<java.lang.StringBuilder: int length()>();
+
+        if $i0 <= 0 goto label2;
+
+        virtualinvoke $r0.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(59);
+
+     label2:
+        $r7 = virtualinvoke r6.<java.lang.String: java.lang.String replace(java.lang.CharSequence,java.lang.CharSequence)>("\\", "\\\\");
+
+        $r8 = virtualinvoke $r7.<java.lang.String: java.lang.String replace(java.lang.CharSequence,java.lang.CharSequence)>(";", "\\;");
+
+        virtualinvoke $r0.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r8);
+
+        goto label1;
+
+     label3:
+        $r4 = virtualinvoke $r0.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        r3.<org.h2.server.web.WebServer: java.lang.String commandHistoryString> = $r4;
+
+        virtualinvoke r3.<org.h2.server.web.WebServer: void saveProperties(java.util.Properties)>(null);
+
+        return;
+    }
+
+    org.h2.server.web.ConnectionInfo getSetting(java.lang.String)
+    {
+        org.h2.server.web.WebServer r0;
+        java.util.HashMap $r2;
+        java.lang.Object $r3;
+        java.lang.String r1;
+        org.h2.server.web.ConnectionInfo $r4;
+
+        r0 := @this: org.h2.server.web.WebServer;
+
+        r1 := @parameter0: java.lang.String;
+
+        $r2 = r0.<org.h2.server.web.WebServer: java.util.HashMap connInfoMap>;
+
+        $r3 = virtualinvoke $r2.<java.util.HashMap: java.lang.Object get(java.lang.Object)>(r1);
+
+        $r4 = (org.h2.server.web.ConnectionInfo) $r3;
+
+        return $r4;
+    }
+
+    void updateSetting(org.h2.server.web.ConnectionInfo)
+    {
+        org.h2.server.web.WebServer r0;
+        int $i0, $i1;
+        java.util.HashMap $r3;
+        java.lang.String $r2;
+        org.h2.server.web.ConnectionInfo r1;
+
+        r0 := @this: org.h2.server.web.WebServer;
+
+        r1 := @parameter0: org.h2.server.web.ConnectionInfo;
+
+        $r3 = r0.<org.h2.server.web.WebServer: java.util.HashMap connInfoMap>;
+
+        $r2 = r1.<org.h2.server.web.ConnectionInfo: java.lang.String name>;
+
+        virtualinvoke $r3.<java.util.HashMap: java.lang.Object put(java.lang.Object,java.lang.Object)>($r2, r1);
+
+        $i0 = <org.h2.server.web.WebServer: int ticker>;
+
+        $i1 = $i0 + 1;
+
+        <org.h2.server.web.WebServer: int ticker> = $i1;
+
+        r1.<org.h2.server.web.ConnectionInfo: int lastAccess> = $i0;
+
+        return;
+    }
+
+    void removeSetting(java.lang.String)
+    {
+        org.h2.server.web.WebServer r0;
+        java.util.HashMap $r2;
+        java.lang.String r1;
+
+        r0 := @this: org.h2.server.web.WebServer;
+
+        r1 := @parameter0: java.lang.String;
+
+        $r2 = r0.<org.h2.server.web.WebServer: java.util.HashMap connInfoMap>;
+
+        virtualinvoke $r2.<java.util.HashMap: java.lang.Object remove(java.lang.Object)>(r1);
+
+        return;
+    }
+
+    private java.util.Properties loadProperties()
+    {
+        org.h2.server.web.WebServer r0;
+        org.h2.util.SortedProperties $r9;
+        java.util.Properties $r10, $r12;
+        java.lang.Exception $r11;
+        java.lang.StringBuilder $r3, $r5, $r6, $r7;
+        java.lang.String $r1, $r2, $r4, $r8;
+        boolean $z0;
+
+        r0 := @this: org.h2.server.web.WebServer;
+
+     label1:
+        $r2 = "null";
+
+        $r1 = r0.<org.h2.server.web.WebServer: java.lang.String serverPropertiesDir>;
+
+        $z0 = virtualinvoke $r2.<java.lang.String: boolean equals(java.lang.Object)>($r1);
+
+        if $z0 == false goto label3;
+
+        $r10 = new java.util.Properties;
+
+        specialinvoke $r10.<java.util.Properties: void <init>()>();
+
+     label2:
+        return $r10;
+
+     label3:
+        $r3 = new java.lang.StringBuilder;
+
+        specialinvoke $r3.<java.lang.StringBuilder: void <init>()>();
+
+        $r4 = r0.<org.h2.server.web.WebServer: java.lang.String serverPropertiesDir>;
+
+        $r5 = virtualinvoke $r3.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r4);
+
+        $r6 = virtualinvoke $r5.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("/");
+
+        $r7 = virtualinvoke $r6.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(".h2.server.properties");
+
+        $r8 = virtualinvoke $r7.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        $r9 = staticinvoke <org.h2.util.SortedProperties: org.h2.util.SortedProperties loadProperties(java.lang.String)>($r8);
+
+     label4:
+        return $r9;
+
+     label5:
+        $r11 := @caughtexception;
+
+        staticinvoke <org.h2.message.DbException: void traceThrowable(java.lang.Throwable)>($r11);
+
+        $r12 = new java.util.Properties;
+
+        specialinvoke $r12.<java.util.Properties: void <init>()>();
+
+        return $r12;
+
+        catch java.lang.Exception from label1 to label2 with label5;
+        catch java.lang.Exception from label3 to label4 with label5;
+    }
+
+    java.lang.String[] getSettingNames()
+    {
+        org.h2.server.web.WebServer r0;
+        java.lang.String[] r2;
+        java.util.ArrayList r1;
+        org.h2.server.web.ConnectionInfo $r4;
+        int $i0, $i1, i2;
+        java.lang.Object $r3;
+        java.lang.String $r5;
+
+        r0 := @this: org.h2.server.web.WebServer;
+
+        r1 = virtualinvoke r0.<org.h2.server.web.WebServer: java.util.ArrayList getSettings()>();
+
+        $i0 = virtualinvoke r1.<java.util.ArrayList: int size()>();
+
+        r2 = newarray (java.lang.String)[$i0];
+
+        i2 = 0;
+
+     label1:
+        $i1 = virtualinvoke r1.<java.util.ArrayList: int size()>();
+
+        if i2 >= $i1 goto label2;
+
+        $r3 = virtualinvoke r1.<java.util.ArrayList: java.lang.Object get(int)>(i2);
+
+        $r4 = (org.h2.server.web.ConnectionInfo) $r3;
+
+        $r5 = $r4.<org.h2.server.web.ConnectionInfo: java.lang.String name>;
+
+        r2[i2] = $r5;
+
+        i2 = i2 + 1;
+
+        goto label1;
+
+     label2:
+        return r2;
+    }
+
+    synchronized java.util.ArrayList getSettings()
+    {
+        java.util.HashMap $r2, $r3;
+        java.lang.String[] r11;
+        java.util.ArrayList $r0;
+        org.h2.server.web.ConnectionInfo $r7, $r10;
+        int $i0, $i1, i2, i3, i4;
+        java.lang.String $r6, $r8, r9;
+        org.h2.server.web.WebServer r1;
+        java.util.Properties r5;
+        java.util.Collection $r4;
+
+        r1 := @this: org.h2.server.web.WebServer;
+
+        $r0 = new java.util.ArrayList;
+
+        specialinvoke $r0.<java.util.ArrayList: void <init>()>();
+
+        $r2 = r1.<org.h2.server.web.WebServer: java.util.HashMap connInfoMap>;
+
+        $i0 = virtualinvoke $r2.<java.util.HashMap: int size()>();
+
+        if $i0 != 0 goto label7;
+
+        r5 = specialinvoke r1.<org.h2.server.web.WebServer: java.util.Properties loadProperties()>();
+
+        $i1 = virtualinvoke r5.<java.util.Properties: int size()>();
+
+        if $i1 != 0 goto label3;
+
+        r11 = <org.h2.server.web.WebServer: java.lang.String[] GENERIC>;
+
+        i2 = lengthof r11;
+
+        i3 = 0;
+
+     label1:
+        if i3 >= i2 goto label2;
+
+        r9 = r11[i3];
+
+        $r10 = new org.h2.server.web.ConnectionInfo;
+
+        specialinvoke $r10.<org.h2.server.web.ConnectionInfo: void <init>(java.lang.String)>(r9);
+
+        virtualinvoke $r0.<java.util.ArrayList: boolean add(java.lang.Object)>($r10);
+
+        virtualinvoke r1.<org.h2.server.web.WebServer: void updateSetting(org.h2.server.web.ConnectionInfo)>($r10);
+
+        i3 = i3 + 1;
+
+        goto label1;
+
+     label2:
+        goto label6;
+
+     label3:
+        i4 = 0;
+
+     label4:
+        $r6 = staticinvoke <java.lang.Integer: java.lang.String toString(int)>(i4);
+
+        $r8 = virtualinvoke r5.<java.util.Properties: java.lang.String getProperty(java.lang.String)>($r6);
+
+        if $r8 != null goto label5;
+
+        goto label6;
+
+     label5:
+        $r7 = new org.h2.server.web.ConnectionInfo;
+
+        specialinvoke $r7.<org.h2.server.web.ConnectionInfo: void <init>(java.lang.String)>($r8);
+
+        virtualinvoke $r0.<java.util.ArrayList: boolean add(java.lang.Object)>($r7);
+
+        virtualinvoke r1.<org.h2.server.web.WebServer: void updateSetting(org.h2.server.web.ConnectionInfo)>($r7);
+
+        i4 = i4 + 1;
+
+        goto label4;
+
+     label6:
+        goto label8;
+
+     label7:
+        $r3 = r1.<org.h2.server.web.WebServer: java.util.HashMap connInfoMap>;
+
+        $r4 = virtualinvoke $r3.<java.util.HashMap: java.util.Collection values()>();
+
+        virtualinvoke $r0.<java.util.ArrayList: boolean addAll(java.util.Collection)>($r4);
+
+     label8:
+        staticinvoke <java.util.Collections: void sort(java.util.List)>($r0);
+
+        return $r0;
+    }
+
+    synchronized void saveProperties(java.util.Properties)
+    {
+        byte[] $r18, $r21;
+        org.h2.util.SortedProperties $r13;
+        org.h2.server.web.ConnectionInfo r10;
+        boolean $z0, $z1, $z2, $z3, $z4;
+        org.h2.server.web.WebServer r0;
+        java.lang.Exception $r24;
+        java.lang.StringBuilder $r3, $r5, $r6, $r7;
+        java.util.ArrayList $r27;
+        int $i0, $i1, $i2, $i3, $i4, i5;
+        java.lang.String $r1, $r2, $r4, $r8, $r11, $r12, $r14, $r15, $r16, $r17, $r19, $r20, $r22, $r23;
+        java.io.OutputStream r28;
+        java.util.Properties r25, r26;
+        java.lang.Object $r9;
+
+        r0 := @this: org.h2.server.web.WebServer;
+
+        r25 := @parameter0: java.util.Properties;
+
+     label01:
+        if r25 != null goto label04;
+
+        r26 = specialinvoke r0.<org.h2.server.web.WebServer: java.util.Properties loadProperties()>();
+
+        $r13 = new org.h2.util.SortedProperties;
+
+        specialinvoke $r13.<org.h2.util.SortedProperties: void <init>()>();
+
+        r25 = $r13;
+
+        $i2 = r0.<org.h2.server.web.WebServer: int port>;
+
+        $i3 = staticinvoke <org.h2.util.SortedProperties: int getIntProperty(java.util.Properties,java.lang.String,int)>(r26, "webPort", $i2);
+
+        $r14 = staticinvoke <java.lang.Integer: java.lang.String toString(int)>($i3);
+
+        virtualinvoke $r13.<java.util.Properties: java.lang.Object setProperty(java.lang.String,java.lang.String)>("webPort", $r14);
+
+        $z1 = r0.<org.h2.server.web.WebServer: boolean allowOthers>;
+
+        $z2 = staticinvoke <org.h2.util.SortedProperties: boolean getBooleanProperty(java.util.Properties,java.lang.String,boolean)>(r26, "webAllowOthers", $z1);
+
+        $r15 = staticinvoke <java.lang.Boolean: java.lang.String toString(boolean)>($z2);
+
+        virtualinvoke $r13.<java.util.Properties: java.lang.Object setProperty(java.lang.String,java.lang.String)>("webAllowOthers", $r15);
+
+        $r16 = r0.<org.h2.server.web.WebServer: java.lang.String externalNames>;
+
+        if $r16 == null goto label02;
+
+        $r23 = r0.<org.h2.server.web.WebServer: java.lang.String externalNames>;
+
+        virtualinvoke $r13.<java.util.Properties: java.lang.Object setProperty(java.lang.String,java.lang.String)>("webExternalNames", $r23);
+
+     label02:
+        $z3 = r0.<org.h2.server.web.WebServer: boolean ssl>;
+
+        $z4 = staticinvoke <org.h2.util.SortedProperties: boolean getBooleanProperty(java.util.Properties,java.lang.String,boolean)>(r26, "webSSL", $z3);
+
+        $r17 = staticinvoke <java.lang.Boolean: java.lang.String toString(boolean)>($z4);
+
+        virtualinvoke $r13.<java.util.Properties: java.lang.Object setProperty(java.lang.String,java.lang.String)>("webSSL", $r17);
+
+        $r18 = r0.<org.h2.server.web.WebServer: byte[] adminPassword>;
+
+        if $r18 == null goto label03;
+
+        $r21 = r0.<org.h2.server.web.WebServer: byte[] adminPassword>;
+
+        $r22 = staticinvoke <org.h2.util.StringUtils: java.lang.String convertBytesToHex(byte[])>($r21);
+
+        virtualinvoke $r13.<java.util.Properties: java.lang.Object setProperty(java.lang.String,java.lang.String)>("webAdminPassword", $r22);
+
+     label03:
+        $r19 = r0.<org.h2.server.web.WebServer: java.lang.String commandHistoryString>;
+
+        if $r19 == null goto label04;
+
+        $r20 = r0.<org.h2.server.web.WebServer: java.lang.String commandHistoryString>;
+
+        virtualinvoke $r13.<java.util.Properties: java.lang.Object setProperty(java.lang.String,java.lang.String)>("commandHistory", $r20);
+
+     label04:
+        $r27 = virtualinvoke r0.<org.h2.server.web.WebServer: java.util.ArrayList getSettings()>();
+
+        $i4 = virtualinvoke $r27.<java.util.ArrayList: int size()>();
+
+        i5 = 0;
+
+     label05:
+        if i5 >= $i4 goto label07;
+
+        $r9 = virtualinvoke $r27.<java.util.ArrayList: java.lang.Object get(int)>(i5);
+
+        r10 = (org.h2.server.web.ConnectionInfo) $r9;
+
+        if r10 == null goto label06;
+
+        $i0 = $i4 - i5;
+
+        $i1 = $i0 - 1;
+
+        $r12 = staticinvoke <java.lang.Integer: java.lang.String toString(int)>($i1);
+
+        $r11 = virtualinvoke r10.<org.h2.server.web.ConnectionInfo: java.lang.String getString()>();
+
+        virtualinvoke r25.<java.util.Properties: java.lang.Object setProperty(java.lang.String,java.lang.String)>($r12, $r11);
+
+     label06:
+        i5 = i5 + 1;
+
+        goto label05;
+
+     label07:
+        $r2 = "null";
+
+        $r1 = r0.<org.h2.server.web.WebServer: java.lang.String serverPropertiesDir>;
+
+        $z0 = virtualinvoke $r2.<java.lang.String: boolean equals(java.lang.Object)>($r1);
+
+        if $z0 != 0 goto label08;
+
+        $r3 = new java.lang.StringBuilder;
+
+        specialinvoke $r3.<java.lang.StringBuilder: void <init>()>();
+
+        $r4 = r0.<org.h2.server.web.WebServer: java.lang.String serverPropertiesDir>;
+
+        $r5 = virtualinvoke $r3.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r4);
+
+        $r6 = virtualinvoke $r5.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("/");
+
+        $r7 = virtualinvoke $r6.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(".h2.server.properties");
+
+        $r8 = virtualinvoke $r7.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        r28 = staticinvoke <org.h2.store.fs.FileUtils: java.io.OutputStream newOutputStream(java.lang.String,boolean)>($r8, 0);
+
+        virtualinvoke r25.<java.util.Properties: void store(java.io.OutputStream,java.lang.String)>(r28, "H2 Server Properties");
+
+        virtualinvoke r28.<java.io.OutputStream: void close()>();
+
+     label08:
+        goto label10;
+
+     label09:
+        $r24 := @caughtexception;
+
+        staticinvoke <org.h2.message.DbException: void traceThrowable(java.lang.Throwable)>($r24);
+
+     label10:
+        return;
+
+        catch java.lang.Exception from label01 to label08 with label09;
+    }
+
+    java.sql.Connection getConnection(java.lang.String, java.lang.String, java.lang.String, java.lang.String, java.lang.String, org.h2.util.NetworkConnectionInfo) throws java.sql.SQLException
+    {
+        java.sql.Connection $r12;
+        org.h2.util.NetworkConnectionInfo r2;
+        java.lang.String r0, r1, $r4, r5, $r6, r7, r8, r9, r10, $r11;
+        boolean $z0, $z1, $z2, $z3;
+        org.h2.server.web.WebServer r3;
+
+        r3 := @this: org.h2.server.web.WebServer;
+
+        r7 := @parameter0: java.lang.String;
+
+        r8 := @parameter1: java.lang.String;
+
+        r0 := @parameter2: java.lang.String;
+
+        r1 := @parameter3: java.lang.String;
+
+        r5 := @parameter4: java.lang.String;
+
+        r2 := @parameter5: org.h2.util.NetworkConnectionInfo;
+
+        r9 = virtualinvoke r7.<java.lang.String: java.lang.String trim()>();
+
+        r10 = virtualinvoke r8.<java.lang.String: java.lang.String trim()>();
+
+        $r11 = virtualinvoke r0.<java.lang.String: java.lang.String trim()>();
+
+        $z0 = r3.<org.h2.server.web.WebServer: boolean ifExists>;
+
+        if $z0 == false goto label2;
+
+        $z1 = r3.<org.h2.server.web.WebServer: boolean allowSecureCreation>;
+
+        if $z1 == false goto label1;
+
+        $r4 = r3.<org.h2.server.web.WebServer: java.lang.String key>;
+
+        if $r4 == null goto label1;
+
+        $r6 = r3.<org.h2.server.web.WebServer: java.lang.String key>;
+
+        $z2 = virtualinvoke $r6.<java.lang.String: boolean equals(java.lang.Object)>(r5);
+
+        if $z2 != 0 goto label2;
+
+     label1:
+        $z3 = 1;
+
+        goto label3;
+
+     label2:
+        $z3 = 0;
+
+     label3:
+        $r12 = staticinvoke <org.h2.util.JdbcUtils: java.sql.Connection getConnection(java.lang.String,java.lang.String,java.lang.String,java.lang.String,org.h2.util.NetworkConnectionInfo,boolean)>(r9, r10, $r11, r1, r2, $z3);
+
+        return $r12;
+    }
+
+    void shutdown()
+    {
+        org.h2.server.ShutdownHandler $r1, $r2;
+        org.h2.server.web.WebServer r0;
+
+        r0 := @this: org.h2.server.web.WebServer;
+
+        $r1 = r0.<org.h2.server.web.WebServer: org.h2.server.ShutdownHandler shutdownHandler>;
+
+        if $r1 == null goto label1;
+
+        $r2 = r0.<org.h2.server.web.WebServer: org.h2.server.ShutdownHandler shutdownHandler>;
+
+        interfaceinvoke $r2.<org.h2.server.ShutdownHandler: void shutdown()>();
+
+     label1:
+        return;
+    }
+
+    public void setShutdownHandler(org.h2.server.ShutdownHandler)
+    {
+        org.h2.server.ShutdownHandler r1;
+        org.h2.server.web.WebServer r0;
+
+        r0 := @this: org.h2.server.web.WebServer;
+
+        r1 := @parameter0: org.h2.server.ShutdownHandler;
+
+        r0.<org.h2.server.web.WebServer: org.h2.server.ShutdownHandler shutdownHandler> = r1;
+
+        return;
+    }
+
+    public java.lang.String addSession(java.sql.Connection) throws java.sql.SQLException
+    {
+        org.h2.server.web.WebServer r0;
+        java.sql.Connection r2;
+        java.sql.DatabaseMetaData $r3;
+        org.h2.server.web.WebSession r1;
+        java.lang.Object $r5;
+        java.lang.StringBuilder $r7, $r9, $r10, $r11;
+        java.lang.String $r4, r6, $r8, $r12;
+
+        r0 := @this: org.h2.server.web.WebServer;
+
+        r2 := @parameter0: java.sql.Connection;
+
+        r1 = virtualinvoke r0.<org.h2.server.web.WebServer: org.h2.server.web.WebSession createNewSession(java.lang.String)>("local");
+
+        virtualinvoke r1.<org.h2.server.web.WebSession: void setShutdownServerOnDisconnect()>();
+
+        virtualinvoke r1.<org.h2.server.web.WebSession: void setConnection(java.sql.Connection)>(r2);
+
+        $r3 = interfaceinvoke r2.<java.sql.Connection: java.sql.DatabaseMetaData getMetaData()>();
+
+        $r4 = interfaceinvoke $r3.<java.sql.DatabaseMetaData: java.lang.String getURL()>();
+
+        virtualinvoke r1.<org.h2.server.web.WebSession: void put(java.lang.String,java.lang.Object)>("url", $r4);
+
+        $r5 = virtualinvoke r1.<org.h2.server.web.WebSession: java.lang.Object get(java.lang.String)>("sessionId");
+
+        r6 = (java.lang.String) $r5;
+
+        $r7 = new java.lang.StringBuilder;
+
+        specialinvoke $r7.<java.lang.StringBuilder: void <init>()>();
+
+        $r8 = r0.<org.h2.server.web.WebServer: java.lang.String url>;
+
+        $r9 = virtualinvoke $r7.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r8);
+
+        $r10 = virtualinvoke $r9.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("/frame.jsp?jsessionid=");
+
+        $r11 = virtualinvoke $r10.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r6);
+
+        $r12 = virtualinvoke $r11.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        return $r12;
+    }
+
+    java.lang.String startTranslate(java.util.Map)
+    {
+        org.h2.server.web.WebServer r0;
+        org.h2.server.web.WebServer$TranslateThread $r1, $r2, $r4, $r5, $r6, $r8;
+        java.util.Map r3;
+        java.lang.String $r7;
+
+        r0 := @this: org.h2.server.web.WebServer;
+
+        r3 := @parameter0: java.util.Map;
+
+        $r1 = r0.<org.h2.server.web.WebServer: org.h2.server.web.WebServer$TranslateThread translateThread>;
+
+        if $r1 == null goto label1;
+
+        $r8 = r0.<org.h2.server.web.WebServer: org.h2.server.web.WebServer$TranslateThread translateThread>;
+
+        virtualinvoke $r8.<org.h2.server.web.WebServer$TranslateThread: void stopNow()>();
+
+     label1:
+        $r2 = new org.h2.server.web.WebServer$TranslateThread;
+
+        specialinvoke $r2.<org.h2.server.web.WebServer$TranslateThread: void <init>(org.h2.server.web.WebServer,java.util.Map)>(r0, r3);
+
+        r0.<org.h2.server.web.WebServer: org.h2.server.web.WebServer$TranslateThread translateThread> = $r2;
+
+        $r4 = r0.<org.h2.server.web.WebServer: org.h2.server.web.WebServer$TranslateThread translateThread>;
+
+        virtualinvoke $r4.<org.h2.server.web.WebServer$TranslateThread: void setDaemon(boolean)>(1);
+
+        $r5 = r0.<org.h2.server.web.WebServer: org.h2.server.web.WebServer$TranslateThread translateThread>;
+
+        virtualinvoke $r5.<org.h2.server.web.WebServer$TranslateThread: void start()>();
+
+        $r6 = r0.<org.h2.server.web.WebServer: org.h2.server.web.WebServer$TranslateThread translateThread>;
+
+        $r7 = virtualinvoke $r6.<org.h2.server.web.WebServer$TranslateThread: java.lang.String getFileName()>();
+
+        return $r7;
+    }
+
+    public boolean isDaemon()
+    {
+        org.h2.server.web.WebServer r0;
+        boolean $z0;
+
+        r0 := @this: org.h2.server.web.WebServer;
+
+        $z0 = r0.<org.h2.server.web.WebServer: boolean isDaemon>;
+
+        return $z0;
+    }
+
+    void setAllowChunked(boolean)
+    {
+        org.h2.server.web.WebServer r0;
+        boolean z0;
+
+        r0 := @this: org.h2.server.web.WebServer;
+
+        z0 := @parameter0: boolean;
+
+        r0.<org.h2.server.web.WebServer: boolean allowChunked> = z0;
+
+        return;
+    }
+
+    boolean getAllowChunked()
+    {
+        org.h2.server.web.WebServer r0;
+        boolean $z0;
+
+        r0 := @this: org.h2.server.web.WebServer;
+
+        $z0 = r0.<org.h2.server.web.WebServer: boolean allowChunked>;
+
+        return $z0;
+    }
+
+    byte[] getAdminPassword()
+    {
+        byte[] $r1;
+        org.h2.server.web.WebServer r0;
+
+        r0 := @this: org.h2.server.web.WebServer;
+
+        $r1 = r0.<org.h2.server.web.WebServer: byte[] adminPassword>;
+
+        return $r1;
+    }
+
+    void setAdminPassword(java.lang.String)
+    {
+        byte[] $r3, $r4, $r6, $r7, $r8;
+        org.h2.server.web.WebServer r1;
+        java.lang.Exception $r5;
+        java.nio.charset.Charset $r2;
+        int $i0;
+        java.lang.String r0;
+        boolean $z0;
+
+        r1 := @this: org.h2.server.web.WebServer;
+
+        r0 := @parameter0: java.lang.String;
+
+        if r0 == null goto label1;
+
+        $z0 = virtualinvoke r0.<java.lang.String: boolean isEmpty()>();
+
+        if $z0 == false goto label2;
+
+     label1:
+        r1.<org.h2.server.web.WebServer: byte[] adminPassword> = null;
+
+        return;
+
+     label2:
+        $i0 = virtualinvoke r0.<java.lang.String: int length()>();
+
+        if $i0 != 128 goto label6;
+
+     label3:
+        $r4 = staticinvoke <org.h2.util.StringUtils: byte[] convertHexToBytes(java.lang.String)>(r0);
+
+        r1.<org.h2.server.web.WebServer: byte[] adminPassword> = $r4;
+
+     label4:
+        return;
+
+     label5:
+        $r5 := @caughtexception;
+
+     label6:
+        $r6 = staticinvoke <org.h2.util.MathUtils: byte[] secureRandomBytes(int)>(32);
+
+        $r2 = <java.nio.charset.StandardCharsets: java.nio.charset.Charset UTF_8>;
+
+        $r3 = virtualinvoke r0.<java.lang.String: byte[] getBytes(java.nio.charset.Charset)>($r2);
+
+        $r7 = staticinvoke <org.h2.security.SHA256: byte[] getHashWithSalt(byte[],byte[])>($r3, $r6);
+
+        $r8 = staticinvoke <java.util.Arrays: byte[] copyOf(byte[],int)>($r6, 64);
+
+        staticinvoke <java.lang.System: void arraycopy(java.lang.Object,int,java.lang.Object,int,int)>($r7, 0, $r8, 32, 32);
+
+        r1.<org.h2.server.web.WebServer: byte[] adminPassword> = $r8;
+
+        return;
+
+        catch java.lang.Exception from label3 to label4 with label5;
+    }
+
+    boolean checkAdminPassword(java.lang.String)
+    {
+        byte[] $r1, $r2, r3, r4, $r5, $r8, $r9;
+        org.h2.server.web.WebServer r0;
+        java.nio.charset.Charset $r7;
+        java.lang.String r6;
+        boolean $z0;
+
+        r0 := @this: org.h2.server.web.WebServer;
+
+        r6 := @parameter0: java.lang.String;
+
+        $r1 = r0.<org.h2.server.web.WebServer: byte[] adminPassword>;
+
+        if $r1 != null goto label1;
+
+        return 0;
+
+     label1:
+        $r2 = r0.<org.h2.server.web.WebServer: byte[] adminPassword>;
+
+        r3 = staticinvoke <java.util.Arrays: byte[] copyOf(byte[],int)>($r2, 32);
+
+        r4 = newarray (byte)[32];
+
+        $r5 = r0.<org.h2.server.web.WebServer: byte[] adminPassword>;
+
+        staticinvoke <java.lang.System: void arraycopy(java.lang.Object,int,java.lang.Object,int,int)>($r5, 32, r4, 0, 32);
+
+        $r7 = <java.nio.charset.StandardCharsets: java.nio.charset.Charset UTF_8>;
+
+        $r8 = virtualinvoke r6.<java.lang.String: byte[] getBytes(java.nio.charset.Charset)>($r7);
+
+        $r9 = staticinvoke <org.h2.security.SHA256: byte[] getHashWithSalt(byte[],byte[])>($r8, r3);
+
+        $z0 = staticinvoke <org.h2.util.Utils: boolean compareSecure(byte[],byte[])>(r4, $r9);
+
+        return $z0;
+    }
+
+    static void <clinit>()
+    {
+        java.lang.String[] $r1, $r2, $r3, $r4, $r5, $r6, $r7, $r8, $r9, $r10, $r11, $r12, $r13, $r14, $r15, $r16, $r17, $r18, $r19, $r20, $r21, $r22;
+        long $l1;
+        int $i0;
+        java.lang.String[][] $r0;
+
+        <org.h2.server.web.WebServer: java.lang.String DEFAULT_LANGUAGE> = "en";
+
+        <org.h2.server.web.WebServer: java.lang.String COMMAND_HISTORY> = "commandHistory";
+
+        $r0 = newarray (java.lang.String[])[21];
+
+        $r1 = newarray (java.lang.String)[2];
+
+        $r1[0] = "cs";
+
+        $r1[1] = "\u010ce\u0161tina";
+
+        $r0[0] = $r1;
+
+        $r2 = newarray (java.lang.String)[2];
+
+        $r2[0] = "de";
+
+        $r2[1] = "Deutsch";
+
+        $r0[1] = $r2;
+
+        $r3 = newarray (java.lang.String)[2];
+
+        $r3[0] = "en";
+
+        $r3[1] = "English";
+
+        $r0[2] = $r3;
+
+        $r4 = newarray (java.lang.String)[2];
+
+        $r4[0] = "es";
+
+        $r4[1] = "Espa\u00f1ol";
+
+        $r0[3] = $r4;
+
+        $r5 = newarray (java.lang.String)[2];
+
+        $r5[0] = "fr";
+
+        $r5[1] = "Fran\u00e7ais";
+
+        $r0[4] = $r5;
+
+        $r6 = newarray (java.lang.String)[2];
+
+        $r6[0] = "hi";
+
+        $r6[1] = "Hindi \u0939\u093f\u0902\u0926\u0940";
+
+        $r0[5] = $r6;
+
+        $r7 = newarray (java.lang.String)[2];
+
+        $r7[0] = "hu";
+
+        $r7[1] = "Magyar";
+
+        $r0[6] = $r7;
+
+        $r8 = newarray (java.lang.String)[2];
+
+        $r8[0] = "ko";
+
+        $r8[1] = "\ud55c\uad6d\uc5b4";
+
+        $r0[7] = $r8;
+
+        $r9 = newarray (java.lang.String)[2];
+
+        $r9[0] = "in";
+
+        $r9[1] = "Indonesia";
+
+        $r0[8] = $r9;
+
+        $r10 = newarray (java.lang.String)[2];
+
+        $r10[0] = "it";
+
+        $r10[1] = "Italiano";
+
+        $r0[9] = $r10;
+
+        $r11 = newarray (java.lang.String)[2];
+
+        $r11[0] = "ja";
+
+        $r11[1] = "\u65e5\u672c\u8a9e";
+
+        $r0[10] = $r11;
+
+        $r12 = newarray (java.lang.String)[2];
+
+        $r12[0] = "nl";
+
+        $r12[1] = "Nederlands";
+
+        $r0[11] = $r12;
+
+        $r13 = newarray (java.lang.String)[2];
+
+        $r13[0] = "pl";
+
+        $r13[1] = "Polski";
+
+        $r0[12] = $r13;
+
+        $r14 = newarray (java.lang.String)[2];
+
+        $r14[0] = "pt_BR";
+
+        $r14[1] = "Portugu\u00eas (Brasil)";
+
+        $r0[13] = $r14;
+
+        $r15 = newarray (java.lang.String)[2];
+
+        $r15[0] = "pt_PT";
+
+        $r15[1] = "Portugu\u00eas (Europeu)";
+
+        $r0[14] = $r15;
+
+        $r16 = newarray (java.lang.String)[2];
+
+        $r16[0] = "ru";
+
+        $r16[1] = "\u0440\u0443\u0441\u0441\u043a\u0438\u0439";
+
+        $r0[15] = $r16;
+
+        $r17 = newarray (java.lang.String)[2];
+
+        $r17[0] = "sk";
+
+        $r17[1] = "Slovensky";
+
+        $r0[16] = $r17;
+
+        $r18 = newarray (java.lang.String)[2];
+
+        $r18[0] = "tr";
+
+        $r18[1] = "T\u00fcrk\u00e7e";
+
+        $r0[17] = $r18;
+
+        $r19 = newarray (java.lang.String)[2];
+
+        $r19[0] = "uk";
+
+        $r19[1] = "\u0423\u043a\u0440\u0430\u0457\u043d\u0441\u044c\u043a\u0430";
+
+        $r0[18] = $r19;
+
+        $r20 = newarray (java.lang.String)[2];
+
+        $r20[0] = "zh_CN";
+
+        $r20[1] = "\u4e2d\u6587 (\u7b80\u4f53)";
+
+        $r0[19] = $r20;
+
+        $r21 = newarray (java.lang.String)[2];
+
+        $r21[0] = "zh_TW";
+
+        $r21[1] = "\u4e2d\u6587 (\u7e41\u9ad4)";
+
+        $r0[20] = $r21;
+
+        <org.h2.server.web.WebServer: java.lang.String[][] LANGUAGES> = $r0;
+
+        $r22 = newarray (java.lang.String)[22];
+
+        $r22[0] = "Generic JNDI Data Source|javax.naming.InitialContext|java:comp/env/jdbc/Test|sa";
+
+        $r22[1] = "Generic Teradata|com.teradata.jdbc.TeraDriver|jdbc:teradata://whomooz/|";
+
+        $r22[2] = "Generic Snowflake|com.snowflake.client.jdbc.SnowflakeDriver|jdbc:snowflake://accountName.snowflakecomputing.com|";
+
+        $r22[3] = "Generic Redshift|com.amazon.redshift.jdbc42.Driver|jdbc:redshift://endpoint:5439/database|";
+
+        $r22[4] = "Generic Impala|org.cloudera.impala.jdbc41.Driver|jdbc:impala://clustername:21050/default|";
+
+        $r22[5] = "Generic Hive 2|org.apache.hive.jdbc.HiveDriver|jdbc:hive2://clustername:10000/default|";
+
+        $r22[6] = "Generic Hive|org.apache.hadoop.hive.jdbc.HiveDriver|jdbc:hive://clustername:10000/default|";
+
+        $r22[7] = "Generic Azure SQL|com.microsoft.sqlserver.jdbc.SQLServerDriver|jdbc:sqlserver://name.database.windows.net:1433|";
+
+        $r22[8] = "Generic Firebird Server|org.firebirdsql.jdbc.FBDriver|jdbc:firebirdsql:localhost:c:/temp/firebird/test|sysdba";
+
+        $r22[9] = "Generic SQLite|org.sqlite.JDBC|jdbc:sqlite:test|sa";
+
+        $r22[10] = "Generic DB2|com.ibm.db2.jcc.DB2Driver|jdbc:db2://localhost/test|";
+
+        $r22[11] = "Generic Oracle|oracle.jdbc.driver.OracleDriver|jdbc:oracle:thin:@localhost:1521:XE|sa";
+
+        $r22[12] = "Generic MS SQL Server 2000|com.microsoft.jdbc.sqlserver.SQLServerDriver|jdbc:microsoft:sqlserver://localhost:1433;DatabaseName=sqlexpress|sa";
+
+        $r22[13] = "Generic MS SQL Server 2005|com.microsoft.sqlserver.jdbc.SQLServerDriver|jdbc:sqlserver://localhost;DatabaseName=test|sa";
+
+        $r22[14] = "Generic PostgreSQL|org.postgresql.Driver|jdbc:postgresql:test|";
+
+        $r22[15] = "Generic MySQL|com.mysql.cj.jdbc.Driver|jdbc:mysql://localhost:3306/test|";
+
+        $r22[16] = "Generic MariaDB|org.mariadb.jdbc.Driver|jdbc:mariadb://localhost:3306/test|";
+
+        $r22[17] = "Generic HSQLDB|org.hsqldb.jdbcDriver|jdbc:hsqldb:test;hsqldb.default_table_type=cached|sa";
+
+        $r22[18] = "Generic Derby (Server)|org.apache.derby.client.ClientAutoloadedDriver|jdbc:derby://localhost:1527/test;create=true|sa";
+
+        $r22[19] = "Generic Derby (Embedded)|org.apache.derby.iapi.jdbc.AutoloadedDriver|jdbc:derby:test;create=true|sa";
+
+        $r22[20] = "Generic H2 (Server)|org.h2.Driver|jdbc:h2:tcp://localhost/~/test|sa";
+
+        $r22[21] = "Generic H2 (Embedded)|org.h2.Driver|jdbc:h2:~/test|sa";
+
+        <org.h2.server.web.WebServer: java.lang.String[] GENERIC> = $r22;
+
+        $i0 = <org.h2.engine.SysProperties: int CONSOLE_TIMEOUT>;
+
+        $l1 = (long) $i0;
+
+        <org.h2.server.web.WebServer: long SESSION_TIMEOUT> = $l1;
+
+        return;
+    }
+}

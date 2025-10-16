@@ -1,0 +1,1094 @@
+public final class org.h2.engine.Engine extends java.lang.Object
+{
+    private static final java.util.Map DATABASES;
+    private static volatile long WRONG_PASSWORD_DELAY;
+    private static boolean JMX;
+
+    private static org.h2.engine.SessionLocal openSession(org.h2.engine.ConnectionInfo, boolean, boolean, java.lang.String)
+    {
+        byte[] $r15, $r21, $r24;
+        org.h2.message.DbException $r19, $r37, $r45, r64;
+        org.h2.engine.Engine$DatabaseHolder r57, r58, $r66;
+        java.util.Map $r38, $r39;
+        org.h2.engine.Database $r42, r59, $r70;
+        org.h2.engine.RightOwner r26;
+        org.h2.engine.SessionLocal r65;
+        java.lang.Exception $r43;
+        org.h2.security.auth.Authenticator $r18, r63;
+        java.lang.StringBuilder $r10, $r11, $r12, $r28, $r29, $r32, $r33, $r35, $r36, $r49, $r50, $r51, $r67, $r68, $r69, $r73, $r74;
+        java.lang.Throwable $r54, $r55;
+        java.lang.Object[] $r7;
+        java.lang.String r1, r4, $r9, $r13, $r16, $r20, $r23, $r48, $r52, r60, r61, r62;
+        org.h2.engine.User r56, $r71;
+        org.h2.security.auth.AuthenticationInfo $r72;
+        org.h2.util.NetworkConnectionInfo $r6;
+        boolean z0, $z1, $z2, z3, z4, $z5, $z6, $z7, $z8, $z9, $z10, $z11, $z12, $z13, $z14, $z15, z16, z17, $z18, z19, z20;
+        org.h2.message.Trace $r14, $r53;
+        java.util.Collection $r5;
+        java.lang.String[] $r44;
+        java.util.function.Function $r40;
+        int $i0, $i2;
+        org.h2.security.auth.AuthenticationException $r46;
+        java.util.Iterator $r30;
+        org.h2.engine.ConnectionInfo r0;
+        java.lang.Object $r25, $r41;
+
+        r0 := @parameter0: org.h2.engine.ConnectionInfo;
+
+        z3 := @parameter1: boolean;
+
+        z4 := @parameter2: boolean;
+
+        r4 := @parameter3: java.lang.String;
+
+        r1 = virtualinvoke r0.<org.h2.engine.ConnectionInfo: java.lang.String getName()>();
+
+        virtualinvoke r0.<org.h2.engine.ConnectionInfo: boolean removeProperty(java.lang.String,boolean)>("NO_UPGRADE", 0);
+
+        z0 = virtualinvoke r0.<org.h2.engine.ConnectionInfo: boolean getProperty(java.lang.String,boolean)>("OPEN_NEW", 0);
+
+        z16 = 0;
+
+        z20 = 0;
+
+        z19 = 0;
+
+        r56 = null;
+
+        $z1 = virtualinvoke r0.<org.h2.engine.ConnectionInfo: boolean isUnnamedInMemory()>();
+
+        if $z1 != 0 goto label06;
+
+        $r38 = <org.h2.engine.Engine: java.util.Map DATABASES>;
+
+        entermonitor $r38;
+
+     label01:
+        $r39 = <org.h2.engine.Engine: java.util.Map DATABASES>;
+
+        $r40 = staticinvoke <org.h2.engine.Engine$lambda_openSession_0__15: java.util.function.Function bootstrap$()>();
+
+        $r41 = interfaceinvoke $r39.<java.util.Map: java.lang.Object computeIfAbsent(java.lang.Object,java.util.function.Function)>(r1, $r40);
+
+        r57 = (org.h2.engine.Engine$DatabaseHolder) $r41;
+
+        exitmonitor $r38;
+
+     label02:
+        goto label05;
+
+     label03:
+        $r55 := @caughtexception;
+
+        exitmonitor $r38;
+
+     label04:
+        throw $r55;
+
+     label05:
+        goto label07;
+
+     label06:
+        $r66 = new org.h2.engine.Engine$DatabaseHolder;
+
+        specialinvoke $r66.<org.h2.engine.Engine$DatabaseHolder: void <init>()>();
+
+        r57 = $r66;
+
+     label07:
+        r58 = r57;
+
+        entermonitor r57;
+
+     label08:
+        $r42 = r57.<org.h2.engine.Engine$DatabaseHolder: org.h2.engine.Database database>;
+
+        r59 = $r42;
+
+        if $r42 == null goto label09;
+
+        if z0 == false goto label20;
+
+     label09:
+        $z2 = virtualinvoke r0.<org.h2.engine.ConnectionInfo: boolean isPersistent()>();
+
+        if $z2 == false goto label14;
+
+        r60 = virtualinvoke r0.<org.h2.engine.ConnectionInfo: java.lang.String getProperty(java.lang.String)>("MV_STORE");
+
+        if r60 != null goto label11;
+
+        $r67 = new java.lang.StringBuilder;
+
+        specialinvoke $r67.<java.lang.StringBuilder: void <init>()>();
+
+        $r32 = virtualinvoke $r67.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r1);
+
+        $r33 = virtualinvoke $r32.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(".mv.db");
+
+        r61 = virtualinvoke $r33.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        $z14 = staticinvoke <org.h2.store.fs.FileUtils: boolean exists(java.lang.String)>(r61);
+
+        if $z14 != 0 goto label12;
+
+        staticinvoke <org.h2.engine.Engine: void throwNotFound(boolean,boolean,java.lang.String)>(z3, z4, r1);
+
+        $r68 = new java.lang.StringBuilder;
+
+        specialinvoke $r68.<java.lang.StringBuilder: void <init>()>();
+
+        $r35 = virtualinvoke $r68.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r1);
+
+        $r36 = virtualinvoke $r35.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(".data.db");
+
+        r62 = virtualinvoke $r36.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        $z15 = staticinvoke <org.h2.store.fs.FileUtils: boolean exists(java.lang.String)>(r62);
+
+        if $z15 == false goto label10;
+
+        $r37 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException getFileVersionError(java.lang.String)>(r62);
+
+        throw $r37;
+
+     label10:
+        r61 = null;
+
+        goto label12;
+
+     label11:
+        $r69 = new java.lang.StringBuilder;
+
+        specialinvoke $r69.<java.lang.StringBuilder: void <init>()>();
+
+        $r28 = virtualinvoke $r69.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r1);
+
+        $r29 = virtualinvoke $r28.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(".mv.db");
+
+        r61 = virtualinvoke $r29.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        $z12 = staticinvoke <org.h2.store.fs.FileUtils: boolean exists(java.lang.String)>(r61);
+
+        if $z12 != 0 goto label12;
+
+        staticinvoke <org.h2.engine.Engine: void throwNotFound(boolean,boolean,java.lang.String)>(z3, z4, r1);
+
+        r61 = null;
+
+     label12:
+        if r61 == null goto label13;
+
+        $z13 = staticinvoke <org.h2.store.fs.FileUtils: boolean canWrite(java.lang.String)>(r61);
+
+        if $z13 != 0 goto label13;
+
+        virtualinvoke r0.<org.h2.engine.ConnectionInfo: void setProperty(java.lang.String,java.lang.String)>("ACCESS_MODE_DATA", "r");
+
+     label13:
+        goto label15;
+
+     label14:
+        staticinvoke <org.h2.engine.Engine: void throwNotFound(boolean,boolean,java.lang.String)>(z3, z4, r1);
+
+     label15:
+        $r70 = new org.h2.engine.Database;
+
+        specialinvoke $r70.<org.h2.engine.Database: void <init>(org.h2.engine.ConnectionInfo,java.lang.String)>(r0, r4);
+
+        r59 = $r70;
+
+        z16 = 1;
+
+        z20 = 1;
+
+        z19 = 1;
+
+        z17 = 0;
+
+        $r5 = virtualinvoke $r70.<org.h2.engine.Database: java.util.Collection getAllUsersAndRoles()>();
+
+        $r30 = interfaceinvoke $r5.<java.util.Collection: java.util.Iterator iterator()>();
+
+     label16:
+        $z18 = interfaceinvoke $r30.<java.util.Iterator: boolean hasNext()>();
+
+        if $z18 == false goto label18;
+
+        $r25 = interfaceinvoke $r30.<java.util.Iterator: java.lang.Object next()>();
+
+        r26 = (org.h2.engine.RightOwner) $r25;
+
+        $z11 = r26 instanceof org.h2.engine.User;
+
+        if $z11 == false goto label17;
+
+        z17 = 1;
+
+        goto label18;
+
+     label17:
+        goto label16;
+
+     label18:
+        if z17 != 0 goto label19;
+
+        $r71 = new org.h2.engine.User;
+
+        $i0 = virtualinvoke $r70.<org.h2.engine.Database: int allocateObjectId()>();
+
+        $r23 = virtualinvoke r0.<org.h2.engine.ConnectionInfo: java.lang.String getUserName()>();
+
+        specialinvoke $r71.<org.h2.engine.User: void <init>(org.h2.engine.Database,int,java.lang.String,boolean)>($r70, $i0, $r23, 0);
+
+        r56 = $r71;
+
+        virtualinvoke $r71.<org.h2.engine.User: void setAdmin(boolean)>(1);
+
+        $r24 = virtualinvoke r0.<org.h2.engine.ConnectionInfo: byte[] getUserPasswordHash()>();
+
+        virtualinvoke $r71.<org.h2.engine.User: void setUserPasswordHash(byte[])>($r24);
+
+        virtualinvoke $r70.<org.h2.engine.Database: void setMasterUser(org.h2.engine.User)>($r71);
+
+     label19:
+        r57.<org.h2.engine.Engine$DatabaseHolder: org.h2.engine.Database database> = $r70;
+
+     label20:
+        exitmonitor r58;
+
+     label21:
+        goto label24;
+
+     label22:
+        $r54 := @caughtexception;
+
+        exitmonitor r58;
+
+     label23:
+        throw $r54;
+
+     label24:
+        if z19 == false goto label25;
+
+        virtualinvoke r59.<org.h2.engine.Database: void opened()>();
+
+     label25:
+        $z5 = virtualinvoke r59.<org.h2.engine.Database: boolean isClosing()>();
+
+        if $z5 == false goto label26;
+
+        return null;
+
+     label26:
+        if r56 != null goto label33;
+
+        $r15 = virtualinvoke r0.<org.h2.engine.ConnectionInfo: byte[] getFilePasswordHash()>();
+
+        $z8 = virtualinvoke r59.<org.h2.engine.Database: boolean validateFilePasswordHash(java.lang.String,byte[])>(r4, $r15);
+
+        if $z8 == false goto label31;
+
+        $r16 = virtualinvoke r0.<org.h2.engine.ConnectionInfo: java.lang.String getProperty(java.lang.String)>("AUTHREALM");
+
+        if $r16 != null goto label27;
+
+        $r20 = virtualinvoke r0.<org.h2.engine.ConnectionInfo: java.lang.String getUserName()>();
+
+        r56 = virtualinvoke r59.<org.h2.engine.Database: org.h2.engine.User findUser(java.lang.String)>($r20);
+
+        if r56 == null goto label31;
+
+        $r21 = virtualinvoke r0.<org.h2.engine.ConnectionInfo: byte[] getUserPasswordHash()>();
+
+        $z10 = virtualinvoke r56.<org.h2.engine.User: boolean validateUserPasswordHash(byte[])>($r21);
+
+        if $z10 != 0 goto label31;
+
+        r56 = null;
+
+        goto label31;
+
+     label27:
+        r63 = virtualinvoke r59.<org.h2.engine.Database: org.h2.security.auth.Authenticator getAuthenticator()>();
+
+        if r63 != null goto label28;
+
+        $r19 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException get(int,java.lang.String)>(90144, r1);
+
+        throw $r19;
+
+     label28:
+        $r72 = new org.h2.security.auth.AuthenticationInfo;
+
+        specialinvoke $r72.<org.h2.security.auth.AuthenticationInfo: void <init>(org.h2.engine.ConnectionInfo)>(r0);
+
+        $r18 = virtualinvoke r59.<org.h2.engine.Database: org.h2.security.auth.Authenticator getAuthenticator()>();
+
+        r56 = interfaceinvoke $r18.<org.h2.security.auth.Authenticator: org.h2.engine.User authenticate(org.h2.security.auth.AuthenticationInfo,org.h2.engine.Database)>($r72, r59);
+
+     label29:
+        goto label31;
+
+     label30:
+        $r46 := @caughtexception;
+
+        $r53 = virtualinvoke r59.<org.h2.engine.Database: org.h2.message.Trace getTrace(int)>(2);
+
+        $r73 = new java.lang.StringBuilder;
+
+        specialinvoke $r73.<java.lang.StringBuilder: void <init>()>();
+
+        $r49 = virtualinvoke $r73.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("an error occurred during authentication; user: \"");
+
+        $r48 = virtualinvoke r0.<org.h2.engine.ConnectionInfo: java.lang.String getUserName()>();
+
+        $r50 = virtualinvoke $r49.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r48);
+
+        $r51 = virtualinvoke $r50.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("\"");
+
+        $r52 = virtualinvoke $r51.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        virtualinvoke $r53.<org.h2.message.Trace: void error(java.lang.Throwable,java.lang.String)>($r46, $r52);
+
+     label31:
+        if z20 == false goto label33;
+
+        if r56 == null goto label32;
+
+        $z9 = virtualinvoke r56.<org.h2.engine.User: boolean isAdmin()>();
+
+        if $z9 != 0 goto label33;
+
+     label32:
+        virtualinvoke r59.<org.h2.engine.Database: void setEventListener(org.h2.api.DatabaseEventListener)>(null);
+
+     label33:
+        if r56 != null goto label34;
+
+        r64 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException get(int)>(28000);
+
+        $r14 = virtualinvoke r59.<org.h2.engine.Database: org.h2.message.Trace getTrace(int)>(2);
+
+        $r74 = new java.lang.StringBuilder;
+
+        specialinvoke $r74.<java.lang.StringBuilder: void <init>()>();
+
+        $r10 = virtualinvoke $r74.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("wrong user or password; user: \"");
+
+        $r9 = virtualinvoke r0.<org.h2.engine.ConnectionInfo: java.lang.String getUserName()>();
+
+        $r11 = virtualinvoke $r10.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r9);
+
+        $r12 = virtualinvoke $r11.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("\"");
+
+        $r13 = virtualinvoke $r12.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        virtualinvoke $r14.<org.h2.message.Trace: void error(java.lang.Throwable,java.lang.String)>(r64, $r13);
+
+        virtualinvoke r59.<org.h2.engine.Database: void removeSession(org.h2.engine.SessionLocal)>(null);
+
+        throw r64;
+
+     label34:
+        virtualinvoke r0.<org.h2.engine.ConnectionInfo: void cleanAuthenticationInfo()>();
+
+        staticinvoke <org.h2.engine.Engine: void checkClustering(org.h2.engine.ConnectionInfo,org.h2.engine.Database)>(r0, r59);
+
+        $r6 = virtualinvoke r0.<org.h2.engine.ConnectionInfo: org.h2.util.NetworkConnectionInfo getNetworkConnectionInfo()>();
+
+        r65 = virtualinvoke r59.<org.h2.engine.Database: org.h2.engine.SessionLocal createSession(org.h2.engine.User,org.h2.util.NetworkConnectionInfo)>(r56, $r6);
+
+        if r65 != null goto label35;
+
+        return null;
+
+     label35:
+        $z6 = virtualinvoke r0.<org.h2.engine.ConnectionInfo: boolean getProperty(java.lang.String,boolean)>("OLD_INFORMATION_SCHEMA", 0);
+
+        if $z6 == false goto label36;
+
+        virtualinvoke r65.<org.h2.engine.SessionLocal: void setOldInformationSchema(boolean)>(1);
+
+     label36:
+        $z7 = virtualinvoke r0.<org.h2.engine.ConnectionInfo: boolean getProperty(java.lang.String,boolean)>("JMX", 0);
+
+        if $z7 == false goto label41;
+
+     label37:
+        $r7 = newarray (java.lang.Object)[2];
+
+        $r7[0] = r0;
+
+        $r7[1] = r59;
+
+        staticinvoke <org.h2.util.Utils: java.lang.Object callStaticMethod(java.lang.String,java.lang.Object[])>("org.h2.jmx.DatabaseInfo.registerMBean", $r7);
+
+     label38:
+        goto label40;
+
+     label39:
+        $r43 := @caughtexception;
+
+        virtualinvoke r59.<org.h2.engine.Database: void removeSession(org.h2.engine.SessionLocal)>(r65);
+
+        $r44 = newarray (java.lang.String)[1];
+
+        $r44[0] = "JMX";
+
+        $i2 = (int) 50100;
+
+        $r45 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException get(int,java.lang.Throwable,java.lang.String[])>($i2, $r43, $r44);
+
+        throw $r45;
+
+     label40:
+        <org.h2.engine.Engine: boolean JMX> = 1;
+
+     label41:
+        return r65;
+
+        catch java.lang.Throwable from label01 to label02 with label03;
+        catch java.lang.Throwable from label03 to label04 with label03;
+        catch java.lang.Throwable from label08 to label21 with label22;
+        catch java.lang.Throwable from label22 to label23 with label22;
+        catch org.h2.security.auth.AuthenticationException from label28 to label29 with label30;
+        catch java.lang.Exception from label37 to label38 with label39;
+    }
+
+    private static void throwNotFound(boolean, boolean, java.lang.String)
+    {
+        org.h2.message.DbException $r1, $r2;
+        java.lang.String r0;
+        boolean z0, z1;
+
+        z0 := @parameter0: boolean;
+
+        z1 := @parameter1: boolean;
+
+        r0 := @parameter2: java.lang.String;
+
+        if z0 == false goto label1;
+
+        $r2 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException get(int,java.lang.String)>(90146, r0);
+
+        throw $r2;
+
+     label1:
+        if z1 == false goto label2;
+
+        $r1 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException get(int,java.lang.String)>(90149, r0);
+
+        throw $r1;
+
+     label2:
+        return;
+    }
+
+    public static org.h2.engine.SessionLocal createSession(org.h2.engine.ConnectionInfo)
+    {
+        org.h2.engine.ConnectionInfo r0;
+        int $i0;
+        org.h2.message.DbException $r1;
+        org.h2.engine.SessionLocal r2;
+
+        r0 := @parameter0: org.h2.engine.ConnectionInfo;
+
+     label1:
+        r2 = staticinvoke <org.h2.engine.Engine: org.h2.engine.SessionLocal openSession(org.h2.engine.ConnectionInfo)>(r0);
+
+        staticinvoke <org.h2.engine.Engine: void validateUserAndPassword(boolean)>(1);
+
+     label2:
+        return r2;
+
+     label3:
+        $r1 := @caughtexception;
+
+        $i0 = virtualinvoke $r1.<org.h2.message.DbException: int getErrorCode()>();
+
+        if $i0 != 28000 goto label4;
+
+        staticinvoke <org.h2.engine.Engine: void validateUserAndPassword(boolean)>(0);
+
+     label4:
+        throw $r1;
+
+        catch org.h2.message.DbException from label1 to label2 with label3;
+    }
+
+    private static org.h2.engine.SessionLocal openSession(org.h2.engine.ConnectionInfo)
+    {
+        org.h2.message.DbException $r4, $r13, $r15, $r16, $r26;
+        byte $b3;
+        org.h2.command.Command $r12, r29;
+        boolean z0, z1, z2, $z3, $z4, $z5;
+        org.h2.message.Trace $r17, $r24;
+        org.h2.engine.SessionLocal $r3;
+        java.lang.StringBuilder $r9, r10, $r20, $r21, $r22, $r30, $r31;
+        java.lang.Throwable $r14;
+        long l0, $l1, $l2;
+        java.lang.String[] r27;
+        org.h2.util.TimeZoneProvider r28;
+        int $i4, i5, i6, $i7;
+        java.lang.String r1, r2, r6, r7, $r11, $r19, $r23;
+        java.lang.InterruptedException $r25;
+        org.h2.engine.ConnectionInfo r0;
+        org.h2.engine.DbSettings r5;
+
+        r0 := @parameter0: org.h2.engine.ConnectionInfo;
+
+        z0 = virtualinvoke r0.<org.h2.engine.ConnectionInfo: boolean removeProperty(java.lang.String,boolean)>("IFEXISTS", 0);
+
+        z1 = virtualinvoke r0.<org.h2.engine.ConnectionInfo: boolean removeProperty(java.lang.String,boolean)>("FORBID_CREATION", 0);
+
+        z2 = virtualinvoke r0.<org.h2.engine.ConnectionInfo: boolean removeProperty(java.lang.String,boolean)>("IGNORE_UNKNOWN_SETTINGS", 0);
+
+        r1 = virtualinvoke r0.<org.h2.engine.ConnectionInfo: java.lang.String removeProperty(java.lang.String,java.lang.String)>("CIPHER", null);
+
+        r2 = virtualinvoke r0.<org.h2.engine.ConnectionInfo: java.lang.String removeProperty(java.lang.String,java.lang.String)>("INIT", null);
+
+        l0 = staticinvoke <java.lang.System: long nanoTime()>();
+
+     label01:
+        $r3 = staticinvoke <org.h2.engine.Engine: org.h2.engine.SessionLocal openSession(org.h2.engine.ConnectionInfo,boolean,boolean,java.lang.String)>(r0, z0, z1, r1);
+
+        if $r3 == null goto label02;
+
+        goto label06;
+
+     label02:
+        $l1 = staticinvoke <java.lang.System: long nanoTime()>();
+
+        $l2 = $l1 - l0;
+
+        $b3 = $l2 cmp 60000000000L;
+
+        $i7 = (int) $b3;
+
+        if $i7 <= 0 goto label03;
+
+        $r4 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException get(int,java.lang.String)>(90020, "Waited for database closing longer than 1 minute");
+
+        throw $r4;
+
+     label03:
+        staticinvoke <java.lang.Thread: void sleep(long)>(1L);
+
+     label04:
+        goto label01;
+
+     label05:
+        $r25 := @caughtexception;
+
+        $r26 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException get(int)>(90121);
+
+        throw $r26;
+
+     label06:
+        entermonitor $r3;
+
+     label07:
+        virtualinvoke $r3.<org.h2.engine.SessionLocal: void setAllowLiterals(boolean)>(1);
+
+        r5 = <org.h2.engine.DbSettings: org.h2.engine.DbSettings DEFAULT>;
+
+        r27 = virtualinvoke r0.<org.h2.engine.ConnectionInfo: java.lang.String[] getKeys()>();
+
+        i5 = lengthof r27;
+
+        i6 = 0;
+
+     label08:
+        if i6 >= i5 goto label18;
+
+        r6 = r27[i6];
+
+        $z3 = virtualinvoke r5.<org.h2.engine.DbSettings: boolean containsKey(java.lang.String)>(r6);
+
+        if $z3 == false goto label09;
+
+        goto label17;
+
+     label09:
+        r7 = virtualinvoke r0.<org.h2.engine.ConnectionInfo: java.lang.String getProperty(java.lang.String)>(r6);
+
+        $r30 = new java.lang.StringBuilder;
+
+        specialinvoke $r30.<java.lang.StringBuilder: void <init>(java.lang.String)>("SET ");
+
+        $r9 = virtualinvoke $r30.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r6);
+
+        r10 = virtualinvoke $r9.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(32);
+
+        $z4 = staticinvoke <org.h2.util.ParserUtil: boolean isSimpleIdentifier(java.lang.String,boolean,boolean)>(r6, 0, 0);
+
+        if $z4 != 0 goto label11;
+
+        $z5 = virtualinvoke r6.<java.lang.String: boolean equalsIgnoreCase(java.lang.String)>("TIME ZONE");
+
+        if $z5 != 0 goto label10;
+
+        $r13 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException get(int,java.lang.String)>(90113, r6);
+
+        throw $r13;
+
+     label10:
+        staticinvoke <org.h2.util.StringUtils: java.lang.StringBuilder quoteStringSQL(java.lang.StringBuilder,java.lang.String)>(r10, r7);
+
+        goto label12;
+
+     label11:
+        virtualinvoke r10.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r7);
+
+     label12:
+        $r11 = virtualinvoke r10.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        $r12 = virtualinvoke $r3.<org.h2.engine.SessionLocal: org.h2.command.Command prepareLocal(java.lang.String)>($r11);
+
+        interfaceinvoke $r12.<org.h2.command.CommandInterface: org.h2.result.ResultWithGeneratedKeys executeUpdate(java.lang.Object)>(null);
+
+     label13:
+        goto label17;
+
+     label14:
+        $r16 := @caughtexception;
+
+        $i4 = virtualinvoke $r16.<org.h2.message.DbException: int getErrorCode()>();
+
+        if $i4 != 90040 goto label15;
+
+        $r24 = virtualinvoke $r3.<org.h2.engine.SessionLocal: org.h2.message.Trace getTrace()>();
+
+        $r31 = new java.lang.StringBuilder;
+
+        specialinvoke $r31.<java.lang.StringBuilder: void <init>()>();
+
+        $r20 = virtualinvoke $r31.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("admin rights required; user: \"");
+
+        $r19 = virtualinvoke r0.<org.h2.engine.ConnectionInfo: java.lang.String getUserName()>();
+
+        $r21 = virtualinvoke $r20.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r19);
+
+        $r22 = virtualinvoke $r21.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("\"");
+
+        $r23 = virtualinvoke $r22.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        virtualinvoke $r24.<org.h2.message.Trace: void error(java.lang.Throwable,java.lang.String)>($r16, $r23);
+
+        goto label16;
+
+     label15:
+        $r17 = virtualinvoke $r3.<org.h2.engine.SessionLocal: org.h2.message.Trace getTrace()>();
+
+        virtualinvoke $r17.<org.h2.message.Trace: void error(java.lang.Throwable,java.lang.String)>($r16, "");
+
+     label16:
+        if z2 != 0 goto label17;
+
+        virtualinvoke $r3.<org.h2.engine.SessionLocal: void close()>();
+
+        throw $r16;
+
+     label17:
+        i6 = i6 + 1;
+
+        goto label08;
+
+     label18:
+        r28 = virtualinvoke r0.<org.h2.engine.ConnectionInfo: org.h2.util.TimeZoneProvider getTimeZone()>();
+
+        if r28 == null goto label19;
+
+        virtualinvoke $r3.<org.h2.engine.SessionLocal: void setTimeZone(org.h2.util.TimeZoneProvider)>(r28);
+
+     label19:
+        if r2 == null goto label23;
+
+     label20:
+        r29 = virtualinvoke $r3.<org.h2.engine.SessionLocal: org.h2.command.Command prepareLocal(java.lang.String)>(r2);
+
+        interfaceinvoke r29.<org.h2.command.CommandInterface: org.h2.result.ResultWithGeneratedKeys executeUpdate(java.lang.Object)>(null);
+
+     label21:
+        goto label23;
+
+     label22:
+        $r15 := @caughtexception;
+
+        if z2 != 0 goto label23;
+
+        virtualinvoke $r3.<org.h2.engine.SessionLocal: void close()>();
+
+        throw $r15;
+
+     label23:
+        virtualinvoke $r3.<org.h2.engine.SessionLocal: void setAllowLiterals(boolean)>(0);
+
+        virtualinvoke $r3.<org.h2.engine.SessionLocal: void commit(boolean)>(1);
+
+        exitmonitor $r3;
+
+     label24:
+        goto label27;
+
+     label25:
+        $r14 := @caughtexception;
+
+        exitmonitor $r3;
+
+     label26:
+        throw $r14;
+
+     label27:
+        return $r3;
+
+        catch java.lang.InterruptedException from label03 to label04 with label05;
+        catch org.h2.message.DbException from label12 to label13 with label14;
+        catch org.h2.message.DbException from label20 to label21 with label22;
+        catch java.lang.Throwable from label07 to label24 with label25;
+        catch java.lang.Throwable from label25 to label26 with label25;
+    }
+
+    private static void checkClustering(org.h2.engine.ConnectionInfo, org.h2.engine.Database)
+    {
+        org.h2.message.DbException $r7, $r8;
+        org.h2.engine.ConnectionInfo r0;
+        org.h2.engine.Database r3;
+        java.lang.String r1, $r2, r4, $r5, $r6;
+        boolean $z0, $z1, $z2, $z3, $z4;
+
+        r0 := @parameter0: org.h2.engine.ConnectionInfo;
+
+        r3 := @parameter1: org.h2.engine.Database;
+
+        r1 = virtualinvoke r0.<org.h2.engine.ConnectionInfo: java.lang.String getProperty(int,java.lang.String)>(12, null);
+
+        $r2 = "\'\'";
+
+        $z0 = virtualinvoke $r2.<java.lang.String: boolean equals(java.lang.Object)>(r1);
+
+        if $z0 == false goto label1;
+
+        return;
+
+     label1:
+        r4 = virtualinvoke r3.<org.h2.engine.Database: java.lang.String getCluster()>();
+
+        $r5 = "\'\'";
+
+        $z1 = virtualinvoke $r5.<java.lang.String: boolean equals(java.lang.Object)>(r4);
+
+        if $z1 != 0 goto label3;
+
+        $r6 = "TRUE";
+
+        $z2 = virtualinvoke $r6.<java.lang.String: boolean equals(java.lang.Object)>(r1);
+
+        if $z2 != 0 goto label3;
+
+        $z3 = staticinvoke <java.util.Objects: boolean equals(java.lang.Object,java.lang.Object)>(r1, r4);
+
+        if $z3 != 0 goto label3;
+
+        $z4 = virtualinvoke r4.<java.lang.String: boolean equals(java.lang.Object)>("\'\'");
+
+        if $z4 == false goto label2;
+
+        $r8 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException get(int)>(90093);
+
+        throw $r8;
+
+     label2:
+        $r7 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException get(int,java.lang.String)>(90094, r4);
+
+        throw $r7;
+
+     label3:
+        return;
+    }
+
+    static void close(java.lang.String)
+    {
+        java.lang.Throwable $r4;
+        java.lang.Object[] $r3;
+        java.lang.String[] $r6;
+        org.h2.message.DbException $r7;
+        java.lang.Exception $r5;
+        java.util.Map $r0, $r2;
+        int $i1;
+        java.lang.String r1;
+        boolean $z0;
+
+        r1 := @parameter0: java.lang.String;
+
+        $z0 = <org.h2.engine.Engine: boolean JMX>;
+
+        if $z0 == false goto label4;
+
+     label1:
+        $r3 = newarray (java.lang.Object)[1];
+
+        $r3[0] = r1;
+
+        staticinvoke <org.h2.util.Utils: java.lang.Object callStaticMethod(java.lang.String,java.lang.Object[])>("org.h2.jmx.DatabaseInfo.unregisterMBean", $r3);
+
+     label2:
+        goto label4;
+
+     label3:
+        $r5 := @caughtexception;
+
+        $r6 = newarray (java.lang.String)[1];
+
+        $r6[0] = "JMX";
+
+        $i1 = (int) 50100;
+
+        $r7 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException get(int,java.lang.Throwable,java.lang.String[])>($i1, $r5, $r6);
+
+        throw $r7;
+
+     label4:
+        $r0 = <org.h2.engine.Engine: java.util.Map DATABASES>;
+
+        entermonitor $r0;
+
+     label5:
+        $r2 = <org.h2.engine.Engine: java.util.Map DATABASES>;
+
+        interfaceinvoke $r2.<java.util.Map: java.lang.Object remove(java.lang.Object)>(r1);
+
+        exitmonitor $r0;
+
+     label6:
+        goto label9;
+
+     label7:
+        $r4 := @caughtexception;
+
+        exitmonitor $r0;
+
+     label8:
+        throw $r4;
+
+     label9:
+        return;
+
+        catch java.lang.Exception from label1 to label2 with label3;
+        catch java.lang.Throwable from label5 to label6 with label7;
+        catch java.lang.Throwable from label7 to label8 with label7;
+    }
+
+    private static void validateUserAndPassword(boolean)
+    {
+        org.h2.message.DbException $r4;
+        byte $b6, $b12, $b14, $b15;
+        boolean z0;
+        java.lang.Throwable $r0, $r2;
+        long $l1, $l2, $l3, $l4, $l5, $l7, $l8, $l9, $l10, $l11, $l13, $l18, l19, l20, l21, l23;
+        int i0, $i16, $i17, i22, $i24, $i25, $i26, $i27;
+        java.lang.InterruptedException $r1, $r3;
+
+        z0 := @parameter0: boolean;
+
+        i0 = <org.h2.engine.SysProperties: int DELAY_WRONG_PASSWORD_MIN>;
+
+        if z0 == false goto label10;
+
+        l19 = <org.h2.engine.Engine: long WRONG_PASSWORD_DELAY>;
+
+        $l13 = (long) i0;
+
+        $b14 = l19 cmp $l13;
+
+        $i24 = (int) $b14;
+
+        if $i24 <= 0 goto label09;
+
+        $b15 = l19 cmp 0L;
+
+        $i25 = (int) $b15;
+
+        if $i25 <= 0 goto label09;
+
+        entermonitor class "Lorg/h2/engine/Engine;";
+
+     label01:
+        $i16 = (int) l19;
+
+        $i17 = staticinvoke <org.h2.util.MathUtils: int secureRandomInt(int)>($i16);
+
+        l20 = (long) $i17;
+
+     label02:
+        staticinvoke <java.lang.Thread: void sleep(long)>(l20);
+
+     label03:
+        goto label05;
+
+     label04:
+        $r3 := @caughtexception;
+
+     label05:
+        $l18 = (long) i0;
+
+        <org.h2.engine.Engine: long WRONG_PASSWORD_DELAY> = $l18;
+
+        exitmonitor class "Lorg/h2/engine/Engine;";
+
+     label06:
+        goto label09;
+
+     label07:
+        $r2 := @caughtexception;
+
+        exitmonitor class "Lorg/h2/engine/Engine;";
+
+     label08:
+        throw $r2;
+
+     label09:
+        goto label21;
+
+     label10:
+        entermonitor class "Lorg/h2/engine/Engine;";
+
+     label11:
+        l21 = <org.h2.engine.Engine: long WRONG_PASSWORD_DELAY>;
+
+        i22 = <org.h2.engine.SysProperties: int DELAY_WRONG_PASSWORD_MAX>;
+
+        if i22 > 0 goto label12;
+
+        i22 = 2147483647;
+
+     label12:
+        $l2 = <org.h2.engine.Engine: long WRONG_PASSWORD_DELAY>;
+
+        $l1 = <org.h2.engine.Engine: long WRONG_PASSWORD_DELAY>;
+
+        $l3 = $l2 + $l1;
+
+        <org.h2.engine.Engine: long WRONG_PASSWORD_DELAY> = $l3;
+
+        $l5 = <org.h2.engine.Engine: long WRONG_PASSWORD_DELAY>;
+
+        $l4 = (long) i22;
+
+        $b6 = $l5 cmp $l4;
+
+        $i26 = (int) $b6;
+
+        if $i26 > 0 goto label13;
+
+        $l11 = <org.h2.engine.Engine: long WRONG_PASSWORD_DELAY>;
+
+        $b12 = $l11 cmp 0L;
+
+        $i27 = (int) $b12;
+
+        if $i27 >= 0 goto label14;
+
+     label13:
+        $l7 = (long) i22;
+
+        <org.h2.engine.Engine: long WRONG_PASSWORD_DELAY> = $l7;
+
+     label14:
+        if i0 <= 0 goto label18;
+
+        $l8 = staticinvoke <org.h2.util.MathUtils: long secureRandomLong()>();
+
+        $l9 = $l8 % 100L;
+
+        $l10 = staticinvoke <java.lang.Math: long abs(long)>($l9);
+
+        l23 = l21 + $l10;
+
+     label15:
+        staticinvoke <java.lang.Thread: void sleep(long)>(l23);
+
+     label16:
+        goto label18;
+
+     label17:
+        $r1 := @caughtexception;
+
+     label18:
+        $r4 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException get(int)>(28000);
+
+        throw $r4;
+
+     label19:
+        $r0 := @caughtexception;
+
+        exitmonitor class "Lorg/h2/engine/Engine;";
+
+     label20:
+        throw $r0;
+
+     label21:
+        return;
+
+        catch java.lang.InterruptedException from label02 to label03 with label04;
+        catch java.lang.Throwable from label01 to label06 with label07;
+        catch java.lang.Throwable from label07 to label08 with label07;
+        catch java.lang.InterruptedException from label15 to label16 with label17;
+        catch java.lang.Throwable from label11 to label20 with label19;
+    }
+
+    private void <init>()
+    {
+        org.h2.engine.Engine r0;
+
+        r0 := @this: org.h2.engine.Engine;
+
+        specialinvoke r0.<java.lang.Object: void <init>()>();
+
+        return;
+    }
+
+    public static org.h2.engine.Engine$DatabaseHolder lambda$openSession$0(java.lang.String)
+    {
+        org.h2.engine.Engine$DatabaseHolder $r0;
+        java.lang.String r1;
+
+        r1 := @parameter0: java.lang.String;
+
+        $r0 = new org.h2.engine.Engine$DatabaseHolder;
+
+        specialinvoke $r0.<org.h2.engine.Engine$DatabaseHolder: void <init>()>();
+
+        return $r0;
+    }
+
+    static void <clinit>()
+    {
+        int $i0;
+        java.util.HashMap $r0;
+        long $l1;
+        boolean $z0;
+
+        $r0 = new java.util.HashMap;
+
+        specialinvoke $r0.<java.util.HashMap: void <init>()>();
+
+        <org.h2.engine.Engine: java.util.Map DATABASES> = $r0;
+
+        $i0 = <org.h2.engine.SysProperties: int DELAY_WRONG_PASSWORD_MIN>;
+
+        $l1 = (long) $i0;
+
+        <org.h2.engine.Engine: long WRONG_PASSWORD_DELAY> = $l1;
+
+        $z0 = <org.h2.engine.SysProperties: boolean THREAD_DEADLOCK_DETECTOR>;
+
+        if $z0 == false goto label1;
+
+        staticinvoke <org.h2.util.ThreadDeadlockDetector: void init()>();
+
+     label1:
+        return;
+    }
+}

@@ -1,0 +1,658 @@
+public class org.hibernate.loader.entity.CacheEntityLoaderHelper extends org.hibernate.event.internal.AbstractLockUpgradeEventListener
+{
+    public static final org.hibernate.loader.entity.CacheEntityLoaderHelper INSTANCE;
+    private static final org.hibernate.internal.CoreMessageLogger LOG;
+
+    private void <init>()
+    {
+        org.hibernate.loader.entity.CacheEntityLoaderHelper r0;
+
+        r0 := @this: org.hibernate.loader.entity.CacheEntityLoaderHelper;
+
+        specialinvoke r0.<org.hibernate.event.internal.AbstractLockUpgradeEventListener: void <init>()>();
+
+        return;
+    }
+
+    public org.hibernate.loader.entity.CacheEntityLoaderHelper$PersistenceContextEntry loadFromSessionCache(org.hibernate.event.spi.LoadEvent, org.hibernate.engine.spi.EntityKey, org.hibernate.event.spi.LoadEventListener$LoadType) throws org.hibernate.HibernateException
+    {
+        org.hibernate.loader.entity.CacheEntityLoaderHelper r7;
+        org.hibernate.internal.CoreMessageLogger $r13, $r17;
+        org.hibernate.persister.entity.EntityPersister r22;
+        org.hibernate.event.spi.EventSource r1, $r8, $r10;
+        org.hibernate.engine.spi.PersistenceContext $r4;
+        org.hibernate.loader.entity.CacheEntityLoaderHelper$EntityStatus $r15, $r19, $r24;
+        org.hibernate.loader.entity.CacheEntityLoaderHelper$PersistenceContextEntry $r14, $r18, $r23;
+        java.lang.String $r11;
+        org.hibernate.engine.spi.Status $r16, $r20, r21;
+        org.hibernate.engine.spi.SessionFactoryImplementor $r12;
+        boolean $z0, $z1, $z2;
+        org.hibernate.LockOptions $r9;
+        org.hibernate.engine.spi.EntityKey r2;
+        org.hibernate.event.spi.LoadEventListener$LoadType r6;
+        org.hibernate.engine.spi.EntityEntry r5;
+        java.lang.Object r3;
+        org.hibernate.event.spi.LoadEvent r0;
+
+        r7 := @this: org.hibernate.loader.entity.CacheEntityLoaderHelper;
+
+        r0 := @parameter0: org.hibernate.event.spi.LoadEvent;
+
+        r2 := @parameter1: org.hibernate.engine.spi.EntityKey;
+
+        r6 := @parameter2: org.hibernate.event.spi.LoadEventListener$LoadType;
+
+        r1 = virtualinvoke r0.<org.hibernate.event.spi.LoadEvent: org.hibernate.event.spi.EventSource getSession()>();
+
+        r3 = interfaceinvoke r1.<org.hibernate.engine.spi.SessionImplementor: java.lang.Object getEntityUsingInterceptor(org.hibernate.engine.spi.EntityKey)>(r2);
+
+        if r3 == null goto label4;
+
+        $r4 = interfaceinvoke r1.<org.hibernate.engine.spi.SessionImplementor: org.hibernate.engine.spi.PersistenceContext getPersistenceContext()>();
+
+        r5 = interfaceinvoke $r4.<org.hibernate.engine.spi.PersistenceContext: org.hibernate.engine.spi.EntityEntry getEntry(java.lang.Object)>(r3);
+
+        $z0 = virtualinvoke r6.<org.hibernate.event.spi.LoadEventListener$LoadType: boolean isCheckDeleted()>();
+
+        if $z0 == false goto label2;
+
+        r21 = interfaceinvoke r5.<org.hibernate.engine.spi.EntityEntry: org.hibernate.engine.spi.Status getStatus()>();
+
+        $r16 = <org.hibernate.engine.spi.Status: org.hibernate.engine.spi.Status DELETED>;
+
+        if r21 == $r16 goto label1;
+
+        $r20 = <org.hibernate.engine.spi.Status: org.hibernate.engine.spi.Status GONE>;
+
+        if r21 != $r20 goto label2;
+
+     label1:
+        $r17 = <org.hibernate.loader.entity.CacheEntityLoaderHelper: org.hibernate.internal.CoreMessageLogger LOG>;
+
+        interfaceinvoke $r17.<org.hibernate.internal.CoreMessageLogger: void debug(java.lang.Object)>("Load request found matching entity in context, but it is scheduled for removal; returning null");
+
+        $r18 = new org.hibernate.loader.entity.CacheEntityLoaderHelper$PersistenceContextEntry;
+
+        $r19 = <org.hibernate.loader.entity.CacheEntityLoaderHelper$EntityStatus: org.hibernate.loader.entity.CacheEntityLoaderHelper$EntityStatus REMOVED_ENTITY_MARKER>;
+
+        specialinvoke $r18.<org.hibernate.loader.entity.CacheEntityLoaderHelper$PersistenceContextEntry: void <init>(java.lang.Object,org.hibernate.loader.entity.CacheEntityLoaderHelper$EntityStatus)>(r3, $r19);
+
+        return $r18;
+
+     label2:
+        $z1 = virtualinvoke r6.<org.hibernate.event.spi.LoadEventListener$LoadType: boolean isAllowNulls()>();
+
+        if $z1 == false goto label3;
+
+        $r10 = virtualinvoke r0.<org.hibernate.event.spi.LoadEvent: org.hibernate.event.spi.EventSource getSession()>();
+
+        $r12 = interfaceinvoke $r10.<org.hibernate.event.spi.EventSource: org.hibernate.engine.spi.SessionFactoryImplementor getFactory()>();
+
+        $r11 = virtualinvoke r2.<org.hibernate.engine.spi.EntityKey: java.lang.String getEntityName()>();
+
+        r22 = interfaceinvoke $r12.<org.hibernate.engine.spi.SessionFactoryImplementor: org.hibernate.persister.entity.EntityPersister getEntityPersister(java.lang.String)>($r11);
+
+        $z2 = interfaceinvoke r22.<org.hibernate.persister.entity.EntityPersister: boolean isInstance(java.lang.Object)>(r3);
+
+        if $z2 != 0 goto label3;
+
+        $r13 = <org.hibernate.loader.entity.CacheEntityLoaderHelper: org.hibernate.internal.CoreMessageLogger LOG>;
+
+        interfaceinvoke $r13.<org.hibernate.internal.CoreMessageLogger: void debug(java.lang.Object)>("Load request found matching entity in context, but the matched entity was of an inconsistent return type; returning null");
+
+        $r14 = new org.hibernate.loader.entity.CacheEntityLoaderHelper$PersistenceContextEntry;
+
+        $r15 = <org.hibernate.loader.entity.CacheEntityLoaderHelper$EntityStatus: org.hibernate.loader.entity.CacheEntityLoaderHelper$EntityStatus INCONSISTENT_RTN_CLASS_MARKER>;
+
+        specialinvoke $r14.<org.hibernate.loader.entity.CacheEntityLoaderHelper$PersistenceContextEntry: void <init>(java.lang.Object,org.hibernate.loader.entity.CacheEntityLoaderHelper$EntityStatus)>(r3, $r15);
+
+        return $r14;
+
+     label3:
+        $r9 = virtualinvoke r0.<org.hibernate.event.spi.LoadEvent: org.hibernate.LockOptions getLockOptions()>();
+
+        $r8 = virtualinvoke r0.<org.hibernate.event.spi.LoadEvent: org.hibernate.event.spi.EventSource getSession()>();
+
+        virtualinvoke r7.<org.hibernate.loader.entity.CacheEntityLoaderHelper: void upgradeLock(java.lang.Object,org.hibernate.engine.spi.EntityEntry,org.hibernate.LockOptions,org.hibernate.event.spi.EventSource)>(r3, r5, $r9, $r8);
+
+     label4:
+        $r23 = new org.hibernate.loader.entity.CacheEntityLoaderHelper$PersistenceContextEntry;
+
+        $r24 = <org.hibernate.loader.entity.CacheEntityLoaderHelper$EntityStatus: org.hibernate.loader.entity.CacheEntityLoaderHelper$EntityStatus MANAGED>;
+
+        specialinvoke $r23.<org.hibernate.loader.entity.CacheEntityLoaderHelper$PersistenceContextEntry: void <init>(java.lang.Object,org.hibernate.loader.entity.CacheEntityLoaderHelper$EntityStatus)>(r3, $r24);
+
+        return $r23;
+    }
+
+    public java.lang.Object loadFromSecondLevelCache(org.hibernate.event.spi.LoadEvent, org.hibernate.persister.entity.EntityPersister, org.hibernate.engine.spi.EntityKey)
+    {
+        org.hibernate.loader.entity.CacheEntityLoaderHelper r3;
+        org.hibernate.LockMode $r8, $r9;
+        org.hibernate.persister.entity.EntityPersister r2;
+        org.hibernate.event.spi.EventSource r1;
+        org.hibernate.engine.spi.EntityKey r5;
+        org.hibernate.CacheMode $r7;
+        java.lang.Object r4, $r6;
+        org.hibernate.event.spi.LoadEvent r0;
+        boolean $z0, $z1, $z2, $z3;
+
+        r3 := @this: org.hibernate.loader.entity.CacheEntityLoaderHelper;
+
+        r0 := @parameter0: org.hibernate.event.spi.LoadEvent;
+
+        r2 := @parameter1: org.hibernate.persister.entity.EntityPersister;
+
+        r5 := @parameter2: org.hibernate.engine.spi.EntityKey;
+
+        r1 = virtualinvoke r0.<org.hibernate.event.spi.LoadEvent: org.hibernate.event.spi.EventSource getSession()>();
+
+        $z0 = interfaceinvoke r2.<org.hibernate.persister.entity.EntityPersister: boolean canReadFromCache()>();
+
+        if $z0 == false goto label1;
+
+        $r7 = interfaceinvoke r1.<org.hibernate.engine.spi.SessionImplementor: org.hibernate.CacheMode getCacheMode()>();
+
+        $z1 = virtualinvoke $r7.<org.hibernate.CacheMode: boolean isGetEnabled()>();
+
+        if $z1 == false goto label1;
+
+        $r9 = virtualinvoke r0.<org.hibernate.event.spi.LoadEvent: org.hibernate.LockMode getLockMode()>();
+
+        $r8 = <org.hibernate.LockMode: org.hibernate.LockMode READ>;
+
+        $z2 = virtualinvoke $r9.<org.hibernate.LockMode: boolean lessThan(org.hibernate.LockMode)>($r8);
+
+        if $z2 == false goto label1;
+
+        $z3 = 1;
+
+        goto label2;
+
+     label1:
+        $z3 = 0;
+
+     label2:
+        if $z3 != 0 goto label3;
+
+        return null;
+
+     label3:
+        r4 = specialinvoke r3.<org.hibernate.loader.entity.CacheEntityLoaderHelper: java.lang.Object getFromSharedCache(org.hibernate.event.spi.LoadEvent,org.hibernate.persister.entity.EntityPersister,org.hibernate.engine.spi.SessionImplementor)>(r0, r2, r1);
+
+        if r4 != null goto label4;
+
+        return null;
+
+     label4:
+        $r6 = specialinvoke r3.<org.hibernate.loader.entity.CacheEntityLoaderHelper: java.lang.Object processCachedEntry(org.hibernate.event.spi.LoadEvent,org.hibernate.persister.entity.EntityPersister,java.lang.Object,org.hibernate.engine.spi.SessionImplementor,org.hibernate.engine.spi.EntityKey)>(r0, r2, r4, r1, r5);
+
+        return $r6;
+    }
+
+    private java.lang.Object processCachedEntry(org.hibernate.event.spi.LoadEvent, org.hibernate.persister.entity.EntityPersister, java.lang.Object, org.hibernate.engine.spi.SessionImplementor, org.hibernate.engine.spi.EntityKey)
+    {
+        org.hibernate.persister.entity.EntityPersister r0;
+        org.hibernate.event.spi.EventSource $r21;
+        org.hibernate.cache.spi.entry.ReferenceCacheEntryImpl $r22;
+        org.hibernate.engine.spi.SessionFactoryImplementor $r3;
+        boolean $z0, $z1;
+        org.hibernate.cache.spi.entry.CacheEntry r6;
+        java.io.Serializable $r10, $r18, $r26;
+        java.lang.StringBuilder $r15, $r16, $r27, $r28, $r30, $r32;
+        org.hibernate.WrongClassException $r33;
+        org.hibernate.engine.spi.SessionImplementor r2;
+        org.hibernate.cache.spi.entry.CacheEntryStructure $r4;
+        org.hibernate.HibernateException $r31;
+        java.lang.Throwable $r34, $r35;
+        org.hibernate.loader.entity.CacheEntityLoaderHelper r7;
+        java.lang.String $r17, $r19, $r29;
+        org.hibernate.engine.spi.EntityKey r9;
+        java.lang.Object r1, $r5, r11, $r20, $r23;
+        java.lang.Class $r14;
+        org.hibernate.event.spi.LoadEvent r8;
+
+        r7 := @this: org.hibernate.loader.entity.CacheEntityLoaderHelper;
+
+        r8 := @parameter0: org.hibernate.event.spi.LoadEvent;
+
+        r0 := @parameter1: org.hibernate.persister.entity.EntityPersister;
+
+        r1 := @parameter2: java.lang.Object;
+
+        r2 := @parameter3: org.hibernate.engine.spi.SessionImplementor;
+
+        r9 := @parameter4: org.hibernate.engine.spi.EntityKey;
+
+        $r4 = interfaceinvoke r0.<org.hibernate.persister.entity.EntityPersister: org.hibernate.cache.spi.entry.CacheEntryStructure getCacheEntryStructure()>();
+
+        $r3 = interfaceinvoke r2.<org.hibernate.engine.spi.SessionImplementor: org.hibernate.engine.spi.SessionFactoryImplementor getFactory()>();
+
+        $r5 = interfaceinvoke $r4.<org.hibernate.cache.spi.entry.CacheEntryStructure: java.lang.Object destructure(java.lang.Object,org.hibernate.engine.spi.SessionFactoryImplementor)>(r1, $r3);
+
+        r6 = (org.hibernate.cache.spi.entry.CacheEntry) $r5;
+
+        $z0 = interfaceinvoke r6.<org.hibernate.cache.spi.entry.CacheEntry: boolean isReferenceEntry()>();
+
+        if $z0 == false goto label2;
+
+        $r20 = virtualinvoke r8.<org.hibernate.event.spi.LoadEvent: java.lang.Object getInstanceToLoad()>();
+
+        if $r20 == null goto label1;
+
+        $r31 = new org.hibernate.HibernateException;
+
+        $r30 = new java.lang.StringBuilder;
+
+        specialinvoke $r30.<java.lang.StringBuilder: void <init>()>();
+
+        $r27 = virtualinvoke $r30.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("Attempt to load entity [%s] from cache using provided object instance, but cache is storing references: ");
+
+        $r26 = virtualinvoke r8.<org.hibernate.event.spi.LoadEvent: java.io.Serializable getEntityId()>();
+
+        $r28 = virtualinvoke $r27.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.Object)>($r26);
+
+        $r29 = virtualinvoke $r28.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        specialinvoke $r31.<org.hibernate.HibernateException: void <init>(java.lang.String)>($r29);
+
+        $r34 = (java.lang.Throwable) $r31;
+
+        throw $r34;
+
+     label1:
+        $r22 = (org.hibernate.cache.spi.entry.ReferenceCacheEntryImpl) r6;
+
+        $r21 = virtualinvoke r8.<org.hibernate.event.spi.LoadEvent: org.hibernate.event.spi.EventSource getSession()>();
+
+        $r23 = specialinvoke r7.<org.hibernate.loader.entity.CacheEntityLoaderHelper: java.lang.Object convertCacheReferenceEntryToEntity(org.hibernate.cache.spi.entry.ReferenceCacheEntryImpl,org.hibernate.event.spi.EventSource,org.hibernate.engine.spi.EntityKey)>($r22, $r21, r9);
+
+        return $r23;
+
+     label2:
+        $r10 = virtualinvoke r8.<org.hibernate.event.spi.LoadEvent: java.io.Serializable getEntityId()>();
+
+        r11 = specialinvoke r7.<org.hibernate.loader.entity.CacheEntityLoaderHelper: java.lang.Object convertCacheEntryToEntity(org.hibernate.cache.spi.entry.CacheEntry,java.io.Serializable,org.hibernate.persister.entity.EntityPersister,org.hibernate.event.spi.LoadEvent,org.hibernate.engine.spi.EntityKey)>(r6, $r10, r0, r8, r9);
+
+        $z1 = interfaceinvoke r0.<org.hibernate.persister.entity.EntityPersister: boolean isInstance(java.lang.Object)>(r11);
+
+        if $z1 != 0 goto label3;
+
+        $r33 = new org.hibernate.WrongClassException;
+
+        $r32 = new java.lang.StringBuilder;
+
+        specialinvoke $r32.<java.lang.StringBuilder: void <init>()>();
+
+        $r15 = virtualinvoke $r32.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("loaded object was of wrong class ");
+
+        $r14 = virtualinvoke r11.<java.lang.Object: java.lang.Class getClass()>();
+
+        $r16 = virtualinvoke $r15.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.Object)>($r14);
+
+        $r19 = virtualinvoke $r16.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        $r18 = virtualinvoke r8.<org.hibernate.event.spi.LoadEvent: java.io.Serializable getEntityId()>();
+
+        $r17 = interfaceinvoke r0.<org.hibernate.persister.entity.EntityPersister: java.lang.String getEntityName()>();
+
+        specialinvoke $r33.<org.hibernate.WrongClassException: void <init>(java.lang.String,java.io.Serializable,java.lang.String)>($r19, $r18, $r17);
+
+        $r35 = (java.lang.Throwable) $r33;
+
+        throw $r35;
+
+     label3:
+        return r11;
+    }
+
+    private java.lang.Object getFromSharedCache(org.hibernate.event.spi.LoadEvent, org.hibernate.persister.entity.EntityPersister, org.hibernate.engine.spi.SessionImplementor)
+    {
+        org.hibernate.stat.internal.StatsHelper $r11, $r15;
+        org.hibernate.loader.entity.CacheEntityLoaderHelper r19;
+        org.hibernate.persister.entity.EntityPersister r0;
+        org.hibernate.cache.spi.access.EntityDataAccess r1, $r8;
+        org.hibernate.cache.spi.DomainDataRegion $r12, $r16;
+        java.lang.String $r5, $r13, $r17;
+        org.hibernate.engine.spi.SessionFactoryImplementor r3;
+        boolean $z0;
+        org.hibernate.stat.spi.StatisticsImplementor r10;
+        java.io.Serializable $r6, r9;
+        org.hibernate.metamodel.model.domain.NavigableRole $r14, $r18;
+        java.lang.Object r7;
+        org.hibernate.engine.spi.SessionImplementor r2;
+        org.hibernate.event.spi.LoadEvent r4;
+
+        r19 := @this: org.hibernate.loader.entity.CacheEntityLoaderHelper;
+
+        r4 := @parameter0: org.hibernate.event.spi.LoadEvent;
+
+        r0 := @parameter1: org.hibernate.persister.entity.EntityPersister;
+
+        r2 := @parameter2: org.hibernate.engine.spi.SessionImplementor;
+
+        r1 = interfaceinvoke r0.<org.hibernate.persister.entity.EntityPersister: org.hibernate.cache.spi.access.EntityDataAccess getCacheAccessStrategy()>();
+
+        r3 = interfaceinvoke r2.<org.hibernate.engine.spi.SessionImplementor: org.hibernate.engine.spi.SessionFactoryImplementor getFactory()>();
+
+        $r6 = virtualinvoke r4.<org.hibernate.event.spi.LoadEvent: java.io.Serializable getEntityId()>();
+
+        $r5 = interfaceinvoke r2.<org.hibernate.engine.spi.SessionImplementor: java.lang.String getTenantIdentifier()>();
+
+        r7 = interfaceinvoke r1.<org.hibernate.cache.spi.access.EntityDataAccess: java.lang.Object generateCacheKey(java.lang.Object,org.hibernate.persister.entity.EntityPersister,org.hibernate.engine.spi.SessionFactoryImplementor,java.lang.String)>($r6, r0, r3, $r5);
+
+        $r8 = interfaceinvoke r0.<org.hibernate.persister.entity.EntityPersister: org.hibernate.cache.spi.access.EntityDataAccess getCacheAccessStrategy()>();
+
+        r9 = staticinvoke <org.hibernate.engine.internal.CacheHelper: java.io.Serializable fromSharedCache(org.hibernate.engine.spi.SharedSessionContractImplementor,java.lang.Object,org.hibernate.cache.spi.access.CachedDomainDataAccess)>(r2, r7, $r8);
+
+        r10 = interfaceinvoke r3.<org.hibernate.engine.spi.SessionFactoryImplementor: org.hibernate.stat.spi.StatisticsImplementor getStatistics()>();
+
+        $z0 = interfaceinvoke r10.<org.hibernate.stat.spi.StatisticsImplementor: boolean isStatisticsEnabled()>();
+
+        if $z0 == false goto label2;
+
+        if r9 != null goto label1;
+
+        $r15 = <org.hibernate.stat.internal.StatsHelper: org.hibernate.stat.internal.StatsHelper INSTANCE>;
+
+        $r18 = virtualinvoke $r15.<org.hibernate.stat.internal.StatsHelper: org.hibernate.metamodel.model.domain.NavigableRole getRootEntityRole(org.hibernate.persister.entity.EntityPersister)>(r0);
+
+        $r16 = interfaceinvoke r1.<org.hibernate.cache.spi.access.EntityDataAccess: org.hibernate.cache.spi.DomainDataRegion getRegion()>();
+
+        $r17 = interfaceinvoke $r16.<org.hibernate.cache.spi.DomainDataRegion: java.lang.String getName()>();
+
+        interfaceinvoke r10.<org.hibernate.stat.spi.StatisticsImplementor: void entityCacheMiss(org.hibernate.metamodel.model.domain.NavigableRole,java.lang.String)>($r18, $r17);
+
+        goto label2;
+
+     label1:
+        $r11 = <org.hibernate.stat.internal.StatsHelper: org.hibernate.stat.internal.StatsHelper INSTANCE>;
+
+        $r14 = virtualinvoke $r11.<org.hibernate.stat.internal.StatsHelper: org.hibernate.metamodel.model.domain.NavigableRole getRootEntityRole(org.hibernate.persister.entity.EntityPersister)>(r0);
+
+        $r12 = interfaceinvoke r1.<org.hibernate.cache.spi.access.EntityDataAccess: org.hibernate.cache.spi.DomainDataRegion getRegion()>();
+
+        $r13 = interfaceinvoke $r12.<org.hibernate.cache.spi.DomainDataRegion: java.lang.String getName()>();
+
+        interfaceinvoke r10.<org.hibernate.stat.spi.StatisticsImplementor: void entityCacheHit(org.hibernate.metamodel.model.domain.NavigableRole,java.lang.String)>($r14, $r13);
+
+     label2:
+        return r9;
+    }
+
+    private java.lang.Object convertCacheReferenceEntryToEntity(org.hibernate.cache.spi.entry.ReferenceCacheEntryImpl, org.hibernate.event.spi.EventSource, org.hibernate.engine.spi.EntityKey)
+    {
+        org.hibernate.loader.entity.CacheEntityLoaderHelper r2;
+        java.lang.IllegalStateException $r5;
+        org.hibernate.event.spi.EventSource r3;
+        org.hibernate.engine.spi.EntityKey r4;
+        org.hibernate.cache.spi.entry.ReferenceCacheEntryImpl r0;
+        java.lang.Object r1;
+        java.lang.StringBuilder $r6, $r8, $r9;
+        java.lang.String $r7, $r10;
+
+        r2 := @this: org.hibernate.loader.entity.CacheEntityLoaderHelper;
+
+        r0 := @parameter0: org.hibernate.cache.spi.entry.ReferenceCacheEntryImpl;
+
+        r3 := @parameter1: org.hibernate.event.spi.EventSource;
+
+        r4 := @parameter2: org.hibernate.engine.spi.EntityKey;
+
+        r1 = virtualinvoke r0.<org.hibernate.cache.spi.entry.ReferenceCacheEntryImpl: java.lang.Object getReference()>();
+
+        if r1 != null goto label1;
+
+        $r5 = new java.lang.IllegalStateException;
+
+        $r6 = new java.lang.StringBuilder;
+
+        specialinvoke $r6.<java.lang.StringBuilder: void <init>()>();
+
+        $r8 = virtualinvoke $r6.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("Reference cache entry contained null : ");
+
+        $r7 = virtualinvoke r0.<java.lang.Object: java.lang.String toString()>();
+
+        $r9 = virtualinvoke $r8.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r7);
+
+        $r10 = virtualinvoke $r9.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        specialinvoke $r5.<java.lang.IllegalStateException: void <init>(java.lang.String)>($r10);
+
+        throw $r5;
+
+     label1:
+        specialinvoke r2.<org.hibernate.loader.entity.CacheEntityLoaderHelper: void makeEntityCircularReferenceSafe(org.hibernate.cache.spi.entry.ReferenceCacheEntryImpl,org.hibernate.event.spi.EventSource,java.lang.Object,org.hibernate.engine.spi.EntityKey)>(r0, r3, r1, r4);
+
+        return r1;
+    }
+
+    private void makeEntityCircularReferenceSafe(org.hibernate.cache.spi.entry.ReferenceCacheEntryImpl, org.hibernate.event.spi.EventSource, java.lang.Object, org.hibernate.engine.spi.EntityKey)
+    {
+        org.hibernate.loader.entity.CacheEntityLoaderHelper r10;
+        org.hibernate.LockMode $r6;
+        org.hibernate.persister.entity.EntityPersister $r8;
+        org.hibernate.event.spi.EventSource r0;
+        org.hibernate.engine.spi.EntityKey r4;
+        org.hibernate.engine.spi.PersistenceContext $r1;
+        org.hibernate.cache.spi.entry.ReferenceCacheEntryImpl r5;
+        org.hibernate.engine.internal.StatefulPersistenceContext r2;
+        java.lang.Object r3, $r7;
+        org.hibernate.engine.spi.Status $r9;
+        boolean $z0;
+
+        r10 := @this: org.hibernate.loader.entity.CacheEntityLoaderHelper;
+
+        r5 := @parameter0: org.hibernate.cache.spi.entry.ReferenceCacheEntryImpl;
+
+        r0 := @parameter1: org.hibernate.event.spi.EventSource;
+
+        r3 := @parameter2: java.lang.Object;
+
+        r4 := @parameter3: org.hibernate.engine.spi.EntityKey;
+
+        $r1 = interfaceinvoke r0.<org.hibernate.event.spi.EventSource: org.hibernate.engine.spi.PersistenceContext getPersistenceContext()>();
+
+        r2 = (org.hibernate.engine.internal.StatefulPersistenceContext) $r1;
+
+        $z0 = r3 instanceof org.hibernate.engine.spi.ManagedEntity;
+
+        if $z0 == false goto label1;
+
+        $r9 = <org.hibernate.engine.spi.Status: org.hibernate.engine.spi.Status READ_ONLY>;
+
+        virtualinvoke r2.<org.hibernate.engine.internal.StatefulPersistenceContext: org.hibernate.engine.spi.EntityEntry addReferenceEntry(java.lang.Object,org.hibernate.engine.spi.Status)>(r3, $r9);
+
+        goto label2;
+
+     label1:
+        $r8 = virtualinvoke r5.<org.hibernate.cache.spi.entry.ReferenceCacheEntryImpl: org.hibernate.persister.entity.EntityPersister getSubclassPersister()>();
+
+        $r6 = <org.hibernate.LockMode: org.hibernate.LockMode NONE>;
+
+        $r7 = virtualinvoke r5.<org.hibernate.cache.spi.entry.ReferenceCacheEntryImpl: java.lang.Object getVersion()>();
+
+        staticinvoke <org.hibernate.engine.internal.TwoPhaseLoad: void addUninitializedCachedEntity(org.hibernate.engine.spi.EntityKey,java.lang.Object,org.hibernate.persister.entity.EntityPersister,org.hibernate.LockMode,java.lang.Object,org.hibernate.engine.spi.SharedSessionContractImplementor)>(r4, r3, $r8, $r6, $r7, r0);
+
+     label2:
+        virtualinvoke r2.<org.hibernate.engine.internal.StatefulPersistenceContext: void initializeNonLazyCollections()>();
+
+        return;
+    }
+
+    private java.lang.Object convertCacheEntryToEntity(org.hibernate.cache.spi.entry.CacheEntry, java.io.Serializable, org.hibernate.persister.entity.EntityPersister, org.hibernate.event.spi.LoadEvent, org.hibernate.engine.spi.EntityKey)
+    {
+        org.hibernate.persister.entity.EntityPersister r18, $r33;
+        org.hibernate.event.spi.PostLoadEvent $r16, $r17, $r19, $r22;
+        org.hibernate.event.spi.EventSource r1;
+        org.hibernate.Interceptor $r11;
+        org.hibernate.engine.spi.PersistenceContext $r28;
+        org.hibernate.proxy.HibernateProxy $r23;
+        org.hibernate.engine.spi.SessionFactoryImplementor r2, $r20;
+        org.hibernate.internal.FastSessionServices $r21;
+        boolean $z0, $z1, z2;
+        org.hibernate.cache.spi.entry.CacheEntry r4;
+        java.io.Serializable r10;
+        org.hibernate.loader.entity.CacheEntityLoaderHelper r35;
+        org.hibernate.internal.CoreMessageLogger $r3, $r14, $r31;
+        java.lang.Object[] $r30;
+        org.hibernate.cache.spi.entry.StandardCacheEntryImpl $r12, $r13;
+        java.lang.String $r5, $r32;
+        org.hibernate.engine.spi.Status $r37;
+        org.hibernate.LockMode $r8, $r15;
+        org.hibernate.proxy.LazyInitializer $r24;
+        boolean[] $r25;
+        org.hibernate.engine.spi.EntityKey r7;
+        org.hibernate.type.Type[] $r29;
+        java.lang.Object r6, $r9, $r26, $r27, $r34, $r36;
+        org.hibernate.event.spi.LoadEvent r0;
+
+        r35 := @this: org.hibernate.loader.entity.CacheEntityLoaderHelper;
+
+        r4 := @parameter0: org.hibernate.cache.spi.entry.CacheEntry;
+
+        r10 := @parameter1: java.io.Serializable;
+
+        r18 := @parameter2: org.hibernate.persister.entity.EntityPersister;
+
+        r0 := @parameter3: org.hibernate.event.spi.LoadEvent;
+
+        r7 := @parameter4: org.hibernate.engine.spi.EntityKey;
+
+        r1 = virtualinvoke r0.<org.hibernate.event.spi.LoadEvent: org.hibernate.event.spi.EventSource getSession()>();
+
+        r2 = interfaceinvoke r1.<org.hibernate.event.spi.EventSource: org.hibernate.engine.spi.SessionFactoryImplementor getFactory()>();
+
+        $r3 = <org.hibernate.loader.entity.CacheEntityLoaderHelper: org.hibernate.internal.CoreMessageLogger LOG>;
+
+        $z0 = interfaceinvoke $r3.<org.hibernate.internal.CoreMessageLogger: boolean isTraceEnabled()>();
+
+        if $z0 == false goto label1;
+
+        $r31 = <org.hibernate.loader.entity.CacheEntityLoaderHelper: org.hibernate.internal.CoreMessageLogger LOG>;
+
+        $r32 = staticinvoke <org.hibernate.pretty.MessageHelper: java.lang.String infoString(org.hibernate.persister.entity.EntityPersister,java.lang.Object,org.hibernate.engine.spi.SessionFactoryImplementor)>(r18, r10, r2);
+
+        interfaceinvoke $r31.<org.hibernate.internal.CoreMessageLogger: void tracef(java.lang.String,java.lang.Object,java.lang.Object)>("Converting second-level cache entry [%s] into entity : %s", r4, $r32);
+
+     label1:
+        $r5 = interfaceinvoke r4.<org.hibernate.cache.spi.entry.CacheEntry: java.lang.String getSubclass()>();
+
+        $r33 = interfaceinvoke r2.<org.hibernate.engine.spi.SessionFactoryImplementor: org.hibernate.persister.entity.EntityPersister getEntityPersister(java.lang.String)>($r5);
+
+        $r34 = virtualinvoke r0.<org.hibernate.event.spi.LoadEvent: java.lang.Object getInstanceToLoad()>();
+
+        if $r34 != null goto label2;
+
+        $r36 = interfaceinvoke r1.<org.hibernate.event.spi.EventSource: java.lang.Object instantiate(org.hibernate.persister.entity.EntityPersister,java.io.Serializable)>($r33, r10);
+
+        goto label3;
+
+     label2:
+        $r36 = $r34;
+
+     label3:
+        r6 = $r36;
+
+        $r8 = <org.hibernate.LockMode: org.hibernate.LockMode NONE>;
+
+        $r9 = interfaceinvoke r4.<org.hibernate.cache.spi.entry.CacheEntry: java.lang.Object getVersion()>();
+
+        staticinvoke <org.hibernate.engine.internal.TwoPhaseLoad: void addUninitializedCachedEntity(org.hibernate.engine.spi.EntityKey,java.lang.Object,org.hibernate.persister.entity.EntityPersister,org.hibernate.LockMode,java.lang.Object,org.hibernate.engine.spi.SharedSessionContractImplementor)>(r7, $r36, $r33, $r8, $r9, r1);
+
+        $r28 = interfaceinvoke r1.<org.hibernate.event.spi.EventSource: org.hibernate.engine.spi.PersistenceContext getPersistenceContext()>();
+
+        $r29 = interfaceinvoke $r33.<org.hibernate.persister.entity.EntityPersister: org.hibernate.type.Type[] getPropertyTypes()>();
+
+        $r12 = (org.hibernate.cache.spi.entry.StandardCacheEntryImpl) r4;
+
+        $r11 = interfaceinvoke r1.<org.hibernate.event.spi.EventSource: org.hibernate.Interceptor getInterceptor()>();
+
+        $r30 = virtualinvoke $r12.<org.hibernate.cache.spi.entry.StandardCacheEntryImpl: java.lang.Object[] assemble(java.lang.Object,java.io.Serializable,org.hibernate.persister.entity.EntityPersister,org.hibernate.Interceptor,org.hibernate.event.spi.EventSource)>($r36, r10, $r33, $r11, r1);
+
+        $r13 = (org.hibernate.cache.spi.entry.StandardCacheEntryImpl) r4;
+
+        $z1 = virtualinvoke $r13.<org.hibernate.cache.spi.entry.StandardCacheEntryImpl: boolean isDeepCopyNeeded()>();
+
+        if $z1 == false goto label4;
+
+        $r25 = interfaceinvoke $r33.<org.hibernate.persister.entity.EntityPersister: boolean[] getPropertyUpdateability()>();
+
+        staticinvoke <org.hibernate.type.TypeHelper: void deepCopy(java.lang.Object[],org.hibernate.type.Type[],boolean[],java.lang.Object[],org.hibernate.engine.spi.SharedSessionContractImplementor)>($r30, $r29, $r25, $r30, r1);
+
+     label4:
+        $r26 = staticinvoke <org.hibernate.engine.internal.Versioning: java.lang.Object getVersion(java.lang.Object[],org.hibernate.persister.entity.EntityPersister)>($r30, $r33);
+
+        $r14 = <org.hibernate.loader.entity.CacheEntityLoaderHelper: org.hibernate.internal.CoreMessageLogger LOG>;
+
+        interfaceinvoke $r14.<org.hibernate.internal.CoreMessageLogger: void tracef(java.lang.String,java.lang.Object)>("Cached Version : %s", $r26);
+
+        $r27 = interfaceinvoke $r28.<org.hibernate.engine.spi.PersistenceContext: java.lang.Object getProxy(org.hibernate.engine.spi.EntityKey)>(r7);
+
+        if $r27 == null goto label5;
+
+        $r23 = (org.hibernate.proxy.HibernateProxy) $r27;
+
+        $r24 = interfaceinvoke $r23.<org.hibernate.proxy.HibernateProxy: org.hibernate.proxy.LazyInitializer getHibernateLazyInitializer()>();
+
+        z2 = interfaceinvoke $r24.<org.hibernate.proxy.LazyInitializer: boolean isReadOnly()>();
+
+        goto label6;
+
+     label5:
+        z2 = interfaceinvoke r1.<org.hibernate.event.spi.EventSource: boolean isDefaultReadOnly()>();
+
+     label6:
+        if z2 == false goto label7;
+
+        $r37 = <org.hibernate.engine.spi.Status: org.hibernate.engine.spi.Status READ_ONLY>;
+
+        goto label8;
+
+     label7:
+        $r37 = <org.hibernate.engine.spi.Status: org.hibernate.engine.spi.Status MANAGED>;
+
+     label8:
+        $r15 = <org.hibernate.LockMode: org.hibernate.LockMode NONE>;
+
+        interfaceinvoke $r28.<org.hibernate.engine.spi.PersistenceContext: org.hibernate.engine.spi.EntityEntry addEntry(java.lang.Object,org.hibernate.engine.spi.Status,java.lang.Object[],java.lang.Object,java.io.Serializable,java.lang.Object,org.hibernate.LockMode,boolean,org.hibernate.persister.entity.EntityPersister,boolean)>(r6, $r37, $r30, null, r10, $r26, $r15, 1, $r33, 0);
+
+        interfaceinvoke $r33.<org.hibernate.persister.entity.EntityPersister: void afterInitialize(java.lang.Object,org.hibernate.engine.spi.SharedSessionContractImplementor)>(r6, r1);
+
+        interfaceinvoke $r28.<org.hibernate.engine.spi.PersistenceContext: void initializeNonLazyCollections()>();
+
+        $r16 = virtualinvoke r0.<org.hibernate.event.spi.LoadEvent: org.hibernate.event.spi.PostLoadEvent getPostLoadEvent()>();
+
+        $r17 = virtualinvoke $r16.<org.hibernate.event.spi.PostLoadEvent: org.hibernate.event.spi.PostLoadEvent setEntity(java.lang.Object)>(r6);
+
+        $r19 = virtualinvoke $r17.<org.hibernate.event.spi.PostLoadEvent: org.hibernate.event.spi.PostLoadEvent setId(java.io.Serializable)>(r10);
+
+        $r22 = virtualinvoke $r19.<org.hibernate.event.spi.PostLoadEvent: org.hibernate.event.spi.PostLoadEvent setPersister(org.hibernate.persister.entity.EntityPersister)>(r18);
+
+        $r20 = interfaceinvoke r1.<org.hibernate.event.spi.EventSource: org.hibernate.engine.spi.SessionFactoryImplementor getSessionFactory()>();
+
+        $r21 = interfaceinvoke $r20.<org.hibernate.engine.spi.SessionFactoryImplementor: org.hibernate.internal.FastSessionServices getFastSessionServices()>();
+
+        virtualinvoke $r21.<org.hibernate.internal.FastSessionServices: void firePostLoadEvent(org.hibernate.event.spi.PostLoadEvent)>($r22);
+
+        return r6;
+    }
+
+    static void <clinit>()
+    {
+        org.hibernate.loader.entity.CacheEntityLoaderHelper $r0;
+        org.hibernate.internal.CoreMessageLogger $r1;
+
+        $r0 = new org.hibernate.loader.entity.CacheEntityLoaderHelper;
+
+        specialinvoke $r0.<org.hibernate.loader.entity.CacheEntityLoaderHelper: void <init>()>();
+
+        <org.hibernate.loader.entity.CacheEntityLoaderHelper: org.hibernate.loader.entity.CacheEntityLoaderHelper INSTANCE> = $r0;
+
+        $r1 = staticinvoke <org.hibernate.internal.CoreLogging: org.hibernate.internal.CoreMessageLogger messageLogger(java.lang.Class)>(class "Lorg/hibernate/loader/entity/CacheEntityLoaderHelper;");
+
+        <org.hibernate.loader.entity.CacheEntityLoaderHelper: org.hibernate.internal.CoreMessageLogger LOG> = $r1;
+
+        return;
+    }
+}

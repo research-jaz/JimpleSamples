@@ -1,0 +1,1290 @@
+public class org.apache.maven.graph.DefaultGraphBuilder extends java.lang.Object implements org.apache.maven.graph.GraphBuilder
+{
+    private org.codehaus.plexus.logging.Logger logger;
+    protected org.apache.maven.project.ProjectBuilder projectBuilder;
+
+    public void <init>()
+    {
+        org.apache.maven.graph.DefaultGraphBuilder r0;
+
+        r0 := @this: org.apache.maven.graph.DefaultGraphBuilder;
+
+        specialinvoke r0.<java.lang.Object: void <init>()>();
+
+        return;
+    }
+
+    public org.apache.maven.model.building.Result build(org.apache.maven.execution.MavenSession)
+    {
+        java.lang.Throwable $r2;
+        org.apache.maven.model.building.DefaultModelProblem $r18, $r21;
+        org.codehaus.plexus.util.dag.CycleDetectedException $r22, $r23;
+        org.apache.maven.graph.DefaultGraphBuilder r0;
+        java.lang.String $r4, r17;
+        org.apache.maven.execution.MavenSession r1;
+        org.apache.maven.model.building.Result $r10, $r14, r15;
+        java.lang.Exception $r11;
+        java.util.List $r9, $r13, r16;
+        org.apache.maven.ProjectCycleException $r20;
+        java.lang.StringBuilder $r5, $r6, $r19;
+
+        r0 := @this: org.apache.maven.graph.DefaultGraphBuilder;
+
+        r1 := @parameter0: org.apache.maven.execution.MavenSession;
+
+     label1:
+        r15 = specialinvoke r0.<org.apache.maven.graph.DefaultGraphBuilder: org.apache.maven.model.building.Result sessionDependencyGraph(org.apache.maven.execution.MavenSession)>(r1);
+
+        if r15 != null goto label2;
+
+        r16 = specialinvoke r0.<org.apache.maven.graph.DefaultGraphBuilder: java.util.List getProjectsForMavenReactor(org.apache.maven.execution.MavenSession)>(r1);
+
+        specialinvoke r0.<org.apache.maven.graph.DefaultGraphBuilder: void validateProjects(java.util.List)>(r16);
+
+        r15 = specialinvoke r0.<org.apache.maven.graph.DefaultGraphBuilder: org.apache.maven.model.building.Result reactorDependencyGraph(org.apache.maven.execution.MavenSession,java.util.List)>(r1, r16);
+
+     label2:
+        return r15;
+
+     label3:
+        $r11 := @caughtexception;
+
+        $r18 = new org.apache.maven.model.building.DefaultModelProblem;
+
+        specialinvoke $r18.<org.apache.maven.model.building.DefaultModelProblem: void <init>(java.lang.String,org.apache.maven.model.building.ModelProblem$Severity,org.apache.maven.model.building.ModelProblem$Version,org.apache.maven.model.Model,int,int,java.lang.Exception)>(null, null, null, null, 0, 0, $r11);
+
+        $r13 = staticinvoke <java.util.Collections: java.util.List singletonList(java.lang.Object)>($r18);
+
+        $r14 = staticinvoke <org.apache.maven.model.building.Result: org.apache.maven.model.building.Result error(java.lang.Iterable)>($r13);
+
+        return $r14;
+
+     label4:
+        $r2 := @caughtexception;
+
+        $r19 = new java.lang.StringBuilder;
+
+        specialinvoke $r19.<java.lang.StringBuilder: void <init>()>();
+
+        $r5 = virtualinvoke $r19.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("The projects in the reactor contain a cyclic reference: ");
+
+        $r22 = (org.codehaus.plexus.util.dag.CycleDetectedException) $r2;
+
+        $r4 = virtualinvoke $r22.<org.codehaus.plexus.util.dag.CycleDetectedException: java.lang.String getMessage()>();
+
+        $r6 = virtualinvoke $r5.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r4);
+
+        r17 = virtualinvoke $r6.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        $r20 = new org.apache.maven.ProjectCycleException;
+
+        $r23 = (org.codehaus.plexus.util.dag.CycleDetectedException) $r2;
+
+        specialinvoke $r20.<org.apache.maven.ProjectCycleException: void <init>(java.lang.String,org.codehaus.plexus.util.dag.CycleDetectedException)>(r17, $r23);
+
+        $r21 = new org.apache.maven.model.building.DefaultModelProblem;
+
+        specialinvoke $r21.<org.apache.maven.model.building.DefaultModelProblem: void <init>(java.lang.String,org.apache.maven.model.building.ModelProblem$Severity,org.apache.maven.model.building.ModelProblem$Version,org.apache.maven.model.Model,int,int,java.lang.Exception)>(null, null, null, null, 0, 0, $r20);
+
+        $r9 = staticinvoke <java.util.Collections: java.util.List singletonList(java.lang.Object)>($r21);
+
+        $r10 = staticinvoke <org.apache.maven.model.building.Result: org.apache.maven.model.building.Result error(java.lang.Iterable)>($r9);
+
+        return $r10;
+
+        catch org.apache.maven.project.ProjectBuildingException from label1 to label2 with label3;
+        catch org.apache.maven.project.DuplicateProjectException from label1 to label2 with label3;
+        catch org.apache.maven.MavenExecutionException from label1 to label2 with label3;
+        catch org.codehaus.plexus.util.dag.CycleDetectedException from label1 to label2 with label4;
+    }
+
+    private org.apache.maven.model.building.Result sessionDependencyGraph(org.apache.maven.execution.MavenSession) throws org.codehaus.plexus.util.dag.CycleDetectedException, org.apache.maven.project.DuplicateProjectException
+    {
+        org.apache.maven.execution.MavenSession r0;
+        org.apache.maven.graph.DefaultProjectDependencyGraph $r2;
+        org.apache.maven.model.building.Result r7;
+        java.util.List $r3, $r4, $r5;
+        org.apache.maven.execution.ProjectDependencyGraph $r1;
+        org.apache.maven.graph.DefaultGraphBuilder r6;
+
+        r6 := @this: org.apache.maven.graph.DefaultGraphBuilder;
+
+        r0 := @parameter0: org.apache.maven.execution.MavenSession;
+
+        r7 = null;
+
+        $r1 = virtualinvoke r0.<org.apache.maven.execution.MavenSession: org.apache.maven.execution.ProjectDependencyGraph getProjectDependencyGraph()>();
+
+        if $r1 != null goto label1;
+
+        $r5 = virtualinvoke r0.<org.apache.maven.execution.MavenSession: java.util.List getProjects()>();
+
+        if $r5 == null goto label2;
+
+     label1:
+        $r2 = new org.apache.maven.graph.DefaultProjectDependencyGraph;
+
+        $r4 = virtualinvoke r0.<org.apache.maven.execution.MavenSession: java.util.List getAllProjects()>();
+
+        $r3 = virtualinvoke r0.<org.apache.maven.execution.MavenSession: java.util.List getProjects()>();
+
+        specialinvoke $r2.<org.apache.maven.graph.DefaultProjectDependencyGraph: void <init>(java.util.List,java.util.Collection)>($r4, $r3);
+
+        r7 = staticinvoke <org.apache.maven.model.building.Result: org.apache.maven.model.building.Result success(java.lang.Object)>($r2);
+
+     label2:
+        return r7;
+    }
+
+    private org.apache.maven.model.building.Result reactorDependencyGraph(org.apache.maven.execution.MavenSession, java.util.List) throws org.codehaus.plexus.util.dag.CycleDetectedException, org.apache.maven.project.DuplicateProjectException, org.apache.maven.MavenExecutionException
+    {
+        int $i0, $i1;
+        org.apache.maven.graph.DefaultGraphBuilder r2;
+        org.apache.maven.execution.MavenSession r3;
+        org.apache.maven.graph.DefaultProjectDependencyGraph $r0;
+        org.apache.maven.graph.FilteredProjectDependencyGraph $r9;
+        org.apache.maven.execution.MavenExecutionRequest $r4, $r5, $r6;
+        org.apache.maven.model.building.Result $r8;
+        java.util.List r1, $r7, r11, r12, r13, r14;
+        org.apache.maven.execution.ProjectDependencyGraph r10;
+
+        r2 := @this: org.apache.maven.graph.DefaultGraphBuilder;
+
+        r3 := @parameter0: org.apache.maven.execution.MavenSession;
+
+        r1 := @parameter1: java.util.List;
+
+        $r0 = new org.apache.maven.graph.DefaultProjectDependencyGraph;
+
+        specialinvoke $r0.<org.apache.maven.graph.DefaultProjectDependencyGraph: void <init>(java.util.Collection)>(r1);
+
+        r10 = $r0;
+
+        r11 = interfaceinvoke $r0.<org.apache.maven.execution.ProjectDependencyGraph: java.util.List getSortedProjects()>();
+
+        $r4 = virtualinvoke r3.<org.apache.maven.execution.MavenSession: org.apache.maven.execution.MavenExecutionRequest getRequest()>();
+
+        r12 = specialinvoke r2.<org.apache.maven.graph.DefaultGraphBuilder: java.util.List trimSelectedProjects(java.util.List,org.apache.maven.execution.ProjectDependencyGraph,org.apache.maven.execution.MavenExecutionRequest)>(r11, $r0, $r4);
+
+        $r5 = virtualinvoke r3.<org.apache.maven.execution.MavenSession: org.apache.maven.execution.MavenExecutionRequest getRequest()>();
+
+        r13 = specialinvoke r2.<org.apache.maven.graph.DefaultGraphBuilder: java.util.List trimExcludedProjects(java.util.List,org.apache.maven.execution.MavenExecutionRequest)>(r12, $r5);
+
+        $r6 = virtualinvoke r3.<org.apache.maven.execution.MavenSession: org.apache.maven.execution.MavenExecutionRequest getRequest()>();
+
+        r14 = specialinvoke r2.<org.apache.maven.graph.DefaultGraphBuilder: java.util.List trimResumedProjects(java.util.List,org.apache.maven.execution.MavenExecutionRequest)>(r13, $r6);
+
+        $i1 = interfaceinvoke r14.<java.util.List: int size()>();
+
+        $r7 = interfaceinvoke $r0.<org.apache.maven.execution.ProjectDependencyGraph: java.util.List getSortedProjects()>();
+
+        $i0 = interfaceinvoke $r7.<java.util.List: int size()>();
+
+        if $i1 == $i0 goto label1;
+
+        $r9 = new org.apache.maven.graph.FilteredProjectDependencyGraph;
+
+        specialinvoke $r9.<org.apache.maven.graph.FilteredProjectDependencyGraph: void <init>(org.apache.maven.execution.ProjectDependencyGraph,java.util.Collection)>($r0, r14);
+
+        r10 = $r9;
+
+     label1:
+        $r8 = staticinvoke <org.apache.maven.model.building.Result: org.apache.maven.model.building.Result success(java.lang.Object)>(r10);
+
+        return $r8;
+    }
+
+    private java.util.List trimSelectedProjects(java.util.List, org.apache.maven.execution.ProjectDependencyGraph, org.apache.maven.execution.MavenExecutionRequest) throws org.apache.maven.MavenExecutionException
+    {
+        org.apache.maven.project.MavenProject r37, r45, r47, r48;
+        org.apache.maven.execution.MavenExecutionRequest r1;
+        java.lang.StringBuilder $r23, $r25, $r26, $r31, $r32, $r33;
+        java.util.ArrayList $r13, $r14;
+        java.lang.String $r3, $r6, $r7, $r8, $r9, $r10, $r11, $r12, $r24, $r28, $r35, $r40, r44;
+        java.util.LinkedHashSet $r4;
+        java.io.File $r27, $r34, $r39, r43;
+        org.apache.maven.execution.ProjectDependencyGraph r17;
+        boolean $z0, $z1, $z2, $z3, $z4, $z5, $z6, $z7, $z8, z9, z10, $z11, $z12, z13, z14, z15, z16;
+        java.util.List r0, $r2, $r5, $r18, $r19, r42;
+        int $i0, $i1;
+        org.apache.maven.graph.DefaultGraphBuilder r38;
+        org.apache.maven.MavenExecutionException $r22, $r30;
+        java.util.Iterator $r20, $r21, $r41, r46;
+        java.lang.Object $r15, $r16, $r29, $r36;
+
+        r38 := @this: org.apache.maven.graph.DefaultGraphBuilder;
+
+        r0 := @parameter0: java.util.List;
+
+        r17 := @parameter1: org.apache.maven.execution.ProjectDependencyGraph;
+
+        r1 := @parameter2: org.apache.maven.execution.MavenExecutionRequest;
+
+        r42 = r0;
+
+        $r2 = interfaceinvoke r1.<org.apache.maven.execution.MavenExecutionRequest: java.util.List getSelectedProjects()>();
+
+        $z0 = interfaceinvoke $r2.<java.util.List: boolean isEmpty()>();
+
+        if $z0 != 0 goto label20;
+
+        r43 = null;
+
+        $r3 = interfaceinvoke r1.<org.apache.maven.execution.MavenExecutionRequest: java.lang.String getBaseDirectory()>();
+
+        if $r3 == null goto label01;
+
+        $r39 = new java.io.File;
+
+        $r40 = interfaceinvoke r1.<org.apache.maven.execution.MavenExecutionRequest: java.lang.String getBaseDirectory()>();
+
+        specialinvoke $r39.<java.io.File: void <init>(java.lang.String)>($r40);
+
+        r43 = $r39;
+
+     label01:
+        $r4 = new java.util.LinkedHashSet;
+
+        $i0 = interfaceinvoke r0.<java.util.List: int size()>();
+
+        specialinvoke $r4.<java.util.LinkedHashSet: void <init>(int)>($i0);
+
+        $r5 = interfaceinvoke r1.<org.apache.maven.execution.MavenExecutionRequest: java.util.List getSelectedProjects()>();
+
+        $r41 = interfaceinvoke $r5.<java.util.List: java.util.Iterator iterator()>();
+
+     label02:
+        $z8 = interfaceinvoke $r41.<java.util.Iterator: boolean hasNext()>();
+
+        if $z8 == false goto label08;
+
+        $r29 = interfaceinvoke $r41.<java.util.Iterator: java.lang.Object next()>();
+
+        r44 = (java.lang.String) $r29;
+
+        r45 = null;
+
+        r46 = interfaceinvoke r0.<java.util.List: java.util.Iterator iterator()>();
+
+     label03:
+        $z6 = interfaceinvoke r46.<java.util.Iterator: boolean hasNext()>();
+
+        if $z6 == false goto label05;
+
+        $r36 = interfaceinvoke r46.<java.util.Iterator: java.lang.Object next()>();
+
+        r37 = (org.apache.maven.project.MavenProject) $r36;
+
+        $z7 = specialinvoke r38.<org.apache.maven.graph.DefaultGraphBuilder: boolean isMatchingProject(org.apache.maven.project.MavenProject,java.lang.String,java.io.File)>(r37, r44, r43);
+
+        if $z7 == false goto label04;
+
+        r45 = r37;
+
+        goto label05;
+
+     label04:
+        goto label03;
+
+     label05:
+        if r45 == null goto label06;
+
+        interfaceinvoke $r4.<java.util.Collection: boolean add(java.lang.Object)>(r45);
+
+        goto label07;
+
+     label06:
+        $r30 = new org.apache.maven.MavenExecutionException;
+
+        $r31 = new java.lang.StringBuilder;
+
+        specialinvoke $r31.<java.lang.StringBuilder: void <init>()>();
+
+        $r32 = virtualinvoke $r31.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("Could not find the selected project in the reactor: ");
+
+        $r33 = virtualinvoke $r32.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r44);
+
+        $r35 = virtualinvoke $r33.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        $r34 = interfaceinvoke r1.<org.apache.maven.execution.MavenExecutionRequest: java.io.File getPom()>();
+
+        specialinvoke $r30.<org.apache.maven.MavenExecutionException: void <init>(java.lang.String,java.io.File)>($r35, $r34);
+
+        throw $r30;
+
+     label07:
+        goto label02;
+
+     label08:
+        z9 = 0;
+
+        z14 = 0;
+
+        z13 = 0;
+
+        z10 = 0;
+
+        z16 = 0;
+
+        z15 = 0;
+
+        $r7 = "make-upstream";
+
+        $r6 = interfaceinvoke r1.<org.apache.maven.execution.MavenExecutionRequest: java.lang.String getMakeBehavior()>();
+
+        $z1 = virtualinvoke $r7.<java.lang.String: boolean equals(java.lang.Object)>($r6);
+
+        if $z1 == false goto label09;
+
+        z9 = 1;
+
+        z14 = 1;
+
+        z13 = 1;
+
+        goto label12;
+
+     label09:
+        $r9 = "make-downstream";
+
+        $r8 = interfaceinvoke r1.<org.apache.maven.execution.MavenExecutionRequest: java.lang.String getMakeBehavior()>();
+
+        $z2 = virtualinvoke $r9.<java.lang.String: boolean equals(java.lang.Object)>($r8);
+
+        if $z2 == false goto label10;
+
+        z10 = 1;
+
+        z16 = 1;
+
+        z15 = 1;
+
+        goto label12;
+
+     label10:
+        $r11 = "make-both";
+
+        $r10 = interfaceinvoke r1.<org.apache.maven.execution.MavenExecutionRequest: java.lang.String getMakeBehavior()>();
+
+        $z3 = virtualinvoke $r11.<java.lang.String: boolean equals(java.lang.Object)>($r10);
+
+        if $z3 == false goto label11;
+
+        z9 = 1;
+
+        z14 = 1;
+
+        z13 = 1;
+
+        z10 = 1;
+
+        z16 = 1;
+
+        z15 = 1;
+
+        goto label12;
+
+     label11:
+        $r12 = interfaceinvoke r1.<org.apache.maven.execution.MavenExecutionRequest: java.lang.String getMakeBehavior()>();
+
+        $z4 = staticinvoke <org.codehaus.plexus.util.StringUtils: boolean isNotEmpty(java.lang.String)>($r12);
+
+        if $z4 == false goto label12;
+
+        $r22 = new org.apache.maven.MavenExecutionException;
+
+        $r23 = new java.lang.StringBuilder;
+
+        specialinvoke $r23.<java.lang.StringBuilder: void <init>()>();
+
+        $r25 = virtualinvoke $r23.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("Invalid reactor make behavior: ");
+
+        $r24 = interfaceinvoke r1.<org.apache.maven.execution.MavenExecutionRequest: java.lang.String getMakeBehavior()>();
+
+        $r26 = virtualinvoke $r25.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r24);
+
+        $r28 = virtualinvoke $r26.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        $r27 = interfaceinvoke r1.<org.apache.maven.execution.MavenExecutionRequest: java.io.File getPom()>();
+
+        specialinvoke $r22.<org.apache.maven.MavenExecutionException: void <init>(java.lang.String,java.io.File)>($r28, $r27);
+
+        throw $r22;
+
+     label12:
+        if z13 != 0 goto label13;
+
+        if z16 == false goto label17;
+
+     label13:
+        $r13 = new java.util.ArrayList;
+
+        specialinvoke $r13.<java.util.ArrayList: void <init>(java.util.Collection)>($r4);
+
+        $r21 = virtualinvoke $r13.<java.util.ArrayList: java.util.Iterator iterator()>();
+
+     label14:
+        $z11 = interfaceinvoke $r21.<java.util.Iterator: boolean hasNext()>();
+
+        if $z11 == false goto label17;
+
+        $r16 = interfaceinvoke $r21.<java.util.Iterator: java.lang.Object next()>();
+
+        r47 = (org.apache.maven.project.MavenProject) $r16;
+
+        if z14 == false goto label15;
+
+        $r19 = interfaceinvoke r17.<org.apache.maven.execution.ProjectDependencyGraph: java.util.List getUpstreamProjects(org.apache.maven.project.MavenProject,boolean)>(r47, 1);
+
+        interfaceinvoke $r4.<java.util.Collection: boolean addAll(java.util.Collection)>($r19);
+
+     label15:
+        if z15 == false goto label16;
+
+        $r18 = interfaceinvoke r17.<org.apache.maven.execution.ProjectDependencyGraph: java.util.List getDownstreamProjects(org.apache.maven.project.MavenProject,boolean)>(r47, 1);
+
+        interfaceinvoke $r4.<java.util.Collection: boolean addAll(java.util.Collection)>($r18);
+
+     label16:
+        goto label14;
+
+     label17:
+        $r14 = new java.util.ArrayList;
+
+        $i1 = interfaceinvoke $r4.<java.util.Collection: int size()>();
+
+        specialinvoke $r14.<java.util.ArrayList: void <init>(int)>($i1);
+
+        r42 = $r14;
+
+        $r20 = interfaceinvoke r0.<java.util.List: java.util.Iterator iterator()>();
+
+     label18:
+        $z12 = interfaceinvoke $r20.<java.util.Iterator: boolean hasNext()>();
+
+        if $z12 == false goto label20;
+
+        $r15 = interfaceinvoke $r20.<java.util.Iterator: java.lang.Object next()>();
+
+        r48 = (org.apache.maven.project.MavenProject) $r15;
+
+        $z5 = interfaceinvoke $r4.<java.util.Collection: boolean contains(java.lang.Object)>(r48);
+
+        if $z5 == false goto label19;
+
+        interfaceinvoke $r14.<java.util.List: boolean add(java.lang.Object)>(r48);
+
+     label19:
+        goto label18;
+
+     label20:
+        return r42;
+    }
+
+    private java.util.List trimExcludedProjects(java.util.List, org.apache.maven.execution.MavenExecutionRequest) throws org.apache.maven.MavenExecutionException
+    {
+        org.apache.maven.project.MavenProject r17, r25, r27;
+        boolean $z0, $z1, $z2, $z3, $z4, $z5;
+        org.apache.maven.execution.MavenExecutionRequest r1;
+        java.util.List r0, $r2, $r5, r22;
+        java.lang.StringBuilder $r11, $r12, $r13;
+        java.util.ArrayList $r6;
+        int $i0, $i1;
+        java.lang.String $r3, $r15, $r20, r24;
+        org.apache.maven.graph.DefaultGraphBuilder r18;
+        org.apache.maven.MavenExecutionException $r10;
+        java.util.LinkedHashSet $r4;
+        java.util.Iterator r9, $r21, r26;
+        java.io.File $r14, $r19, r23;
+        java.lang.Object $r7, $r8, $r16;
+
+        r18 := @this: org.apache.maven.graph.DefaultGraphBuilder;
+
+        r0 := @parameter0: java.util.List;
+
+        r1 := @parameter1: org.apache.maven.execution.MavenExecutionRequest;
+
+        r22 = r0;
+
+        $r2 = interfaceinvoke r1.<org.apache.maven.execution.MavenExecutionRequest: java.util.List getExcludedProjects()>();
+
+        $z0 = interfaceinvoke $r2.<java.util.List: boolean isEmpty()>();
+
+        if $z0 != 0 goto label11;
+
+        r23 = null;
+
+        $r3 = interfaceinvoke r1.<org.apache.maven.execution.MavenExecutionRequest: java.lang.String getBaseDirectory()>();
+
+        if $r3 == null goto label01;
+
+        $r19 = new java.io.File;
+
+        $r20 = interfaceinvoke r1.<org.apache.maven.execution.MavenExecutionRequest: java.lang.String getBaseDirectory()>();
+
+        specialinvoke $r19.<java.io.File: void <init>(java.lang.String)>($r20);
+
+        r23 = $r19;
+
+     label01:
+        $r4 = new java.util.LinkedHashSet;
+
+        $i0 = interfaceinvoke r0.<java.util.List: int size()>();
+
+        specialinvoke $r4.<java.util.LinkedHashSet: void <init>(int)>($i0);
+
+        $r5 = interfaceinvoke r1.<org.apache.maven.execution.MavenExecutionRequest: java.util.List getExcludedProjects()>();
+
+        $r21 = interfaceinvoke $r5.<java.util.List: java.util.Iterator iterator()>();
+
+     label02:
+        $z5 = interfaceinvoke $r21.<java.util.Iterator: boolean hasNext()>();
+
+        if $z5 == false goto label08;
+
+        $r8 = interfaceinvoke $r21.<java.util.Iterator: java.lang.Object next()>();
+
+        r24 = (java.lang.String) $r8;
+
+        r25 = null;
+
+        r9 = interfaceinvoke r0.<java.util.List: java.util.Iterator iterator()>();
+
+     label03:
+        $z3 = interfaceinvoke r9.<java.util.Iterator: boolean hasNext()>();
+
+        if $z3 == false goto label05;
+
+        $r16 = interfaceinvoke r9.<java.util.Iterator: java.lang.Object next()>();
+
+        r17 = (org.apache.maven.project.MavenProject) $r16;
+
+        $z4 = specialinvoke r18.<org.apache.maven.graph.DefaultGraphBuilder: boolean isMatchingProject(org.apache.maven.project.MavenProject,java.lang.String,java.io.File)>(r17, r24, r23);
+
+        if $z4 == false goto label04;
+
+        r25 = r17;
+
+        goto label05;
+
+     label04:
+        goto label03;
+
+     label05:
+        if r25 == null goto label06;
+
+        interfaceinvoke $r4.<java.util.Collection: boolean add(java.lang.Object)>(r25);
+
+        goto label07;
+
+     label06:
+        $r10 = new org.apache.maven.MavenExecutionException;
+
+        $r11 = new java.lang.StringBuilder;
+
+        specialinvoke $r11.<java.lang.StringBuilder: void <init>()>();
+
+        $r12 = virtualinvoke $r11.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("Could not find the selected project in the reactor: ");
+
+        $r13 = virtualinvoke $r12.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r24);
+
+        $r15 = virtualinvoke $r13.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        $r14 = interfaceinvoke r1.<org.apache.maven.execution.MavenExecutionRequest: java.io.File getPom()>();
+
+        specialinvoke $r10.<org.apache.maven.MavenExecutionException: void <init>(java.lang.String,java.io.File)>($r15, $r14);
+
+        throw $r10;
+
+     label07:
+        goto label02;
+
+     label08:
+        $r6 = new java.util.ArrayList;
+
+        $i1 = interfaceinvoke r0.<java.util.List: int size()>();
+
+        specialinvoke $r6.<java.util.ArrayList: void <init>(int)>($i1);
+
+        r22 = $r6;
+
+        r26 = interfaceinvoke r0.<java.util.List: java.util.Iterator iterator()>();
+
+     label09:
+        $z1 = interfaceinvoke r26.<java.util.Iterator: boolean hasNext()>();
+
+        if $z1 == false goto label11;
+
+        $r7 = interfaceinvoke r26.<java.util.Iterator: java.lang.Object next()>();
+
+        r27 = (org.apache.maven.project.MavenProject) $r7;
+
+        $z2 = interfaceinvoke $r4.<java.util.Collection: boolean contains(java.lang.Object)>(r27);
+
+        if $z2 != 0 goto label10;
+
+        interfaceinvoke $r6.<java.util.List: boolean add(java.lang.Object)>(r27);
+
+     label10:
+        goto label09;
+
+     label11:
+        return r22;
+    }
+
+    private java.util.List trimResumedProjects(java.util.List, org.apache.maven.execution.MavenExecutionRequest) throws org.apache.maven.MavenExecutionException
+    {
+        java.util.ArrayList $r4;
+        org.apache.maven.project.MavenProject r16;
+        int $i0;
+        java.lang.String $r2, $r3, $r10, $r14, $r18, $r19;
+        org.apache.maven.graph.DefaultGraphBuilder r9;
+        org.apache.maven.MavenExecutionException $r5;
+        boolean $z0, $z1, z2, $z3, z4, z5, z6;
+        java.util.Iterator $r20;
+        org.apache.maven.execution.MavenExecutionRequest r1;
+        java.io.File $r13, $r17, r22;
+        java.util.List r0, r21;
+        java.lang.StringBuilder $r6, $r7, $r8, $r11, $r12;
+        java.lang.Object $r15;
+
+        r9 := @this: org.apache.maven.graph.DefaultGraphBuilder;
+
+        r0 := @parameter0: java.util.List;
+
+        r1 := @parameter1: org.apache.maven.execution.MavenExecutionRequest;
+
+        r21 = r0;
+
+        $r2 = interfaceinvoke r1.<org.apache.maven.execution.MavenExecutionRequest: java.lang.String getResumeFrom()>();
+
+        $z0 = staticinvoke <org.codehaus.plexus.util.StringUtils: boolean isNotEmpty(java.lang.String)>($r2);
+
+        if $z0 == false goto label6;
+
+        r22 = null;
+
+        $r3 = interfaceinvoke r1.<org.apache.maven.execution.MavenExecutionRequest: java.lang.String getBaseDirectory()>();
+
+        if $r3 == null goto label1;
+
+        $r17 = new java.io.File;
+
+        $r18 = interfaceinvoke r1.<org.apache.maven.execution.MavenExecutionRequest: java.lang.String getBaseDirectory()>();
+
+        specialinvoke $r17.<java.io.File: void <init>(java.lang.String)>($r18);
+
+        r22 = $r17;
+
+     label1:
+        $r19 = interfaceinvoke r1.<org.apache.maven.execution.MavenExecutionRequest: java.lang.String getResumeFrom()>();
+
+        $r4 = new java.util.ArrayList;
+
+        $i0 = interfaceinvoke r0.<java.util.List: int size()>();
+
+        specialinvoke $r4.<java.util.ArrayList: void <init>(int)>($i0);
+
+        r21 = $r4;
+
+        z2 = 0;
+
+        z6 = 0;
+
+        z5 = 0;
+
+        z4 = 0;
+
+        $r20 = interfaceinvoke r0.<java.util.List: java.util.Iterator iterator()>();
+
+     label2:
+        $z3 = interfaceinvoke $r20.<java.util.Iterator: boolean hasNext()>();
+
+        if $z3 == false goto label5;
+
+        $r15 = interfaceinvoke $r20.<java.util.Iterator: java.lang.Object next()>();
+
+        r16 = (org.apache.maven.project.MavenProject) $r15;
+
+        if z4 != 0 goto label3;
+
+        $z1 = specialinvoke r9.<org.apache.maven.graph.DefaultGraphBuilder: boolean isMatchingProject(org.apache.maven.project.MavenProject,java.lang.String,java.io.File)>(r16, $r19, r22);
+
+        if $z1 == false goto label3;
+
+        z2 = 1;
+
+        z6 = 1;
+
+        z5 = 1;
+
+        z4 = 1;
+
+     label3:
+        if z5 == false goto label4;
+
+        interfaceinvoke $r4.<java.util.List: boolean add(java.lang.Object)>(r16);
+
+     label4:
+        goto label2;
+
+     label5:
+        if z6 != 0 goto label6;
+
+        $r5 = new org.apache.maven.MavenExecutionException;
+
+        $r6 = new java.lang.StringBuilder;
+
+        specialinvoke $r6.<java.lang.StringBuilder: void <init>()>();
+
+        $r7 = virtualinvoke $r6.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("Could not find project to resume reactor build from: ");
+
+        $r8 = virtualinvoke $r7.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r19);
+
+        $r11 = virtualinvoke $r8.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(" vs ");
+
+        $r10 = specialinvoke r9.<org.apache.maven.graph.DefaultGraphBuilder: java.lang.String formatProjects(java.util.List)>(r0);
+
+        $r12 = virtualinvoke $r11.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r10);
+
+        $r14 = virtualinvoke $r12.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        $r13 = interfaceinvoke r1.<org.apache.maven.execution.MavenExecutionRequest: java.io.File getPom()>();
+
+        specialinvoke $r5.<org.apache.maven.MavenExecutionException: void <init>(java.lang.String,java.io.File)>($r14, $r13);
+
+        throw $r5;
+
+     label6:
+        return r21;
+    }
+
+    private java.lang.String formatProjects(java.util.List)
+    {
+        java.util.Iterator r2;
+        java.util.List r1;
+        org.apache.maven.project.MavenProject r5;
+        java.lang.StringBuilder $r0, $r7, $r9;
+        java.lang.Object $r4;
+        java.lang.String $r3, $r6, $r8;
+        org.apache.maven.graph.DefaultGraphBuilder r10;
+        boolean $z0, $z1;
+
+        r10 := @this: org.apache.maven.graph.DefaultGraphBuilder;
+
+        r1 := @parameter0: java.util.List;
+
+        $r0 = new java.lang.StringBuilder;
+
+        specialinvoke $r0.<java.lang.StringBuilder: void <init>()>();
+
+        r2 = interfaceinvoke r1.<java.util.List: java.util.Iterator iterator()>();
+
+     label1:
+        $z0 = interfaceinvoke r2.<java.util.Iterator: boolean hasNext()>();
+
+        if $z0 == false goto label3;
+
+        $r4 = interfaceinvoke r2.<java.util.Iterator: java.lang.Object next()>();
+
+        r5 = (org.apache.maven.project.MavenProject) $r4;
+
+        $r6 = virtualinvoke r5.<org.apache.maven.project.MavenProject: java.lang.String getGroupId()>();
+
+        $r7 = virtualinvoke $r0.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r6);
+
+        $r9 = virtualinvoke $r7.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(":");
+
+        $r8 = virtualinvoke r5.<org.apache.maven.project.MavenProject: java.lang.String getArtifactId()>();
+
+        virtualinvoke $r9.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r8);
+
+        $z1 = interfaceinvoke r2.<java.util.Iterator: boolean hasNext()>();
+
+        if $z1 == false goto label2;
+
+        virtualinvoke $r0.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(", ");
+
+     label2:
+        goto label1;
+
+     label3:
+        $r3 = virtualinvoke $r0.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        return $r3;
+    }
+
+    private boolean isMatchingProject(org.apache.maven.project.MavenProject, java.lang.String, java.io.File)
+    {
+        org.apache.maven.project.MavenProject r6;
+        int $i0;
+        java.lang.String r0, $r10, $r14, r18, r19;
+        java.net.URI $r4, $r5;
+        org.apache.maven.graph.DefaultGraphBuilder r17;
+        boolean $z0, $z1, $z2, $z3, $z4, $z5;
+        java.io.File r1, $r2, $r3, $r7, $r8;
+        java.lang.StringBuilder $r9, $r11, $r12, $r13, $r15, $r16;
+
+        r17 := @this: org.apache.maven.graph.DefaultGraphBuilder;
+
+        r6 := @parameter0: org.apache.maven.project.MavenProject;
+
+        r0 := @parameter1: java.lang.String;
+
+        r1 := @parameter2: java.io.File;
+
+        $i0 = virtualinvoke r0.<java.lang.String: int indexOf(int)>(58);
+
+        if $i0 < 0 goto label3;
+
+        $r9 = new java.lang.StringBuilder;
+
+        specialinvoke $r9.<java.lang.StringBuilder: void <init>()>();
+
+        $r11 = virtualinvoke $r9.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(58);
+
+        $r10 = virtualinvoke r6.<org.apache.maven.project.MavenProject: java.lang.String getArtifactId()>();
+
+        $r12 = virtualinvoke $r11.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r10);
+
+        r18 = virtualinvoke $r12.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        $z4 = virtualinvoke r18.<java.lang.String: boolean equals(java.lang.Object)>(r0);
+
+        if $z4 == false goto label1;
+
+        return 1;
+
+     label1:
+        $r13 = new java.lang.StringBuilder;
+
+        specialinvoke $r13.<java.lang.StringBuilder: void <init>()>();
+
+        $r14 = virtualinvoke r6.<org.apache.maven.project.MavenProject: java.lang.String getGroupId()>();
+
+        $r15 = virtualinvoke $r13.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r14);
+
+        $r16 = virtualinvoke $r15.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r18);
+
+        r19 = virtualinvoke $r16.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        $z5 = virtualinvoke r19.<java.lang.String: boolean equals(java.lang.Object)>(r0);
+
+        if $z5 == false goto label2;
+
+        return 1;
+
+     label2:
+        goto label5;
+
+     label3:
+        if r1 == null goto label5;
+
+        $r2 = new java.io.File;
+
+        $r3 = new java.io.File;
+
+        specialinvoke $r3.<java.io.File: void <init>(java.io.File,java.lang.String)>(r1, r0);
+
+        $r4 = virtualinvoke $r3.<java.io.File: java.net.URI toURI()>();
+
+        $r5 = virtualinvoke $r4.<java.net.URI: java.net.URI normalize()>();
+
+        specialinvoke $r2.<java.io.File: void <init>(java.net.URI)>($r5);
+
+        $z0 = virtualinvoke $r2.<java.io.File: boolean isFile()>();
+
+        if $z0 == false goto label4;
+
+        $r8 = virtualinvoke r6.<org.apache.maven.project.MavenProject: java.io.File getFile()>();
+
+        $z3 = virtualinvoke $r2.<java.io.File: boolean equals(java.lang.Object)>($r8);
+
+        return $z3;
+
+     label4:
+        $z1 = virtualinvoke $r2.<java.io.File: boolean isDirectory()>();
+
+        if $z1 == false goto label5;
+
+        $r7 = virtualinvoke r6.<org.apache.maven.project.MavenProject: java.io.File getBasedir()>();
+
+        $z2 = virtualinvoke $r2.<java.io.File: boolean equals(java.lang.Object)>($r7);
+
+        return $z2;
+
+     label5:
+        return 0;
+    }
+
+    private java.util.List getProjectsForMavenReactor(org.apache.maven.execution.MavenSession) throws org.apache.maven.project.ProjectBuildingException
+    {
+        java.net.URL $r12;
+        org.eclipse.aether.RepositorySystemSession $r2;
+        java.util.ArrayList $r18;
+        org.apache.maven.project.MavenProject r16;
+        org.apache.maven.graph.DefaultGraphBuilder r9;
+        org.apache.maven.execution.MavenSession r0;
+        org.apache.maven.model.building.UrlModelSource $r19;
+        org.apache.maven.execution.MavenExecutionRequest r1;
+        java.io.File $r5, $r7, $r8;
+        java.util.List r17;
+        org.apache.maven.model.building.ModelSource $r20;
+        org.apache.maven.project.ProjectBuildingRequest $r3, $r14;
+        org.apache.maven.project.ProjectBuilder $r13;
+        java.lang.Class $r11;
+        java.io.File[] $r6;
+        org.apache.maven.project.ProjectBuildingResult $r15;
+
+        r9 := @this: org.apache.maven.graph.DefaultGraphBuilder;
+
+        r0 := @parameter0: org.apache.maven.execution.MavenSession;
+
+        r1 = virtualinvoke r0.<org.apache.maven.execution.MavenSession: org.apache.maven.execution.MavenExecutionRequest getRequest()>();
+
+        $r3 = interfaceinvoke r1.<org.apache.maven.execution.MavenExecutionRequest: org.apache.maven.project.ProjectBuildingRequest getProjectBuildingRequest()>();
+
+        $r2 = virtualinvoke r0.<org.apache.maven.execution.MavenSession: org.eclipse.aether.RepositorySystemSession getRepositorySession()>();
+
+        interfaceinvoke $r3.<org.apache.maven.project.ProjectBuildingRequest: org.apache.maven.project.ProjectBuildingRequest setRepositorySession(org.eclipse.aether.RepositorySystemSession)>($r2);
+
+        $r18 = new java.util.ArrayList;
+
+        specialinvoke $r18.<java.util.ArrayList: void <init>()>();
+
+        $r5 = interfaceinvoke r1.<org.apache.maven.execution.MavenExecutionRequest: java.io.File getPom()>();
+
+        if $r5 != null goto label1;
+
+        $r19 = new org.apache.maven.model.building.UrlModelSource;
+
+        $r11 = class "Lorg/apache/maven/DefaultMaven;";
+
+        $r12 = virtualinvoke $r11.<java.lang.Class: java.net.URL getResource(java.lang.String)>("project/standalone.xml");
+
+        specialinvoke $r19.<org.apache.maven.model.building.UrlModelSource: void <init>(java.net.URL)>($r12);
+
+        $r13 = r9.<org.apache.maven.graph.DefaultGraphBuilder: org.apache.maven.project.ProjectBuilder projectBuilder>;
+
+        $r14 = interfaceinvoke r1.<org.apache.maven.execution.MavenExecutionRequest: org.apache.maven.project.ProjectBuildingRequest getProjectBuildingRequest()>();
+
+        $r20 = (org.apache.maven.model.building.ModelSource) $r19;
+
+        $r15 = interfaceinvoke $r13.<org.apache.maven.project.ProjectBuilder: org.apache.maven.project.ProjectBuildingResult build(org.apache.maven.model.building.ModelSource,org.apache.maven.project.ProjectBuildingRequest)>($r20, $r14);
+
+        r16 = interfaceinvoke $r15.<org.apache.maven.project.ProjectBuildingResult: org.apache.maven.project.MavenProject getProject()>();
+
+        virtualinvoke r16.<org.apache.maven.project.MavenProject: void setExecutionRoot(boolean)>(1);
+
+        interfaceinvoke $r18.<java.util.List: boolean add(java.lang.Object)>(r16);
+
+        interfaceinvoke r1.<org.apache.maven.execution.MavenExecutionRequest: org.apache.maven.execution.MavenExecutionRequest setProjectPresent(boolean)>(0);
+
+        return $r18;
+
+     label1:
+        $r6 = newarray (java.io.File)[1];
+
+        $r7 = interfaceinvoke r1.<org.apache.maven.execution.MavenExecutionRequest: java.io.File getPom()>();
+
+        $r8 = virtualinvoke $r7.<java.io.File: java.io.File getAbsoluteFile()>();
+
+        $r6[0] = $r8;
+
+        r17 = staticinvoke <java.util.Arrays: java.util.List asList(java.lang.Object[])>($r6);
+
+        specialinvoke r9.<org.apache.maven.graph.DefaultGraphBuilder: void collectProjects(java.util.List,java.util.List,org.apache.maven.execution.MavenExecutionRequest)>($r18, r17, r1);
+
+        return $r18;
+    }
+
+    private void collectProjects(java.util.List, java.util.List, org.apache.maven.execution.MavenExecutionRequest) throws org.apache.maven.project.ProjectBuildingException
+    {
+        org.apache.maven.project.MavenProject $r15, $r21;
+        boolean $z0, $z1, $z2, $z3, $z4, $z5, z6;
+        org.apache.maven.execution.MavenExecutionRequest r0;
+        java.util.List r3, r5, r14, $r16, $r26;
+        org.apache.maven.project.ProjectBuilder $r4;
+        java.lang.StringBuilder $r19, $r23, $r24, $r32, $r35, $r36, $r38, $r39, $r40;
+        org.codehaus.plexus.logging.Logger $r7, $r8, $r9, $r10, $r11, $r17, $r18, $r20, $r33;
+        org.apache.maven.project.ProjectBuildingResult r13;
+        org.apache.maven.graph.DefaultGraphBuilder r2;
+        java.lang.String $r22, $r25, $r30, r31, $r34, $r37, $r41;
+        java.util.Iterator r6, r27;
+        org.apache.maven.model.building.ModelProblem r29;
+        org.apache.maven.project.ProjectBuildingRequest r1;
+        java.lang.Object $r12, $r28;
+
+        r2 := @this: org.apache.maven.graph.DefaultGraphBuilder;
+
+        r14 := @parameter0: java.util.List;
+
+        r3 := @parameter1: java.util.List;
+
+        r0 := @parameter2: org.apache.maven.execution.MavenExecutionRequest;
+
+        r1 = interfaceinvoke r0.<org.apache.maven.execution.MavenExecutionRequest: org.apache.maven.project.ProjectBuildingRequest getProjectBuildingRequest()>();
+
+        $r4 = r2.<org.apache.maven.graph.DefaultGraphBuilder: org.apache.maven.project.ProjectBuilder projectBuilder>;
+
+        $z0 = interfaceinvoke r0.<org.apache.maven.execution.MavenExecutionRequest: boolean isRecursive()>();
+
+        r5 = interfaceinvoke $r4.<org.apache.maven.project.ProjectBuilder: java.util.List build(java.util.List,boolean,org.apache.maven.project.ProjectBuildingRequest)>(r3, $z0, r1);
+
+        z6 = 0;
+
+        r6 = interfaceinvoke r5.<java.util.List: java.util.Iterator iterator()>();
+
+     label1:
+        $z1 = interfaceinvoke r6.<java.util.Iterator: boolean hasNext()>();
+
+        if $z1 == false goto label7;
+
+        $r12 = interfaceinvoke r6.<java.util.Iterator: java.lang.Object next()>();
+
+        r13 = (org.apache.maven.project.ProjectBuildingResult) $r12;
+
+        $r15 = interfaceinvoke r13.<org.apache.maven.project.ProjectBuildingResult: org.apache.maven.project.MavenProject getProject()>();
+
+        interfaceinvoke r14.<java.util.List: boolean add(java.lang.Object)>($r15);
+
+        $r16 = interfaceinvoke r13.<org.apache.maven.project.ProjectBuildingResult: java.util.List getProblems()>();
+
+        $z2 = interfaceinvoke $r16.<java.util.List: boolean isEmpty()>();
+
+        if $z2 != 0 goto label6;
+
+        $r17 = r2.<org.apache.maven.graph.DefaultGraphBuilder: org.codehaus.plexus.logging.Logger logger>;
+
+        $z3 = interfaceinvoke $r17.<org.codehaus.plexus.logging.Logger: boolean isWarnEnabled()>();
+
+        if $z3 == false goto label6;
+
+        $r18 = r2.<org.apache.maven.graph.DefaultGraphBuilder: org.codehaus.plexus.logging.Logger logger>;
+
+        interfaceinvoke $r18.<org.codehaus.plexus.logging.Logger: void warn(java.lang.String)>("");
+
+        $r20 = r2.<org.apache.maven.graph.DefaultGraphBuilder: org.codehaus.plexus.logging.Logger logger>;
+
+        $r19 = new java.lang.StringBuilder;
+
+        specialinvoke $r19.<java.lang.StringBuilder: void <init>()>();
+
+        $r23 = virtualinvoke $r19.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("Some problems were encountered while building the effective model for ");
+
+        $r21 = interfaceinvoke r13.<org.apache.maven.project.ProjectBuildingResult: org.apache.maven.project.MavenProject getProject()>();
+
+        $r22 = virtualinvoke $r21.<org.apache.maven.project.MavenProject: java.lang.String getId()>();
+
+        $r24 = virtualinvoke $r23.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r22);
+
+        $r25 = virtualinvoke $r24.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        interfaceinvoke $r20.<org.codehaus.plexus.logging.Logger: void warn(java.lang.String)>($r25);
+
+        $r26 = interfaceinvoke r13.<org.apache.maven.project.ProjectBuildingResult: java.util.List getProblems()>();
+
+        r27 = interfaceinvoke $r26.<java.util.List: java.util.Iterator iterator()>();
+
+     label2:
+        $z4 = interfaceinvoke r27.<java.util.Iterator: boolean hasNext()>();
+
+        if $z4 == false goto label5;
+
+        $r28 = interfaceinvoke r27.<java.util.Iterator: java.lang.Object next()>();
+
+        r29 = (org.apache.maven.model.building.ModelProblem) $r28;
+
+        $r30 = interfaceinvoke r13.<org.apache.maven.project.ProjectBuildingResult: java.lang.String getProjectId()>();
+
+        r31 = staticinvoke <org.apache.maven.model.building.ModelProblemUtils: java.lang.String formatLocation(org.apache.maven.model.building.ModelProblem,java.lang.String)>(r29, $r30);
+
+        $r33 = r2.<org.apache.maven.graph.DefaultGraphBuilder: org.codehaus.plexus.logging.Logger logger>;
+
+        $r32 = new java.lang.StringBuilder;
+
+        specialinvoke $r32.<java.lang.StringBuilder: void <init>()>();
+
+        $r34 = interfaceinvoke r29.<org.apache.maven.model.building.ModelProblem: java.lang.String getMessage()>();
+
+        $r35 = virtualinvoke $r32.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r34);
+
+        $z5 = staticinvoke <org.codehaus.plexus.util.StringUtils: boolean isNotEmpty(java.lang.String)>(r31);
+
+        if $z5 == false goto label3;
+
+        $r38 = new java.lang.StringBuilder;
+
+        specialinvoke $r38.<java.lang.StringBuilder: void <init>()>();
+
+        $r39 = virtualinvoke $r38.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(" @ ");
+
+        $r40 = virtualinvoke $r39.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r31);
+
+        $r41 = virtualinvoke $r40.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        goto label4;
+
+     label3:
+        $r41 = "";
+
+     label4:
+        $r36 = virtualinvoke $r35.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r41);
+
+        $r37 = virtualinvoke $r36.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        interfaceinvoke $r33.<org.codehaus.plexus.logging.Logger: void warn(java.lang.String)>($r37);
+
+        goto label2;
+
+     label5:
+        z6 = 1;
+
+     label6:
+        goto label1;
+
+     label7:
+        if z6 == false goto label8;
+
+        $r7 = r2.<org.apache.maven.graph.DefaultGraphBuilder: org.codehaus.plexus.logging.Logger logger>;
+
+        interfaceinvoke $r7.<org.codehaus.plexus.logging.Logger: void warn(java.lang.String)>("");
+
+        $r8 = r2.<org.apache.maven.graph.DefaultGraphBuilder: org.codehaus.plexus.logging.Logger logger>;
+
+        interfaceinvoke $r8.<org.codehaus.plexus.logging.Logger: void warn(java.lang.String)>("It is highly recommended to fix these problems because they threaten the stability of your build.");
+
+        $r9 = r2.<org.apache.maven.graph.DefaultGraphBuilder: org.codehaus.plexus.logging.Logger logger>;
+
+        interfaceinvoke $r9.<org.codehaus.plexus.logging.Logger: void warn(java.lang.String)>("");
+
+        $r10 = r2.<org.apache.maven.graph.DefaultGraphBuilder: org.codehaus.plexus.logging.Logger logger>;
+
+        interfaceinvoke $r10.<org.codehaus.plexus.logging.Logger: void warn(java.lang.String)>("For this reason, future Maven versions might no longer support building such malformed projects.");
+
+        $r11 = r2.<org.apache.maven.graph.DefaultGraphBuilder: org.codehaus.plexus.logging.Logger logger>;
+
+        interfaceinvoke $r11.<org.codehaus.plexus.logging.Logger: void warn(java.lang.String)>("");
+
+     label8:
+        return;
+    }
+
+    private void validateProjects(java.util.List)
+    {
+        org.apache.maven.project.MavenProject r25, r28;
+        boolean $z0, $z1, $z2, $z3, $z4;
+        java.util.List r1, $r3;
+        java.lang.StringBuilder $r11, $r14, $r16, $r17, $r18;
+        org.codehaus.plexus.logging.Logger $r12;
+        java.util.HashMap $r0;
+        java.lang.String $r6, $r7, $r8, r9, $r13, $r15, $r19, $r21, $r22, $r23, r26;
+        org.apache.maven.graph.DefaultGraphBuilder r10;
+        java.util.Iterator r24, r27, r29;
+        org.apache.maven.model.Plugin r5;
+        java.lang.Object $r2, $r4, $r20;
+
+        r10 := @this: org.apache.maven.graph.DefaultGraphBuilder;
+
+        r1 := @parameter0: java.util.List;
+
+        $r0 = new java.util.HashMap;
+
+        specialinvoke $r0.<java.util.HashMap: void <init>()>();
+
+        r24 = interfaceinvoke r1.<java.util.List: java.util.Iterator iterator()>();
+
+     label1:
+        $z0 = interfaceinvoke r24.<java.util.Iterator: boolean hasNext()>();
+
+        if $z0 == false goto label2;
+
+        $r20 = interfaceinvoke r24.<java.util.Iterator: java.lang.Object next()>();
+
+        r25 = (org.apache.maven.project.MavenProject) $r20;
+
+        $r23 = virtualinvoke r25.<org.apache.maven.project.MavenProject: java.lang.String getGroupId()>();
+
+        $r22 = virtualinvoke r25.<org.apache.maven.project.MavenProject: java.lang.String getArtifactId()>();
+
+        $r21 = virtualinvoke r25.<org.apache.maven.project.MavenProject: java.lang.String getVersion()>();
+
+        r26 = staticinvoke <org.apache.maven.artifact.ArtifactUtils: java.lang.String key(java.lang.String,java.lang.String,java.lang.String)>($r23, $r22, $r21);
+
+        interfaceinvoke $r0.<java.util.Map: java.lang.Object put(java.lang.Object,java.lang.Object)>(r26, r25);
+
+        goto label1;
+
+     label2:
+        r27 = interfaceinvoke r1.<java.util.List: java.util.Iterator iterator()>();
+
+     label3:
+        $z1 = interfaceinvoke r27.<java.util.Iterator: boolean hasNext()>();
+
+        if $z1 == false goto label7;
+
+        $r2 = interfaceinvoke r27.<java.util.Iterator: java.lang.Object next()>();
+
+        r28 = (org.apache.maven.project.MavenProject) $r2;
+
+        $r3 = virtualinvoke r28.<org.apache.maven.project.MavenProject: java.util.List getBuildPlugins()>();
+
+        r29 = interfaceinvoke $r3.<java.util.List: java.util.Iterator iterator()>();
+
+     label4:
+        $z2 = interfaceinvoke r29.<java.util.Iterator: boolean hasNext()>();
+
+        if $z2 == false goto label6;
+
+        $r4 = interfaceinvoke r29.<java.util.Iterator: java.lang.Object next()>();
+
+        r5 = (org.apache.maven.model.Plugin) $r4;
+
+        $z3 = virtualinvoke r5.<org.apache.maven.model.Plugin: boolean isExtensions()>();
+
+        if $z3 == false goto label5;
+
+        $r8 = virtualinvoke r5.<org.apache.maven.model.Plugin: java.lang.String getGroupId()>();
+
+        $r7 = virtualinvoke r5.<org.apache.maven.model.Plugin: java.lang.String getArtifactId()>();
+
+        $r6 = virtualinvoke r5.<org.apache.maven.model.Plugin: java.lang.String getVersion()>();
+
+        r9 = staticinvoke <org.apache.maven.artifact.ArtifactUtils: java.lang.String key(java.lang.String,java.lang.String,java.lang.String)>($r8, $r7, $r6);
+
+        $z4 = interfaceinvoke $r0.<java.util.Map: boolean containsKey(java.lang.Object)>(r9);
+
+        if $z4 == false goto label5;
+
+        $r12 = r10.<org.apache.maven.graph.DefaultGraphBuilder: org.codehaus.plexus.logging.Logger logger>;
+
+        $r11 = new java.lang.StringBuilder;
+
+        specialinvoke $r11.<java.lang.StringBuilder: void <init>()>();
+
+        $r13 = virtualinvoke r28.<org.apache.maven.project.MavenProject: java.lang.String getName()>();
+
+        $r14 = virtualinvoke $r11.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r13);
+
+        $r16 = virtualinvoke $r14.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(" uses ");
+
+        $r15 = virtualinvoke r5.<org.apache.maven.model.Plugin: java.lang.String getKey()>();
+
+        $r17 = virtualinvoke $r16.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r15);
+
+        $r18 = virtualinvoke $r17.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(" as extensions, which is not possible within the same reactor build. This plugin was pulled from the local repository!");
+
+        $r19 = virtualinvoke $r18.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        interfaceinvoke $r12.<org.codehaus.plexus.logging.Logger: void warn(java.lang.String)>($r19);
+
+     label5:
+        goto label4;
+
+     label6:
+        goto label3;
+
+     label7:
+        return;
+    }
+}

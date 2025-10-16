@@ -1,0 +1,2353 @@
+public class org.h2.result.LocalResult extends java.lang.Object implements org.h2.result.ResultInterface, org.h2.result.ResultTarget
+{
+    private int maxMemoryRows;
+    private final org.h2.engine.SessionLocal session;
+    private int visibleColumnCount;
+    private int resultColumnCount;
+    private org.h2.expression.Expression[] expressions;
+    private boolean forDataChangeDeltaTable;
+    private long rowId;
+    private long rowCount;
+    private java.util.ArrayList rows;
+    private org.h2.result.SortOrder sort;
+    private java.util.TreeMap distinctRows;
+    private org.h2.value.Value[] currentRow;
+    private long offset;
+    private long limit;
+    private boolean fetchPercent;
+    private org.h2.result.SortOrder withTiesSortOrder;
+    private boolean limitsWereApplied;
+    private org.h2.result.ResultExternal external;
+    private boolean distinct;
+    private int[] distinctIndexes;
+    private boolean closed;
+    private boolean containsLobs;
+    private java.lang.Boolean containsNull;
+    static final boolean $assertionsDisabled;
+
+    public static org.h2.result.LocalResult forTable(org.h2.engine.SessionLocal, org.h2.table.Table)
+    {
+        org.h2.expression.Expression[] r2;
+        org.h2.result.LocalResult $r6;
+        org.h2.engine.SessionLocal r3;
+        org.h2.expression.ExpressionColumn $r7, $r10;
+        org.h2.table.Column $r8, r9;
+        org.h2.engine.Database r4;
+        int i0, $i1, $i2, i3;
+        java.lang.String $r5;
+        org.h2.table.Table r0;
+        org.h2.table.Column[] r1;
+
+        r3 := @parameter0: org.h2.engine.SessionLocal;
+
+        r0 := @parameter1: org.h2.table.Table;
+
+        r1 = virtualinvoke r0.<org.h2.table.Table: org.h2.table.Column[] getColumns()>();
+
+        i0 = lengthof r1;
+
+        $i1 = i0 + 1;
+
+        r2 = newarray (org.h2.expression.Expression)[$i1];
+
+        r4 = virtualinvoke r3.<org.h2.engine.SessionLocal: org.h2.engine.Database getDatabase()>();
+
+        i3 = 0;
+
+     label1:
+        if i3 >= i0 goto label2;
+
+        $r7 = new org.h2.expression.ExpressionColumn;
+
+        $r8 = r1[i3];
+
+        specialinvoke $r7.<org.h2.expression.ExpressionColumn: void <init>(org.h2.engine.Database,org.h2.table.Column)>(r4, $r8);
+
+        r2[i3] = $r7;
+
+        i3 = i3 + 1;
+
+        goto label1;
+
+     label2:
+        r9 = virtualinvoke r0.<org.h2.table.Table: org.h2.table.Column getRowIdColumn()>();
+
+        if r9 == null goto label3;
+
+        $r10 = new org.h2.expression.ExpressionColumn;
+
+        specialinvoke $r10.<org.h2.expression.ExpressionColumn: void <init>(org.h2.engine.Database,org.h2.table.Column)>(r4, r9);
+
+        goto label4;
+
+     label3:
+        $r10 = new org.h2.expression.ExpressionColumn;
+
+        $r5 = virtualinvoke r0.<org.h2.table.Table: java.lang.String getName()>();
+
+        specialinvoke $r10.<org.h2.expression.ExpressionColumn: void <init>(org.h2.engine.Database,java.lang.String,java.lang.String)>(r4, null, $r5);
+
+     label4:
+        r2[i0] = $r10;
+
+        $r6 = new org.h2.result.LocalResult;
+
+        $i2 = i0 + 1;
+
+        specialinvoke $r6.<org.h2.result.LocalResult: void <init>(org.h2.engine.SessionLocal,org.h2.expression.Expression[],int,int)>(r3, r2, i0, $i2);
+
+        return $r6;
+    }
+
+    public void <init>()
+    {
+        org.h2.result.LocalResult r0;
+
+        r0 := @this: org.h2.result.LocalResult;
+
+        specialinvoke r0.<org.h2.result.LocalResult: void <init>(org.h2.engine.SessionLocal)>(null);
+
+        return;
+    }
+
+    private void <init>(org.h2.engine.SessionLocal)
+    {
+        org.h2.result.LocalResult r0;
+        org.h2.engine.SessionLocal r1;
+
+        r0 := @this: org.h2.result.LocalResult;
+
+        r1 := @parameter0: org.h2.engine.SessionLocal;
+
+        specialinvoke r0.<java.lang.Object: void <init>()>();
+
+        r0.<org.h2.result.LocalResult: long limit> = -1L;
+
+        r0.<org.h2.result.LocalResult: org.h2.engine.SessionLocal session> = r1;
+
+        return;
+    }
+
+    public void <init>(org.h2.engine.SessionLocal, org.h2.expression.Expression[], int, int)
+    {
+        org.h2.expression.Expression[] r3;
+        org.h2.result.LocalResult r0;
+        org.h2.engine.SessionLocal r1;
+        java.util.ArrayList $r5;
+        org.h2.engine.Database r2, $r4;
+        int i0, i1, $i2;
+        boolean $z0, $z1;
+
+        r0 := @this: org.h2.result.LocalResult;
+
+        r1 := @parameter0: org.h2.engine.SessionLocal;
+
+        r3 := @parameter1: org.h2.expression.Expression[];
+
+        i0 := @parameter2: int;
+
+        i1 := @parameter3: int;
+
+        specialinvoke r0.<java.lang.Object: void <init>()>();
+
+        r0.<org.h2.result.LocalResult: long limit> = -1L;
+
+        r0.<org.h2.result.LocalResult: org.h2.engine.SessionLocal session> = r1;
+
+        if r1 != null goto label1;
+
+        r0.<org.h2.result.LocalResult: int maxMemoryRows> = 2147483647;
+
+        goto label3;
+
+     label1:
+        r2 = virtualinvoke r1.<org.h2.engine.SessionLocal: org.h2.engine.Database getDatabase()>();
+
+        $z0 = virtualinvoke r2.<org.h2.engine.Database: boolean isPersistent()>();
+
+        if $z0 == false goto label2;
+
+        $z1 = virtualinvoke r2.<org.h2.engine.Database: boolean isReadOnly()>();
+
+        if $z1 != 0 goto label2;
+
+        $r4 = virtualinvoke r1.<org.h2.engine.SessionLocal: org.h2.engine.Database getDatabase()>();
+
+        $i2 = virtualinvoke $r4.<org.h2.engine.Database: int getMaxMemoryRows()>();
+
+        r0.<org.h2.result.LocalResult: int maxMemoryRows> = $i2;
+
+        goto label3;
+
+     label2:
+        r0.<org.h2.result.LocalResult: int maxMemoryRows> = 2147483647;
+
+     label3:
+        $r5 = staticinvoke <org.h2.util.Utils: java.util.ArrayList newSmallArrayList()>();
+
+        r0.<org.h2.result.LocalResult: java.util.ArrayList rows> = $r5;
+
+        r0.<org.h2.result.LocalResult: int visibleColumnCount> = i0;
+
+        r0.<org.h2.result.LocalResult: int resultColumnCount> = i1;
+
+        r0.<org.h2.result.LocalResult: long rowId> = -1L;
+
+        r0.<org.h2.result.LocalResult: org.h2.expression.Expression[] expressions> = r3;
+
+        return;
+    }
+
+    public boolean isLazy()
+    {
+        org.h2.result.LocalResult r0;
+
+        r0 := @this: org.h2.result.LocalResult;
+
+        return 0;
+    }
+
+    public void setMaxMemoryRows(int)
+    {
+        int i0;
+        org.h2.result.LocalResult r0;
+
+        r0 := @this: org.h2.result.LocalResult;
+
+        i0 := @parameter0: int;
+
+        r0.<org.h2.result.LocalResult: int maxMemoryRows> = i0;
+
+        return;
+    }
+
+    public void setForDataChangeDeltaTable()
+    {
+        org.h2.result.LocalResult r0;
+
+        r0 := @this: org.h2.result.LocalResult;
+
+        r0.<org.h2.result.LocalResult: boolean forDataChangeDeltaTable> = 1;
+
+        return;
+    }
+
+    public org.h2.result.LocalResult createShallowCopy(org.h2.engine.Session)
+    {
+        org.h2.expression.Expression[] $r6;
+        long $l3, $l5, $l6;
+        org.h2.result.ResultExternal $r1, $r2, $r12, r15;
+        java.util.ArrayList $r7, $r13, $r14;
+        org.h2.engine.Session r4;
+        byte $b7;
+        int[] $r10;
+        int $i0, $i1, $i2, $i4, $i8;
+        java.lang.Boolean $r11;
+        boolean $z0, $z1;
+        org.h2.result.SortOrder $r8;
+        org.h2.result.LocalResult r0, $r16;
+        org.h2.engine.SessionLocal $r5;
+        java.util.TreeMap $r9;
+
+        r0 := @this: org.h2.result.LocalResult;
+
+        r4 := @parameter0: org.h2.engine.Session;
+
+        $r1 = r0.<org.h2.result.LocalResult: org.h2.result.ResultExternal external>;
+
+        if $r1 != null goto label2;
+
+        $r13 = r0.<org.h2.result.LocalResult: java.util.ArrayList rows>;
+
+        if $r13 == null goto label1;
+
+        $r14 = r0.<org.h2.result.LocalResult: java.util.ArrayList rows>;
+
+        $i4 = virtualinvoke $r14.<java.util.ArrayList: int size()>();
+
+        $l6 = (long) $i4;
+
+        $l5 = r0.<org.h2.result.LocalResult: long rowCount>;
+
+        $b7 = $l6 cmp $l5;
+
+        $i8 = (int) $b7;
+
+        if $i8 >= 0 goto label2;
+
+     label1:
+        return null;
+
+     label2:
+        $z0 = r0.<org.h2.result.LocalResult: boolean containsLobs>;
+
+        if $z0 == false goto label3;
+
+        return null;
+
+     label3:
+        r15 = null;
+
+        $r2 = r0.<org.h2.result.LocalResult: org.h2.result.ResultExternal external>;
+
+        if $r2 == null goto label4;
+
+        $r12 = r0.<org.h2.result.LocalResult: org.h2.result.ResultExternal external>;
+
+        r15 = interfaceinvoke $r12.<org.h2.result.ResultExternal: org.h2.result.ResultExternal createShallowCopy()>();
+
+        if r15 != null goto label4;
+
+        return null;
+
+     label4:
+        $r16 = new org.h2.result.LocalResult;
+
+        $r5 = (org.h2.engine.SessionLocal) r4;
+
+        specialinvoke $r16.<org.h2.result.LocalResult: void <init>(org.h2.engine.SessionLocal)>($r5);
+
+        $i0 = r0.<org.h2.result.LocalResult: int maxMemoryRows>;
+
+        $r16.<org.h2.result.LocalResult: int maxMemoryRows> = $i0;
+
+        $i1 = r0.<org.h2.result.LocalResult: int visibleColumnCount>;
+
+        $r16.<org.h2.result.LocalResult: int visibleColumnCount> = $i1;
+
+        $i2 = r0.<org.h2.result.LocalResult: int resultColumnCount>;
+
+        $r16.<org.h2.result.LocalResult: int resultColumnCount> = $i2;
+
+        $r6 = r0.<org.h2.result.LocalResult: org.h2.expression.Expression[] expressions>;
+
+        $r16.<org.h2.result.LocalResult: org.h2.expression.Expression[] expressions> = $r6;
+
+        $r16.<org.h2.result.LocalResult: long rowId> = -1L;
+
+        $l3 = r0.<org.h2.result.LocalResult: long rowCount>;
+
+        $r16.<org.h2.result.LocalResult: long rowCount> = $l3;
+
+        $r7 = r0.<org.h2.result.LocalResult: java.util.ArrayList rows>;
+
+        $r16.<org.h2.result.LocalResult: java.util.ArrayList rows> = $r7;
+
+        $r8 = r0.<org.h2.result.LocalResult: org.h2.result.SortOrder sort>;
+
+        $r16.<org.h2.result.LocalResult: org.h2.result.SortOrder sort> = $r8;
+
+        $r9 = r0.<org.h2.result.LocalResult: java.util.TreeMap distinctRows>;
+
+        $r16.<org.h2.result.LocalResult: java.util.TreeMap distinctRows> = $r9;
+
+        $z1 = r0.<org.h2.result.LocalResult: boolean distinct>;
+
+        $r16.<org.h2.result.LocalResult: boolean distinct> = $z1;
+
+        $r10 = r0.<org.h2.result.LocalResult: int[] distinctIndexes>;
+
+        $r16.<org.h2.result.LocalResult: int[] distinctIndexes> = $r10;
+
+        $r16.<org.h2.result.LocalResult: org.h2.value.Value[] currentRow> = null;
+
+        $r16.<org.h2.result.LocalResult: long offset> = 0L;
+
+        $r16.<org.h2.result.LocalResult: long limit> = -1L;
+
+        $r16.<org.h2.result.LocalResult: org.h2.result.ResultExternal external> = r15;
+
+        $r11 = r0.<org.h2.result.LocalResult: java.lang.Boolean containsNull>;
+
+        $r16.<org.h2.result.LocalResult: java.lang.Boolean containsNull> = $r11;
+
+        return $r16;
+    }
+
+    public void setSortOrder(org.h2.result.SortOrder)
+    {
+        org.h2.result.SortOrder r1;
+        org.h2.result.LocalResult r0;
+
+        r0 := @this: org.h2.result.LocalResult;
+
+        r1 := @parameter0: org.h2.result.SortOrder;
+
+        r0.<org.h2.result.LocalResult: org.h2.result.SortOrder sort> = r1;
+
+        return;
+    }
+
+    public void setDistinct()
+    {
+        org.h2.value.CompareMode $r4;
+        org.h2.result.LocalResult r0;
+        org.h2.engine.SessionLocal $r2;
+        java.lang.AssertionError $r6;
+        java.util.TreeMap $r1;
+        int[] $r5;
+        org.h2.engine.Database $r3;
+        boolean $z0;
+
+        r0 := @this: org.h2.result.LocalResult;
+
+        $z0 = <org.h2.result.LocalResult: boolean $assertionsDisabled>;
+
+        if $z0 != 0 goto label1;
+
+        $r5 = r0.<org.h2.result.LocalResult: int[] distinctIndexes>;
+
+        if $r5 == null goto label1;
+
+        $r6 = new java.lang.AssertionError;
+
+        specialinvoke $r6.<java.lang.AssertionError: void <init>()>();
+
+        throw $r6;
+
+     label1:
+        r0.<org.h2.result.LocalResult: boolean distinct> = 1;
+
+        $r1 = new java.util.TreeMap;
+
+        $r2 = r0.<org.h2.result.LocalResult: org.h2.engine.SessionLocal session>;
+
+        $r3 = virtualinvoke $r2.<org.h2.engine.SessionLocal: org.h2.engine.Database getDatabase()>();
+
+        $r4 = virtualinvoke $r3.<org.h2.engine.Database: org.h2.value.CompareMode getCompareMode()>();
+
+        specialinvoke $r1.<java.util.TreeMap: void <init>(java.util.Comparator)>($r4);
+
+        r0.<org.h2.result.LocalResult: java.util.TreeMap distinctRows> = $r1;
+
+        return;
+    }
+
+    public void setDistinct(int[])
+    {
+        org.h2.value.CompareMode $r5;
+        org.h2.result.LocalResult r0;
+        org.h2.engine.SessionLocal $r3;
+        java.lang.AssertionError $r6;
+        java.util.TreeMap $r2;
+        int[] r1;
+        org.h2.engine.Database $r4;
+        boolean $z0, $z1;
+
+        r0 := @this: org.h2.result.LocalResult;
+
+        r1 := @parameter0: int[];
+
+        $z0 = <org.h2.result.LocalResult: boolean $assertionsDisabled>;
+
+        if $z0 != 0 goto label1;
+
+        $z1 = r0.<org.h2.result.LocalResult: boolean distinct>;
+
+        if $z1 == false goto label1;
+
+        $r6 = new java.lang.AssertionError;
+
+        specialinvoke $r6.<java.lang.AssertionError: void <init>()>();
+
+        throw $r6;
+
+     label1:
+        r0.<org.h2.result.LocalResult: int[] distinctIndexes> = r1;
+
+        $r2 = new java.util.TreeMap;
+
+        $r3 = r0.<org.h2.result.LocalResult: org.h2.engine.SessionLocal session>;
+
+        $r4 = virtualinvoke $r3.<org.h2.engine.SessionLocal: org.h2.engine.Database getDatabase()>();
+
+        $r5 = virtualinvoke $r4.<org.h2.engine.Database: org.h2.value.CompareMode getCompareMode()>();
+
+        specialinvoke $r2.<java.util.TreeMap: void <init>(java.util.Comparator)>($r5);
+
+        r0.<org.h2.result.LocalResult: java.util.TreeMap distinctRows> = $r2;
+
+        return;
+    }
+
+    private boolean isAnyDistinct()
+    {
+        int[] $r1;
+        org.h2.result.LocalResult r0;
+        boolean $z0, $z1;
+
+        r0 := @this: org.h2.result.LocalResult;
+
+        $z0 = r0.<org.h2.result.LocalResult: boolean distinct>;
+
+        if $z0 != 0 goto label1;
+
+        $r1 = r0.<org.h2.result.LocalResult: int[] distinctIndexes>;
+
+        if $r1 == null goto label2;
+
+     label1:
+        $z1 = 1;
+
+        goto label3;
+
+     label2:
+        $z1 = 0;
+
+     label3:
+        return $z1;
+    }
+
+    public boolean containsDistinct(org.h2.value.Value[])
+    {
+        org.h2.value.CompareMode $r9;
+        java.lang.AssertionError $r18;
+        org.h2.result.ResultExternal $r1, $r17;
+        java.util.ArrayList $r10;
+        org.h2.engine.Database $r8;
+        int $i0, $i1;
+        boolean $z0, $z1, $z2, $z3;
+        java.util.Iterator r19;
+        org.h2.value.Value[] r3, r13, $r16;
+        org.h2.result.LocalResult r0;
+        org.h2.engine.SessionLocal $r7;
+        java.util.TreeMap $r2, $r4, $r6, $r15;
+        java.lang.Object $r5, $r12;
+        org.h2.value.ValueRow $r11, r14;
+
+        r0 := @this: org.h2.result.LocalResult;
+
+        r3 := @parameter0: org.h2.value.Value[];
+
+        $z0 = <org.h2.result.LocalResult: boolean $assertionsDisabled>;
+
+        if $z0 != 0 goto label1;
+
+        $i1 = lengthof r3;
+
+        $i0 = r0.<org.h2.result.LocalResult: int visibleColumnCount>;
+
+        if $i1 == $i0 goto label1;
+
+        $r18 = new java.lang.AssertionError;
+
+        specialinvoke $r18.<java.lang.AssertionError: void <init>()>();
+
+        throw $r18;
+
+     label1:
+        $r1 = r0.<org.h2.result.LocalResult: org.h2.result.ResultExternal external>;
+
+        if $r1 == null goto label2;
+
+        $r17 = r0.<org.h2.result.LocalResult: org.h2.result.ResultExternal external>;
+
+        $z2 = interfaceinvoke $r17.<org.h2.result.ResultExternal: boolean contains(org.h2.value.Value[])>(r3);
+
+        return $z2;
+
+     label2:
+        $r2 = r0.<org.h2.result.LocalResult: java.util.TreeMap distinctRows>;
+
+        if $r2 != null goto label4;
+
+        $r6 = new java.util.TreeMap;
+
+        $r7 = r0.<org.h2.result.LocalResult: org.h2.engine.SessionLocal session>;
+
+        $r8 = virtualinvoke $r7.<org.h2.engine.SessionLocal: org.h2.engine.Database getDatabase()>();
+
+        $r9 = virtualinvoke $r8.<org.h2.engine.Database: org.h2.value.CompareMode getCompareMode()>();
+
+        specialinvoke $r6.<java.util.TreeMap: void <init>(java.util.Comparator)>($r9);
+
+        r0.<org.h2.result.LocalResult: java.util.TreeMap distinctRows> = $r6;
+
+        $r10 = r0.<org.h2.result.LocalResult: java.util.ArrayList rows>;
+
+        r19 = virtualinvoke $r10.<java.util.ArrayList: java.util.Iterator iterator()>();
+
+     label3:
+        $z1 = interfaceinvoke r19.<java.util.Iterator: boolean hasNext()>();
+
+        if $z1 == false goto label4;
+
+        $r12 = interfaceinvoke r19.<java.util.Iterator: java.lang.Object next()>();
+
+        r13 = (org.h2.value.Value[]) $r12;
+
+        r14 = specialinvoke r0.<org.h2.result.LocalResult: org.h2.value.ValueRow getDistinctRow(org.h2.value.Value[])>(r13);
+
+        $r15 = r0.<org.h2.result.LocalResult: java.util.TreeMap distinctRows>;
+
+        $r16 = virtualinvoke r14.<org.h2.value.ValueRow: org.h2.value.Value[] getList()>();
+
+        virtualinvoke $r15.<java.util.TreeMap: java.lang.Object put(java.lang.Object,java.lang.Object)>(r14, $r16);
+
+        goto label3;
+
+     label4:
+        $r11 = staticinvoke <org.h2.value.ValueRow: org.h2.value.ValueRow get(org.h2.value.Value[])>(r3);
+
+        $r4 = r0.<org.h2.result.LocalResult: java.util.TreeMap distinctRows>;
+
+        $r5 = virtualinvoke $r4.<java.util.TreeMap: java.lang.Object get(java.lang.Object)>($r11);
+
+        if $r5 == null goto label5;
+
+        $z3 = 1;
+
+        goto label6;
+
+     label5:
+        $z3 = 0;
+
+     label6:
+        return $z3;
+    }
+
+    public boolean containsNull()
+    {
+        org.h2.value.Value[] r1;
+        org.h2.result.LocalResult r0;
+        int $i0, i1;
+        java.lang.Boolean r3;
+        org.h2.value.Value $r2;
+        boolean $z0, $z1, $z2;
+
+        r0 := @this: org.h2.result.LocalResult;
+
+        r3 = r0.<org.h2.result.LocalResult: java.lang.Boolean containsNull>;
+
+        if r3 != null goto label6;
+
+        r3 = staticinvoke <java.lang.Boolean: java.lang.Boolean valueOf(boolean)>(0);
+
+        virtualinvoke r0.<org.h2.result.LocalResult: void reset()>();
+
+     label1:
+        $z0 = virtualinvoke r0.<org.h2.result.LocalResult: boolean next()>();
+
+        if $z0 == false goto label5;
+
+        r1 = r0.<org.h2.result.LocalResult: org.h2.value.Value[] currentRow>;
+
+        i1 = 0;
+
+     label2:
+        $i0 = r0.<org.h2.result.LocalResult: int visibleColumnCount>;
+
+        if i1 >= $i0 goto label4;
+
+        $r2 = r1[i1];
+
+        $z1 = virtualinvoke $r2.<org.h2.value.Value: boolean containsNull()>();
+
+        if $z1 == false goto label3;
+
+        r3 = staticinvoke <java.lang.Boolean: java.lang.Boolean valueOf(boolean)>(1);
+
+        goto label5;
+
+     label3:
+        i1 = i1 + 1;
+
+        goto label2;
+
+     label4:
+        goto label1;
+
+     label5:
+        virtualinvoke r0.<org.h2.result.LocalResult: void reset()>();
+
+        r0.<org.h2.result.LocalResult: java.lang.Boolean containsNull> = r3;
+
+     label6:
+        $z2 = virtualinvoke r3.<java.lang.Boolean: boolean booleanValue()>();
+
+        return $z2;
+    }
+
+    public void removeDistinct(org.h2.value.Value[])
+    {
+        long $l1, $l3;
+        java.lang.AssertionError $r7;
+        org.h2.result.ResultExternal $r3;
+        int $i0, $i2, $i4, $i5;
+        boolean $z0, $z1;
+        org.h2.value.Value[] r2;
+        org.h2.result.LocalResult r0;
+        java.lang.RuntimeException $r8;
+        java.util.TreeMap $r1, $r4, $r6;
+        org.h2.value.ValueRow $r5;
+
+        r0 := @this: org.h2.result.LocalResult;
+
+        r2 := @parameter0: org.h2.value.Value[];
+
+        $z0 = r0.<org.h2.result.LocalResult: boolean distinct>;
+
+        if $z0 != 0 goto label1;
+
+        $r8 = staticinvoke <org.h2.message.DbException: java.lang.RuntimeException getInternalError()>();
+
+        throw $r8;
+
+     label1:
+        $z1 = <org.h2.result.LocalResult: boolean $assertionsDisabled>;
+
+        if $z1 != 0 goto label2;
+
+        $i5 = lengthof r2;
+
+        $i4 = r0.<org.h2.result.LocalResult: int visibleColumnCount>;
+
+        if $i5 == $i4 goto label2;
+
+        $r7 = new java.lang.AssertionError;
+
+        specialinvoke $r7.<java.lang.AssertionError: void <init>()>();
+
+        throw $r7;
+
+     label2:
+        $r1 = r0.<org.h2.result.LocalResult: java.util.TreeMap distinctRows>;
+
+        if $r1 == null goto label3;
+
+        $r4 = r0.<org.h2.result.LocalResult: java.util.TreeMap distinctRows>;
+
+        $r5 = staticinvoke <org.h2.value.ValueRow: org.h2.value.ValueRow get(org.h2.value.Value[])>(r2);
+
+        virtualinvoke $r4.<java.util.TreeMap: java.lang.Object remove(java.lang.Object)>($r5);
+
+        $r6 = r0.<org.h2.result.LocalResult: java.util.TreeMap distinctRows>;
+
+        $i2 = virtualinvoke $r6.<java.util.TreeMap: int size()>();
+
+        $l3 = (long) $i2;
+
+        r0.<org.h2.result.LocalResult: long rowCount> = $l3;
+
+        goto label4;
+
+     label3:
+        $r3 = r0.<org.h2.result.LocalResult: org.h2.result.ResultExternal external>;
+
+        $i0 = interfaceinvoke $r3.<org.h2.result.ResultExternal: int removeRow(org.h2.value.Value[])>(r2);
+
+        $l1 = (long) $i0;
+
+        r0.<org.h2.result.LocalResult: long rowCount> = $l1;
+
+     label4:
+        return;
+    }
+
+    public void reset()
+    {
+        org.h2.result.LocalResult r0;
+        org.h2.result.ResultExternal $r1, $r2;
+
+        r0 := @this: org.h2.result.LocalResult;
+
+        r0.<org.h2.result.LocalResult: long rowId> = -1L;
+
+        r0.<org.h2.result.LocalResult: org.h2.value.Value[] currentRow> = null;
+
+        $r1 = r0.<org.h2.result.LocalResult: org.h2.result.ResultExternal external>;
+
+        if $r1 == null goto label1;
+
+        $r2 = r0.<org.h2.result.LocalResult: org.h2.result.ResultExternal external>;
+
+        interfaceinvoke $r2.<org.h2.result.ResultExternal: void reset()>();
+
+     label1:
+        return;
+    }
+
+    public org.h2.result.Row currentRowForTable()
+    {
+        java.lang.Object[] $r4;
+        org.h2.value.Value[] r1, $r5;
+        org.h2.result.LocalResult r0;
+        long $l1;
+        org.h2.engine.SessionLocal $r2;
+        org.h2.result.RowFactory $r6;
+        org.h2.engine.Database $r3;
+        int i0, $i3;
+        org.h2.result.Row r7;
+        org.h2.value.Value $r8;
+
+        r0 := @this: org.h2.result.LocalResult;
+
+        i0 = r0.<org.h2.result.LocalResult: int visibleColumnCount>;
+
+        r1 = r0.<org.h2.result.LocalResult: org.h2.value.Value[] currentRow>;
+
+        $r2 = r0.<org.h2.result.LocalResult: org.h2.engine.SessionLocal session>;
+
+        $r3 = virtualinvoke $r2.<org.h2.engine.SessionLocal: org.h2.engine.Database getDatabase()>();
+
+        $r6 = virtualinvoke $r3.<org.h2.engine.Database: org.h2.result.RowFactory getRowFactory()>();
+
+        $r4 = staticinvoke <java.util.Arrays: java.lang.Object[] copyOf(java.lang.Object[],int)>(r1, i0);
+
+        $r5 = (org.h2.value.Value[]) $r4;
+
+        $i3 = (int) -1;
+
+        r7 = virtualinvoke $r6.<org.h2.result.RowFactory: org.h2.result.Row createRow(org.h2.value.Value[],int)>($r5, $i3);
+
+        $r8 = r1[i0];
+
+        $l1 = virtualinvoke $r8.<org.h2.value.Value: long getLong()>();
+
+        virtualinvoke r7.<org.h2.result.Row: void setKey(long)>($l1);
+
+        return r7;
+    }
+
+    public org.h2.value.Value[] currentRow()
+    {
+        org.h2.value.Value[] $r1;
+        org.h2.result.LocalResult r0;
+
+        r0 := @this: org.h2.result.LocalResult;
+
+        $r1 = r0.<org.h2.result.LocalResult: org.h2.value.Value[] currentRow>;
+
+        return $r1;
+    }
+
+    public boolean next()
+    {
+        long $l0, $l1, $l3, $l4, $l5, $l6, $l8;
+        org.h2.result.ResultExternal $r1, $r5;
+        java.util.ArrayList $r2;
+        byte $b2, $b7;
+        int $i9, $i10, $i11;
+        boolean $z0;
+        org.h2.value.Value[] $r4, $r6;
+        org.h2.result.LocalResult r0;
+        java.lang.Object $r3;
+
+        r0 := @this: org.h2.result.LocalResult;
+
+        $z0 = r0.<org.h2.result.LocalResult: boolean closed>;
+
+        if $z0 != 0 goto label4;
+
+        $l1 = r0.<org.h2.result.LocalResult: long rowId>;
+
+        $l0 = r0.<org.h2.result.LocalResult: long rowCount>;
+
+        $b2 = $l1 cmp $l0;
+
+        $i10 = (int) $b2;
+
+        if $i10 >= 0 goto label4;
+
+        $l3 = r0.<org.h2.result.LocalResult: long rowId>;
+
+        $l4 = $l3 + 1L;
+
+        r0.<org.h2.result.LocalResult: long rowId> = $l4;
+
+        $l6 = r0.<org.h2.result.LocalResult: long rowId>;
+
+        $l5 = r0.<org.h2.result.LocalResult: long rowCount>;
+
+        $b7 = $l6 cmp $l5;
+
+        $i11 = (int) $b7;
+
+        if $i11 >= 0 goto label3;
+
+        $r1 = r0.<org.h2.result.LocalResult: org.h2.result.ResultExternal external>;
+
+        if $r1 == null goto label1;
+
+        $r5 = r0.<org.h2.result.LocalResult: org.h2.result.ResultExternal external>;
+
+        $r6 = interfaceinvoke $r5.<org.h2.result.ResultExternal: org.h2.value.Value[] next()>();
+
+        r0.<org.h2.result.LocalResult: org.h2.value.Value[] currentRow> = $r6;
+
+        goto label2;
+
+     label1:
+        $r2 = r0.<org.h2.result.LocalResult: java.util.ArrayList rows>;
+
+        $l8 = r0.<org.h2.result.LocalResult: long rowId>;
+
+        $i9 = (int) $l8;
+
+        $r3 = virtualinvoke $r2.<java.util.ArrayList: java.lang.Object get(int)>($i9);
+
+        $r4 = (org.h2.value.Value[]) $r3;
+
+        r0.<org.h2.result.LocalResult: org.h2.value.Value[] currentRow> = $r4;
+
+     label2:
+        return 1;
+
+     label3:
+        r0.<org.h2.result.LocalResult: org.h2.value.Value[] currentRow> = null;
+
+     label4:
+        return 0;
+    }
+
+    public long getRowId()
+    {
+        org.h2.result.LocalResult r0;
+        long $l0;
+
+        r0 := @this: org.h2.result.LocalResult;
+
+        $l0 = r0.<org.h2.result.LocalResult: long rowId>;
+
+        return $l0;
+    }
+
+    public boolean isAfterLast()
+    {
+        byte $b2;
+        int $i3;
+        org.h2.result.LocalResult r0;
+        long $l0, $l1;
+        boolean $z0;
+
+        r0 := @this: org.h2.result.LocalResult;
+
+        $l1 = r0.<org.h2.result.LocalResult: long rowId>;
+
+        $l0 = r0.<org.h2.result.LocalResult: long rowCount>;
+
+        $b2 = $l1 cmp $l0;
+
+        $i3 = (int) $b2;
+
+        if $i3 < 0 goto label1;
+
+        $z0 = 1;
+
+        goto label2;
+
+     label1:
+        $z0 = 0;
+
+     label2:
+        return $z0;
+    }
+
+    private void cloneLobs(org.h2.value.Value[])
+    {
+        org.h2.value.Value[] r0;
+        org.h2.result.LocalResult r2;
+        org.h2.engine.SessionLocal $r5;
+        int $i0, i1;
+        org.h2.value.ValueLob $r3, r4, $r6;
+        org.h2.value.Value r1;
+        boolean $z0, $z1;
+
+        r2 := @this: org.h2.result.LocalResult;
+
+        r0 := @parameter0: org.h2.value.Value[];
+
+        i1 = 0;
+
+     label1:
+        $i0 = lengthof r0;
+
+        if i1 >= $i0 goto label4;
+
+        r1 = r0[i1];
+
+        $z0 = r1 instanceof org.h2.value.ValueLob;
+
+        if $z0 == false goto label3;
+
+        $z1 = r2.<org.h2.result.LocalResult: boolean forDataChangeDeltaTable>;
+
+        if $z1 == false goto label2;
+
+        r2.<org.h2.result.LocalResult: boolean containsLobs> = 1;
+
+        goto label3;
+
+     label2:
+        $r3 = (org.h2.value.ValueLob) r1;
+
+        r4 = virtualinvoke $r3.<org.h2.value.ValueLob: org.h2.value.ValueLob copyToResult()>();
+
+        if r4 == r1 goto label3;
+
+        r2.<org.h2.result.LocalResult: boolean containsLobs> = 1;
+
+        $r5 = r2.<org.h2.result.LocalResult: org.h2.engine.SessionLocal session>;
+
+        $r6 = virtualinvoke $r5.<org.h2.engine.SessionLocal: org.h2.value.ValueLob addTemporaryLob(org.h2.value.ValueLob)>(r4);
+
+        r0[i1] = $r6;
+
+     label3:
+        i1 = i1 + 1;
+
+        goto label1;
+
+     label4:
+        return;
+    }
+
+    private org.h2.value.ValueRow getDistinctRow(org.h2.value.Value[])
+    {
+        java.lang.Object[] $r2;
+        org.h2.value.Value[] r4, r7;
+        org.h2.result.LocalResult r0;
+        int[] $r1, $r3, $r5;
+        int $i0, $i1, $i2, i3, $i4, i5;
+        org.h2.value.Value $r6;
+        org.h2.value.ValueRow $r8;
+
+        r0 := @this: org.h2.result.LocalResult;
+
+        r7 := @parameter0: org.h2.value.Value[];
+
+        $r1 = r0.<org.h2.result.LocalResult: int[] distinctIndexes>;
+
+        if $r1 == null goto label3;
+
+        $r3 = r0.<org.h2.result.LocalResult: int[] distinctIndexes>;
+
+        i3 = lengthof $r3;
+
+        r4 = newarray (org.h2.value.Value)[i3];
+
+        i5 = 0;
+
+     label1:
+        if i5 >= i3 goto label2;
+
+        $r5 = r0.<org.h2.result.LocalResult: int[] distinctIndexes>;
+
+        $i4 = $r5[i5];
+
+        $r6 = r7[$i4];
+
+        r4[i5] = $r6;
+
+        i5 = i5 + 1;
+
+        goto label1;
+
+     label2:
+        r7 = r4;
+
+        goto label4;
+
+     label3:
+        $i1 = lengthof r7;
+
+        $i0 = r0.<org.h2.result.LocalResult: int visibleColumnCount>;
+
+        if $i1 <= $i0 goto label4;
+
+        $i2 = r0.<org.h2.result.LocalResult: int visibleColumnCount>;
+
+        $r2 = staticinvoke <java.util.Arrays: java.lang.Object[] copyOf(java.lang.Object[],int)>(r7, $i2);
+
+        r7 = (org.h2.value.Value[]) $r2;
+
+     label4:
+        $r8 = staticinvoke <org.h2.value.ValueRow: org.h2.value.ValueRow get(org.h2.value.Value[])>(r7);
+
+        return $r8;
+    }
+
+    private void createExternalResult()
+    {
+        org.h2.expression.Expression[] $r4;
+        org.h2.result.SortOrder $r2;
+        org.h2.result.LocalResult r0;
+        org.h2.engine.SessionLocal $r1;
+        org.h2.result.ResultExternal $r6;
+        int[] $r3;
+        org.h2.engine.Database $r5;
+        int $i0, $i1;
+        boolean $z0;
+
+        r0 := @this: org.h2.result.LocalResult;
+
+        $r1 = r0.<org.h2.result.LocalResult: org.h2.engine.SessionLocal session>;
+
+        $r5 = virtualinvoke $r1.<org.h2.engine.SessionLocal: org.h2.engine.Database getDatabase()>();
+
+        $r4 = r0.<org.h2.result.LocalResult: org.h2.expression.Expression[] expressions>;
+
+        $z0 = r0.<org.h2.result.LocalResult: boolean distinct>;
+
+        $r3 = r0.<org.h2.result.LocalResult: int[] distinctIndexes>;
+
+        $i1 = r0.<org.h2.result.LocalResult: int visibleColumnCount>;
+
+        $i0 = r0.<org.h2.result.LocalResult: int resultColumnCount>;
+
+        $r2 = r0.<org.h2.result.LocalResult: org.h2.result.SortOrder sort>;
+
+        $r6 = staticinvoke <org.h2.mvstore.db.MVTempResult: org.h2.result.ResultExternal of(org.h2.engine.Database,org.h2.expression.Expression[],boolean,int[],int,int,org.h2.result.SortOrder)>($r5, $r4, $z0, $r3, $i1, $i0, $r2);
+
+        r0.<org.h2.result.LocalResult: org.h2.result.ResultExternal external> = $r6;
+
+        return;
+    }
+
+    public void addRowForTable(org.h2.result.Row)
+    {
+        org.h2.value.Value[] r1;
+        org.h2.result.LocalResult r0;
+        long $l2;
+        org.h2.value.ValueBigint $r3;
+        int i0, $i1, i3;
+        org.h2.result.Row r2;
+        org.h2.value.Value $r4;
+
+        r0 := @this: org.h2.result.LocalResult;
+
+        r2 := @parameter0: org.h2.result.Row;
+
+        i0 = r0.<org.h2.result.LocalResult: int visibleColumnCount>;
+
+        $i1 = i0 + 1;
+
+        r1 = newarray (org.h2.value.Value)[$i1];
+
+        i3 = 0;
+
+     label1:
+        if i3 >= i0 goto label2;
+
+        $r4 = virtualinvoke r2.<org.h2.result.Row: org.h2.value.Value getValue(int)>(i3);
+
+        r1[i3] = $r4;
+
+        i3 = i3 + 1;
+
+        goto label1;
+
+     label2:
+        $l2 = virtualinvoke r2.<org.h2.result.Row: long getKey()>();
+
+        $r3 = staticinvoke <org.h2.value.ValueBigint: org.h2.value.ValueBigint get(long)>($l2);
+
+        r1[i0] = $r3;
+
+        specialinvoke r0.<org.h2.result.LocalResult: void addRowInternal(org.h2.value.Value[])>(r1);
+
+        return;
+    }
+
+    public transient void addRow(org.h2.value.Value[])
+    {
+        int $i0, $i1;
+        org.h2.value.Value[] r1;
+        org.h2.result.LocalResult r0;
+        java.lang.AssertionError $r2;
+        boolean $z0;
+
+        r0 := @this: org.h2.result.LocalResult;
+
+        r1 := @parameter0: org.h2.value.Value[];
+
+        $z0 = <org.h2.result.LocalResult: boolean $assertionsDisabled>;
+
+        if $z0 != 0 goto label1;
+
+        $i1 = lengthof r1;
+
+        $i0 = r0.<org.h2.result.LocalResult: int resultColumnCount>;
+
+        if $i1 == $i0 goto label1;
+
+        $r2 = new java.lang.AssertionError;
+
+        specialinvoke $r2.<java.lang.AssertionError: void <init>()>();
+
+        throw $r2;
+
+     label1:
+        specialinvoke r0.<org.h2.result.LocalResult: void cloneLobs(org.h2.value.Value[])>(r1);
+
+        specialinvoke r0.<org.h2.result.LocalResult: void addRowInternal(org.h2.value.Value[])>(r1);
+
+        return;
+    }
+
+    private transient void addRowInternal(org.h2.value.Value[])
+    {
+        byte $b14;
+        boolean $z0;
+        java.util.Collection $r13;
+        org.h2.result.SortOrder $r14, $r15;
+        org.h2.value.ValueRow r6;
+        long $l0, $l1, $l5, $l7, $l10, $l11, $l13;
+        java.util.ArrayList $r2, $r3;
+        org.h2.result.ResultExternal $r5, $r12;
+        int $i2, $i3, $i4, $i6, $i8, $i9, $i12, $i15;
+        org.h2.value.Value[] r1, r9;
+        org.h2.result.LocalResult r0;
+        java.util.TreeMap $r4, $r7, $r10, $r11, $r16;
+        java.lang.Object $r8;
+
+        r0 := @this: org.h2.result.LocalResult;
+
+        r1 := @parameter0: org.h2.value.Value[];
+
+        $z0 = specialinvoke r0.<org.h2.result.LocalResult: boolean isAnyDistinct()>();
+
+        if $z0 == false goto label5;
+
+        $r4 = r0.<org.h2.result.LocalResult: java.util.TreeMap distinctRows>;
+
+        if $r4 == null goto label4;
+
+        r6 = specialinvoke r0.<org.h2.result.LocalResult: org.h2.value.ValueRow getDistinctRow(org.h2.value.Value[])>(r1);
+
+        $r7 = r0.<org.h2.result.LocalResult: java.util.TreeMap distinctRows>;
+
+        $r8 = virtualinvoke $r7.<java.util.TreeMap: java.lang.Object get(java.lang.Object)>(r6);
+
+        r9 = (org.h2.value.Value[]) $r8;
+
+        if r9 == null goto label1;
+
+        $r14 = r0.<org.h2.result.LocalResult: org.h2.result.SortOrder sort>;
+
+        if $r14 == null goto label2;
+
+        $r15 = r0.<org.h2.result.LocalResult: org.h2.result.SortOrder sort>;
+
+        $i8 = virtualinvoke $r15.<org.h2.result.SortOrder: int compare(org.h2.value.Value[],org.h2.value.Value[])>(r9, r1);
+
+        if $i8 <= 0 goto label2;
+
+     label1:
+        $r10 = r0.<org.h2.result.LocalResult: java.util.TreeMap distinctRows>;
+
+        virtualinvoke $r10.<java.util.TreeMap: java.lang.Object put(java.lang.Object,java.lang.Object)>(r6, r1);
+
+     label2:
+        $r16 = r0.<org.h2.result.LocalResult: java.util.TreeMap distinctRows>;
+
+        $i9 = virtualinvoke $r16.<java.util.TreeMap: int size()>();
+
+        $l10 = (long) $i9;
+
+        r0.<org.h2.result.LocalResult: long rowCount> = $l10;
+
+        $l11 = r0.<org.h2.result.LocalResult: long rowCount>;
+
+        $i12 = r0.<org.h2.result.LocalResult: int maxMemoryRows>;
+
+        $l13 = (long) $i12;
+
+        $b14 = $l11 cmp $l13;
+
+        $i15 = (int) $b14;
+
+        if $i15 <= 0 goto label3;
+
+        specialinvoke r0.<org.h2.result.LocalResult: void createExternalResult()>();
+
+        $r12 = r0.<org.h2.result.LocalResult: org.h2.result.ResultExternal external>;
+
+        $r11 = r0.<org.h2.result.LocalResult: java.util.TreeMap distinctRows>;
+
+        $r13 = virtualinvoke $r11.<java.util.TreeMap: java.util.Collection values()>();
+
+        $i6 = interfaceinvoke $r12.<org.h2.result.ResultExternal: int addRows(java.util.Collection)>($r13);
+
+        $l7 = (long) $i6;
+
+        r0.<org.h2.result.LocalResult: long rowCount> = $l7;
+
+        r0.<org.h2.result.LocalResult: java.util.TreeMap distinctRows> = null;
+
+     label3:
+        goto label6;
+
+     label4:
+        $r5 = r0.<org.h2.result.LocalResult: org.h2.result.ResultExternal external>;
+
+        $i4 = interfaceinvoke $r5.<org.h2.result.ResultExternal: int addRow(org.h2.value.Value[])>(r1);
+
+        $l5 = (long) $i4;
+
+        r0.<org.h2.result.LocalResult: long rowCount> = $l5;
+
+        goto label6;
+
+     label5:
+        $r2 = r0.<org.h2.result.LocalResult: java.util.ArrayList rows>;
+
+        virtualinvoke $r2.<java.util.ArrayList: boolean add(java.lang.Object)>(r1);
+
+        $l0 = r0.<org.h2.result.LocalResult: long rowCount>;
+
+        $l1 = $l0 + 1L;
+
+        r0.<org.h2.result.LocalResult: long rowCount> = $l1;
+
+        $r3 = r0.<org.h2.result.LocalResult: java.util.ArrayList rows>;
+
+        $i3 = virtualinvoke $r3.<java.util.ArrayList: int size()>();
+
+        $i2 = r0.<org.h2.result.LocalResult: int maxMemoryRows>;
+
+        if $i3 <= $i2 goto label6;
+
+        specialinvoke r0.<org.h2.result.LocalResult: void addRowsToDisk()>();
+
+     label6:
+        return;
+    }
+
+    private void addRowsToDisk()
+    {
+        int $i0;
+        org.h2.result.LocalResult r0;
+        long $l1;
+        org.h2.result.ResultExternal $r1, $r3;
+        java.util.ArrayList $r2, $r4;
+
+        r0 := @this: org.h2.result.LocalResult;
+
+        $r1 = r0.<org.h2.result.LocalResult: org.h2.result.ResultExternal external>;
+
+        if $r1 != null goto label1;
+
+        specialinvoke r0.<org.h2.result.LocalResult: void createExternalResult()>();
+
+     label1:
+        $r3 = r0.<org.h2.result.LocalResult: org.h2.result.ResultExternal external>;
+
+        $r2 = r0.<org.h2.result.LocalResult: java.util.ArrayList rows>;
+
+        $i0 = interfaceinvoke $r3.<org.h2.result.ResultExternal: int addRows(java.util.Collection)>($r2);
+
+        $l1 = (long) $i0;
+
+        r0.<org.h2.result.LocalResult: long rowCount> = $l1;
+
+        $r4 = r0.<org.h2.result.LocalResult: java.util.ArrayList rows>;
+
+        virtualinvoke $r4.<java.util.ArrayList: void clear()>();
+
+        return;
+    }
+
+    public int getVisibleColumnCount()
+    {
+        int $i0;
+        org.h2.result.LocalResult r0;
+
+        r0 := @this: org.h2.result.LocalResult;
+
+        $i0 = r0.<org.h2.result.LocalResult: int visibleColumnCount>;
+
+        return $i0;
+    }
+
+    public void done()
+    {
+        byte $b1, $b3, $b6, $b12, $b17;
+        boolean $z0, $z1, z2, $z4, $z5;
+        java.util.Collection $r9;
+        org.h2.result.SortOrder $r2, $r5, $r6, $r10;
+        long $l0, $l2, $l4, $l5, $l7, $l10, $l11, $l13, $l16;
+        org.h2.result.ResultExternal $r1;
+        java.util.ArrayList $r3, $r4, $r11, $r12;
+        int i8, $i9, $i14, $i15, i18, $i19, $i20, $i21, $i22;
+        org.h2.result.LocalResult r0;
+        java.util.TreeMap $r8;
+
+        r0 := @this: org.h2.result.LocalResult;
+
+        $r1 = r0.<org.h2.result.LocalResult: org.h2.result.ResultExternal external>;
+
+        if $r1 == null goto label1;
+
+        specialinvoke r0.<org.h2.result.LocalResult: void addRowsToDisk()>();
+
+        goto label9;
+
+     label1:
+        $z0 = specialinvoke r0.<org.h2.result.LocalResult: boolean isAnyDistinct()>();
+
+        if $z0 == false goto label2;
+
+        $r12 = new java.util.ArrayList;
+
+        $r8 = r0.<org.h2.result.LocalResult: java.util.TreeMap distinctRows>;
+
+        $r9 = virtualinvoke $r8.<java.util.TreeMap: java.util.Collection values()>();
+
+        specialinvoke $r12.<java.util.ArrayList: void <init>(java.util.Collection)>($r9);
+
+        r0.<org.h2.result.LocalResult: java.util.ArrayList rows> = $r12;
+
+     label2:
+        $r2 = r0.<org.h2.result.LocalResult: org.h2.result.SortOrder sort>;
+
+        if $r2 == null goto label9;
+
+        $l0 = r0.<org.h2.result.LocalResult: long limit>;
+
+        $b1 = $l0 cmp 0L;
+
+        if $b1 == false goto label9;
+
+        $z1 = r0.<org.h2.result.LocalResult: boolean limitsWereApplied>;
+
+        if $z1 != 0 goto label9;
+
+        $l2 = r0.<org.h2.result.LocalResult: long limit>;
+
+        $b3 = $l2 cmp 0L;
+
+        $i19 = (int) $b3;
+
+        if $i19 <= 0 goto label3;
+
+        $r6 = r0.<org.h2.result.LocalResult: org.h2.result.SortOrder withTiesSortOrder>;
+
+        if $r6 != null goto label3;
+
+        $z5 = 1;
+
+        $z4 = 1;
+
+        goto label4;
+
+     label3:
+        $z5 = 0;
+
+        $z4 = 0;
+
+     label4:
+        z2 = $z4;
+
+        $l16 = r0.<org.h2.result.LocalResult: long offset>;
+
+        $b17 = $l16 cmp 0L;
+
+        $i20 = (int) $b17;
+
+        if $i20 > 0 goto label5;
+
+        if $z5 == false goto label8;
+
+     label5:
+        $r3 = r0.<org.h2.result.LocalResult: java.util.ArrayList rows>;
+
+        $i15 = virtualinvoke $r3.<java.util.ArrayList: int size()>();
+
+        i18 = $i15;
+
+        $l5 = r0.<org.h2.result.LocalResult: long offset>;
+
+        $l4 = (long) $i15;
+
+        $b6 = $l5 cmp $l4;
+
+        $i21 = (int) $b6;
+
+        if $i21 >= 0 goto label7;
+
+        $l7 = r0.<org.h2.result.LocalResult: long offset>;
+
+        i8 = (int) $l7;
+
+        if z2 == false goto label6;
+
+        $l11 = r0.<org.h2.result.LocalResult: long limit>;
+
+        $i9 = $i15 - i8;
+
+        $l10 = (long) $i9;
+
+        $b12 = $l11 cmp $l10;
+
+        $i22 = (int) $b12;
+
+        if $i22 >= 0 goto label6;
+
+        $l13 = r0.<org.h2.result.LocalResult: long limit>;
+
+        $i14 = (int) $l13;
+
+        i18 = i8 + $i14;
+
+     label6:
+        $r10 = r0.<org.h2.result.LocalResult: org.h2.result.SortOrder sort>;
+
+        $r11 = r0.<org.h2.result.LocalResult: java.util.ArrayList rows>;
+
+        virtualinvoke $r10.<org.h2.result.SortOrder: void sort(java.util.ArrayList,int,int)>($r11, i8, i18);
+
+     label7:
+        goto label9;
+
+     label8:
+        $r5 = r0.<org.h2.result.LocalResult: org.h2.result.SortOrder sort>;
+
+        $r4 = r0.<org.h2.result.LocalResult: java.util.ArrayList rows>;
+
+        virtualinvoke $r5.<org.h2.result.SortOrder: void sort(java.util.ArrayList)>($r4);
+
+     label9:
+        specialinvoke r0.<org.h2.result.LocalResult: void applyOffsetAndLimit()>();
+
+        virtualinvoke r0.<org.h2.result.LocalResult: void reset()>();
+
+        return;
+    }
+
+    private void applyOffsetAndLimit()
+    {
+        org.h2.message.DbException $r18;
+        byte $b2, $b4, $b14, $b15, $b16, $b17, $b18, $b19, $b23, $b26, $b31;
+        java.lang.Long $r17;
+        boolean $z0, $z1, z2, $z3, $z5, $z6;
+        org.h2.result.SortOrder $r3, $r13;
+        java.util.List $r6;
+        long $l0, l1, $l3, $l5, $l11, $l12, $l13, $l20, $l21, $l22, l24, $l25, l27, $l28, l29;
+        org.h2.result.ResultExternal $r1, $r2;
+        java.util.ArrayList $r5, $r7, $r8, $r11, $r12, $r16, $r19;
+        int $i6, $i7, $i8, $i9, $i10, i30, $i32, $i33, $i34, $i35, $i36, $i37;
+        org.h2.value.Value[] r10, $r15;
+        org.h2.result.LocalResult r0;
+        java.lang.Object $r9, $r14;
+
+        r0 := @this: org.h2.result.LocalResult;
+
+        $z0 = r0.<org.h2.result.LocalResult: boolean limitsWereApplied>;
+
+        if $z0 == false goto label01;
+
+        return;
+
+     label01:
+        $l0 = r0.<org.h2.result.LocalResult: long offset>;
+
+        l1 = staticinvoke <java.lang.Math: long max(long,long)>($l0, 0L);
+
+        l24 = r0.<org.h2.result.LocalResult: long limit>;
+
+        $b2 = l1 cmp 0L;
+
+        if $b2 != 0 goto label02;
+
+        $b23 = l24 cmp 0L;
+
+        $i32 = (int) $b23;
+
+        if $i32 >= 0 goto label02;
+
+        $z3 = r0.<org.h2.result.LocalResult: boolean fetchPercent>;
+
+        if $z3 == false goto label03;
+
+     label02:
+        $l25 = r0.<org.h2.result.LocalResult: long rowCount>;
+
+        $b26 = $l25 cmp 0L;
+
+        if $b26 != 0 goto label04;
+
+     label03:
+        return;
+
+     label04:
+        $z1 = r0.<org.h2.result.LocalResult: boolean fetchPercent>;
+
+        if $z1 == false goto label07;
+
+        $b18 = l24 cmp 0L;
+
+        $i33 = (int) $b18;
+
+        if $i33 < 0 goto label05;
+
+        $b19 = l24 cmp 100L;
+
+        $i34 = (int) $b19;
+
+        if $i34 <= 0 goto label06;
+
+     label05:
+        $r17 = staticinvoke <java.lang.Long: java.lang.Long valueOf(long)>(l24);
+
+        $r18 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException getInvalidValueException(java.lang.String,java.lang.Object)>("FETCH PERCENT", $r17);
+
+        throw $r18;
+
+     label06:
+        $l20 = r0.<org.h2.result.LocalResult: long rowCount>;
+
+        $l21 = l24 * $l20;
+
+        $l22 = $l21 + 99L;
+
+        l24 = $l22 / 100L;
+
+     label07:
+        $l3 = r0.<org.h2.result.LocalResult: long rowCount>;
+
+        $b4 = l1 cmp $l3;
+
+        $i35 = (int) $b4;
+
+        if $i35 >= 0 goto label08;
+
+        $b17 = l24 cmp 0L;
+
+        if $b17 != 0 goto label09;
+
+     label08:
+        $z6 = 1;
+
+        $z5 = 1;
+
+        goto label10;
+
+     label09:
+        $z6 = 0;
+
+        $z5 = 0;
+
+     label10:
+        z2 = $z6;
+
+        if $z5 != 0 goto label14;
+
+        $l13 = r0.<org.h2.result.LocalResult: long rowCount>;
+
+        l27 = $l13 - l1;
+
+        $b14 = l24 cmp 0L;
+
+        $i36 = (int) $b14;
+
+        if $i36 >= 0 goto label11;
+
+        $l28 = l27;
+
+        goto label12;
+
+     label11:
+        $l28 = staticinvoke <java.lang.Math: long min(long,long)>(l27, l24);
+
+     label12:
+        l29 = $l28;
+
+        $b15 = l1 cmp 0L;
+
+        if $b15 != 0 goto label13;
+
+        $b16 = l27 cmp $l28;
+
+        $i37 = (int) $b16;
+
+        if $i37 > 0 goto label13;
+
+        return;
+
+     label13:
+        goto label15;
+
+     label14:
+        l29 = 0L;
+
+     label15:
+        r0.<org.h2.result.LocalResult: java.util.TreeMap distinctRows> = null;
+
+        r0.<org.h2.result.LocalResult: long rowCount> = l29;
+
+        $r1 = r0.<org.h2.result.LocalResult: org.h2.result.ResultExternal external>;
+
+        if $r1 != null goto label21;
+
+        if z2 == false goto label16;
+
+        $r16 = r0.<org.h2.result.LocalResult: java.util.ArrayList rows>;
+
+        virtualinvoke $r16.<java.util.ArrayList: void clear()>();
+
+        return;
+
+     label16:
+        $l5 = l1 + l29;
+
+        i30 = (int) $l5;
+
+        $r3 = r0.<org.h2.result.LocalResult: org.h2.result.SortOrder withTiesSortOrder>;
+
+        if $r3 == null goto label18;
+
+        $r8 = r0.<org.h2.result.LocalResult: java.util.ArrayList rows>;
+
+        $i8 = i30 - 1;
+
+        $r9 = virtualinvoke $r8.<java.util.ArrayList: java.lang.Object get(int)>($i8);
+
+        r10 = (org.h2.value.Value[]) $r9;
+
+     label17:
+        $r11 = r0.<org.h2.result.LocalResult: java.util.ArrayList rows>;
+
+        $i9 = virtualinvoke $r11.<java.util.ArrayList: int size()>();
+
+        if i30 >= $i9 goto label18;
+
+        $r13 = r0.<org.h2.result.LocalResult: org.h2.result.SortOrder withTiesSortOrder>;
+
+        $r12 = r0.<org.h2.result.LocalResult: java.util.ArrayList rows>;
+
+        $r14 = virtualinvoke $r12.<java.util.ArrayList: java.lang.Object get(int)>(i30);
+
+        $r15 = (org.h2.value.Value[]) $r14;
+
+        $i10 = virtualinvoke $r13.<org.h2.result.SortOrder: int compare(org.h2.value.Value[],org.h2.value.Value[])>(r10, $r15);
+
+        if $i10 != 0 goto label18;
+
+        i30 = i30 + 1;
+
+        $l11 = r0.<org.h2.result.LocalResult: long rowCount>;
+
+        $l12 = $l11 + 1L;
+
+        r0.<org.h2.result.LocalResult: long rowCount> = $l12;
+
+        goto label17;
+
+     label18:
+        $b31 = l1 cmp 0L;
+
+        if $b31 != 0 goto label19;
+
+        $r7 = r0.<org.h2.result.LocalResult: java.util.ArrayList rows>;
+
+        $i7 = virtualinvoke $r7.<java.util.ArrayList: int size()>();
+
+        if i30 == $i7 goto label20;
+
+     label19:
+        $r19 = new java.util.ArrayList;
+
+        $r5 = r0.<org.h2.result.LocalResult: java.util.ArrayList rows>;
+
+        $i6 = (int) l1;
+
+        $r6 = virtualinvoke $r5.<java.util.ArrayList: java.util.List subList(int,int)>($i6, i30);
+
+        specialinvoke $r19.<java.util.ArrayList: void <init>(java.util.Collection)>($r6);
+
+        r0.<org.h2.result.LocalResult: java.util.ArrayList rows> = $r19;
+
+     label20:
+        goto label23;
+
+     label21:
+        if z2 == false goto label22;
+
+        $r2 = r0.<org.h2.result.LocalResult: org.h2.result.ResultExternal external>;
+
+        interfaceinvoke $r2.<org.h2.result.ResultExternal: void close()>();
+
+        r0.<org.h2.result.LocalResult: org.h2.result.ResultExternal external> = null;
+
+        return;
+
+     label22:
+        specialinvoke r0.<org.h2.result.LocalResult: void trimExternal(long,long)>(l1, l29);
+
+     label23:
+        return;
+    }
+
+    private void trimExternal(long, long)
+    {
+        long $l0, $l3, $l4, l9, l10, $l11;
+        org.h2.result.ResultExternal r1, $r11;
+        java.util.ArrayList $r5, $r6, $r7, $r8;
+        byte $b1, $b12;
+        int $i2, $i5, $i6, $i7, $i8, $i13, $i14;
+        org.h2.result.SortOrder $r2, $r4;
+        org.h2.value.Value[] r3, r9, $r10;
+        org.h2.result.LocalResult r0;
+
+        r0 := @this: org.h2.result.LocalResult;
+
+        l9 := @parameter0: long;
+
+        l10 := @parameter1: long;
+
+        r1 = r0.<org.h2.result.LocalResult: org.h2.result.ResultExternal external>;
+
+        r0.<org.h2.result.LocalResult: org.h2.result.ResultExternal external> = null;
+
+        interfaceinvoke r1.<org.h2.result.ResultExternal: void reset()>();
+
+     label1:
+        $l0 = l9 - 1L;
+
+        l9 = $l0;
+
+        $b1 = $l0 cmp 0L;
+
+        $i13 = (int) $b1;
+
+        if $i13 < 0 goto label2;
+
+        interfaceinvoke r1.<org.h2.result.ResultExternal: org.h2.value.Value[] next()>();
+
+        goto label1;
+
+     label2:
+        r9 = null;
+
+     label3:
+        $l11 = l10 - 1L;
+
+        l10 = $l11;
+
+        $b12 = $l11 cmp 0L;
+
+        $i14 = (int) $b12;
+
+        if $i14 < 0 goto label4;
+
+        r9 = interfaceinvoke r1.<org.h2.result.ResultExternal: org.h2.value.Value[] next()>();
+
+        $r7 = r0.<org.h2.result.LocalResult: java.util.ArrayList rows>;
+
+        virtualinvoke $r7.<java.util.ArrayList: boolean add(java.lang.Object)>(r9);
+
+        $r8 = r0.<org.h2.result.LocalResult: java.util.ArrayList rows>;
+
+        $i8 = virtualinvoke $r8.<java.util.ArrayList: int size()>();
+
+        $i7 = r0.<org.h2.result.LocalResult: int maxMemoryRows>;
+
+        if $i8 <= $i7 goto label3;
+
+        specialinvoke r0.<org.h2.result.LocalResult: void addRowsToDisk()>();
+
+        goto label3;
+
+     label4:
+        $r2 = r0.<org.h2.result.LocalResult: org.h2.result.SortOrder withTiesSortOrder>;
+
+        if $r2 == null goto label6;
+
+        if r9 == null goto label6;
+
+        r3 = r9;
+
+     label5:
+        $r10 = interfaceinvoke r1.<org.h2.result.ResultExternal: org.h2.value.Value[] next()>();
+
+        if $r10 == null goto label6;
+
+        $r4 = r0.<org.h2.result.LocalResult: org.h2.result.SortOrder withTiesSortOrder>;
+
+        $i2 = virtualinvoke $r4.<org.h2.result.SortOrder: int compare(org.h2.value.Value[],org.h2.value.Value[])>(r3, $r10);
+
+        if $i2 != 0 goto label6;
+
+        $r5 = r0.<org.h2.result.LocalResult: java.util.ArrayList rows>;
+
+        virtualinvoke $r5.<java.util.ArrayList: boolean add(java.lang.Object)>($r10);
+
+        $l3 = r0.<org.h2.result.LocalResult: long rowCount>;
+
+        $l4 = $l3 + 1L;
+
+        r0.<org.h2.result.LocalResult: long rowCount> = $l4;
+
+        $r6 = r0.<org.h2.result.LocalResult: java.util.ArrayList rows>;
+
+        $i6 = virtualinvoke $r6.<java.util.ArrayList: int size()>();
+
+        $i5 = r0.<org.h2.result.LocalResult: int maxMemoryRows>;
+
+        if $i6 <= $i5 goto label5;
+
+        specialinvoke r0.<org.h2.result.LocalResult: void addRowsToDisk()>();
+
+        goto label5;
+
+     label6:
+        $r11 = r0.<org.h2.result.LocalResult: org.h2.result.ResultExternal external>;
+
+        if $r11 == null goto label7;
+
+        specialinvoke r0.<org.h2.result.LocalResult: void addRowsToDisk()>();
+
+     label7:
+        interfaceinvoke r1.<org.h2.result.ResultExternal: void close()>();
+
+        return;
+    }
+
+    public long getRowCount()
+    {
+        org.h2.result.LocalResult r0;
+        long $l0;
+
+        r0 := @this: org.h2.result.LocalResult;
+
+        $l0 = r0.<org.h2.result.LocalResult: long rowCount>;
+
+        return $l0;
+    }
+
+    public void limitsWereApplied()
+    {
+        org.h2.result.LocalResult r0;
+
+        r0 := @this: org.h2.result.LocalResult;
+
+        r0.<org.h2.result.LocalResult: boolean limitsWereApplied> = 1;
+
+        return;
+    }
+
+    public boolean hasNext()
+    {
+        org.h2.result.LocalResult r0;
+        long $l0, $l1, $l2;
+        byte $b3;
+        int $i4;
+        boolean $z0, $z1;
+
+        r0 := @this: org.h2.result.LocalResult;
+
+        $z0 = r0.<org.h2.result.LocalResult: boolean closed>;
+
+        if $z0 != 0 goto label1;
+
+        $l2 = r0.<org.h2.result.LocalResult: long rowId>;
+
+        $l0 = r0.<org.h2.result.LocalResult: long rowCount>;
+
+        $l1 = $l0 - 1L;
+
+        $b3 = $l2 cmp $l1;
+
+        $i4 = (int) $b3;
+
+        if $i4 >= 0 goto label1;
+
+        $z1 = 1;
+
+        goto label2;
+
+     label1:
+        $z1 = 0;
+
+     label2:
+        return $z1;
+    }
+
+    public void setLimit(long)
+    {
+        org.h2.result.LocalResult r0;
+        long l0;
+
+        r0 := @this: org.h2.result.LocalResult;
+
+        l0 := @parameter0: long;
+
+        r0.<org.h2.result.LocalResult: long limit> = l0;
+
+        return;
+    }
+
+    public void setFetchPercent(boolean)
+    {
+        org.h2.result.LocalResult r0;
+        boolean z0;
+
+        r0 := @this: org.h2.result.LocalResult;
+
+        z0 := @parameter0: boolean;
+
+        r0.<org.h2.result.LocalResult: boolean fetchPercent> = z0;
+
+        return;
+    }
+
+    public void setWithTies(org.h2.result.SortOrder)
+    {
+        org.h2.result.SortOrder r1, $r2, $r3;
+        org.h2.result.LocalResult r0;
+        java.lang.AssertionError $r4;
+        boolean $z0;
+
+        r0 := @this: org.h2.result.LocalResult;
+
+        r1 := @parameter0: org.h2.result.SortOrder;
+
+        $z0 = <org.h2.result.LocalResult: boolean $assertionsDisabled>;
+
+        if $z0 != 0 goto label1;
+
+        $r2 = r0.<org.h2.result.LocalResult: org.h2.result.SortOrder sort>;
+
+        if $r2 == null goto label1;
+
+        $r3 = r0.<org.h2.result.LocalResult: org.h2.result.SortOrder sort>;
+
+        if $r3 == r1 goto label1;
+
+        $r4 = new java.lang.AssertionError;
+
+        specialinvoke $r4.<java.lang.AssertionError: void <init>()>();
+
+        throw $r4;
+
+     label1:
+        r0.<org.h2.result.LocalResult: org.h2.result.SortOrder withTiesSortOrder> = r1;
+
+        return;
+    }
+
+    public boolean needToClose()
+    {
+        org.h2.result.LocalResult r0;
+        org.h2.result.ResultExternal $r1;
+        boolean $z0;
+
+        r0 := @this: org.h2.result.LocalResult;
+
+        $r1 = r0.<org.h2.result.LocalResult: org.h2.result.ResultExternal external>;
+
+        if $r1 == null goto label1;
+
+        $z0 = 1;
+
+        goto label2;
+
+     label1:
+        $z0 = 0;
+
+     label2:
+        return $z0;
+    }
+
+    public void close()
+    {
+        org.h2.result.LocalResult r0;
+        org.h2.result.ResultExternal $r1, $r2;
+
+        r0 := @this: org.h2.result.LocalResult;
+
+        $r1 = r0.<org.h2.result.LocalResult: org.h2.result.ResultExternal external>;
+
+        if $r1 == null goto label1;
+
+        $r2 = r0.<org.h2.result.LocalResult: org.h2.result.ResultExternal external>;
+
+        interfaceinvoke $r2.<org.h2.result.ResultExternal: void close()>();
+
+        r0.<org.h2.result.LocalResult: org.h2.result.ResultExternal external> = null;
+
+        r0.<org.h2.result.LocalResult: boolean closed> = 1;
+
+     label1:
+        return;
+    }
+
+    public java.lang.String getAlias(int)
+    {
+        org.h2.expression.Expression[] $r1;
+        int i0;
+        org.h2.result.LocalResult r0;
+        org.h2.engine.SessionLocal $r2;
+        java.lang.String $r4;
+        org.h2.expression.Expression $r3;
+
+        r0 := @this: org.h2.result.LocalResult;
+
+        i0 := @parameter0: int;
+
+        $r1 = r0.<org.h2.result.LocalResult: org.h2.expression.Expression[] expressions>;
+
+        $r3 = $r1[i0];
+
+        $r2 = r0.<org.h2.result.LocalResult: org.h2.engine.SessionLocal session>;
+
+        $r4 = virtualinvoke $r3.<org.h2.expression.Expression: java.lang.String getAlias(org.h2.engine.SessionLocal,int)>($r2, i0);
+
+        return $r4;
+    }
+
+    public java.lang.String getTableName(int)
+    {
+        org.h2.expression.Expression[] $r1;
+        int i0;
+        org.h2.result.LocalResult r0;
+        java.lang.String $r3;
+        org.h2.expression.Expression $r2;
+
+        r0 := @this: org.h2.result.LocalResult;
+
+        i0 := @parameter0: int;
+
+        $r1 = r0.<org.h2.result.LocalResult: org.h2.expression.Expression[] expressions>;
+
+        $r2 = $r1[i0];
+
+        $r3 = virtualinvoke $r2.<org.h2.expression.Expression: java.lang.String getTableName()>();
+
+        return $r3;
+    }
+
+    public java.lang.String getSchemaName(int)
+    {
+        org.h2.expression.Expression[] $r1;
+        int i0;
+        org.h2.result.LocalResult r0;
+        java.lang.String $r3;
+        org.h2.expression.Expression $r2;
+
+        r0 := @this: org.h2.result.LocalResult;
+
+        i0 := @parameter0: int;
+
+        $r1 = r0.<org.h2.result.LocalResult: org.h2.expression.Expression[] expressions>;
+
+        $r2 = $r1[i0];
+
+        $r3 = virtualinvoke $r2.<org.h2.expression.Expression: java.lang.String getSchemaName()>();
+
+        return $r3;
+    }
+
+    public java.lang.String getColumnName(int)
+    {
+        org.h2.expression.Expression[] $r1;
+        int i0;
+        org.h2.result.LocalResult r0;
+        org.h2.engine.SessionLocal $r2;
+        java.lang.String $r4;
+        org.h2.expression.Expression $r3;
+
+        r0 := @this: org.h2.result.LocalResult;
+
+        i0 := @parameter0: int;
+
+        $r1 = r0.<org.h2.result.LocalResult: org.h2.expression.Expression[] expressions>;
+
+        $r3 = $r1[i0];
+
+        $r2 = r0.<org.h2.result.LocalResult: org.h2.engine.SessionLocal session>;
+
+        $r4 = virtualinvoke $r3.<org.h2.expression.Expression: java.lang.String getColumnName(org.h2.engine.SessionLocal,int)>($r2, i0);
+
+        return $r4;
+    }
+
+    public org.h2.value.TypeInfo getColumnType(int)
+    {
+        org.h2.expression.Expression[] $r1;
+        int i0;
+        org.h2.value.TypeInfo $r3;
+        org.h2.result.LocalResult r0;
+        org.h2.expression.Expression $r2;
+
+        r0 := @this: org.h2.result.LocalResult;
+
+        i0 := @parameter0: int;
+
+        $r1 = r0.<org.h2.result.LocalResult: org.h2.expression.Expression[] expressions>;
+
+        $r2 = $r1[i0];
+
+        $r3 = virtualinvoke $r2.<org.h2.expression.Expression: org.h2.value.TypeInfo getType()>();
+
+        return $r3;
+    }
+
+    public int getNullable(int)
+    {
+        org.h2.expression.Expression[] $r1;
+        int i0, $i1;
+        org.h2.result.LocalResult r0;
+        org.h2.expression.Expression $r2;
+
+        r0 := @this: org.h2.result.LocalResult;
+
+        i0 := @parameter0: int;
+
+        $r1 = r0.<org.h2.result.LocalResult: org.h2.expression.Expression[] expressions>;
+
+        $r2 = $r1[i0];
+
+        $i1 = virtualinvoke $r2.<org.h2.expression.Expression: int getNullable()>();
+
+        return $i1;
+    }
+
+    public boolean isIdentity(int)
+    {
+        org.h2.expression.Expression[] $r1;
+        int i0;
+        org.h2.result.LocalResult r0;
+        org.h2.expression.Expression $r2;
+        boolean $z0;
+
+        r0 := @this: org.h2.result.LocalResult;
+
+        i0 := @parameter0: int;
+
+        $r1 = r0.<org.h2.result.LocalResult: org.h2.expression.Expression[] expressions>;
+
+        $r2 = $r1[i0];
+
+        $z0 = virtualinvoke $r2.<org.h2.expression.Expression: boolean isIdentity()>();
+
+        return $z0;
+    }
+
+    public void setOffset(long)
+    {
+        org.h2.result.LocalResult r0;
+        long l0;
+
+        r0 := @this: org.h2.result.LocalResult;
+
+        l0 := @parameter0: long;
+
+        r0.<org.h2.result.LocalResult: long offset> = l0;
+
+        return;
+    }
+
+    public java.lang.String toString()
+    {
+        org.h2.result.LocalResult r1;
+        long $l1, $l2;
+        int $i0;
+        java.lang.StringBuilder $r0, $r3, $r4, $r5, $r6, $r7, $r8, $r9;
+        java.lang.String $r2, $r10;
+
+        r1 := @this: org.h2.result.LocalResult;
+
+        $r0 = new java.lang.StringBuilder;
+
+        specialinvoke $r0.<java.lang.StringBuilder: void <init>()>();
+
+        $r2 = specialinvoke r1.<java.lang.Object: java.lang.String toString()>();
+
+        $r3 = virtualinvoke $r0.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r2);
+
+        $r4 = virtualinvoke $r3.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(" columns: ");
+
+        $i0 = r1.<org.h2.result.LocalResult: int visibleColumnCount>;
+
+        $r5 = virtualinvoke $r4.<java.lang.StringBuilder: java.lang.StringBuilder append(int)>($i0);
+
+        $r6 = virtualinvoke $r5.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(" rows: ");
+
+        $l1 = r1.<org.h2.result.LocalResult: long rowCount>;
+
+        $r7 = virtualinvoke $r6.<java.lang.StringBuilder: java.lang.StringBuilder append(long)>($l1);
+
+        $r8 = virtualinvoke $r7.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(" pos: ");
+
+        $l2 = r1.<org.h2.result.LocalResult: long rowId>;
+
+        $r9 = virtualinvoke $r8.<java.lang.StringBuilder: java.lang.StringBuilder append(long)>($l2);
+
+        $r10 = virtualinvoke $r9.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        return $r10;
+    }
+
+    public boolean isClosed()
+    {
+        org.h2.result.LocalResult r0;
+        boolean $z0;
+
+        r0 := @this: org.h2.result.LocalResult;
+
+        $z0 = r0.<org.h2.result.LocalResult: boolean closed>;
+
+        return $z0;
+    }
+
+    public int getFetchSize()
+    {
+        org.h2.result.LocalResult r0;
+
+        r0 := @this: org.h2.result.LocalResult;
+
+        return 0;
+    }
+
+    public void setFetchSize(int)
+    {
+        int i0;
+        org.h2.result.LocalResult r0;
+
+        r0 := @this: org.h2.result.LocalResult;
+
+        i0 := @parameter0: int;
+
+        return;
+    }
+
+    public volatile org.h2.result.ResultInterface createShallowCopy(org.h2.engine.Session)
+    {
+        org.h2.result.LocalResult r0, $r2;
+        org.h2.engine.Session r1;
+
+        r0 := @this: org.h2.result.LocalResult;
+
+        r1 := @parameter0: org.h2.engine.Session;
+
+        $r2 = virtualinvoke r0.<org.h2.result.LocalResult: org.h2.result.LocalResult createShallowCopy(org.h2.engine.Session)>(r1);
+
+        return $r2;
+    }
+
+    static void <clinit>()
+    {
+        java.lang.Class $r0;
+        boolean $z0, $z1;
+
+        $r0 = class "Lorg/h2/result/LocalResult;";
+
+        $z0 = virtualinvoke $r0.<java.lang.Class: boolean desiredAssertionStatus()>();
+
+        if $z0 != 0 goto label1;
+
+        $z1 = 1;
+
+        goto label2;
+
+     label1:
+        $z1 = 0;
+
+     label2:
+        <org.h2.result.LocalResult: boolean $assertionsDisabled> = $z1;
+
+        return;
+    }
+}

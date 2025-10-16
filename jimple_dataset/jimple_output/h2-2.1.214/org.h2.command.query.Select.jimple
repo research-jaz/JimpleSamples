@@ -1,0 +1,6207 @@
+public class org.h2.command.query.Select extends org.h2.command.query.Query
+{
+    org.h2.table.TableFilter topTableFilter;
+    private final java.util.ArrayList filters;
+    private final java.util.ArrayList topFilters;
+    private org.h2.command.query.Select parentSelect;
+    private org.h2.expression.Expression condition;
+    private org.h2.expression.Expression having;
+    private org.h2.expression.Expression qualify;
+    private org.h2.expression.Expression[] distinctExpressions;
+    private int[] distinctIndexes;
+    private java.util.ArrayList group;
+    int[] groupIndex;
+    boolean[] groupByExpression;
+    org.h2.command.query.SelectGroups groupData;
+    private int havingIndex;
+    private int qualifyIndex;
+    private int[] groupByCopies;
+    private boolean isExplicitTable;
+    boolean isGroupQuery;
+    private boolean isGroupSortedQuery;
+    private boolean isWindowQuery;
+    private boolean isForUpdate;
+    private double cost;
+    private boolean isQuickAggregateQuery;
+    private boolean isDistinctQuery;
+    private boolean sortUsingIndex;
+    private boolean isGroupWindowStage2;
+    private java.util.HashMap windows;
+    static final boolean $assertionsDisabled;
+
+    public void <init>(org.h2.engine.SessionLocal, org.h2.command.query.Select)
+    {
+        org.h2.command.query.Select r0, r4;
+        org.h2.engine.SessionLocal r1;
+        java.util.ArrayList $r2, $r3;
+
+        r0 := @this: org.h2.command.query.Select;
+
+        r1 := @parameter0: org.h2.engine.SessionLocal;
+
+        r4 := @parameter1: org.h2.command.query.Select;
+
+        specialinvoke r0.<org.h2.command.query.Query: void <init>(org.h2.engine.SessionLocal)>(r1);
+
+        $r2 = staticinvoke <org.h2.util.Utils: java.util.ArrayList newSmallArrayList()>();
+
+        r0.<org.h2.command.query.Select: java.util.ArrayList filters> = $r2;
+
+        $r3 = staticinvoke <org.h2.util.Utils: java.util.ArrayList newSmallArrayList()>();
+
+        r0.<org.h2.command.query.Select: java.util.ArrayList topFilters> = $r3;
+
+        r0.<org.h2.command.query.Select: org.h2.command.query.Select parentSelect> = r4;
+
+        return;
+    }
+
+    public boolean isUnion()
+    {
+        org.h2.command.query.Select r0;
+
+        r0 := @this: org.h2.command.query.Select;
+
+        return 0;
+    }
+
+    public void addTableFilter(org.h2.table.TableFilter, boolean)
+    {
+        org.h2.command.query.Select r0;
+        org.h2.table.TableFilter r1;
+        java.util.ArrayList $r2, $r3;
+        boolean z0;
+
+        r0 := @this: org.h2.command.query.Select;
+
+        r1 := @parameter0: org.h2.table.TableFilter;
+
+        z0 := @parameter1: boolean;
+
+        $r2 = r0.<org.h2.command.query.Select: java.util.ArrayList filters>;
+
+        virtualinvoke $r2.<java.util.ArrayList: boolean add(java.lang.Object)>(r1);
+
+        if z0 == false goto label1;
+
+        $r3 = r0.<org.h2.command.query.Select: java.util.ArrayList topFilters>;
+
+        virtualinvoke $r3.<java.util.ArrayList: boolean add(java.lang.Object)>(r1);
+
+     label1:
+        return;
+    }
+
+    public java.util.ArrayList getTopFilters()
+    {
+        org.h2.command.query.Select r0;
+        java.util.ArrayList $r1;
+
+        r0 := @this: org.h2.command.query.Select;
+
+        $r1 = r0.<org.h2.command.query.Select: java.util.ArrayList topFilters>;
+
+        return $r1;
+    }
+
+    public void setExpressions(java.util.ArrayList)
+    {
+        org.h2.command.query.Select r0;
+        java.util.ArrayList r1;
+
+        r0 := @this: org.h2.command.query.Select;
+
+        r1 := @parameter0: java.util.ArrayList;
+
+        r0.<org.h2.command.query.Select: java.util.ArrayList expressions> = r1;
+
+        return;
+    }
+
+    public void setExplicitTable()
+    {
+        org.h2.command.query.Select r0;
+
+        r0 := @this: org.h2.command.query.Select;
+
+        virtualinvoke r0.<org.h2.command.query.Select: void setWildcard()>();
+
+        r0.<org.h2.command.query.Select: boolean isExplicitTable> = 1;
+
+        return;
+    }
+
+    public void setWildcard()
+    {
+        org.h2.command.query.Select r0;
+        org.h2.expression.Wildcard $r2;
+        java.util.ArrayList $r1, $r3;
+
+        r0 := @this: org.h2.command.query.Select;
+
+        $r1 = new java.util.ArrayList;
+
+        specialinvoke $r1.<java.util.ArrayList: void <init>(int)>(1);
+
+        r0.<org.h2.command.query.Select: java.util.ArrayList expressions> = $r1;
+
+        $r3 = r0.<org.h2.command.query.Select: java.util.ArrayList expressions>;
+
+        $r2 = new org.h2.expression.Wildcard;
+
+        specialinvoke $r2.<org.h2.expression.Wildcard: void <init>(java.lang.String,java.lang.String)>(null, null);
+
+        virtualinvoke $r3.<java.util.ArrayList: boolean add(java.lang.Object)>($r2);
+
+        return;
+    }
+
+    public void setGroupQuery()
+    {
+        org.h2.command.query.Select r0;
+
+        r0 := @this: org.h2.command.query.Select;
+
+        r0.<org.h2.command.query.Select: boolean isGroupQuery> = 1;
+
+        return;
+    }
+
+    public void setWindowQuery()
+    {
+        org.h2.command.query.Select r0;
+
+        r0 := @this: org.h2.command.query.Select;
+
+        r0.<org.h2.command.query.Select: boolean isWindowQuery> = 1;
+
+        return;
+    }
+
+    public void setGroupBy(java.util.ArrayList)
+    {
+        org.h2.command.query.Select r0;
+        java.util.ArrayList r1;
+
+        r0 := @this: org.h2.command.query.Select;
+
+        r1 := @parameter0: java.util.ArrayList;
+
+        r0.<org.h2.command.query.Select: java.util.ArrayList group> = r1;
+
+        return;
+    }
+
+    public java.util.ArrayList getGroupBy()
+    {
+        org.h2.command.query.Select r0;
+        java.util.ArrayList $r1;
+
+        r0 := @this: org.h2.command.query.Select;
+
+        $r1 = r0.<org.h2.command.query.Select: java.util.ArrayList group>;
+
+        return $r1;
+    }
+
+    public org.h2.command.query.SelectGroups getGroupDataIfCurrent(boolean)
+    {
+        org.h2.command.query.Select r0;
+        org.h2.command.query.SelectGroups $r1, $r2, $r3;
+        boolean z0, $z1;
+
+        r0 := @this: org.h2.command.query.Select;
+
+        z0 := @parameter0: boolean;
+
+        $r1 = r0.<org.h2.command.query.Select: org.h2.command.query.SelectGroups groupData>;
+
+        if $r1 == null goto label2;
+
+        if z0 != 0 goto label1;
+
+        $r2 = r0.<org.h2.command.query.Select: org.h2.command.query.SelectGroups groupData>;
+
+        $z1 = virtualinvoke $r2.<org.h2.command.query.SelectGroups: boolean isCurrentGroup()>();
+
+        if $z1 == false goto label2;
+
+     label1:
+        $r3 = r0.<org.h2.command.query.Select: org.h2.command.query.SelectGroups groupData>;
+
+        goto label3;
+
+     label2:
+        $r3 = null;
+
+     label3:
+        return $r3;
+    }
+
+    public void setDistinct()
+    {
+        org.h2.message.DbException $r2;
+        org.h2.expression.Expression[] $r1;
+        org.h2.command.query.Select r0;
+
+        r0 := @this: org.h2.command.query.Select;
+
+        $r1 = r0.<org.h2.command.query.Select: org.h2.expression.Expression[] distinctExpressions>;
+
+        if $r1 == null goto label1;
+
+        $r2 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException getUnsupportedException(java.lang.String)>("DISTINCT ON together with DISTINCT");
+
+        throw $r2;
+
+     label1:
+        r0.<org.h2.command.query.Select: boolean distinct> = 1;
+
+        return;
+    }
+
+    public void setDistinct(org.h2.expression.Expression[])
+    {
+        org.h2.expression.Expression[] r1;
+        org.h2.command.query.Select r0;
+        org.h2.message.DbException $r2;
+        boolean $z0;
+
+        r0 := @this: org.h2.command.query.Select;
+
+        r1 := @parameter0: org.h2.expression.Expression[];
+
+        $z0 = r0.<org.h2.command.query.Select: boolean distinct>;
+
+        if $z0 == false goto label1;
+
+        $r2 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException getUnsupportedException(java.lang.String)>("DISTINCT ON together with DISTINCT");
+
+        throw $r2;
+
+     label1:
+        r0.<org.h2.command.query.Select: org.h2.expression.Expression[] distinctExpressions> = r1;
+
+        return;
+    }
+
+    public boolean isAnyDistinct()
+    {
+        org.h2.expression.Expression[] $r1;
+        org.h2.command.query.Select r0;
+        boolean $z0, $z1;
+
+        r0 := @this: org.h2.command.query.Select;
+
+        $z0 = r0.<org.h2.command.query.Select: boolean distinct>;
+
+        if $z0 != 0 goto label1;
+
+        $r1 = r0.<org.h2.command.query.Select: org.h2.expression.Expression[] distinctExpressions>;
+
+        if $r1 == null goto label2;
+
+     label1:
+        $z1 = 1;
+
+        goto label3;
+
+     label2:
+        $z1 = 0;
+
+     label3:
+        return $z1;
+    }
+
+    public boolean addWindow(java.lang.String, org.h2.expression.analysis.Window)
+    {
+        org.h2.command.query.Select r0;
+        java.util.HashMap $r1, $r4, $r6;
+        org.h2.expression.analysis.Window r3;
+        java.lang.Object $r5;
+        java.lang.String r2;
+        boolean $z0;
+
+        r0 := @this: org.h2.command.query.Select;
+
+        r2 := @parameter0: java.lang.String;
+
+        r3 := @parameter1: org.h2.expression.analysis.Window;
+
+        $r1 = r0.<org.h2.command.query.Select: java.util.HashMap windows>;
+
+        if $r1 != null goto label1;
+
+        $r6 = new java.util.HashMap;
+
+        specialinvoke $r6.<java.util.HashMap: void <init>()>();
+
+        r0.<org.h2.command.query.Select: java.util.HashMap windows> = $r6;
+
+     label1:
+        $r4 = r0.<org.h2.command.query.Select: java.util.HashMap windows>;
+
+        $r5 = virtualinvoke $r4.<java.util.HashMap: java.lang.Object put(java.lang.Object,java.lang.Object)>(r2, r3);
+
+        if $r5 != null goto label2;
+
+        $z0 = 1;
+
+        goto label3;
+
+     label2:
+        $z0 = 0;
+
+     label3:
+        return $z0;
+    }
+
+    public org.h2.expression.analysis.Window getWindow(java.lang.String)
+    {
+        org.h2.command.query.Select r0;
+        org.h2.expression.analysis.Window $r5;
+        java.util.HashMap $r1, $r3;
+        java.lang.Object $r4;
+        java.lang.String r2;
+
+        r0 := @this: org.h2.command.query.Select;
+
+        r2 := @parameter0: java.lang.String;
+
+        $r1 = r0.<org.h2.command.query.Select: java.util.HashMap windows>;
+
+        if $r1 == null goto label1;
+
+        $r3 = r0.<org.h2.command.query.Select: java.util.HashMap windows>;
+
+        $r4 = virtualinvoke $r3.<java.util.HashMap: java.lang.Object get(java.lang.Object)>(r2);
+
+        $r5 = (org.h2.expression.analysis.Window) $r4;
+
+        goto label2;
+
+     label1:
+        $r5 = null;
+
+     label2:
+        return $r5;
+    }
+
+    public void addCondition(org.h2.expression.Expression)
+    {
+        org.h2.command.query.Select r0;
+        org.h2.expression.condition.ConditionAndOr $r2;
+        org.h2.expression.Expression $r1, r3, $r4;
+
+        r0 := @this: org.h2.command.query.Select;
+
+        r3 := @parameter0: org.h2.expression.Expression;
+
+        $r1 = r0.<org.h2.command.query.Select: org.h2.expression.Expression condition>;
+
+        if $r1 != null goto label1;
+
+        r0.<org.h2.command.query.Select: org.h2.expression.Expression condition> = r3;
+
+        goto label2;
+
+     label1:
+        $r2 = new org.h2.expression.condition.ConditionAndOr;
+
+        $r4 = r0.<org.h2.command.query.Select: org.h2.expression.Expression condition>;
+
+        specialinvoke $r2.<org.h2.expression.condition.ConditionAndOr: void <init>(int,org.h2.expression.Expression,org.h2.expression.Expression)>(0, r3, $r4);
+
+        r0.<org.h2.command.query.Select: org.h2.expression.Expression condition> = $r2;
+
+     label2:
+        return;
+    }
+
+    public org.h2.expression.Expression getCondition()
+    {
+        org.h2.expression.Expression $r1;
+        org.h2.command.query.Select r0;
+
+        r0 := @this: org.h2.command.query.Select;
+
+        $r1 = r0.<org.h2.command.query.Select: org.h2.expression.Expression condition>;
+
+        return $r1;
+    }
+
+    private org.h2.result.LazyResult queryGroupSorted(int, org.h2.result.ResultTarget, long, boolean)
+    {
+        org.h2.expression.Expression[] $r2;
+        org.h2.command.query.Select r1;
+        org.h2.result.ResultTarget r3;
+        org.h2.value.Value[] $r4;
+        long l1;
+        org.h2.command.query.Select$LazyResultGroupSorted $r0;
+        int i0;
+        boolean z0, $z1;
+
+        r1 := @this: org.h2.command.query.Select;
+
+        i0 := @parameter0: int;
+
+        r3 := @parameter1: org.h2.result.ResultTarget;
+
+        l1 := @parameter2: long;
+
+        z0 := @parameter3: boolean;
+
+        $r0 = new org.h2.command.query.Select$LazyResultGroupSorted;
+
+        $r2 = r1.<org.h2.command.query.Select: org.h2.expression.Expression[] expressionArray>;
+
+        specialinvoke $r0.<org.h2.command.query.Select$LazyResultGroupSorted: void <init>(org.h2.command.query.Select,org.h2.expression.Expression[],int)>(r1, $r2, i0);
+
+        staticinvoke <org.h2.command.query.Select: void skipOffset(org.h2.command.query.Select$LazyResultSelect,long,boolean)>($r0, l1, z0);
+
+        if r3 != null goto label1;
+
+        return $r0;
+
+     label1:
+        $z1 = virtualinvoke $r0.<org.h2.command.query.Select$LazyResultGroupSorted: boolean next()>();
+
+        if $z1 == false goto label2;
+
+        $r4 = virtualinvoke $r0.<org.h2.command.query.Select$LazyResultGroupSorted: org.h2.value.Value[] currentRow()>();
+
+        interfaceinvoke r3.<org.h2.result.ResultTarget: void addRow(org.h2.value.Value[])>($r4);
+
+        goto label1;
+
+     label2:
+        return null;
+    }
+
+    org.h2.value.Value[] createGroupSortedRow(org.h2.value.Value[], int)
+    {
+        org.h2.command.query.Select r0;
+        int i0;
+        org.h2.value.Value[] r1, r2, $r3;
+        boolean $z0;
+
+        r0 := @this: org.h2.command.query.Select;
+
+        r1 := @parameter0: org.h2.value.Value[];
+
+        i0 := @parameter1: int;
+
+        r2 = specialinvoke r0.<org.h2.command.query.Select: org.h2.value.Value[] constructGroupResultRow(org.h2.value.Value[],int)>(r1, i0);
+
+        $z0 = specialinvoke r0.<org.h2.command.query.Select: boolean isHavingNullOrFalse(org.h2.value.Value[])>(r2);
+
+        if $z0 == false goto label1;
+
+        return null;
+
+     label1:
+        $r3 = specialinvoke r0.<org.h2.command.query.Select: org.h2.value.Value[] rowForResult(org.h2.value.Value[],int)>(r2, i0);
+
+        return $r3;
+    }
+
+    private org.h2.value.Value[] rowForResult(org.h2.value.Value[], int)
+    {
+        java.lang.Object[] $r2;
+        org.h2.command.query.Select r0;
+        int i0, $i1, $i2;
+        org.h2.value.Value[] r1, $r3;
+
+        r0 := @this: org.h2.command.query.Select;
+
+        r1 := @parameter0: org.h2.value.Value[];
+
+        i0 := @parameter1: int;
+
+        $i1 = r0.<org.h2.command.query.Select: int resultColumnCount>;
+
+        if i0 != $i1 goto label1;
+
+        return r1;
+
+     label1:
+        $i2 = r0.<org.h2.command.query.Select: int resultColumnCount>;
+
+        $r2 = staticinvoke <java.util.Arrays: java.lang.Object[] copyOf(java.lang.Object[],int)>(r1, $i2);
+
+        $r3 = (org.h2.value.Value[]) $r2;
+
+        return $r3;
+    }
+
+    private boolean isHavingNullOrFalse(org.h2.value.Value[])
+    {
+        org.h2.command.query.Select r0;
+        int $i0, $i1;
+        org.h2.value.Value[] r1;
+        org.h2.value.Value $r2;
+        boolean $z0, $z1;
+
+        r0 := @this: org.h2.command.query.Select;
+
+        r1 := @parameter0: org.h2.value.Value[];
+
+        $i0 = r0.<org.h2.command.query.Select: int havingIndex>;
+
+        if $i0 < 0 goto label1;
+
+        $i1 = r0.<org.h2.command.query.Select: int havingIndex>;
+
+        $r2 = r1[$i1];
+
+        $z0 = virtualinvoke $r2.<org.h2.value.Value: boolean isTrue()>();
+
+        if $z0 != 0 goto label1;
+
+        $z1 = 1;
+
+        goto label2;
+
+     label1:
+        $z1 = 0;
+
+     label2:
+        return $z1;
+    }
+
+    private org.h2.index.Index getGroupSortedIndex()
+    {
+        org.h2.command.query.Select r0;
+        org.h2.table.TableFilter $r3, $r11;
+        org.h2.index.Index r8;
+        java.util.ArrayList r5;
+        int[] $r1;
+        org.h2.index.IndexType $r9, $r10;
+        org.h2.table.Table $r4;
+        boolean $z0, $z1, $z2, $z3;
+        java.util.Iterator r6;
+        boolean[] $r2;
+        java.lang.Object $r7;
+
+        r0 := @this: org.h2.command.query.Select;
+
+        $r1 = r0.<org.h2.command.query.Select: int[] groupIndex>;
+
+        if $r1 == null goto label1;
+
+        $r2 = r0.<org.h2.command.query.Select: boolean[] groupByExpression>;
+
+        if $r2 != null goto label2;
+
+     label1:
+        return null;
+
+     label2:
+        $r3 = r0.<org.h2.command.query.Select: org.h2.table.TableFilter topTableFilter>;
+
+        $r4 = virtualinvoke $r3.<org.h2.table.TableFilter: org.h2.table.Table getTable()>();
+
+        r5 = virtualinvoke $r4.<org.h2.table.Table: java.util.ArrayList getIndexes()>();
+
+        if r5 == null goto label7;
+
+        r6 = virtualinvoke r5.<java.util.ArrayList: java.util.Iterator iterator()>();
+
+     label3:
+        $z3 = interfaceinvoke r6.<java.util.Iterator: boolean hasNext()>();
+
+        if $z3 == false goto label7;
+
+        $r7 = interfaceinvoke r6.<java.util.Iterator: java.lang.Object next()>();
+
+        r8 = (org.h2.index.Index) $r7;
+
+        $r9 = virtualinvoke r8.<org.h2.index.Index: org.h2.index.IndexType getIndexType()>();
+
+        $z0 = virtualinvoke $r9.<org.h2.index.IndexType: boolean isScan()>();
+
+        if $z0 == false goto label4;
+
+        goto label3;
+
+     label4:
+        $r10 = virtualinvoke r8.<org.h2.index.Index: org.h2.index.IndexType getIndexType()>();
+
+        $z1 = virtualinvoke $r10.<org.h2.index.IndexType: boolean isHash()>();
+
+        if $z1 == false goto label5;
+
+        goto label3;
+
+     label5:
+        $r11 = r0.<org.h2.command.query.Select: org.h2.table.TableFilter topTableFilter>;
+
+        $z2 = specialinvoke r0.<org.h2.command.query.Select: boolean isGroupSortedIndex(org.h2.table.TableFilter,org.h2.index.Index)>($r11, r8);
+
+        if $z2 == false goto label6;
+
+        return r8;
+
+     label6:
+        goto label3;
+
+     label7:
+        return null;
+    }
+
+    private boolean isGroupSortedIndex(org.h2.table.TableFilter, org.h2.index.Index)
+    {
+        org.h2.command.query.Select r3;
+        org.h2.table.TableFilter r11, $r12;
+        org.h2.index.Index r0;
+        java.util.ArrayList $r4, $r6;
+        org.h2.table.Column $r13, $r14;
+        int $i0, i1, $i2, $i3, $i4, i5, i6, i7;
+        boolean $z0, $z1, $z2, $z3, $z4;
+        boolean[] r2, $r5;
+        org.h2.expression.ExpressionColumn r10;
+        java.lang.Object $r7;
+        org.h2.expression.Expression $r8, r9;
+        org.h2.table.Column[] r1;
+
+        r3 := @this: org.h2.command.query.Select;
+
+        r11 := @parameter0: org.h2.table.TableFilter;
+
+        r0 := @parameter1: org.h2.index.Index;
+
+        r1 = virtualinvoke r0.<org.h2.index.Index: org.h2.table.Column[] getColumns()>();
+
+        $i0 = lengthof r1;
+
+        r2 = newarray (boolean)[$i0];
+
+        i5 = 0;
+
+        $r4 = r3.<org.h2.command.query.Select: java.util.ArrayList expressions>;
+
+        i1 = virtualinvoke $r4.<java.util.ArrayList: int size()>();
+
+     label01:
+        if i5 >= i1 goto label08;
+
+        $r5 = r3.<org.h2.command.query.Select: boolean[] groupByExpression>;
+
+        $z2 = $r5[i5];
+
+        if $z2 != 0 goto label02;
+
+        goto label07;
+
+     label02:
+        $r6 = r3.<org.h2.command.query.Select: java.util.ArrayList expressions>;
+
+        $r7 = virtualinvoke $r6.<java.util.ArrayList: java.lang.Object get(int)>(i5);
+
+        $r8 = (org.h2.expression.Expression) $r7;
+
+        r9 = virtualinvoke $r8.<org.h2.expression.Expression: org.h2.expression.Expression getNonAliasExpression()>();
+
+        $z3 = r9 instanceof org.h2.expression.ExpressionColumn;
+
+        if $z3 != 0 goto label03;
+
+        return 0;
+
+     label03:
+        r10 = (org.h2.expression.ExpressionColumn) r9;
+
+        i6 = 0;
+
+     label04:
+        $i4 = lengthof r1;
+
+        if i6 >= $i4 goto label06;
+
+        $r12 = virtualinvoke r10.<org.h2.expression.ExpressionColumn: org.h2.table.TableFilter getTableFilter()>();
+
+        if r11 != $r12 goto label05;
+
+        $r13 = r1[i6];
+
+        $r14 = virtualinvoke r10.<org.h2.expression.ExpressionColumn: org.h2.table.Column getColumn()>();
+
+        $z4 = virtualinvoke $r13.<org.h2.table.Column: boolean equals(java.lang.Object)>($r14);
+
+        if $z4 == false goto label05;
+
+        r2[i6] = 1;
+
+        goto label07;
+
+     label05:
+        i6 = i6 + 1;
+
+        goto label04;
+
+     label06:
+        return 0;
+
+     label07:
+        i5 = i5 + 1;
+
+        goto label01;
+
+     label08:
+        i7 = 1;
+
+     label09:
+        $i2 = lengthof r2;
+
+        if i7 >= $i2 goto label11;
+
+        $i3 = i7 - 1;
+
+        $z0 = r2[$i3];
+
+        if $z0 != 0 goto label10;
+
+        $z1 = r2[i7];
+
+        if $z1 == false goto label10;
+
+        return 0;
+
+     label10:
+        i7 = i7 + 1;
+
+        goto label09;
+
+     label11:
+        return 1;
+    }
+
+    boolean isConditionMetForUpdate()
+    {
+        org.h2.command.query.Select r0;
+        org.h2.table.TableFilter r4;
+        java.util.ArrayList $r1, $r2;
+        int i0, i1;
+        org.h2.result.Row r5, r8;
+        org.h2.table.Table r6;
+        boolean $z0, $z1, $z2, $z3, $z4, $z5, z6, $z7;
+        org.h2.engine.SessionLocal $r7;
+        java.lang.Object $r3;
+
+        r0 := @this: org.h2.command.query.Select;
+
+        $z0 = virtualinvoke r0.<org.h2.command.query.Select: boolean isConditionMet()>();
+
+        if $z0 == false goto label8;
+
+        $r1 = r0.<org.h2.command.query.Select: java.util.ArrayList filters>;
+
+        i0 = virtualinvoke $r1.<java.util.ArrayList: int size()>();
+
+        z6 = 1;
+
+        i1 = 0;
+
+     label1:
+        if i1 >= i0 goto label4;
+
+        $r2 = r0.<org.h2.command.query.Select: java.util.ArrayList filters>;
+
+        $r3 = virtualinvoke $r2.<java.util.ArrayList: java.lang.Object get(int)>(i1);
+
+        r4 = (org.h2.table.TableFilter) $r3;
+
+        $z2 = virtualinvoke r4.<org.h2.table.TableFilter: boolean isJoinOuter()>();
+
+        if $z2 != 0 goto label3;
+
+        $z3 = virtualinvoke r4.<org.h2.table.TableFilter: boolean isJoinOuterIndirect()>();
+
+        if $z3 != 0 goto label3;
+
+        r5 = virtualinvoke r4.<org.h2.table.TableFilter: org.h2.result.Row get()>();
+
+        r6 = virtualinvoke r4.<org.h2.table.TableFilter: org.h2.table.Table getTable()>();
+
+        $z4 = virtualinvoke r6.<org.h2.table.Table: boolean isRowLockable()>();
+
+        if $z4 == false goto label3;
+
+        $r7 = r0.<org.h2.command.query.Select: org.h2.engine.SessionLocal session>;
+
+        r8 = virtualinvoke r6.<org.h2.table.Table: org.h2.result.Row lockRow(org.h2.engine.SessionLocal,org.h2.result.Row)>($r7, r5);
+
+        if r8 != null goto label2;
+
+        return 0;
+
+     label2:
+        $z5 = virtualinvoke r5.<org.h2.result.Row: boolean hasSharedData(org.h2.result.Row)>(r8);
+
+        if $z5 != 0 goto label3;
+
+        virtualinvoke r4.<org.h2.table.TableFilter: void set(org.h2.result.Row)>(r8);
+
+        z6 = 0;
+
+     label3:
+        i1 = i1 + 1;
+
+        goto label1;
+
+     label4:
+        if z6 != 0 goto label5;
+
+        $z1 = virtualinvoke r0.<org.h2.command.query.Select: boolean isConditionMet()>();
+
+        if $z1 == false goto label6;
+
+     label5:
+        $z7 = 1;
+
+        goto label7;
+
+     label6:
+        $z7 = 0;
+
+     label7:
+        return $z7;
+
+     label8:
+        return 0;
+    }
+
+    boolean isConditionMet()
+    {
+        org.h2.command.query.Select r0;
+        org.h2.engine.SessionLocal $r2;
+        org.h2.expression.Expression $r1, $r3;
+        boolean $z0, $z1;
+
+        r0 := @this: org.h2.command.query.Select;
+
+        $r1 = r0.<org.h2.command.query.Select: org.h2.expression.Expression condition>;
+
+        if $r1 == null goto label1;
+
+        $r3 = r0.<org.h2.command.query.Select: org.h2.expression.Expression condition>;
+
+        $r2 = r0.<org.h2.command.query.Select: org.h2.engine.SessionLocal session>;
+
+        $z0 = virtualinvoke $r3.<org.h2.expression.Expression: boolean getBooleanValue(org.h2.engine.SessionLocal)>($r2);
+
+        if $z0 == false goto label2;
+
+     label1:
+        $z1 = 1;
+
+        goto label3;
+
+     label2:
+        $z1 = 0;
+
+     label3:
+        return $z1;
+    }
+
+    private void queryWindow(int, org.h2.result.LocalResult, long, boolean)
+    {
+        java.lang.Throwable $r3;
+        org.h2.command.query.Select r0;
+        org.h2.result.LocalResult r1;
+        long l1;
+        int i0;
+        org.h2.command.query.SelectGroups $r2, $r4;
+        boolean z0;
+
+        r0 := @this: org.h2.command.query.Select;
+
+        i0 := @parameter0: int;
+
+        r1 := @parameter1: org.h2.result.LocalResult;
+
+        l1 := @parameter2: long;
+
+        z0 := @parameter3: boolean;
+
+        specialinvoke r0.<org.h2.command.query.Select: void initGroupData(int)>(i0);
+
+     label1:
+        specialinvoke r0.<org.h2.command.query.Select: void gatherGroup(int,int)>(i0, 2);
+
+        specialinvoke r0.<org.h2.command.query.Select: void processGroupResult(int,org.h2.result.LocalResult,long,boolean,boolean)>(i0, r1, l1, z0, 0);
+
+     label2:
+        $r2 = r0.<org.h2.command.query.Select: org.h2.command.query.SelectGroups groupData>;
+
+        virtualinvoke $r2.<org.h2.command.query.SelectGroups: void reset()>();
+
+        goto label5;
+
+     label3:
+        $r3 := @caughtexception;
+
+     label4:
+        $r4 = r0.<org.h2.command.query.Select: org.h2.command.query.SelectGroups groupData>;
+
+        virtualinvoke $r4.<org.h2.command.query.SelectGroups: void reset()>();
+
+        throw $r3;
+
+     label5:
+        return;
+
+        catch java.lang.Throwable from label1 to label2 with label3;
+        catch java.lang.Throwable from label3 to label4 with label3;
+    }
+
+    private void queryGroupWindow(int, org.h2.result.LocalResult, long, boolean)
+    {
+        java.lang.Throwable $r9, $r11;
+        org.h2.command.query.Select r0;
+        long l1;
+        java.util.ArrayList $r4;
+        int i0, $i2, $i3;
+        org.h2.command.query.SelectGroups $r1, $r3, $r8, $r10, $r12;
+        boolean z0, $z1;
+        org.h2.result.LocalResult r2;
+        org.h2.engine.SessionLocal $r6;
+        java.lang.Object $r5;
+        org.h2.expression.Expression $r7;
+        org.h2.value.ValueRow $r13;
+
+        r0 := @this: org.h2.command.query.Select;
+
+        i0 := @parameter0: int;
+
+        r2 := @parameter1: org.h2.result.LocalResult;
+
+        l1 := @parameter2: long;
+
+        z0 := @parameter3: boolean;
+
+        specialinvoke r0.<org.h2.command.query.Select: void initGroupData(int)>(i0);
+
+     label01:
+        specialinvoke r0.<org.h2.command.query.Select: void gatherGroup(int,int)>(i0, 1);
+
+     label02:
+        r0.<org.h2.command.query.Select: boolean isGroupWindowStage2> = 1;
+
+     label03:
+        $r12 = r0.<org.h2.command.query.Select: org.h2.command.query.SelectGroups groupData>;
+
+        $r13 = virtualinvoke $r12.<org.h2.command.query.SelectGroups: org.h2.value.ValueRow next()>();
+
+        if $r13 == null goto label06;
+
+        $i2 = r0.<org.h2.command.query.Select: int havingIndex>;
+
+        if $i2 < 0 goto label04;
+
+        $r4 = r0.<org.h2.command.query.Select: java.util.ArrayList expressions>;
+
+        $i3 = r0.<org.h2.command.query.Select: int havingIndex>;
+
+        $r5 = virtualinvoke $r4.<java.util.ArrayList: java.lang.Object get(int)>($i3);
+
+        $r7 = (org.h2.expression.Expression) $r5;
+
+        $r6 = r0.<org.h2.command.query.Select: org.h2.engine.SessionLocal session>;
+
+        $z1 = virtualinvoke $r7.<org.h2.expression.Expression: boolean getBooleanValue(org.h2.engine.SessionLocal)>($r6);
+
+        if $z1 == false goto label05;
+
+     label04:
+        virtualinvoke r0.<org.h2.command.query.Select: void updateAgg(int,int)>(i0, 2);
+
+        goto label03;
+
+     label05:
+        $r8 = r0.<org.h2.command.query.Select: org.h2.command.query.SelectGroups groupData>;
+
+        virtualinvoke $r8.<org.h2.command.query.SelectGroups: void remove()>();
+
+        goto label03;
+
+     label06:
+        $r1 = r0.<org.h2.command.query.Select: org.h2.command.query.SelectGroups groupData>;
+
+        virtualinvoke $r1.<org.h2.command.query.SelectGroups: void done()>();
+
+        specialinvoke r0.<org.h2.command.query.Select: void processGroupResult(int,org.h2.result.LocalResult,long,boolean,boolean)>(i0, r2, l1, z0, 0);
+
+     label07:
+        r0.<org.h2.command.query.Select: boolean isGroupWindowStage2> = 0;
+
+        goto label10;
+
+     label08:
+        $r11 := @caughtexception;
+
+     label09:
+        r0.<org.h2.command.query.Select: boolean isGroupWindowStage2> = 0;
+
+        throw $r11;
+
+     label10:
+        $r3 = r0.<org.h2.command.query.Select: org.h2.command.query.SelectGroups groupData>;
+
+        virtualinvoke $r3.<org.h2.command.query.SelectGroups: void reset()>();
+
+        goto label13;
+
+     label11:
+        $r9 := @caughtexception;
+
+     label12:
+        $r10 = r0.<org.h2.command.query.Select: org.h2.command.query.SelectGroups groupData>;
+
+        virtualinvoke $r10.<org.h2.command.query.SelectGroups: void reset()>();
+
+        throw $r9;
+
+     label13:
+        return;
+
+        catch java.lang.Throwable from label02 to label07 with label08;
+        catch java.lang.Throwable from label08 to label09 with label08;
+        catch java.lang.Throwable from label01 to label10 with label11;
+        catch java.lang.Throwable from label11 to label12 with label11;
+    }
+
+    private void queryGroup(int, org.h2.result.LocalResult, long, boolean)
+    {
+        java.lang.Throwable $r3;
+        org.h2.command.query.Select r0;
+        org.h2.result.LocalResult r1;
+        long l1;
+        int i0;
+        org.h2.command.query.SelectGroups $r2, $r4;
+        boolean z0;
+
+        r0 := @this: org.h2.command.query.Select;
+
+        i0 := @parameter0: int;
+
+        r1 := @parameter1: org.h2.result.LocalResult;
+
+        l1 := @parameter2: long;
+
+        z0 := @parameter3: boolean;
+
+        specialinvoke r0.<org.h2.command.query.Select: void initGroupData(int)>(i0);
+
+     label1:
+        specialinvoke r0.<org.h2.command.query.Select: void gatherGroup(int,int)>(i0, 1);
+
+        specialinvoke r0.<org.h2.command.query.Select: void processGroupResult(int,org.h2.result.LocalResult,long,boolean,boolean)>(i0, r1, l1, z0, 1);
+
+     label2:
+        $r2 = r0.<org.h2.command.query.Select: org.h2.command.query.SelectGroups groupData>;
+
+        virtualinvoke $r2.<org.h2.command.query.SelectGroups: void reset()>();
+
+        goto label5;
+
+     label3:
+        $r3 := @caughtexception;
+
+     label4:
+        $r4 = r0.<org.h2.command.query.Select: org.h2.command.query.SelectGroups groupData>;
+
+        virtualinvoke $r4.<org.h2.command.query.SelectGroups: void reset()>();
+
+        throw $r3;
+
+     label5:
+        return;
+
+        catch java.lang.Throwable from label1 to label2 with label3;
+        catch java.lang.Throwable from label3 to label4 with label3;
+    }
+
+    private void initGroupData(int)
+    {
+        org.h2.command.query.Select r0;
+        org.h2.engine.SessionLocal $r5;
+        java.util.ArrayList $r4;
+        int[] $r3;
+        int i0;
+        org.h2.command.query.SelectGroups $r1, $r2, $r6;
+        boolean $z0;
+
+        r0 := @this: org.h2.command.query.Select;
+
+        i0 := @parameter0: int;
+
+        $r1 = r0.<org.h2.command.query.Select: org.h2.command.query.SelectGroups groupData>;
+
+        if $r1 != null goto label1;
+
+        $r5 = r0.<org.h2.command.query.Select: org.h2.engine.SessionLocal session>;
+
+        $r4 = r0.<org.h2.command.query.Select: java.util.ArrayList expressions>;
+
+        $z0 = r0.<org.h2.command.query.Select: boolean isGroupQuery>;
+
+        $r3 = r0.<org.h2.command.query.Select: int[] groupIndex>;
+
+        $r6 = staticinvoke <org.h2.command.query.SelectGroups: org.h2.command.query.SelectGroups getInstance(org.h2.engine.SessionLocal,java.util.ArrayList,boolean,int[])>($r5, $r4, $z0, $r3);
+
+        virtualinvoke r0.<org.h2.command.query.Select: void setGroupData(org.h2.command.query.SelectGroups)>($r6);
+
+        goto label2;
+
+     label1:
+        virtualinvoke r0.<org.h2.command.query.Select: void updateAgg(int,int)>(i0, 0);
+
+     label2:
+        $r2 = r0.<org.h2.command.query.Select: org.h2.command.query.SelectGroups groupData>;
+
+        virtualinvoke $r2.<org.h2.command.query.SelectGroups: void reset()>();
+
+        return;
+    }
+
+    void setGroupData(org.h2.command.query.SelectGroups)
+    {
+        org.h2.command.query.Select r0;
+        org.h2.table.TableFilter $r2;
+        org.h2.table.TableFilter$TableFilterVisitor $r3;
+        org.h2.command.query.SelectGroups r1;
+
+        r0 := @this: org.h2.command.query.Select;
+
+        r1 := @parameter0: org.h2.command.query.SelectGroups;
+
+        r0.<org.h2.command.query.Select: org.h2.command.query.SelectGroups groupData> = r1;
+
+        $r2 = r0.<org.h2.command.query.Select: org.h2.table.TableFilter topTableFilter>;
+
+        $r3 = staticinvoke <org.h2.command.query.Select$lambda_setGroupData_0__10: org.h2.table.TableFilter$TableFilterVisitor bootstrap$(org.h2.command.query.SelectGroups)>(r1);
+
+        virtualinvoke $r2.<org.h2.table.TableFilter: void visit(org.h2.table.TableFilter$TableFilterVisitor)>($r3);
+
+        return;
+    }
+
+    private void gatherGroup(int, int)
+    {
+        org.h2.command.query.Select r0;
+        long $l0, l3;
+        org.h2.table.TableFilter $r3;
+        int i1, i2;
+        org.h2.command.query.SelectGroups $r1, $r2;
+        boolean $z0, $z1, $z2, $z3;
+
+        r0 := @this: org.h2.command.query.Select;
+
+        i1 := @parameter0: int;
+
+        i2 := @parameter1: int;
+
+        l3 = 0L;
+
+        virtualinvoke r0.<org.h2.command.query.Select: void setCurrentRowNumber(long)>(0L);
+
+     label1:
+        $r3 = r0.<org.h2.command.query.Select: org.h2.table.TableFilter topTableFilter>;
+
+        $z3 = virtualinvoke $r3.<org.h2.table.TableFilter: boolean next()>();
+
+        if $z3 == false goto label4;
+
+        $l0 = l3 + 1L;
+
+        virtualinvoke r0.<org.h2.command.query.Select: void setCurrentRowNumber(long)>($l0);
+
+        $z0 = r0.<org.h2.command.query.Select: boolean isForUpdate>;
+
+        if $z0 == false goto label2;
+
+        $z2 = virtualinvoke r0.<org.h2.command.query.Select: boolean isConditionMetForUpdate()>();
+
+        if $z2 == false goto label1;
+
+        goto label3;
+
+     label2:
+        $z1 = virtualinvoke r0.<org.h2.command.query.Select: boolean isConditionMet()>();
+
+        if $z1 == false goto label1;
+
+     label3:
+        l3 = l3 + 1L;
+
+        $r2 = r0.<org.h2.command.query.Select: org.h2.command.query.SelectGroups groupData>;
+
+        virtualinvoke $r2.<org.h2.command.query.SelectGroups: void nextSource()>();
+
+        virtualinvoke r0.<org.h2.command.query.Select: void updateAgg(int,int)>(i1, i2);
+
+        goto label1;
+
+     label4:
+        $r1 = r0.<org.h2.command.query.Select: org.h2.command.query.SelectGroups groupData>;
+
+        virtualinvoke $r1.<org.h2.command.query.SelectGroups: void done()>();
+
+        return;
+    }
+
+    void updateAgg(int, int)
+    {
+        org.h2.command.query.Select r0;
+        boolean[] $r1, $r8;
+        org.h2.engine.SessionLocal $r5;
+        java.util.ArrayList $r3;
+        int[] $r2, $r6;
+        int i0, i1, $i2, i3;
+        java.lang.Object $r4;
+        org.h2.expression.Expression $r7;
+        boolean $z0;
+
+        r0 := @this: org.h2.command.query.Select;
+
+        i0 := @parameter0: int;
+
+        i1 := @parameter1: int;
+
+        i3 = 0;
+
+     label1:
+        if i3 >= i0 goto label5;
+
+        $r1 = r0.<org.h2.command.query.Select: boolean[] groupByExpression>;
+
+        if $r1 == null goto label2;
+
+        $r8 = r0.<org.h2.command.query.Select: boolean[] groupByExpression>;
+
+        $z0 = $r8[i3];
+
+        if $z0 != 0 goto label4;
+
+     label2:
+        $r2 = r0.<org.h2.command.query.Select: int[] groupByCopies>;
+
+        if $r2 == null goto label3;
+
+        $r6 = r0.<org.h2.command.query.Select: int[] groupByCopies>;
+
+        $i2 = $r6[i3];
+
+        if $i2 >= 0 goto label4;
+
+     label3:
+        $r3 = r0.<org.h2.command.query.Select: java.util.ArrayList expressions>;
+
+        $r4 = virtualinvoke $r3.<java.util.ArrayList: java.lang.Object get(int)>(i3);
+
+        $r7 = (org.h2.expression.Expression) $r4;
+
+        $r5 = r0.<org.h2.command.query.Select: org.h2.engine.SessionLocal session>;
+
+        virtualinvoke $r7.<org.h2.expression.Expression: void updateAggregate(org.h2.engine.SessionLocal,int)>($r5, i1);
+
+     label4:
+        i3 = i3 + 1;
+
+        goto label1;
+
+     label5:
+        return;
+    }
+
+    private void processGroupResult(int, org.h2.result.LocalResult, long, boolean, boolean)
+    {
+        org.h2.command.query.Select r0;
+        long l4;
+        byte $b2;
+        int i0, $i1, $i3, $i5;
+        org.h2.command.query.SelectGroups $r6;
+        org.h2.value.Value $r5;
+        boolean z0, z1, $z2, $z3;
+        org.h2.value.Value[] $r1, r2, $r4;
+        org.h2.result.LocalResult r3;
+        org.h2.value.ValueRow $r7;
+
+        r0 := @this: org.h2.command.query.Select;
+
+        i0 := @parameter0: int;
+
+        r3 := @parameter1: org.h2.result.LocalResult;
+
+        l4 := @parameter2: long;
+
+        z1 := @parameter3: boolean;
+
+        z0 := @parameter4: boolean;
+
+     label1:
+        $r6 = r0.<org.h2.command.query.Select: org.h2.command.query.SelectGroups groupData>;
+
+        $r7 = virtualinvoke $r6.<org.h2.command.query.SelectGroups: org.h2.value.ValueRow next()>();
+
+        if $r7 == null goto label5;
+
+        $r1 = virtualinvoke $r7.<org.h2.value.ValueRow: org.h2.value.Value[] getList()>();
+
+        r2 = specialinvoke r0.<org.h2.command.query.Select: org.h2.value.Value[] constructGroupResultRow(org.h2.value.Value[],int)>($r1, i0);
+
+        if z0 == false goto label2;
+
+        $z3 = specialinvoke r0.<org.h2.command.query.Select: boolean isHavingNullOrFalse(org.h2.value.Value[])>(r2);
+
+        if $z3 == false goto label2;
+
+        goto label1;
+
+     label2:
+        $i1 = r0.<org.h2.command.query.Select: int qualifyIndex>;
+
+        if $i1 < 0 goto label3;
+
+        $i3 = r0.<org.h2.command.query.Select: int qualifyIndex>;
+
+        $r5 = r2[$i3];
+
+        $z2 = virtualinvoke $r5.<org.h2.value.Value: boolean isTrue()>();
+
+        if $z2 != 0 goto label3;
+
+        goto label1;
+
+     label3:
+        if z1 == false goto label4;
+
+        $b2 = l4 cmp 0L;
+
+        $i5 = (int) $b2;
+
+        if $i5 <= 0 goto label4;
+
+        l4 = l4 - 1L;
+
+        goto label1;
+
+     label4:
+        $r4 = specialinvoke r0.<org.h2.command.query.Select: org.h2.value.Value[] rowForResult(org.h2.value.Value[],int)>(r2, i0);
+
+        virtualinvoke r3.<org.h2.result.LocalResult: void addRow(org.h2.value.Value[])>($r4);
+
+        goto label1;
+
+     label5:
+        return;
+    }
+
+    private org.h2.value.Value[] constructGroupResultRow(org.h2.value.Value[], int)
+    {
+        org.h2.command.query.Select r1;
+        java.util.ArrayList $r5;
+        int[] $r2, $r4, $r10, $r13, $r14;
+        int i0, $i1, i2, i3, i4, i5;
+        org.h2.value.Value $r9, $r11, $r16;
+        boolean $z0;
+        boolean[] $r3, $r12;
+        org.h2.value.Value[] r0, r15;
+        org.h2.engine.SessionLocal $r7;
+        java.lang.Object $r6;
+        org.h2.expression.Expression $r8;
+
+        r1 := @this: org.h2.command.query.Select;
+
+        r15 := @parameter0: org.h2.value.Value[];
+
+        i0 := @parameter1: int;
+
+        r0 = newarray (org.h2.value.Value)[i0];
+
+        $r2 = r1.<org.h2.command.query.Select: int[] groupIndex>;
+
+        if $r2 == null goto label2;
+
+        i2 = 0;
+
+        $r13 = r1.<org.h2.command.query.Select: int[] groupIndex>;
+
+        i3 = lengthof $r13;
+
+     label1:
+        if i2 >= i3 goto label2;
+
+        $r14 = r1.<org.h2.command.query.Select: int[] groupIndex>;
+
+        $i1 = $r14[i2];
+
+        $r16 = r15[i2];
+
+        r0[$i1] = $r16;
+
+        i2 = i2 + 1;
+
+        goto label1;
+
+     label2:
+        i4 = 0;
+
+     label3:
+        if i4 >= i0 goto label7;
+
+        $r3 = r1.<org.h2.command.query.Select: boolean[] groupByExpression>;
+
+        if $r3 == null goto label4;
+
+        $r12 = r1.<org.h2.command.query.Select: boolean[] groupByExpression>;
+
+        $z0 = $r12[i4];
+
+        if $z0 == false goto label4;
+
+        goto label6;
+
+     label4:
+        $r4 = r1.<org.h2.command.query.Select: int[] groupByCopies>;
+
+        if $r4 == null goto label5;
+
+        $r10 = r1.<org.h2.command.query.Select: int[] groupByCopies>;
+
+        i5 = $r10[i4];
+
+        if i5 < 0 goto label5;
+
+        $r11 = r0[i5];
+
+        r0[i4] = $r11;
+
+        goto label6;
+
+     label5:
+        $r5 = r1.<org.h2.command.query.Select: java.util.ArrayList expressions>;
+
+        $r6 = virtualinvoke $r5.<java.util.ArrayList: java.lang.Object get(int)>(i4);
+
+        $r8 = (org.h2.expression.Expression) $r6;
+
+        $r7 = r1.<org.h2.command.query.Select: org.h2.engine.SessionLocal session>;
+
+        $r9 = virtualinvoke $r8.<org.h2.expression.Expression: org.h2.value.Value getValue(org.h2.engine.SessionLocal)>($r7);
+
+        r0[i4] = $r9;
+
+     label6:
+        i4 = i4 + 1;
+
+        goto label3;
+
+     label7:
+        return r0;
+    }
+
+    private org.h2.index.Index getSortIndex()
+    {
+        org.h2.message.DbException $r30;
+        java.lang.Integer $r29;
+        org.h2.engine.Database $r16;
+        org.h2.engine.SessionLocal $r12, $r15, $r26;
+        java.lang.Object[] $r7;
+        org.h2.table.TableFilter $r8, $r11, $r25, $r34, $r35;
+        java.util.ArrayList r2, $r31, $r32, r41;
+        org.h2.table.Column $r10, r23, $r24, $r36;
+        java.lang.String $r19;
+        org.h2.mode.DefaultNullOrdering r43;
+        org.h2.expression.ExpressionColumn r39;
+        org.h2.expression.Expression r37, r38;
+        org.h2.index.Index r18, $r28, r45;
+        int[] r4, r5, r42;
+        boolean $z0, $z1, $z2, $z3, $z4, $z5;
+        org.h2.table.IndexColumn[] r21;
+        org.h2.result.SortOrder $r1, $r3, $r14;
+        org.h2.table.IndexColumn r22;
+        org.h2.command.query.Select r0;
+        org.h2.index.IndexType $r20;
+        int i0, $i1, $i2, $i3, $i4, $i5, $i6, $i7, i8, $i9, $i10, $i11, $i12, $i13, $i14, $i15, $i16, i17, i18, i19, i20, $i22;
+        org.h2.table.Table $r9, $r13, $r27;
+        java.util.Iterator r44;
+        java.lang.Object $r17, $r33;
+        org.h2.table.Column[] $r6, r40;
+
+        r0 := @this: org.h2.command.query.Select;
+
+        $r1 = r0.<org.h2.command.query.Select: org.h2.result.SortOrder sort>;
+
+        if $r1 != null goto label01;
+
+        return null;
+
+     label01:
+        r2 = staticinvoke <org.h2.util.Utils: java.util.ArrayList newSmallArrayList()>();
+
+        $r3 = r0.<org.h2.command.query.Select: org.h2.result.SortOrder sort>;
+
+        r4 = virtualinvoke $r3.<org.h2.result.SortOrder: int[] getQueryColumnIndexes()>();
+
+        i0 = lengthof r4;
+
+        r5 = newarray (int)[i0];
+
+        i17 = 0;
+
+        i18 = 0;
+
+     label02:
+        if i17 >= i0 goto label09;
+
+        i19 = r4[i17];
+
+        if i19 < 0 goto label03;
+
+        $r31 = r0.<org.h2.command.query.Select: java.util.ArrayList expressions>;
+
+        $i15 = virtualinvoke $r31.<java.util.ArrayList: int size()>();
+
+        if i19 < $i15 goto label04;
+
+     label03:
+        $i14 = i19 + 1;
+
+        $r29 = staticinvoke <java.lang.Integer: java.lang.Integer valueOf(int)>($i14);
+
+        $r30 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException getInvalidValueException(java.lang.String,java.lang.Object)>("ORDER BY", $r29);
+
+        throw $r30;
+
+     label04:
+        $r32 = r0.<org.h2.command.query.Select: java.util.ArrayList expressions>;
+
+        $r33 = virtualinvoke $r32.<java.util.ArrayList: java.lang.Object get(int)>(i19);
+
+        r37 = (org.h2.expression.Expression) $r33;
+
+        r38 = virtualinvoke r37.<org.h2.expression.Expression: org.h2.expression.Expression getNonAliasExpression()>();
+
+        $z3 = virtualinvoke r38.<org.h2.expression.Expression: boolean isConstant()>();
+
+        if $z3 == false goto label05;
+
+        goto label08;
+
+     label05:
+        $z4 = r38 instanceof org.h2.expression.ExpressionColumn;
+
+        if $z4 != 0 goto label06;
+
+        return null;
+
+     label06:
+        r39 = (org.h2.expression.ExpressionColumn) r38;
+
+        $r35 = virtualinvoke r39.<org.h2.expression.ExpressionColumn: org.h2.table.TableFilter getTableFilter()>();
+
+        $r34 = r0.<org.h2.command.query.Select: org.h2.table.TableFilter topTableFilter>;
+
+        if $r35 == $r34 goto label07;
+
+        return null;
+
+     label07:
+        $r36 = virtualinvoke r39.<org.h2.expression.ExpressionColumn: org.h2.table.Column getColumn()>();
+
+        virtualinvoke r2.<java.util.ArrayList: boolean add(java.lang.Object)>($r36);
+
+        $i16 = i18;
+
+        i18 = i18 + 1;
+
+        r5[$i16] = i17;
+
+     label08:
+        i17 = i17 + 1;
+
+        goto label02;
+
+     label09:
+        $r6 = newarray (org.h2.table.Column)[0];
+
+        $r7 = virtualinvoke r2.<java.util.ArrayList: java.lang.Object[] toArray(java.lang.Object[])>($r6);
+
+        r40 = (org.h2.table.Column[]) $r7;
+
+        $i1 = lengthof r40;
+
+        if $i1 != 0 goto label10;
+
+        $r25 = r0.<org.h2.command.query.Select: org.h2.table.TableFilter topTableFilter>;
+
+        $r27 = virtualinvoke $r25.<org.h2.table.TableFilter: org.h2.table.Table getTable()>();
+
+        $r26 = r0.<org.h2.command.query.Select: org.h2.engine.SessionLocal session>;
+
+        $r28 = virtualinvoke $r27.<org.h2.table.Table: org.h2.index.Index getScanIndex(org.h2.engine.SessionLocal)>($r26);
+
+        return $r28;
+
+     label10:
+        $r8 = r0.<org.h2.command.query.Select: org.h2.table.TableFilter topTableFilter>;
+
+        $r9 = virtualinvoke $r8.<org.h2.table.TableFilter: org.h2.table.Table getTable()>();
+
+        r41 = virtualinvoke $r9.<org.h2.table.Table: java.util.ArrayList getIndexes()>();
+
+        if r41 == null goto label20;
+
+        $r14 = r0.<org.h2.command.query.Select: org.h2.result.SortOrder sort>;
+
+        r42 = virtualinvoke $r14.<org.h2.result.SortOrder: int[] getSortTypesWithNullOrdering()>();
+
+        $r15 = r0.<org.h2.command.query.Select: org.h2.engine.SessionLocal session>;
+
+        $r16 = virtualinvoke $r15.<org.h2.engine.SessionLocal: org.h2.engine.Database getDatabase()>();
+
+        r43 = virtualinvoke $r16.<org.h2.engine.Database: org.h2.mode.DefaultNullOrdering getDefaultNullOrdering()>();
+
+        r44 = virtualinvoke r41.<java.util.ArrayList: java.util.Iterator iterator()>();
+
+     label11:
+        $z5 = interfaceinvoke r44.<java.util.Iterator: boolean hasNext()>();
+
+        if $z5 == false goto label20;
+
+        $r17 = interfaceinvoke r44.<java.util.Iterator: java.lang.Object next()>();
+
+        r18 = (org.h2.index.Index) $r17;
+
+        $r19 = virtualinvoke r18.<org.h2.index.Index: java.lang.String getCreateSQL()>();
+
+        if $r19 != null goto label12;
+
+        goto label11;
+
+     label12:
+        $r20 = virtualinvoke r18.<org.h2.index.Index: org.h2.index.IndexType getIndexType()>();
+
+        $z1 = virtualinvoke $r20.<org.h2.index.IndexType: boolean isHash()>();
+
+        if $z1 == false goto label13;
+
+        goto label11;
+
+     label13:
+        r21 = virtualinvoke r18.<org.h2.index.Index: org.h2.table.IndexColumn[] getIndexColumns()>();
+
+        $i5 = lengthof r21;
+
+        $i4 = lengthof r40;
+
+        if $i5 >= $i4 goto label14;
+
+        goto label11;
+
+     label14:
+        i20 = 0;
+
+     label15:
+        $i6 = lengthof r40;
+
+        if i20 >= $i6 goto label19;
+
+        r22 = r21[i20];
+
+        r23 = r40[i20];
+
+        $r24 = r22.<org.h2.table.IndexColumn: org.h2.table.Column column>;
+
+        if $r24 == r23 goto label16;
+
+        goto label11;
+
+     label16:
+        $i7 = r5[i20];
+
+        i8 = r42[$i7];
+
+        $z2 = virtualinvoke r23.<org.h2.table.Column: boolean isNullable()>();
+
+        if $z2 == false goto label17;
+
+        $i12 = r22.<org.h2.table.IndexColumn: int sortType>;
+
+        $i13 = virtualinvoke r43.<org.h2.mode.DefaultNullOrdering: int addExplicitNullOrdering(int)>($i12);
+
+        if $i13 == i8 goto label18;
+
+        goto label11;
+
+     label17:
+        $i9 = r22.<org.h2.table.IndexColumn: int sortType>;
+
+        $i11 = $i9 & 1;
+
+        $i10 = i8 & 1;
+
+        if $i11 == $i10 goto label18;
+
+        goto label11;
+
+     label18:
+        i20 = i20 + 1;
+
+        goto label15;
+
+     label19:
+        return r18;
+
+     label20:
+        $i2 = lengthof r40;
+
+        if $i2 != 1 goto label21;
+
+        $r10 = r40[0];
+
+        $i3 = virtualinvoke $r10.<org.h2.table.Column: int getColumnId()>();
+
+        $i22 = (int) -1;
+
+        if $i3 != $i22 goto label21;
+
+        $r11 = r0.<org.h2.command.query.Select: org.h2.table.TableFilter topTableFilter>;
+
+        $r13 = virtualinvoke $r11.<org.h2.table.TableFilter: org.h2.table.Table getTable()>();
+
+        $r12 = r0.<org.h2.command.query.Select: org.h2.engine.SessionLocal session>;
+
+        r45 = virtualinvoke $r13.<org.h2.table.Table: org.h2.index.Index getScanIndex(org.h2.engine.SessionLocal)>($r12);
+
+        $z0 = virtualinvoke r45.<org.h2.index.Index: boolean isRowIdIndex()>();
+
+        if $z0 == false goto label21;
+
+        return r45;
+
+     label21:
+        return null;
+    }
+
+    private void queryDistinct(org.h2.result.ResultTarget, long, long, boolean, boolean)
+    {
+        org.h2.index.Index $r8;
+        byte $b0, $b1, $b2, $b3, $b4, $b5;
+        boolean z0, z1, $z2, $z3;
+        org.h2.result.ResultTarget r3;
+        org.h2.result.SortOrder $r5;
+        org.h2.engine.SessionLocal $r12;
+        org.h2.index.Cursor $r13;
+        org.h2.command.query.Select r0;
+        long l6, l7, l8, $l10;
+        org.h2.table.TableFilter $r7;
+        org.h2.result.RowFactory $r6;
+        org.h2.table.Column $r11;
+        int $i9, $i11, $i12, $i13, $i14, $i15, $i16;
+        org.h2.result.SearchRow r1, r9;
+        org.h2.value.Value r2;
+        org.h2.value.Value[] $r4;
+        org.h2.table.Column[] $r10;
+
+        r0 := @this: org.h2.command.query.Select;
+
+        r3 := @parameter0: org.h2.result.ResultTarget;
+
+        l6 := @parameter1: long;
+
+        l7 := @parameter2: long;
+
+        z1 := @parameter3: boolean;
+
+        z0 := @parameter4: boolean;
+
+        $b0 = l7 cmp 0L;
+
+        $i11 = (int) $b0;
+
+        if $i11 <= 0 goto label1;
+
+        $b4 = l6 cmp 0L;
+
+        $i12 = (int) $b4;
+
+        if $i12 <= 0 goto label1;
+
+        l7 = l7 + l6;
+
+        $b5 = l7 cmp 0L;
+
+        $i13 = (int) $b5;
+
+        if $i13 >= 0 goto label1;
+
+        l7 = 9223372036854775807L;
+
+     label1:
+        l8 = 0L;
+
+        virtualinvoke r0.<org.h2.command.query.Select: void setCurrentRowNumber(long)>(0L);
+
+        $r7 = r0.<org.h2.command.query.Select: org.h2.table.TableFilter topTableFilter>;
+
+        $r8 = virtualinvoke $r7.<org.h2.table.TableFilter: org.h2.index.Index getIndex()>();
+
+        r9 = null;
+
+        $r10 = virtualinvoke $r8.<org.h2.index.Index: org.h2.table.Column[] getColumns()>();
+
+        $r11 = $r10[0];
+
+        $i9 = virtualinvoke $r11.<org.h2.table.Column: int getColumnId()>();
+
+        if z0 != 0 goto label2;
+
+        l6 = 0L;
+
+     label2:
+        $l10 = l8 + 1L;
+
+        l8 = $l10;
+
+        virtualinvoke r0.<org.h2.command.query.Select: void setCurrentRowNumber(long)>($l10);
+
+        $r12 = r0.<org.h2.command.query.Select: org.h2.engine.SessionLocal session>;
+
+        $r13 = virtualinvoke $r8.<org.h2.index.Index: org.h2.index.Cursor findNext(org.h2.engine.SessionLocal,org.h2.result.SearchRow,org.h2.result.SearchRow)>($r12, r9, null);
+
+        $z3 = interfaceinvoke $r13.<org.h2.index.Cursor: boolean next()>();
+
+        if $z3 != 0 goto label3;
+
+        goto label8;
+
+     label3:
+        r1 = interfaceinvoke $r13.<org.h2.index.Cursor: org.h2.result.SearchRow getSearchRow()>();
+
+        r2 = virtualinvoke r1.<org.h2.result.SearchRow: org.h2.value.Value getValue(int)>($i9);
+
+        if r9 != null goto label4;
+
+        $r6 = virtualinvoke $r8.<org.h2.index.Index: org.h2.result.RowFactory getRowFactory()>();
+
+        r9 = virtualinvoke $r6.<org.h2.result.RowFactory: org.h2.result.SearchRow createRow()>();
+
+     label4:
+        virtualinvoke r9.<org.h2.result.SearchRow: void setValue(int,org.h2.value.Value)>($i9, r2);
+
+        $b1 = l6 cmp 0L;
+
+        $i14 = (int) $b1;
+
+        if $i14 <= 0 goto label5;
+
+        l6 = l6 - 1L;
+
+        goto label2;
+
+     label5:
+        $r4 = newarray (org.h2.value.Value)[1];
+
+        $r4[0] = r2;
+
+        interfaceinvoke r3.<org.h2.result.ResultTarget: void addRow(org.h2.value.Value[])>($r4);
+
+        $r5 = r0.<org.h2.command.query.Select: org.h2.result.SortOrder sort>;
+
+        if $r5 == null goto label6;
+
+        $z2 = r0.<org.h2.command.query.Select: boolean sortUsingIndex>;
+
+        if $z2 == false goto label7;
+
+     label6:
+        $b2 = l7 cmp 0L;
+
+        $i15 = (int) $b2;
+
+        if $i15 <= 0 goto label7;
+
+        $b3 = $l10 cmp l7;
+
+        $i16 = (int) $b3;
+
+        if $i16 < 0 goto label7;
+
+        if z1 != 0 goto label7;
+
+        goto label8;
+
+     label7:
+        goto label2;
+
+     label8:
+        return;
+    }
+
+    private org.h2.result.LazyResult queryFlat(int, org.h2.result.ResultTarget, long, long, boolean, boolean)
+    {
+        org.h2.expression.Expression[] $r7;
+        byte $b0, $b3, $b4, $b6, $b7, $b10;
+        boolean z0, z1, $z2, $z3, $z4, $z5;
+        org.h2.result.ResultTarget r1;
+        org.h2.result.SortOrder $r2, $r4, $r5;
+        org.h2.command.query.Select r0;
+        long l2, l8, $l9;
+        int i1, $i5, $i11, $i12, $i13, $i14, $i15;
+        org.h2.value.Value[] r3, r8, r9;
+        org.h2.command.query.Select$LazyResultQueryFlat $r10;
+
+        r0 := @this: org.h2.command.query.Select;
+
+        i1 := @parameter0: int;
+
+        r1 := @parameter1: org.h2.result.ResultTarget;
+
+        l2 := @parameter2: long;
+
+        l8 := @parameter3: long;
+
+        z1 := @parameter4: boolean;
+
+        z0 := @parameter5: boolean;
+
+        $b0 = l8 cmp 0L;
+
+        $i11 = (int) $b0;
+
+        if $i11 <= 0 goto label01;
+
+        $b6 = l2 cmp 0L;
+
+        $i12 = (int) $b6;
+
+        if $i12 <= 0 goto label01;
+
+        if z0 != 0 goto label01;
+
+        l8 = l8 + l2;
+
+        $b7 = l8 cmp 0L;
+
+        $i13 = (int) $b7;
+
+        if $i13 >= 0 goto label01;
+
+        l8 = 9223372036854775807L;
+
+     label01:
+        $r10 = new org.h2.command.query.Select$LazyResultQueryFlat;
+
+        $r7 = r0.<org.h2.command.query.Select: org.h2.expression.Expression[] expressionArray>;
+
+        $z5 = r0.<org.h2.command.query.Select: boolean isForUpdate>;
+
+        specialinvoke $r10.<org.h2.command.query.Select$LazyResultQueryFlat: void <init>(org.h2.command.query.Select,org.h2.expression.Expression[],int,boolean)>(r0, $r7, i1, $z5);
+
+        staticinvoke <org.h2.command.query.Select: void skipOffset(org.h2.command.query.Select$LazyResultSelect,long,boolean)>($r10, l2, z0);
+
+        if r1 != null goto label02;
+
+        return $r10;
+
+     label02:
+        $b3 = l8 cmp 0L;
+
+        $i14 = (int) $b3;
+
+        if $i14 < 0 goto label04;
+
+        $r5 = r0.<org.h2.command.query.Select: org.h2.result.SortOrder sort>;
+
+        if $r5 == null goto label03;
+
+        $z4 = r0.<org.h2.command.query.Select: boolean sortUsingIndex>;
+
+        if $z4 == false goto label04;
+
+     label03:
+        if z1 == false goto label05;
+
+        if z0 != 0 goto label05;
+
+     label04:
+        l8 = 9223372036854775807L;
+
+     label05:
+        r8 = null;
+
+     label06:
+        $l9 = interfaceinvoke r1.<org.h2.result.ResultTarget: long getRowCount()>();
+
+        $b10 = $l9 cmp l8;
+
+        $i15 = (int) $b10;
+
+        if $i15 >= 0 goto label07;
+
+        $z3 = virtualinvoke $r10.<org.h2.command.query.Select$LazyResultQueryFlat: boolean next()>();
+
+        if $z3 == false goto label07;
+
+        r8 = virtualinvoke $r10.<org.h2.command.query.Select$LazyResultQueryFlat: org.h2.value.Value[] currentRow()>();
+
+        interfaceinvoke r1.<org.h2.result.ResultTarget: void addRow(org.h2.value.Value[])>(r8);
+
+        goto label06;
+
+     label07:
+        $b4 = l8 cmp 9223372036854775807L;
+
+        if $b4 == false goto label11;
+
+        if z1 == false goto label11;
+
+        $r2 = r0.<org.h2.command.query.Select: org.h2.result.SortOrder sort>;
+
+        if $r2 == null goto label11;
+
+        if r8 == null goto label11;
+
+        r3 = r8;
+
+     label08:
+        $z2 = virtualinvoke $r10.<org.h2.command.query.Select$LazyResultQueryFlat: boolean next()>();
+
+        if $z2 == false goto label10;
+
+        r9 = virtualinvoke $r10.<org.h2.command.query.Select$LazyResultQueryFlat: org.h2.value.Value[] currentRow()>();
+
+        $r4 = r0.<org.h2.command.query.Select: org.h2.result.SortOrder sort>;
+
+        $i5 = virtualinvoke $r4.<org.h2.result.SortOrder: int compare(org.h2.value.Value[],org.h2.value.Value[])>(r3, r9);
+
+        if $i5 == false goto label09;
+
+        goto label10;
+
+     label09:
+        interfaceinvoke r1.<org.h2.result.ResultTarget: void addRow(org.h2.value.Value[])>(r9);
+
+        goto label08;
+
+     label10:
+        interfaceinvoke r1.<org.h2.result.ResultTarget: void limitsWereApplied()>();
+
+     label11:
+        return null;
+    }
+
+    private static void skipOffset(org.h2.command.query.Select$LazyResultSelect, long, boolean)
+    {
+        byte $b0;
+        int $i2;
+        org.h2.command.query.Select$LazyResultSelect r0;
+        long l1;
+        boolean z0, $z1;
+
+        r0 := @parameter0: org.h2.command.query.Select$LazyResultSelect;
+
+        l1 := @parameter1: long;
+
+        z0 := @parameter2: boolean;
+
+        if z0 == false goto label2;
+
+     label1:
+        $b0 = l1 cmp 0L;
+
+        $i2 = (int) $b0;
+
+        if $i2 <= 0 goto label2;
+
+        $z1 = virtualinvoke r0.<org.h2.command.query.Select$LazyResultSelect: boolean skip()>();
+
+        if $z1 == false goto label2;
+
+        l1 = l1 - 1L;
+
+        goto label1;
+
+     label2:
+        return;
+    }
+
+    private void queryQuick(int, org.h2.result.ResultTarget, boolean)
+    {
+        org.h2.command.query.Select r2;
+        org.h2.result.ResultTarget r1;
+        org.h2.value.Value[] r0;
+        org.h2.engine.SessionLocal $r6;
+        java.util.ArrayList $r3;
+        int i0, i1;
+        java.lang.Object $r4;
+        org.h2.expression.Expression r5;
+        org.h2.value.Value $r7;
+        boolean z0;
+
+        r2 := @this: org.h2.command.query.Select;
+
+        i0 := @parameter0: int;
+
+        r1 := @parameter1: org.h2.result.ResultTarget;
+
+        z0 := @parameter2: boolean;
+
+        r0 = newarray (org.h2.value.Value)[i0];
+
+        i1 = 0;
+
+     label1:
+        if i1 >= i0 goto label2;
+
+        $r3 = r2.<org.h2.command.query.Select: java.util.ArrayList expressions>;
+
+        $r4 = virtualinvoke $r3.<java.util.ArrayList: java.lang.Object get(int)>(i1);
+
+        r5 = (org.h2.expression.Expression) $r4;
+
+        $r6 = r2.<org.h2.command.query.Select: org.h2.engine.SessionLocal session>;
+
+        $r7 = virtualinvoke r5.<org.h2.expression.Expression: org.h2.value.Value getValue(org.h2.engine.SessionLocal)>($r6);
+
+        r0[i1] = $r7;
+
+        i1 = i1 + 1;
+
+        goto label1;
+
+     label2:
+        if z0 != 0 goto label3;
+
+        interfaceinvoke r1.<org.h2.result.ResultTarget: void addRow(org.h2.value.Value[])>(r0);
+
+     label3:
+        return;
+    }
+
+    protected org.h2.result.ResultInterface queryWithoutCache(long, org.h2.result.ResultTarget)
+    {
+        byte $b2, $b3, $b4, $b5, $b6, $b7, $b8;
+        org.h2.engine.Database $r15;
+        org.h2.command.query.Query$OffsetFetch r2;
+        org.h2.engine.SessionLocal $r3, $r14, $r20, $r23;
+        org.h2.result.LazyResult r25;
+        long l0, l1, l9, $l11;
+        org.h2.table.TableFilter $r1, $r19, $r21, $r22;
+        java.lang.AssertionError $r26;
+        java.util.ArrayList $r17;
+        org.h2.engine.DbSettings $r16;
+        org.h2.expression.Expression[] $r5;
+        int[] $r11;
+        boolean z0, $z1, $z2, $z3, $z4, $z5, $z6, $z7, $z8, $z9, $z10, $z11, $z12, $z13, $z14, $z15, $z16, $z17, $z18, $z19, $z20, $z21, $z22, z24, $z25, z26, $z27, $z28, $z29, $z30, $z31, $z32, $z33, $z34;
+        org.h2.result.SortOrder $r4, $r12;
+        org.h2.result.ResultTarget r6, r7, $r24;
+        org.h2.command.query.Select r0;
+        int $i10, $i12, $i13, $i14, $i15;
+        org.h2.result.LocalResult $r8, $r9, $r13, r18;
+
+        r0 := @this: org.h2.command.query.Select;
+
+        l0 := @parameter0: long;
+
+        r6 := @parameter1: org.h2.result.ResultTarget;
+
+        $r1 = r0.<org.h2.command.query.Select: org.h2.table.TableFilter topTableFilter>;
+
+        specialinvoke r0.<org.h2.command.query.Select: void disableLazyForJoinSubqueries(org.h2.table.TableFilter)>($r1);
+
+        r2 = virtualinvoke r0.<org.h2.command.query.Select: org.h2.command.query.Query$OffsetFetch getOffsetFetch(long)>(l0);
+
+        l9 = r2.<org.h2.command.query.Query$OffsetFetch: long offset>;
+
+        l1 = r2.<org.h2.command.query.Query$OffsetFetch: long fetch>;
+
+        z0 = r2.<org.h2.command.query.Query$OffsetFetch: boolean fetchPercent>;
+
+        $r3 = r0.<org.h2.command.query.Select: org.h2.engine.SessionLocal session>;
+
+        $z1 = virtualinvoke $r3.<org.h2.engine.SessionLocal: boolean isLazyQueryExecution()>();
+
+        if $z1 == false goto label01;
+
+        if r6 != null goto label01;
+
+        $z19 = r0.<org.h2.command.query.Select: boolean isForUpdate>;
+
+        if $z19 != 0 goto label01;
+
+        $z20 = r0.<org.h2.command.query.Select: boolean isQuickAggregateQuery>;
+
+        if $z20 != 0 goto label01;
+
+        $b7 = l1 cmp 0L;
+
+        if $b7 == false goto label01;
+
+        if z0 != 0 goto label01;
+
+        $z21 = r0.<org.h2.command.query.Select: boolean withTies>;
+
+        if $z21 != 0 goto label01;
+
+        $b8 = l9 cmp 0L;
+
+        if $b8 != 0 goto label01;
+
+        $z22 = virtualinvoke r0.<org.h2.command.query.Select: boolean isReadOnly()>();
+
+        if $z22 == false goto label01;
+
+        $z34 = 1;
+
+        $z33 = 1;
+
+        goto label02;
+
+     label01:
+        $z34 = 0;
+
+        $z33 = 0;
+
+     label02:
+        z24 = $z34;
+
+        $r17 = r0.<org.h2.command.query.Select: java.util.ArrayList expressions>;
+
+        $i10 = virtualinvoke $r17.<java.util.ArrayList: int size()>();
+
+        r18 = null;
+
+        if $z33 != 0 goto label04;
+
+        if r6 == null goto label03;
+
+        $r14 = r0.<org.h2.command.query.Select: org.h2.engine.SessionLocal session>;
+
+        $r15 = virtualinvoke $r14.<org.h2.engine.SessionLocal: org.h2.engine.Database getDatabase()>();
+
+        $r16 = virtualinvoke $r15.<org.h2.engine.Database: org.h2.engine.DbSettings getSettings()>();
+
+        $z18 = $r16.<org.h2.engine.DbSettings: boolean optimizeInsertFromSelect>;
+
+        if $z18 != 0 goto label04;
+
+     label03:
+        r18 = specialinvoke r0.<org.h2.command.query.Select: org.h2.result.LocalResult createLocalResult(org.h2.result.LocalResult)>(null);
+
+     label04:
+        if z0 != 0 goto label05;
+
+        $z25 = 1;
+
+        goto label06;
+
+     label05:
+        $z25 = 0;
+
+     label06:
+        z26 = $z25;
+
+        $r4 = r0.<org.h2.command.query.Select: org.h2.result.SortOrder sort>;
+
+        if $r4 == null goto label08;
+
+        $z15 = r0.<org.h2.command.query.Select: boolean sortUsingIndex>;
+
+        if $z15 == false goto label07;
+
+        $z17 = virtualinvoke r0.<org.h2.command.query.Select: boolean isAnyDistinct()>();
+
+        if $z17 == false goto label08;
+
+     label07:
+        $r13 = specialinvoke r0.<org.h2.command.query.Select: org.h2.result.LocalResult createLocalResult(org.h2.result.LocalResult)>(r18);
+
+        r18 = $r13;
+
+        $r12 = r0.<org.h2.command.query.Select: org.h2.result.SortOrder sort>;
+
+        virtualinvoke $r13.<org.h2.result.LocalResult: void setSortOrder(org.h2.result.SortOrder)>($r12);
+
+        $z16 = r0.<org.h2.command.query.Select: boolean sortUsingIndex>;
+
+        if $z16 != 0 goto label08;
+
+        z26 = 0;
+
+     label08:
+        $z27 = r0.<org.h2.command.query.Select: boolean distinct>;
+
+        if $z27 == false goto label09;
+
+        $z14 = r0.<org.h2.command.query.Select: boolean isDistinctQuery>;
+
+        if $z14 != 0 goto label10;
+
+        z26 = 0;
+
+        r18 = specialinvoke r0.<org.h2.command.query.Select: org.h2.result.LocalResult createLocalResult(org.h2.result.LocalResult)>(r18);
+
+        virtualinvoke r18.<org.h2.result.LocalResult: void setDistinct()>();
+
+        goto label10;
+
+     label09:
+        $r5 = r0.<org.h2.command.query.Select: org.h2.expression.Expression[] distinctExpressions>;
+
+        if $r5 == null goto label10;
+
+        z26 = 0;
+
+        r18 = specialinvoke r0.<org.h2.command.query.Select: org.h2.result.LocalResult createLocalResult(org.h2.result.LocalResult)>(r18);
+
+        $r11 = r0.<org.h2.command.query.Select: int[] distinctIndexes>;
+
+        virtualinvoke r18.<org.h2.result.LocalResult: void setDistinct(int[])>($r11);
+
+     label10:
+        $z28 = r0.<org.h2.command.query.Select: boolean isWindowQuery>;
+
+        if $z28 != 0 goto label11;
+
+        $z12 = r0.<org.h2.command.query.Select: boolean isGroupQuery>;
+
+        if $z12 == false goto label12;
+
+        $z13 = r0.<org.h2.command.query.Select: boolean isGroupSortedQuery>;
+
+        if $z13 != 0 goto label12;
+
+     label11:
+        r18 = specialinvoke r0.<org.h2.command.query.Select: org.h2.result.LocalResult createLocalResult(org.h2.result.LocalResult)>(r18);
+
+     label12:
+        if z24 != 0 goto label14;
+
+        $b5 = l1 cmp 0L;
+
+        $i12 = (int) $b5;
+
+        if $i12 >= 0 goto label13;
+
+        $b6 = l9 cmp 0L;
+
+        $i13 = (int) $b6;
+
+        if $i13 <= 0 goto label14;
+
+     label13:
+        r18 = specialinvoke r0.<org.h2.command.query.Select: org.h2.result.LocalResult createLocalResult(org.h2.result.LocalResult)>(r18);
+
+     label14:
+        $r19 = r0.<org.h2.command.query.Select: org.h2.table.TableFilter topTableFilter>;
+
+        $r20 = r0.<org.h2.command.query.Select: org.h2.engine.SessionLocal session>;
+
+        virtualinvoke $r19.<org.h2.table.TableFilter: void startQuery(org.h2.engine.SessionLocal)>($r20);
+
+        $r21 = r0.<org.h2.command.query.Select: org.h2.table.TableFilter topTableFilter>;
+
+        virtualinvoke $r21.<org.h2.table.TableFilter: void reset()>();
+
+        $r22 = r0.<org.h2.command.query.Select: org.h2.table.TableFilter topTableFilter>;
+
+        $r23 = r0.<org.h2.command.query.Select: org.h2.engine.SessionLocal session>;
+
+        virtualinvoke $r22.<org.h2.table.TableFilter: void lock(org.h2.engine.SessionLocal)>($r23);
+
+        if r18 == null goto label15;
+
+        $r24 = r18;
+
+        goto label16;
+
+     label15:
+        $r24 = r6;
+
+     label16:
+        r7 = $r24;
+
+        if $r24 != null goto label17;
+
+        $z29 = 1;
+
+        goto label18;
+
+     label17:
+        $z29 = 0;
+
+     label18:
+        $z11 = z24 & $z29;
+
+        r25 = null;
+
+        $b2 = l1 cmp 0L;
+
+        if $b2 == false goto label30;
+
+        if z0 == false goto label19;
+
+        $l11 = -1L;
+
+        goto label20;
+
+     label19:
+        $l11 = l1;
+
+     label20:
+        $z3 = r0.<org.h2.command.query.Select: boolean isQuickAggregateQuery>;
+
+        if $z3 == false goto label23;
+
+        if z26 == false goto label21;
+
+        $b4 = l9 cmp 0L;
+
+        $i14 = (int) $b4;
+
+        if $i14 <= 0 goto label21;
+
+        $z30 = 1;
+
+        goto label22;
+
+     label21:
+        $z30 = 0;
+
+     label22:
+        specialinvoke r0.<org.h2.command.query.Select: void queryQuick(int,org.h2.result.ResultTarget,boolean)>($i10, r7, $z30);
+
+        goto label29;
+
+     label23:
+        $z4 = r0.<org.h2.command.query.Select: boolean isWindowQuery>;
+
+        if $z4 == false goto label25;
+
+        $z10 = r0.<org.h2.command.query.Select: boolean isGroupQuery>;
+
+        if $z10 == false goto label24;
+
+        specialinvoke r0.<org.h2.command.query.Select: void queryGroupWindow(int,org.h2.result.LocalResult,long,boolean)>($i10, r18, l9, z26);
+
+        goto label29;
+
+     label24:
+        specialinvoke r0.<org.h2.command.query.Select: void queryWindow(int,org.h2.result.LocalResult,long,boolean)>($i10, r18, l9, z26);
+
+        goto label29;
+
+     label25:
+        $z5 = r0.<org.h2.command.query.Select: boolean isGroupQuery>;
+
+        if $z5 == false goto label27;
+
+        $z9 = r0.<org.h2.command.query.Select: boolean isGroupSortedQuery>;
+
+        if $z9 == false goto label26;
+
+        r25 = specialinvoke r0.<org.h2.command.query.Select: org.h2.result.LazyResult queryGroupSorted(int,org.h2.result.ResultTarget,long,boolean)>($i10, r7, l9, z26);
+
+        goto label29;
+
+     label26:
+        specialinvoke r0.<org.h2.command.query.Select: void queryGroup(int,org.h2.result.LocalResult,long,boolean)>($i10, r18, l9, z26);
+
+        goto label29;
+
+     label27:
+        $z6 = r0.<org.h2.command.query.Select: boolean isDistinctQuery>;
+
+        if $z6 == false goto label28;
+
+        $z8 = r0.<org.h2.command.query.Select: boolean withTies>;
+
+        specialinvoke r0.<org.h2.command.query.Select: void queryDistinct(org.h2.result.ResultTarget,long,long,boolean,boolean)>(r7, l9, $l11, $z8, z26);
+
+        goto label29;
+
+     label28:
+        $z7 = r0.<org.h2.command.query.Select: boolean withTies>;
+
+        r25 = specialinvoke r0.<org.h2.command.query.Select: org.h2.result.LazyResult queryFlat(int,org.h2.result.ResultTarget,long,long,boolean,boolean)>($i10, r7, l9, $l11, $z7, z26);
+
+     label29:
+        if z26 == false goto label30;
+
+        l9 = 0L;
+
+     label30:
+        $z31 = <org.h2.command.query.Select: boolean $assertionsDisabled>;
+
+        if $z31 != 0 goto label33;
+
+        if r25 == null goto label31;
+
+        $z32 = 1;
+
+        goto label32;
+
+     label31:
+        $z32 = 0;
+
+     label32:
+        if $z11 == $z32 goto label33;
+
+        $r26 = new java.lang.AssertionError;
+
+        specialinvoke $r26.<java.lang.AssertionError: void <init>(boolean)>($z11);
+
+        throw $r26;
+
+     label33:
+        if r25 == null goto label36;
+
+        $b3 = l1 cmp 0L;
+
+        $i15 = (int) $b3;
+
+        if $i15 <= 0 goto label34;
+
+        virtualinvoke r25.<org.h2.result.LazyResult: void setLimit(long)>(l1);
+
+     label34:
+        $z2 = r0.<org.h2.command.query.Select: boolean randomAccessResult>;
+
+        if $z2 == false goto label35;
+
+        $r9 = virtualinvoke r0.<org.h2.command.query.Select: org.h2.result.LocalResult convertToDistinct(org.h2.result.ResultInterface)>(r25);
+
+        return $r9;
+
+     label35:
+        return r25;
+
+     label36:
+        if r18 == null goto label37;
+
+        $r8 = virtualinvoke r0.<org.h2.command.query.Select: org.h2.result.LocalResult finishResult(org.h2.result.LocalResult,long,long,boolean,org.h2.result.ResultTarget)>(r18, l9, l1, z0, r6);
+
+        return $r8;
+
+     label37:
+        return null;
+    }
+
+    private void disableLazyForJoinSubqueries(org.h2.table.TableFilter)
+    {
+        org.h2.command.query.Select r0;
+        org.h2.engine.SessionLocal $r1;
+        org.h2.table.TableFilter r2;
+        org.h2.table.TableFilter$TableFilterVisitor $r3;
+        boolean $z0;
+
+        r0 := @this: org.h2.command.query.Select;
+
+        r2 := @parameter0: org.h2.table.TableFilter;
+
+        $r1 = r0.<org.h2.command.query.Select: org.h2.engine.SessionLocal session>;
+
+        $z0 = virtualinvoke $r1.<org.h2.engine.SessionLocal: boolean isLazyQueryExecution()>();
+
+        if $z0 == false goto label1;
+
+        $r3 = staticinvoke <org.h2.command.query.Select$lambda_disableLazyForJoinSubqueries_1__11: org.h2.table.TableFilter$TableFilterVisitor bootstrap$(org.h2.table.TableFilter)>(r2);
+
+        virtualinvoke r2.<org.h2.table.TableFilter: void visit(org.h2.table.TableFilter$TableFilterVisitor)>($r3);
+
+     label1:
+        return;
+    }
+
+    private org.h2.result.LocalResult createLocalResult(org.h2.result.LocalResult)
+    {
+        org.h2.expression.Expression[] $r2;
+        org.h2.command.query.Select r1;
+        int $i0, $i1;
+        org.h2.result.LocalResult r0, $r4;
+        org.h2.engine.SessionLocal $r3;
+
+        r1 := @this: org.h2.command.query.Select;
+
+        r0 := @parameter0: org.h2.result.LocalResult;
+
+        if r0 == null goto label1;
+
+        $r4 = r0;
+
+        goto label2;
+
+     label1:
+        $r4 = new org.h2.result.LocalResult;
+
+        $r3 = r1.<org.h2.command.query.Select: org.h2.engine.SessionLocal session>;
+
+        $r2 = r1.<org.h2.command.query.Select: org.h2.expression.Expression[] expressionArray>;
+
+        $i1 = r1.<org.h2.command.query.Select: int visibleColumnCount>;
+
+        $i0 = r1.<org.h2.command.query.Select: int resultColumnCount>;
+
+        specialinvoke $r4.<org.h2.result.LocalResult: void <init>(org.h2.engine.SessionLocal,org.h2.expression.Expression[],int,int)>($r3, $r2, $i1, $i0);
+
+     label2:
+        return $r4;
+    }
+
+    private void expandColumnList()
+    {
+        org.h2.message.DbException $r11;
+        org.h2.engine.Database r26;
+        boolean $z0, z1, $z2, $z3, $z4, $z5, $z7, $z8, $z9;
+        org.h2.engine.SessionLocal $r8;
+        org.h2.command.query.Select r0;
+        java.util.HashMap r22;
+        org.h2.table.TableFilter r13, r24, r25, r28;
+        java.util.ArrayList $r1, $r4, $r7, $r9, $r16, $r18, $r21;
+        int i0, $i1, $i3;
+        java.lang.String r6, $r14, $r15, r27;
+        java.util.Iterator r10, $r19, r23;
+        org.h2.expression.Wildcard r5;
+        java.lang.Object $r2, $r12, $r17, $r20;
+        org.h2.expression.Expression r3;
+
+        r0 := @this: org.h2.command.query.Select;
+
+        i0 = 0;
+
+     label01:
+        $r21 = r0.<org.h2.command.query.Select: java.util.ArrayList expressions>;
+
+        $i1 = virtualinvoke $r21.<java.util.ArrayList: int size()>();
+
+        if i0 >= $i1 goto label18;
+
+        $r1 = r0.<org.h2.command.query.Select: java.util.ArrayList expressions>;
+
+        $r2 = virtualinvoke $r1.<java.util.ArrayList: java.lang.Object get(int)>(i0);
+
+        r3 = (org.h2.expression.Expression) $r2;
+
+        $z0 = r3 instanceof org.h2.expression.Wildcard;
+
+        if $z0 != 0 goto label02;
+
+        i0 = i0 + 1;
+
+        goto label01;
+
+     label02:
+        $r4 = r0.<org.h2.command.query.Select: java.util.ArrayList expressions>;
+
+        virtualinvoke $r4.<java.util.ArrayList: java.lang.Object remove(int)>(i0);
+
+        r5 = (org.h2.expression.Wildcard) r3;
+
+        r6 = virtualinvoke r5.<org.h2.expression.Wildcard: java.lang.String getTableAlias()>();
+
+        $r7 = virtualinvoke r5.<org.h2.expression.Wildcard: java.util.ArrayList getExceptColumns()>();
+
+        if $r7 == null goto label03;
+
+        $z9 = 1;
+
+        $z8 = 1;
+
+        goto label04;
+
+     label03:
+        $z9 = 0;
+
+        $z8 = 0;
+
+     label04:
+        z1 = $z9;
+
+        r22 = null;
+
+        if r6 != null goto label10;
+
+        if $z8 == false goto label07;
+
+        $r18 = r0.<org.h2.command.query.Select: java.util.ArrayList filters>;
+
+        r23 = virtualinvoke $r18.<java.util.ArrayList: java.util.Iterator iterator()>();
+
+     label05:
+        $z5 = interfaceinvoke r23.<java.util.Iterator: boolean hasNext()>();
+
+        if $z5 == false goto label06;
+
+        $r20 = interfaceinvoke r23.<java.util.Iterator: java.lang.Object next()>();
+
+        r24 = (org.h2.table.TableFilter) $r20;
+
+        virtualinvoke r5.<org.h2.expression.Wildcard: void mapColumns(org.h2.table.ColumnResolver,int,int)>(r24, 1, 0);
+
+        goto label05;
+
+     label06:
+        r22 = virtualinvoke r5.<org.h2.expression.Wildcard: java.util.HashMap mapExceptColumns()>();
+
+     label07:
+        $r16 = r0.<org.h2.command.query.Select: java.util.ArrayList filters>;
+
+        $r19 = virtualinvoke $r16.<java.util.ArrayList: java.util.Iterator iterator()>();
+
+     label08:
+        $z7 = interfaceinvoke $r19.<java.util.Iterator: boolean hasNext()>();
+
+        if $z7 == false goto label09;
+
+        $r17 = interfaceinvoke $r19.<java.util.Iterator: java.lang.Object next()>();
+
+        r25 = (org.h2.table.TableFilter) $r17;
+
+        i0 = specialinvoke r0.<org.h2.command.query.Select: int expandColumnList(org.h2.table.TableFilter,int,boolean,java.util.HashMap)>(r25, i0, 0, r22);
+
+        goto label08;
+
+     label09:
+        goto label17;
+
+     label10:
+        $r8 = r0.<org.h2.command.query.Select: org.h2.engine.SessionLocal session>;
+
+        r26 = virtualinvoke $r8.<org.h2.engine.SessionLocal: org.h2.engine.Database getDatabase()>();
+
+        r27 = virtualinvoke r5.<org.h2.expression.Wildcard: java.lang.String getSchemaName()>();
+
+        r28 = null;
+
+        $r9 = r0.<org.h2.command.query.Select: java.util.ArrayList filters>;
+
+        r10 = virtualinvoke $r9.<java.util.ArrayList: java.util.Iterator iterator()>();
+
+     label11:
+        $z2 = interfaceinvoke r10.<java.util.Iterator: boolean hasNext()>();
+
+        if $z2 == false goto label15;
+
+        $r12 = interfaceinvoke r10.<java.util.Iterator: java.lang.Object next()>();
+
+        r13 = (org.h2.table.TableFilter) $r12;
+
+        $r14 = virtualinvoke r13.<org.h2.table.TableFilter: java.lang.String getTableAlias()>();
+
+        $z3 = virtualinvoke r26.<org.h2.engine.Database: boolean equalsIdentifiers(java.lang.String,java.lang.String)>(r6, $r14);
+
+        if $z3 == false goto label14;
+
+        if r27 == null goto label12;
+
+        $r15 = virtualinvoke r13.<org.h2.table.TableFilter: java.lang.String getSchemaName()>();
+
+        $z4 = virtualinvoke r26.<org.h2.engine.Database: boolean equalsIdentifiers(java.lang.String,java.lang.String)>(r27, $r15);
+
+        if $z4 == false goto label14;
+
+     label12:
+        if z1 == false goto label13;
+
+        virtualinvoke r5.<org.h2.expression.Wildcard: void mapColumns(org.h2.table.ColumnResolver,int,int)>(r13, 1, 0);
+
+        r22 = virtualinvoke r5.<org.h2.expression.Wildcard: java.util.HashMap mapExceptColumns()>();
+
+     label13:
+        r28 = r13;
+
+        goto label15;
+
+     label14:
+        goto label11;
+
+     label15:
+        if r28 != null goto label16;
+
+        $i3 = (int) 42102;
+
+        $r11 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException get(int,java.lang.String)>($i3, r6);
+
+        throw $r11;
+
+     label16:
+        i0 = specialinvoke r0.<org.h2.command.query.Select: int expandColumnList(org.h2.table.TableFilter,int,boolean,java.util.HashMap)>(r28, i0, 1, r22);
+
+     label17:
+        goto label01;
+
+     label18:
+        return;
+    }
+
+    private int expandColumnList(org.h2.table.TableFilter, int, boolean, java.util.HashMap)
+    {
+        org.h2.expression.Expression[] $r20;
+        org.h2.engine.Database $r29;
+        org.h2.expression.Alias $r18;
+        boolean z0, $z1, $z2, $z3, $z4, $z5, $z6;
+        org.h2.value.TypeInfo $r17, $r26;
+        java.util.Set $r6;
+        org.h2.engine.SessionLocal $r14;
+        org.h2.command.query.Select r4;
+        java.util.HashMap r5;
+        org.h2.table.TableFilter r0, r34;
+        java.util.ArrayList $r39;
+        org.h2.table.Column r11, r13, r32, r40;
+        java.util.LinkedHashMap r33;
+        int $i0, $i1, $i2, i3, i4, i5, $i6, i7;
+        java.lang.String r1, r2, $r16, $r22, $r24, $r25, r35, r36;
+        org.h2.table.Table $r3, $r30;
+        java.util.Map$Entry r9;
+        java.util.Iterator r37;
+        org.h2.expression.ExpressionColumn $r15, $r21, $r23;
+        org.h2.expression.function.CoalesceFunction $r19;
+        java.lang.Object $r8, $r10, $r12, $r27, $r28;
+        org.h2.expression.Expression r38;
+        org.h2.table.Column[] $r7, r31;
+
+        r4 := @this: org.h2.command.query.Select;
+
+        r0 := @parameter0: org.h2.table.TableFilter;
+
+        i3 := @parameter1: int;
+
+        z0 := @parameter2: boolean;
+
+        r5 := @parameter3: java.util.HashMap;
+
+        r1 = virtualinvoke r0.<org.h2.table.TableFilter: java.lang.String getSchemaName()>();
+
+        r2 = virtualinvoke r0.<org.h2.table.TableFilter: java.lang.String getTableAlias()>();
+
+        if z0 == false goto label03;
+
+        $r30 = virtualinvoke r0.<org.h2.table.TableFilter: org.h2.table.Table getTable()>();
+
+        r31 = virtualinvoke $r30.<org.h2.table.Table: org.h2.table.Column[] getColumns()>();
+
+        i4 = lengthof r31;
+
+        i5 = 0;
+
+     label01:
+        if i5 >= i4 goto label02;
+
+        r32 = r31[i5];
+
+        i3 = specialinvoke r4.<org.h2.command.query.Select: int addExpandedColumn(org.h2.table.TableFilter,int,java.util.HashMap,java.lang.String,java.lang.String,org.h2.table.Column)>(r0, i3, r5, r1, r2, r32);
+
+        i5 = i5 + 1;
+
+        goto label01;
+
+     label02:
+        goto label14;
+
+     label03:
+        r33 = virtualinvoke r0.<org.h2.table.TableFilter: java.util.LinkedHashMap getCommonJoinColumns()>();
+
+        if r33 == null goto label10;
+
+        r34 = virtualinvoke r0.<org.h2.table.TableFilter: org.h2.table.TableFilter getCommonJoinColumnsFilter()>();
+
+        r35 = virtualinvoke r34.<org.h2.table.TableFilter: java.lang.String getSchemaName()>();
+
+        r36 = virtualinvoke r34.<org.h2.table.TableFilter: java.lang.String getTableAlias()>();
+
+        $r6 = virtualinvoke r33.<java.util.LinkedHashMap: java.util.Set entrySet()>();
+
+        r37 = interfaceinvoke $r6.<java.util.Set: java.util.Iterator iterator()>();
+
+     label04:
+        $z3 = interfaceinvoke r37.<java.util.Iterator: boolean hasNext()>();
+
+        if $z3 == false goto label10;
+
+        $r8 = interfaceinvoke r37.<java.util.Iterator: java.lang.Object next()>();
+
+        r9 = (java.util.Map$Entry) $r8;
+
+        $r10 = interfaceinvoke r9.<java.util.Map$Entry: java.lang.Object getKey()>();
+
+        r11 = (org.h2.table.Column) $r10;
+
+        $r12 = interfaceinvoke r9.<java.util.Map$Entry: java.lang.Object getValue()>();
+
+        r13 = (org.h2.table.Column) $r12;
+
+        $z4 = virtualinvoke r0.<org.h2.table.TableFilter: boolean isCommonJoinColumnToExclude(org.h2.table.Column)>(r13);
+
+        if $z4 != 0 goto label09;
+
+        if r5 == null goto label05;
+
+        $r27 = virtualinvoke r5.<java.util.HashMap: java.lang.Object remove(java.lang.Object)>(r11);
+
+        if $r27 != null goto label09;
+
+        $r28 = virtualinvoke r5.<java.util.HashMap: java.lang.Object remove(java.lang.Object)>(r13);
+
+        if $r28 != null goto label09;
+
+     label05:
+        $r14 = r4.<org.h2.command.query.Select: org.h2.engine.SessionLocal session>;
+
+        $r29 = virtualinvoke $r14.<org.h2.engine.SessionLocal: org.h2.engine.Database getDatabase()>();
+
+        if r11 == r13 goto label06;
+
+        $r17 = virtualinvoke r11.<org.h2.table.Column: org.h2.value.TypeInfo getType()>();
+
+        $i1 = virtualinvoke $r17.<org.h2.value.TypeInfo: int getValueType()>();
+
+        $z5 = staticinvoke <org.h2.value.DataType: boolean hasTotalOrdering(int)>($i1);
+
+        if $z5 == false goto label07;
+
+        $r26 = virtualinvoke r13.<org.h2.table.Column: org.h2.value.TypeInfo getType()>();
+
+        $i2 = virtualinvoke $r26.<org.h2.value.TypeInfo: int getValueType()>();
+
+        $z6 = staticinvoke <org.h2.value.DataType: boolean hasTotalOrdering(int)>($i2);
+
+        if $z6 == false goto label07;
+
+     label06:
+        $r15 = new org.h2.expression.ExpressionColumn;
+
+        $r16 = virtualinvoke r34.<org.h2.table.TableFilter: java.lang.String getColumnName(org.h2.table.Column)>(r13);
+
+        specialinvoke $r15.<org.h2.expression.ExpressionColumn: void <init>(org.h2.engine.Database,java.lang.String,java.lang.String,java.lang.String)>($r29, r35, r36, $r16);
+
+        r38 = $r15;
+
+        goto label08;
+
+     label07:
+        $r18 = new org.h2.expression.Alias;
+
+        $r19 = new org.h2.expression.function.CoalesceFunction;
+
+        $r20 = newarray (org.h2.expression.Expression)[2];
+
+        $r21 = new org.h2.expression.ExpressionColumn;
+
+        $r22 = virtualinvoke r0.<org.h2.table.TableFilter: java.lang.String getColumnName(org.h2.table.Column)>(r11);
+
+        specialinvoke $r21.<org.h2.expression.ExpressionColumn: void <init>(org.h2.engine.Database,java.lang.String,java.lang.String,java.lang.String)>($r29, r1, r2, $r22);
+
+        $r20[0] = $r21;
+
+        $r23 = new org.h2.expression.ExpressionColumn;
+
+        $r24 = virtualinvoke r34.<org.h2.table.TableFilter: java.lang.String getColumnName(org.h2.table.Column)>(r13);
+
+        specialinvoke $r23.<org.h2.expression.ExpressionColumn: void <init>(org.h2.engine.Database,java.lang.String,java.lang.String,java.lang.String)>($r29, r35, r36, $r24);
+
+        $r20[1] = $r23;
+
+        specialinvoke $r19.<org.h2.expression.function.CoalesceFunction: void <init>(int,org.h2.expression.Expression[])>(0, $r20);
+
+        $r25 = virtualinvoke r11.<org.h2.table.Column: java.lang.String getName()>();
+
+        specialinvoke $r18.<org.h2.expression.Alias: void <init>(org.h2.expression.Expression,java.lang.String,boolean)>($r19, $r25, 1);
+
+        r38 = $r18;
+
+     label08:
+        $r39 = r4.<org.h2.command.query.Select: java.util.ArrayList expressions>;
+
+        $i6 = i3;
+
+        i3 = i3 + 1;
+
+        virtualinvoke $r39.<java.util.ArrayList: void add(int,java.lang.Object)>($i6, r38);
+
+     label09:
+        goto label04;
+
+     label10:
+        $r3 = virtualinvoke r0.<org.h2.table.TableFilter: org.h2.table.Table getTable()>();
+
+        $r7 = virtualinvoke $r3.<org.h2.table.Table: org.h2.table.Column[] getColumns()>();
+
+        $i0 = lengthof $r7;
+
+        i7 = 0;
+
+     label11:
+        if i7 >= $i0 goto label14;
+
+        r40 = $r7[i7];
+
+        if r33 == null goto label12;
+
+        $z2 = virtualinvoke r33.<java.util.LinkedHashMap: boolean containsKey(java.lang.Object)>(r40);
+
+        if $z2 != 0 goto label13;
+
+     label12:
+        $z1 = virtualinvoke r0.<org.h2.table.TableFilter: boolean isCommonJoinColumnToExclude(org.h2.table.Column)>(r40);
+
+        if $z1 != 0 goto label13;
+
+        i3 = specialinvoke r4.<org.h2.command.query.Select: int addExpandedColumn(org.h2.table.TableFilter,int,java.util.HashMap,java.lang.String,java.lang.String,org.h2.table.Column)>(r0, i3, r5, r1, r2, r40);
+
+     label13:
+        i7 = i7 + 1;
+
+        goto label11;
+
+     label14:
+        return i3;
+    }
+
+    private int addExpandedColumn(org.h2.table.TableFilter, int, java.util.HashMap, java.lang.String, java.lang.String, org.h2.table.Column)
+    {
+        org.h2.command.query.Select r3;
+        java.util.HashMap r0;
+        org.h2.engine.SessionLocal $r4;
+        org.h2.table.TableFilter r7;
+        org.h2.expression.ExpressionColumn $r2;
+        java.util.ArrayList $r10;
+        org.h2.table.Column r1;
+        org.h2.engine.Database $r9;
+        int $i0, i1;
+        java.lang.Object $r11;
+        java.lang.String r5, r6, $r8;
+        boolean $z0;
+
+        r3 := @this: org.h2.command.query.Select;
+
+        r7 := @parameter0: org.h2.table.TableFilter;
+
+        i1 := @parameter1: int;
+
+        r0 := @parameter2: java.util.HashMap;
+
+        r5 := @parameter3: java.lang.String;
+
+        r6 := @parameter4: java.lang.String;
+
+        r1 := @parameter5: org.h2.table.Column;
+
+        if r0 == null goto label1;
+
+        $r11 = virtualinvoke r0.<java.util.HashMap: java.lang.Object remove(java.lang.Object)>(r1);
+
+        if $r11 != null goto label2;
+
+     label1:
+        $z0 = virtualinvoke r1.<org.h2.table.Column: boolean getVisible()>();
+
+        if $z0 == false goto label2;
+
+        $r2 = new org.h2.expression.ExpressionColumn;
+
+        $r4 = r3.<org.h2.command.query.Select: org.h2.engine.SessionLocal session>;
+
+        $r9 = virtualinvoke $r4.<org.h2.engine.SessionLocal: org.h2.engine.Database getDatabase()>();
+
+        $r8 = virtualinvoke r7.<org.h2.table.TableFilter: java.lang.String getColumnName(org.h2.table.Column)>(r1);
+
+        specialinvoke $r2.<org.h2.expression.ExpressionColumn: void <init>(org.h2.engine.Database,java.lang.String,java.lang.String,java.lang.String)>($r9, r5, r6, $r8);
+
+        $r10 = r3.<org.h2.command.query.Select: java.util.ArrayList expressions>;
+
+        $i0 = i1;
+
+        i1 = i1 + 1;
+
+        virtualinvoke $r10.<java.util.ArrayList: void add(int,java.lang.Object)>($i0, $r2);
+
+     label2:
+        return i1;
+    }
+
+    public void init()
+    {
+        org.h2.message.DbException $r39, $r56;
+        org.h2.engine.Database $r38;
+        org.h2.engine.SessionLocal $r10, $r28, $r30, $r31;
+        org.h2.table.TableFilter r72;
+        java.util.ArrayList $r2, $r3, $r6, $r7, $r11, $r12, $r14, $r15, $r20, $r23, $r25, $r26, $r34, $r41, $r42, $r44, $r45, $r46, $r50, $r51, $r54, $r55, r59, $r69, $r73;
+        java.lang.String $r29, $r32, $r37, $r53, r65, r66;
+        boolean[] $r19, $r70;
+        java.lang.RuntimeException $r57;
+        org.h2.expression.Expression $r8, $r9, $r36, $r40, $r43, r60, r61, r63, r64, r67;
+        org.h2.expression.Expression[] $r4, $r5, r62;
+        int[] $r16, $r17, $r22, $r24, $r48, $r49, r68, $r71;
+        boolean $z0, $z1, $z2, $z3, $z4, $z5, $z6, $z7;
+        org.h2.command.query.Select r0;
+        int $i0, $i1, $i2, $i3, $i4, $i5, $i6, $i7, $i8, $i9, i10, $i11, i12, i13, i14, i15, i16, i17, i18, i19, i20, i21, i22, i23, i24, i25, i26, i27, i28, i29, $i30, $i31, i32, i33, $i35, $i37, $i39, $i41;
+        java.util.Iterator $r18;
+        java.lang.Object $r13, $r21, $r27, $r33, $r35, $r52;
+        java.util.BitSet $r74;
+        java.util.Comparator $r1;
+
+        r0 := @this: org.h2.command.query.Select;
+
+        $z0 = r0.<org.h2.command.query.Select: boolean checkInit>;
+
+        if $z0 == false goto label01;
+
+        $r57 = staticinvoke <org.h2.message.DbException: java.lang.RuntimeException getInternalError()>();
+
+        throw $r57;
+
+     label01:
+        $r2 = r0.<org.h2.command.query.Select: java.util.ArrayList filters>;
+
+        $r1 = <org.h2.table.TableFilter: java.util.Comparator ORDER_IN_FROM_COMPARATOR>;
+
+        virtualinvoke $r2.<java.util.ArrayList: void sort(java.util.Comparator)>($r1);
+
+        specialinvoke r0.<org.h2.command.query.Select: void expandColumnList()>();
+
+        $r3 = r0.<org.h2.command.query.Select: java.util.ArrayList expressions>;
+
+        $i0 = virtualinvoke $r3.<java.util.ArrayList: int size()>();
+
+        r0.<org.h2.command.query.Select: int visibleColumnCount> = $i0;
+
+        if $i0 <= 16384 goto label02;
+
+        $i35 = (int) 54011;
+
+        $r56 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException get(int,java.lang.String)>($i35, "16384");
+
+        throw $r56;
+
+     label02:
+        $r4 = r0.<org.h2.command.query.Select: org.h2.expression.Expression[] distinctExpressions>;
+
+        if $r4 != null goto label03;
+
+        $r54 = r0.<org.h2.command.query.Select: java.util.ArrayList orderList>;
+
+        if $r54 != null goto label03;
+
+        $r55 = r0.<org.h2.command.query.Select: java.util.ArrayList group>;
+
+        if $r55 == null goto label06;
+
+     label03:
+        $r73 = new java.util.ArrayList;
+
+        $i9 = r0.<org.h2.command.query.Select: int visibleColumnCount>;
+
+        specialinvoke $r73.<java.util.ArrayList: void <init>(int)>($i9);
+
+        r59 = $r73;
+
+        i10 = 0;
+
+     label04:
+        $i11 = r0.<org.h2.command.query.Select: int visibleColumnCount>;
+
+        if i10 >= $i11 goto label05;
+
+        $r51 = r0.<org.h2.command.query.Select: java.util.ArrayList expressions>;
+
+        $r52 = virtualinvoke $r51.<java.util.ArrayList: java.lang.Object get(int)>(i10);
+
+        r60 = (org.h2.expression.Expression) $r52;
+
+        r61 = virtualinvoke r60.<org.h2.expression.Expression: org.h2.expression.Expression getNonAliasExpression()>();
+
+        $r53 = virtualinvoke r61.<org.h2.expression.Expression: java.lang.String getSQL(int,int)>(0, 2);
+
+        virtualinvoke $r73.<java.util.ArrayList: boolean add(java.lang.Object)>($r53);
+
+        i10 = i10 + 1;
+
+        goto label04;
+
+     label05:
+        goto label07;
+
+     label06:
+        r59 = null;
+
+     label07:
+        $r5 = r0.<org.h2.command.query.Select: org.h2.expression.Expression[] distinctExpressions>;
+
+        if $r5 == null goto label11;
+
+        $r74 = new java.util.BitSet;
+
+        specialinvoke $r74.<java.util.BitSet: void <init>()>();
+
+        r62 = r0.<org.h2.command.query.Select: org.h2.expression.Expression[] distinctExpressions>;
+
+        i12 = lengthof r62;
+
+        i13 = 0;
+
+     label08:
+        if i13 >= i12 goto label09;
+
+        r63 = r62[i13];
+
+        $r50 = r0.<org.h2.command.query.Select: java.util.ArrayList filters>;
+
+        $i8 = virtualinvoke r0.<org.h2.command.query.Select: int initExpression(java.util.ArrayList,org.h2.expression.Expression,boolean,java.util.ArrayList)>(r59, r63, 0, $r50);
+
+        virtualinvoke $r74.<java.util.BitSet: void set(int)>($i8);
+
+        i13 = i13 + 1;
+
+        goto label08;
+
+     label09:
+        i14 = 0;
+
+        i15 = virtualinvoke $r74.<java.util.BitSet: int cardinality()>();
+
+        $r48 = newarray (int)[i15];
+
+        r0.<org.h2.command.query.Select: int[] distinctIndexes> = $r48;
+
+        i16 = 0;
+
+     label10:
+        if i16 >= i15 goto label11;
+
+        i17 = virtualinvoke $r74.<java.util.BitSet: int nextSetBit(int)>(i14);
+
+        $r49 = r0.<org.h2.command.query.Select: int[] distinctIndexes>;
+
+        $r49[i16] = i17;
+
+        i14 = i17 + 1;
+
+        i16 = i16 + 1;
+
+        goto label10;
+
+     label11:
+        $r6 = r0.<org.h2.command.query.Select: java.util.ArrayList orderList>;
+
+        if $r6 == null goto label12;
+
+        $z6 = virtualinvoke r0.<org.h2.command.query.Select: boolean isAnyDistinct()>();
+
+        $r46 = r0.<org.h2.command.query.Select: java.util.ArrayList filters>;
+
+        virtualinvoke r0.<org.h2.command.query.Select: boolean initOrder(java.util.ArrayList,boolean,java.util.ArrayList)>(r59, $z6, $r46);
+
+     label12:
+        $r7 = r0.<org.h2.command.query.Select: java.util.ArrayList expressions>;
+
+        $i1 = virtualinvoke $r7.<java.util.ArrayList: int size()>();
+
+        r0.<org.h2.command.query.Select: int resultColumnCount> = $i1;
+
+        $r8 = r0.<org.h2.command.query.Select: org.h2.expression.Expression having>;
+
+        if $r8 == null goto label13;
+
+        $r44 = r0.<org.h2.command.query.Select: java.util.ArrayList expressions>;
+
+        $r43 = r0.<org.h2.command.query.Select: org.h2.expression.Expression having>;
+
+        virtualinvoke $r44.<java.util.ArrayList: boolean add(java.lang.Object)>($r43);
+
+        $r45 = r0.<org.h2.command.query.Select: java.util.ArrayList expressions>;
+
+        $i6 = virtualinvoke $r45.<java.util.ArrayList: int size()>();
+
+        $i7 = $i6 - 1;
+
+        r0.<org.h2.command.query.Select: int havingIndex> = $i7;
+
+        r0.<org.h2.command.query.Select: org.h2.expression.Expression having> = null;
+
+        goto label14;
+
+     label13:
+        $i37 = (int) -1;
+
+        r0.<org.h2.command.query.Select: int havingIndex> = $i37;
+
+     label14:
+        $r9 = r0.<org.h2.command.query.Select: org.h2.expression.Expression qualify>;
+
+        if $r9 == null goto label15;
+
+        $r41 = r0.<org.h2.command.query.Select: java.util.ArrayList expressions>;
+
+        $r40 = r0.<org.h2.command.query.Select: org.h2.expression.Expression qualify>;
+
+        virtualinvoke $r41.<java.util.ArrayList: boolean add(java.lang.Object)>($r40);
+
+        $r42 = r0.<org.h2.command.query.Select: java.util.ArrayList expressions>;
+
+        $i4 = virtualinvoke $r42.<java.util.ArrayList: int size()>();
+
+        $i5 = $i4 - 1;
+
+        r0.<org.h2.command.query.Select: int qualifyIndex> = $i5;
+
+        r0.<org.h2.command.query.Select: org.h2.expression.Expression qualify> = null;
+
+        goto label16;
+
+     label15:
+        $i39 = (int) -1;
+
+        r0.<org.h2.command.query.Select: int qualifyIndex> = $i39;
+
+     label16:
+        $z1 = r0.<org.h2.command.query.Select: boolean withTies>;
+
+        if $z1 == false goto label17;
+
+        $z5 = virtualinvoke r0.<org.h2.command.query.Select: boolean hasOrder()>();
+
+        if $z5 != 0 goto label17;
+
+        $r39 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException get(int)>(90122);
+
+        throw $r39;
+
+     label17:
+        $r10 = r0.<org.h2.command.query.Select: org.h2.engine.SessionLocal session>;
+
+        $r38 = virtualinvoke $r10.<org.h2.engine.SessionLocal: org.h2.engine.Database getDatabase()>();
+
+        $r11 = r0.<org.h2.command.query.Select: java.util.ArrayList group>;
+
+        if $r11 == null goto label37;
+
+        $r14 = r0.<org.h2.command.query.Select: java.util.ArrayList group>;
+
+        i18 = virtualinvoke $r14.<java.util.ArrayList: int size()>();
+
+        i19 = virtualinvoke r59.<java.util.ArrayList: int size()>();
+
+        $r15 = r0.<org.h2.command.query.Select: java.util.ArrayList expressions>;
+
+        i20 = virtualinvoke $r15.<java.util.ArrayList: int size()>();
+
+        if i20 <= i19 goto label19;
+
+        virtualinvoke r59.<java.util.ArrayList: void ensureCapacity(int)>(i20);
+
+        i21 = i19;
+
+     label18:
+        if i21 >= i20 goto label19;
+
+        $r34 = r0.<org.h2.command.query.Select: java.util.ArrayList expressions>;
+
+        $r35 = virtualinvoke $r34.<java.util.ArrayList: java.lang.Object get(int)>(i21);
+
+        $r36 = (org.h2.expression.Expression) $r35;
+
+        $r37 = virtualinvoke $r36.<org.h2.expression.Expression: java.lang.String getSQL(int,int)>(0, 2);
+
+        virtualinvoke r59.<java.util.ArrayList: boolean add(java.lang.Object)>($r37);
+
+        i21 = i21 + 1;
+
+        goto label18;
+
+     label19:
+        $r16 = newarray (int)[i18];
+
+        r0.<org.h2.command.query.Select: int[] groupIndex> = $r16;
+
+        i22 = 0;
+
+     label20:
+        if i22 >= i18 goto label30;
+
+        $r20 = r0.<org.h2.command.query.Select: java.util.ArrayList group>;
+
+        $r21 = virtualinvoke $r20.<java.util.ArrayList: java.lang.Object get(int)>(i22);
+
+        r64 = (org.h2.expression.Expression) $r21;
+
+        r65 = virtualinvoke r64.<org.h2.expression.Expression: java.lang.String getSQL(int,int)>(0, 2);
+
+        $i41 = (int) -1;
+
+        i23 = $i41;
+
+        i24 = 0;
+
+     label21:
+        if i24 >= i19 goto label23;
+
+        $r33 = virtualinvoke r59.<java.util.ArrayList: java.lang.Object get(int)>(i24);
+
+        r66 = (java.lang.String) $r33;
+
+        $z4 = virtualinvoke $r38.<org.h2.engine.Database: boolean equalsIdentifiers(java.lang.String,java.lang.String)>(r66, r65);
+
+        if $z4 == false goto label22;
+
+        i23 = specialinvoke r0.<org.h2.command.query.Select: int mergeGroupByExpressions(org.h2.engine.Database,int,java.util.ArrayList,boolean)>($r38, i24, r59, 0);
+
+        goto label23;
+
+     label22:
+        i24 = i24 + 1;
+
+        goto label21;
+
+     label23:
+        if i23 >= 0 goto label27;
+
+        i25 = 0;
+
+     label24:
+        if i25 >= i19 goto label27;
+
+        $r26 = r0.<org.h2.command.query.Select: java.util.ArrayList expressions>;
+
+        $r27 = virtualinvoke $r26.<java.util.ArrayList: java.lang.Object get(int)>(i25);
+
+        r67 = (org.h2.expression.Expression) $r27;
+
+        $r28 = r0.<org.h2.command.query.Select: org.h2.engine.SessionLocal session>;
+
+        $r29 = virtualinvoke r67.<org.h2.expression.Expression: java.lang.String getAlias(org.h2.engine.SessionLocal,int)>($r28, i25);
+
+        $z2 = virtualinvoke $r38.<org.h2.engine.Database: boolean equalsIdentifiers(java.lang.String,java.lang.String)>(r65, $r29);
+
+        if $z2 == false goto label25;
+
+        i23 = specialinvoke r0.<org.h2.command.query.Select: int mergeGroupByExpressions(org.h2.engine.Database,int,java.util.ArrayList,boolean)>($r38, i25, r59, 1);
+
+        goto label27;
+
+     label25:
+        $r30 = r0.<org.h2.command.query.Select: org.h2.engine.SessionLocal session>;
+
+        r65 = virtualinvoke r64.<org.h2.expression.Expression: java.lang.String getAlias(org.h2.engine.SessionLocal,int)>($r30, i25);
+
+        $r31 = r0.<org.h2.command.query.Select: org.h2.engine.SessionLocal session>;
+
+        $r32 = virtualinvoke r67.<org.h2.expression.Expression: java.lang.String getAlias(org.h2.engine.SessionLocal,int)>($r31, i25);
+
+        $z3 = virtualinvoke $r38.<org.h2.engine.Database: boolean equalsIdentifiers(java.lang.String,java.lang.String)>(r65, $r32);
+
+        if $z3 == false goto label26;
+
+        i23 = specialinvoke r0.<org.h2.command.query.Select: int mergeGroupByExpressions(org.h2.engine.Database,int,java.util.ArrayList,boolean)>($r38, i25, r59, 1);
+
+        goto label27;
+
+     label26:
+        i25 = i25 + 1;
+
+        goto label24;
+
+     label27:
+        if i23 >= 0 goto label28;
+
+        $r23 = r0.<org.h2.command.query.Select: java.util.ArrayList expressions>;
+
+        i26 = virtualinvoke $r23.<java.util.ArrayList: int size()>();
+
+        $r24 = r0.<org.h2.command.query.Select: int[] groupIndex>;
+
+        $r24[i22] = i26;
+
+        $r25 = r0.<org.h2.command.query.Select: java.util.ArrayList expressions>;
+
+        virtualinvoke $r25.<java.util.ArrayList: boolean add(java.lang.Object)>(r64);
+
+        goto label29;
+
+     label28:
+        $r22 = r0.<org.h2.command.query.Select: int[] groupIndex>;
+
+        $r22[i22] = i23;
+
+     label29:
+        i22 = i22 + 1;
+
+        goto label20;
+
+     label30:
+        $r17 = r0.<org.h2.command.query.Select: int[] groupByCopies>;
+
+        if $r17 == null goto label34;
+
+        r68 = r0.<org.h2.command.query.Select: int[] groupByCopies>;
+
+        i27 = lengthof r68;
+
+        i28 = 0;
+
+     label31:
+        if i28 >= i27 goto label33;
+
+        i29 = r68[i28];
+
+        if i29 < 0 goto label32;
+
+        goto label34;
+
+     label32:
+        i28 = i28 + 1;
+
+        goto label31;
+
+     label33:
+        r0.<org.h2.command.query.Select: int[] groupByCopies> = null;
+
+     label34:
+        $r69 = r0.<org.h2.command.query.Select: java.util.ArrayList expressions>;
+
+        $i30 = virtualinvoke $r69.<java.util.ArrayList: int size()>();
+
+        $r70 = newarray (boolean)[$i30];
+
+        r0.<org.h2.command.query.Select: boolean[] groupByExpression> = $r70;
+
+        $r71 = r0.<org.h2.command.query.Select: int[] groupIndex>;
+
+        $i31 = lengthof $r71;
+
+        i32 = 0;
+
+     label35:
+        if i32 >= $i31 goto label36;
+
+        i33 = $r71[i32];
+
+        $r19 = r0.<org.h2.command.query.Select: boolean[] groupByExpression>;
+
+        $r19[i33] = 1;
+
+        i32 = i32 + 1;
+
+        goto label35;
+
+     label36:
+        r0.<org.h2.command.query.Select: java.util.ArrayList group> = null;
+
+     label37:
+        $r12 = r0.<org.h2.command.query.Select: java.util.ArrayList filters>;
+
+        $r18 = virtualinvoke $r12.<java.util.ArrayList: java.util.Iterator iterator()>();
+
+     label38:
+        $z7 = interfaceinvoke $r18.<java.util.Iterator: boolean hasNext()>();
+
+        if $z7 == false goto label39;
+
+        $r13 = interfaceinvoke $r18.<java.util.Iterator: java.lang.Object next()>();
+
+        r72 = (org.h2.table.TableFilter) $r13;
+
+        virtualinvoke r0.<org.h2.command.query.Select: void mapColumns(org.h2.table.ColumnResolver,int)>(r72, 0);
+
+        goto label38;
+
+     label39:
+        $i2 = r0.<org.h2.command.query.Select: int havingIndex>;
+
+        specialinvoke r0.<org.h2.command.query.Select: void mapCondition(int)>($i2);
+
+        $i3 = r0.<org.h2.command.query.Select: int qualifyIndex>;
+
+        specialinvoke r0.<org.h2.command.query.Select: void mapCondition(int)>($i3);
+
+        r0.<org.h2.command.query.Select: boolean checkInit> = 1;
+
+        return;
+    }
+
+    private void mapCondition(int)
+    {
+        org.h2.command.query.SelectListColumnResolver $r4;
+        org.h2.command.query.Select r0;
+        int i0;
+        java.lang.Object $r2;
+        org.h2.expression.Expression r3;
+        java.util.ArrayList $r1;
+
+        r0 := @this: org.h2.command.query.Select;
+
+        i0 := @parameter0: int;
+
+        if i0 < 0 goto label1;
+
+        $r1 = r0.<org.h2.command.query.Select: java.util.ArrayList expressions>;
+
+        $r2 = virtualinvoke $r1.<java.util.ArrayList: java.lang.Object get(int)>(i0);
+
+        r3 = (org.h2.expression.Expression) $r2;
+
+        $r4 = new org.h2.command.query.SelectListColumnResolver;
+
+        specialinvoke $r4.<org.h2.command.query.SelectListColumnResolver: void <init>(org.h2.command.query.Select)>(r0);
+
+        virtualinvoke r3.<org.h2.expression.Expression: void mapColumns(org.h2.table.ColumnResolver,int,int)>($r4, 0, 0);
+
+     label1:
+        return;
+    }
+
+    private int mergeGroupByExpressions(org.h2.engine.Database, int, java.util.ArrayList, boolean)
+    {
+        org.h2.command.query.Select r0;
+        java.util.ArrayList r2;
+        int[] $r1, $r3, $r4, $r6, $r10, $r13;
+        org.h2.engine.Database r7;
+        int $i0, i1, i2, i3, $i4, i5, $i7, $i9, $i11;
+        java.lang.String $r9, $r12, $r14;
+        boolean z0, $z1, $z2;
+        java.lang.Object $r5, $r8, $r11;
+
+        r0 := @this: org.h2.command.query.Select;
+
+        r7 := @parameter0: org.h2.engine.Database;
+
+        i1 := @parameter1: int;
+
+        r2 := @parameter2: java.util.ArrayList;
+
+        z0 := @parameter3: boolean;
+
+        $r1 = r0.<org.h2.command.query.Select: int[] groupByCopies>;
+
+        if $r1 == null goto label03;
+
+        $r13 = r0.<org.h2.command.query.Select: int[] groupByCopies>;
+
+        i2 = $r13[i1];
+
+        if i2 < 0 goto label01;
+
+        return i2;
+
+     label01:
+        $i7 = (int) -2;
+
+        if i2 != $i7 goto label02;
+
+        return i1;
+
+     label02:
+        goto label04;
+
+     label03:
+        $i0 = virtualinvoke r2.<java.util.ArrayList: int size()>();
+
+        $r3 = newarray (int)[$i0];
+
+        r0.<org.h2.command.query.Select: int[] groupByCopies> = $r3;
+
+        $r4 = r0.<org.h2.command.query.Select: int[] groupByCopies>;
+
+        $i9 = (int) -1;
+
+        staticinvoke <java.util.Arrays: void fill(int[],int)>($r4, $i9);
+
+     label04:
+        $r5 = virtualinvoke r2.<java.util.ArrayList: java.lang.Object get(int)>(i1);
+
+        $r14 = (java.lang.String) $r5;
+
+        if z0 == false goto label07;
+
+        i3 = 0;
+
+     label05:
+        if i3 >= i1 goto label07;
+
+        $r11 = virtualinvoke r2.<java.util.ArrayList: java.lang.Object get(int)>(i3);
+
+        $r12 = (java.lang.String) $r11;
+
+        $z2 = virtualinvoke r7.<org.h2.engine.Database: boolean equalsIdentifiers(java.lang.String,java.lang.String)>($r14, $r12);
+
+        if $z2 == false goto label06;
+
+        i1 = i3;
+
+        goto label07;
+
+     label06:
+        i3 = i3 + 1;
+
+        goto label05;
+
+     label07:
+        $i4 = virtualinvoke r2.<java.util.ArrayList: int size()>();
+
+        i5 = i1 + 1;
+
+     label08:
+        if i5 >= $i4 goto label10;
+
+        $r8 = virtualinvoke r2.<java.util.ArrayList: java.lang.Object get(int)>(i5);
+
+        $r9 = (java.lang.String) $r8;
+
+        $z1 = virtualinvoke r7.<org.h2.engine.Database: boolean equalsIdentifiers(java.lang.String,java.lang.String)>($r14, $r9);
+
+        if $z1 == false goto label09;
+
+        $r10 = r0.<org.h2.command.query.Select: int[] groupByCopies>;
+
+        $r10[i5] = i1;
+
+     label09:
+        i5 = i5 + 1;
+
+        goto label08;
+
+     label10:
+        $r6 = r0.<org.h2.command.query.Select: int[] groupByCopies>;
+
+        $i11 = (int) -2;
+
+        $r6[i1] = $i11;
+
+        return i1;
+    }
+
+    public void prepareExpressions()
+    {
+        org.h2.expression.ExpressionVisitor $r14;
+        org.h2.expression.Expression[] $r30, $r32;
+        int[] $r7;
+        boolean $z0, $z1;
+        org.h2.result.SortOrder $r5;
+        org.h2.engine.SessionLocal $r2, $r15, $r23;
+        org.h2.engine.Mode$ExpressionNames $r4, $r18, $r28;
+        java.lang.Object[] $r31;
+        org.h2.command.query.Select r0;
+        org.h2.table.TableFilter $r12;
+        java.util.ArrayList $r1, $r9, $r10, $r19, $r20, $r21, $r26, $r27, $r29;
+        org.h2.engine.Mode $r3;
+        int $i0, $i1, $i2, $i3, $i4, i5;
+        org.h2.table.Table $r13;
+        java.lang.Object $r11, $r22;
+        org.h2.expression.Expression $r6, $r8, $r16, $r17, $r24, $r25;
+
+        r0 := @this: org.h2.command.query.Select;
+
+        $r1 = r0.<org.h2.command.query.Select: java.util.ArrayList orderList>;
+
+        if $r1 == null goto label1;
+
+        $r27 = r0.<org.h2.command.query.Select: java.util.ArrayList orderList>;
+
+        $r26 = r0.<org.h2.command.query.Select: java.util.ArrayList expressions>;
+
+        $i4 = virtualinvoke $r26.<java.util.ArrayList: int size()>();
+
+        virtualinvoke r0.<org.h2.command.query.Select: void prepareOrder(java.util.ArrayList,int)>($r27, $i4);
+
+     label1:
+        $r2 = r0.<org.h2.command.query.Select: org.h2.engine.SessionLocal session>;
+
+        $r3 = virtualinvoke $r2.<org.h2.engine.SessionLocal: org.h2.engine.Mode getMode()>();
+
+        $r28 = $r3.<org.h2.engine.Mode: org.h2.engine.Mode$ExpressionNames expressionNames>;
+
+        $r4 = <org.h2.engine.Mode$ExpressionNames: org.h2.engine.Mode$ExpressionNames ORIGINAL_SQL>;
+
+        if $r28 == $r4 goto label2;
+
+        $r18 = <org.h2.engine.Mode$ExpressionNames: org.h2.engine.Mode$ExpressionNames POSTGRESQL_STYLE>;
+
+        if $r28 != $r18 goto label3;
+
+     label2:
+        specialinvoke r0.<org.h2.command.query.Select: void optimizeExpressionsAndPreserveAliases()>();
+
+        goto label5;
+
+     label3:
+        i5 = 0;
+
+     label4:
+        $r19 = r0.<org.h2.command.query.Select: java.util.ArrayList expressions>;
+
+        $i3 = virtualinvoke $r19.<java.util.ArrayList: int size()>();
+
+        if i5 >= $i3 goto label5;
+
+        $r21 = r0.<org.h2.command.query.Select: java.util.ArrayList expressions>;
+
+        $r20 = r0.<org.h2.command.query.Select: java.util.ArrayList expressions>;
+
+        $r22 = virtualinvoke $r20.<java.util.ArrayList: java.lang.Object get(int)>(i5);
+
+        $r24 = (org.h2.expression.Expression) $r22;
+
+        $r23 = r0.<org.h2.command.query.Select: org.h2.engine.SessionLocal session>;
+
+        $r25 = virtualinvoke $r24.<org.h2.expression.Expression: org.h2.expression.Expression optimize(org.h2.engine.SessionLocal)>($r23);
+
+        virtualinvoke $r21.<java.util.ArrayList: java.lang.Object set(int,java.lang.Object)>(i5, $r25);
+
+        i5 = i5 + 1;
+
+        goto label4;
+
+     label5:
+        $r5 = r0.<org.h2.command.query.Select: org.h2.result.SortOrder sort>;
+
+        if $r5 == null goto label6;
+
+        virtualinvoke r0.<org.h2.command.query.Select: void cleanupOrder()>();
+
+     label6:
+        $r6 = r0.<org.h2.command.query.Select: org.h2.expression.Expression condition>;
+
+        if $r6 == null goto label7;
+
+        $r16 = r0.<org.h2.command.query.Select: org.h2.expression.Expression condition>;
+
+        $r15 = r0.<org.h2.command.query.Select: org.h2.engine.SessionLocal session>;
+
+        $r17 = virtualinvoke $r16.<org.h2.expression.Expression: org.h2.expression.Expression optimizeCondition(org.h2.engine.SessionLocal)>($r15);
+
+        r0.<org.h2.command.query.Select: org.h2.expression.Expression condition> = $r17;
+
+     label7:
+        $z0 = r0.<org.h2.command.query.Select: boolean isGroupQuery>;
+
+        if $z0 == false goto label8;
+
+        $r7 = r0.<org.h2.command.query.Select: int[] groupIndex>;
+
+        if $r7 != null goto label8;
+
+        $i0 = r0.<org.h2.command.query.Select: int havingIndex>;
+
+        if $i0 >= 0 goto label8;
+
+        $i1 = r0.<org.h2.command.query.Select: int qualifyIndex>;
+
+        if $i1 >= 0 goto label8;
+
+        $r8 = r0.<org.h2.command.query.Select: org.h2.expression.Expression condition>;
+
+        if $r8 != null goto label8;
+
+        $r9 = r0.<org.h2.command.query.Select: java.util.ArrayList filters>;
+
+        $i2 = virtualinvoke $r9.<java.util.ArrayList: int size()>();
+
+        if $i2 != 1 goto label8;
+
+        $r10 = r0.<org.h2.command.query.Select: java.util.ArrayList filters>;
+
+        $r11 = virtualinvoke $r10.<java.util.ArrayList: java.lang.Object get(int)>(0);
+
+        $r12 = (org.h2.table.TableFilter) $r11;
+
+        $r13 = virtualinvoke $r12.<org.h2.table.TableFilter: org.h2.table.Table getTable()>();
+
+        $r14 = staticinvoke <org.h2.expression.ExpressionVisitor: org.h2.expression.ExpressionVisitor getOptimizableVisitor(org.h2.table.Table)>($r13);
+
+        $z1 = virtualinvoke r0.<org.h2.command.query.Select: boolean isEverything(org.h2.expression.ExpressionVisitor)>($r14);
+
+        r0.<org.h2.command.query.Select: boolean isQuickAggregateQuery> = $z1;
+
+     label8:
+        $r29 = r0.<org.h2.command.query.Select: java.util.ArrayList expressions>;
+
+        $r30 = newarray (org.h2.expression.Expression)[0];
+
+        $r31 = virtualinvoke $r29.<java.util.ArrayList: java.lang.Object[] toArray(java.lang.Object[])>($r30);
+
+        $r32 = (org.h2.expression.Expression[]) $r31;
+
+        r0.<org.h2.command.query.Select: org.h2.expression.Expression[] expressionArray> = $r32;
+
+        return;
+    }
+
+    public void preparePlan()
+    {
+        org.h2.engine.Database $r23;
+        org.h2.engine.SessionLocal $r2, $r22, $r37;
+        org.h2.table.TableFilter $r3, $r5, $r6, $r7, $r10, $r11, $r15, $r31, $r33, r40, $r46;
+        java.util.ArrayList $r25, $r26, $r28, $r35;
+        org.h2.table.Column $r18, $r19, r43;
+        org.h2.expression.ExpressionColumn $r30;
+        org.h2.engine.DbSettings $r24;
+        org.h2.expression.Expression $r1, $r27, $r38, r41, r42;
+        org.h2.index.Index $r8, r44, r45, r48, r49, r52, r53;
+        boolean $z0, $z1, $z2, $z3, $z4, $z5, $z6, $z7, $z8, $z9, $z10, $z11, $z12, $z13, $z14, $z15, $z16, z17, $z18, $z19;
+        org.h2.table.IndexColumn[] $r12, $r13, $r14, r50, r51;
+        org.h2.result.SortOrder $r47;
+        org.h2.table.IndexColumn $r16, $r17, $r20, $r21;
+        org.h2.command.query.Select r0;
+        org.h2.index.IndexType $r4, $r9, $r34;
+        int $i0, $i1, $i2, $i3, $i4, $i5, $i6, i7, i8;
+        org.h2.table.Table $r32;
+        double $d0;
+        java.util.Iterator r39;
+        java.lang.Object $r29, $r36;
+
+        r0 := @this: org.h2.command.query.Select;
+
+        $r1 = r0.<org.h2.command.query.Select: org.h2.expression.Expression condition>;
+
+        if $r1 == null goto label03;
+
+        $r35 = r0.<org.h2.command.query.Select: java.util.ArrayList filters>;
+
+        r39 = virtualinvoke $r35.<java.util.ArrayList: java.util.Iterator iterator()>();
+
+     label01:
+        $z14 = interfaceinvoke r39.<java.util.Iterator: boolean hasNext()>();
+
+        if $z14 == false goto label03;
+
+        $r36 = interfaceinvoke r39.<java.util.Iterator: java.lang.Object next()>();
+
+        r40 = (org.h2.table.TableFilter) $r36;
+
+        $z15 = virtualinvoke r40.<org.h2.table.TableFilter: boolean isJoinOuter()>();
+
+        if $z15 != 0 goto label02;
+
+        $z16 = virtualinvoke r40.<org.h2.table.TableFilter: boolean isJoinOuterIndirect()>();
+
+        if $z16 != 0 goto label02;
+
+        $r38 = r0.<org.h2.command.query.Select: org.h2.expression.Expression condition>;
+
+        $r37 = r0.<org.h2.command.query.Select: org.h2.engine.SessionLocal session>;
+
+        virtualinvoke $r38.<org.h2.expression.Expression: void createIndexConditions(org.h2.engine.SessionLocal,org.h2.table.TableFilter)>($r37, r40);
+
+     label02:
+        goto label01;
+
+     label03:
+        $r2 = r0.<org.h2.command.query.Select: org.h2.engine.SessionLocal session>;
+
+        $z0 = virtualinvoke $r2.<org.h2.engine.SessionLocal: boolean isParsingCreateView()>();
+
+        $d0 = specialinvoke r0.<org.h2.command.query.Select: double preparePlan(boolean)>($z0);
+
+        r0.<org.h2.command.query.Select: double cost> = $d0;
+
+        $z1 = r0.<org.h2.command.query.Select: boolean distinct>;
+
+        if $z1 == false goto label05;
+
+        $r22 = r0.<org.h2.command.query.Select: org.h2.engine.SessionLocal session>;
+
+        $r23 = virtualinvoke $r22.<org.h2.engine.SessionLocal: org.h2.engine.Database getDatabase()>();
+
+        $r24 = virtualinvoke $r23.<org.h2.engine.Database: org.h2.engine.DbSettings getSettings()>();
+
+        $z10 = $r24.<org.h2.engine.DbSettings: boolean optimizeDistinct>;
+
+        if $z10 == false goto label05;
+
+        $z11 = r0.<org.h2.command.query.Select: boolean isGroupQuery>;
+
+        if $z11 != 0 goto label05;
+
+        $r25 = r0.<org.h2.command.query.Select: java.util.ArrayList filters>;
+
+        $i5 = virtualinvoke $r25.<java.util.ArrayList: int size()>();
+
+        if $i5 != 1 goto label05;
+
+        $r26 = r0.<org.h2.command.query.Select: java.util.ArrayList expressions>;
+
+        $i6 = virtualinvoke $r26.<java.util.ArrayList: int size()>();
+
+        if $i6 != 1 goto label05;
+
+        $r27 = r0.<org.h2.command.query.Select: org.h2.expression.Expression condition>;
+
+        if $r27 != null goto label05;
+
+        $r28 = r0.<org.h2.command.query.Select: java.util.ArrayList expressions>;
+
+        $r29 = virtualinvoke $r28.<java.util.ArrayList: java.lang.Object get(int)>(0);
+
+        r41 = (org.h2.expression.Expression) $r29;
+
+        r42 = virtualinvoke r41.<org.h2.expression.Expression: org.h2.expression.Expression getNonAliasExpression()>();
+
+        $z12 = r42 instanceof org.h2.expression.ExpressionColumn;
+
+        if $z12 == false goto label05;
+
+        $r30 = (org.h2.expression.ExpressionColumn) r42;
+
+        r43 = virtualinvoke $r30.<org.h2.expression.ExpressionColumn: org.h2.table.Column getColumn()>();
+
+        i7 = virtualinvoke r43.<org.h2.table.Column: int getSelectivity()>();
+
+        $r31 = r0.<org.h2.command.query.Select: org.h2.table.TableFilter topTableFilter>;
+
+        $r32 = virtualinvoke $r31.<org.h2.table.TableFilter: org.h2.table.Table getTable()>();
+
+        r44 = virtualinvoke $r32.<org.h2.table.Table: org.h2.index.Index getIndexForColumn(org.h2.table.Column,boolean,boolean)>(r43, 0, 1);
+
+        if r44 == null goto label05;
+
+        if i7 == 50 goto label05;
+
+        if i7 >= 20 goto label05;
+
+        $r33 = r0.<org.h2.command.query.Select: org.h2.table.TableFilter topTableFilter>;
+
+        r45 = virtualinvoke $r33.<org.h2.table.TableFilter: org.h2.index.Index getIndex()>();
+
+        if r45 == null goto label04;
+
+        $r34 = virtualinvoke r45.<org.h2.index.Index: org.h2.index.IndexType getIndexType()>();
+
+        $z13 = virtualinvoke $r34.<org.h2.index.IndexType: boolean isScan()>();
+
+        if $z13 != 0 goto label04;
+
+        if r44 != r45 goto label05;
+
+     label04:
+        $r46 = r0.<org.h2.command.query.Select: org.h2.table.TableFilter topTableFilter>;
+
+        virtualinvoke $r46.<org.h2.table.TableFilter: void setIndex(org.h2.index.Index)>(r44);
+
+        r0.<org.h2.command.query.Select: boolean isDistinctQuery> = 1;
+
+     label05:
+        $r47 = r0.<org.h2.command.query.Select: org.h2.result.SortOrder sort>;
+
+        if $r47 == null goto label13;
+
+        $z4 = r0.<org.h2.command.query.Select: boolean isQuickAggregateQuery>;
+
+        if $z4 != 0 goto label13;
+
+        $z5 = r0.<org.h2.command.query.Select: boolean isGroupQuery>;
+
+        if $z5 != 0 goto label13;
+
+        r48 = specialinvoke r0.<org.h2.command.query.Select: org.h2.index.Index getSortIndex()>();
+
+        $r6 = r0.<org.h2.command.query.Select: org.h2.table.TableFilter topTableFilter>;
+
+        r49 = virtualinvoke $r6.<org.h2.table.TableFilter: org.h2.index.Index getIndex()>();
+
+        if r48 == null goto label12;
+
+        if r49 == null goto label12;
+
+        $r9 = virtualinvoke r49.<org.h2.index.Index: org.h2.index.IndexType getIndexType()>();
+
+        $z8 = virtualinvoke $r9.<org.h2.index.IndexType: boolean isScan()>();
+
+        if $z8 != 0 goto label06;
+
+        if r49 != r48 goto label07;
+
+     label06:
+        $r10 = r0.<org.h2.command.query.Select: org.h2.table.TableFilter topTableFilter>;
+
+        virtualinvoke $r10.<org.h2.table.TableFilter: void setIndex(org.h2.index.Index)>(r48);
+
+        $r11 = r0.<org.h2.command.query.Select: org.h2.table.TableFilter topTableFilter>;
+
+        $z9 = virtualinvoke $r11.<org.h2.table.TableFilter: boolean hasInComparisons()>();
+
+        if $z9 != 0 goto label12;
+
+        r0.<org.h2.command.query.Select: boolean sortUsingIndex> = 1;
+
+        goto label12;
+
+     label07:
+        $r12 = virtualinvoke r48.<org.h2.index.Index: org.h2.table.IndexColumn[] getIndexColumns()>();
+
+        if $r12 == null goto label12;
+
+        $r13 = virtualinvoke r48.<org.h2.index.Index: org.h2.table.IndexColumn[] getIndexColumns()>();
+
+        $i1 = lengthof $r13;
+
+        $r14 = virtualinvoke r49.<org.h2.index.Index: org.h2.table.IndexColumn[] getIndexColumns()>();
+
+        $i0 = lengthof $r14;
+
+        if $i1 < $i0 goto label12;
+
+        r50 = virtualinvoke r48.<org.h2.index.Index: org.h2.table.IndexColumn[] getIndexColumns()>();
+
+        r51 = virtualinvoke r49.<org.h2.index.Index: org.h2.table.IndexColumn[] getIndexColumns()>();
+
+        z17 = 0;
+
+        i8 = 0;
+
+     label08:
+        $i2 = lengthof r51;
+
+        if i8 >= $i2 goto label11;
+
+        $r16 = r50[i8];
+
+        $r19 = $r16.<org.h2.table.IndexColumn: org.h2.table.Column column>;
+
+        $r17 = r51[i8];
+
+        $r18 = $r17.<org.h2.table.IndexColumn: org.h2.table.Column column>;
+
+        if $r19 == $r18 goto label09;
+
+        z17 = 0;
+
+        goto label11;
+
+     label09:
+        $r20 = r50[i8];
+
+        $i4 = $r20.<org.h2.table.IndexColumn: int sortType>;
+
+        $r21 = r51[i8];
+
+        $i3 = $r21.<org.h2.table.IndexColumn: int sortType>;
+
+        if $i4 == $i3 goto label10;
+
+        z17 = 1;
+
+     label10:
+        i8 = i8 + 1;
+
+        goto label08;
+
+     label11:
+        if z17 == false goto label12;
+
+        $r15 = r0.<org.h2.command.query.Select: org.h2.table.TableFilter topTableFilter>;
+
+        virtualinvoke $r15.<org.h2.table.TableFilter: void setIndex(org.h2.index.Index)>(r48);
+
+        r0.<org.h2.command.query.Select: boolean sortUsingIndex> = 1;
+
+     label12:
+        $z18 = r0.<org.h2.command.query.Select: boolean sortUsingIndex>;
+
+        if $z18 == false goto label13;
+
+        $z6 = r0.<org.h2.command.query.Select: boolean isForUpdate>;
+
+        if $z6 == false goto label13;
+
+        $r7 = r0.<org.h2.command.query.Select: org.h2.table.TableFilter topTableFilter>;
+
+        $r8 = virtualinvoke $r7.<org.h2.table.TableFilter: org.h2.index.Index getIndex()>();
+
+        $z7 = virtualinvoke $r8.<org.h2.index.Index: boolean isRowIdIndex()>();
+
+        if $z7 != 0 goto label13;
+
+        r0.<org.h2.command.query.Select: boolean sortUsingIndex> = 0;
+
+     label13:
+        $z19 = r0.<org.h2.command.query.Select: boolean isQuickAggregateQuery>;
+
+        if $z19 != 0 goto label15;
+
+        $z2 = r0.<org.h2.command.query.Select: boolean isGroupQuery>;
+
+        if $z2 == false goto label15;
+
+        r52 = specialinvoke r0.<org.h2.command.query.Select: org.h2.index.Index getGroupSortedIndex()>();
+
+        if r52 == null goto label15;
+
+        $r3 = r0.<org.h2.command.query.Select: org.h2.table.TableFilter topTableFilter>;
+
+        r53 = virtualinvoke $r3.<org.h2.table.TableFilter: org.h2.index.Index getIndex()>();
+
+        if r53 == null goto label15;
+
+        $r4 = virtualinvoke r53.<org.h2.index.Index: org.h2.index.IndexType getIndexType()>();
+
+        $z3 = virtualinvoke $r4.<org.h2.index.IndexType: boolean isScan()>();
+
+        if $z3 != 0 goto label14;
+
+        if r53 != r52 goto label15;
+
+     label14:
+        $r5 = r0.<org.h2.command.query.Select: org.h2.table.TableFilter topTableFilter>;
+
+        virtualinvoke $r5.<org.h2.table.TableFilter: void setIndex(org.h2.index.Index)>(r52);
+
+        r0.<org.h2.command.query.Select: boolean isGroupSortedQuery> = 1;
+
+     label15:
+        r0.<org.h2.command.query.Select: boolean isPrepared> = 1;
+
+        return;
+    }
+
+    private void optimizeExpressionsAndPreserveAliases()
+    {
+        org.h2.command.query.Select r0;
+        java.util.ArrayList $r1, $r2, $r6;
+        int $i0, $i1, i2;
+        java.lang.String r8, $r11;
+        org.h2.expression.Alias $r12;
+        boolean $z0;
+        org.h2.engine.SessionLocal $r5, $r7, $r9, $r10;
+        java.lang.Object $r3;
+        org.h2.expression.Expression r4, r13;
+
+        r0 := @this: org.h2.command.query.Select;
+
+        i2 = 0;
+
+     label1:
+        $r1 = r0.<org.h2.command.query.Select: java.util.ArrayList expressions>;
+
+        $i0 = virtualinvoke $r1.<java.util.ArrayList: int size()>();
+
+        if i2 >= $i0 goto label5;
+
+        $r2 = r0.<org.h2.command.query.Select: java.util.ArrayList expressions>;
+
+        $r3 = virtualinvoke $r2.<java.util.ArrayList: java.lang.Object get(int)>(i2);
+
+        r4 = (org.h2.expression.Expression) $r3;
+
+        $i1 = r0.<org.h2.command.query.Select: int visibleColumnCount>;
+
+        if i2 >= $i1 goto label3;
+
+        $r7 = r0.<org.h2.command.query.Select: org.h2.engine.SessionLocal session>;
+
+        r8 = virtualinvoke r4.<org.h2.expression.Expression: java.lang.String getAlias(org.h2.engine.SessionLocal,int)>($r7, i2);
+
+        $r9 = r0.<org.h2.command.query.Select: org.h2.engine.SessionLocal session>;
+
+        r13 = virtualinvoke r4.<org.h2.expression.Expression: org.h2.expression.Expression optimize(org.h2.engine.SessionLocal)>($r9);
+
+        $r10 = r0.<org.h2.command.query.Select: org.h2.engine.SessionLocal session>;
+
+        $r11 = virtualinvoke r13.<org.h2.expression.Expression: java.lang.String getAlias(org.h2.engine.SessionLocal,int)>($r10, i2);
+
+        $z0 = virtualinvoke $r11.<java.lang.String: boolean equals(java.lang.Object)>(r8);
+
+        if $z0 != 0 goto label2;
+
+        $r12 = new org.h2.expression.Alias;
+
+        specialinvoke $r12.<org.h2.expression.Alias: void <init>(org.h2.expression.Expression,java.lang.String,boolean)>(r13, r8, 1);
+
+        r13 = $r12;
+
+     label2:
+        goto label4;
+
+     label3:
+        $r5 = r0.<org.h2.command.query.Select: org.h2.engine.SessionLocal session>;
+
+        r13 = virtualinvoke r4.<org.h2.expression.Expression: org.h2.expression.Expression optimize(org.h2.engine.SessionLocal)>($r5);
+
+     label4:
+        $r6 = r0.<org.h2.command.query.Select: java.util.ArrayList expressions>;
+
+        virtualinvoke $r6.<java.util.ArrayList: java.lang.Object set(int,java.lang.Object)>(i2, r13);
+
+        i2 = i2 + 1;
+
+        goto label1;
+
+     label5:
+        return;
+    }
+
+    public double getCost()
+    {
+        org.h2.command.query.Select r0;
+        double $d0;
+
+        r0 := @this: org.h2.command.query.Select;
+
+        $d0 = r0.<org.h2.command.query.Select: double cost>;
+
+        return $d0;
+    }
+
+    public java.util.HashSet getTables()
+    {
+        java.util.Iterator r3;
+        org.h2.command.query.Select r1;
+        org.h2.table.TableFilter r5;
+        java.util.ArrayList $r2;
+        java.util.HashSet $r0;
+        java.lang.Object $r4;
+        org.h2.table.Table $r6;
+        boolean $z0;
+
+        r1 := @this: org.h2.command.query.Select;
+
+        $r0 = new java.util.HashSet;
+
+        specialinvoke $r0.<java.util.HashSet: void <init>()>();
+
+        $r2 = r1.<org.h2.command.query.Select: java.util.ArrayList filters>;
+
+        r3 = virtualinvoke $r2.<java.util.ArrayList: java.util.Iterator iterator()>();
+
+     label1:
+        $z0 = interfaceinvoke r3.<java.util.Iterator: boolean hasNext()>();
+
+        if $z0 == false goto label2;
+
+        $r4 = interfaceinvoke r3.<java.util.Iterator: java.lang.Object next()>();
+
+        r5 = (org.h2.table.TableFilter) $r4;
+
+        $r6 = virtualinvoke r5.<org.h2.table.TableFilter: org.h2.table.Table getTable()>();
+
+        virtualinvoke $r0.<java.util.HashSet: boolean add(java.lang.Object)>($r6);
+
+        goto label1;
+
+     label2:
+        return $r0;
+    }
+
+    public void fireBeforeSelectTriggers()
+    {
+        java.util.Iterator r2;
+        org.h2.command.query.Select r0;
+        org.h2.table.TableFilter r4;
+        org.h2.engine.SessionLocal $r5;
+        java.util.ArrayList $r1;
+        java.lang.Object $r3;
+        org.h2.table.Table $r6;
+        boolean $z0;
+
+        r0 := @this: org.h2.command.query.Select;
+
+        $r1 = r0.<org.h2.command.query.Select: java.util.ArrayList filters>;
+
+        r2 = virtualinvoke $r1.<java.util.ArrayList: java.util.Iterator iterator()>();
+
+     label1:
+        $z0 = interfaceinvoke r2.<java.util.Iterator: boolean hasNext()>();
+
+        if $z0 == false goto label2;
+
+        $r3 = interfaceinvoke r2.<java.util.Iterator: java.lang.Object next()>();
+
+        r4 = (org.h2.table.TableFilter) $r3;
+
+        $r6 = virtualinvoke r4.<org.h2.table.TableFilter: org.h2.table.Table getTable()>();
+
+        $r5 = r0.<org.h2.command.query.Select: org.h2.engine.SessionLocal session>;
+
+        virtualinvoke $r6.<org.h2.table.Table: void fire(org.h2.engine.SessionLocal,int,boolean)>($r5, 8, 1);
+
+        goto label1;
+
+     label2:
+        return;
+    }
+
+    private double preparePlan(boolean)
+    {
+        java.lang.Object[] $r3;
+        org.h2.command.query.Select r0;
+        org.h2.table.TableFilter $r8, $r9, $r10, r11;
+        java.util.ArrayList $r2;
+        int i0, i1;
+        boolean z0;
+        double d0;
+        org.h2.engine.SessionLocal $r6;
+        org.h2.command.query.Optimizer $r5;
+        org.h2.table.TableFilter[] $r1, r4;
+        org.h2.expression.Expression $r7, $r12;
+
+        r0 := @this: org.h2.command.query.Select;
+
+        z0 := @parameter0: boolean;
+
+        $r2 = r0.<org.h2.command.query.Select: java.util.ArrayList topFilters>;
+
+        $r1 = newarray (org.h2.table.TableFilter)[0];
+
+        $r3 = virtualinvoke $r2.<java.util.ArrayList: java.lang.Object[] toArray(java.lang.Object[])>($r1);
+
+        r4 = (org.h2.table.TableFilter[]) $r3;
+
+        i0 = lengthof r4;
+
+        i1 = 0;
+
+     label1:
+        if i1 >= i0 goto label2;
+
+        r11 = r4[i1];
+
+        virtualinvoke r11.<org.h2.table.TableFilter: void createIndexConditions()>();
+
+        $r12 = r0.<org.h2.command.query.Select: org.h2.expression.Expression condition>;
+
+        virtualinvoke r11.<org.h2.table.TableFilter: void setFullCondition(org.h2.expression.Expression)>($r12);
+
+        i1 = i1 + 1;
+
+        goto label1;
+
+     label2:
+        $r5 = new org.h2.command.query.Optimizer;
+
+        $r7 = r0.<org.h2.command.query.Select: org.h2.expression.Expression condition>;
+
+        $r6 = r0.<org.h2.command.query.Select: org.h2.engine.SessionLocal session>;
+
+        specialinvoke $r5.<org.h2.command.query.Optimizer: void <init>(org.h2.table.TableFilter[],org.h2.expression.Expression,org.h2.engine.SessionLocal)>(r4, $r7, $r6);
+
+        virtualinvoke $r5.<org.h2.command.query.Optimizer: void optimize(boolean)>(z0);
+
+        $r8 = virtualinvoke $r5.<org.h2.command.query.Optimizer: org.h2.table.TableFilter getTopFilter()>();
+
+        r0.<org.h2.command.query.Select: org.h2.table.TableFilter topTableFilter> = $r8;
+
+        d0 = virtualinvoke $r5.<org.h2.command.query.Optimizer: double getCost()>();
+
+        $r9 = r0.<org.h2.command.query.Select: org.h2.table.TableFilter topTableFilter>;
+
+        specialinvoke r0.<org.h2.command.query.Select: void setEvaluatableRecursive(org.h2.table.TableFilter)>($r9);
+
+        if z0 != 0 goto label3;
+
+        $r10 = r0.<org.h2.command.query.Select: org.h2.table.TableFilter topTableFilter>;
+
+        virtualinvoke $r10.<org.h2.table.TableFilter: void prepare()>();
+
+     label3:
+        return d0;
+    }
+
+    private void setEvaluatableRecursive(org.h2.table.TableFilter)
+    {
+        org.h2.expression.ExpressionVisitor $r4, $r5;
+        org.h2.command.query.Select r0;
+        org.h2.table.TableFilter $r9, r10;
+        java.util.ArrayList $r13;
+        boolean $z0, $z1, $z2, $z3, $z4;
+        java.util.Iterator $r14;
+        org.h2.engine.SessionLocal $r6;
+        java.lang.Object $r2;
+        org.h2.expression.Expression $r1, r3, $r7, $r8, r11, $r12;
+
+        r0 := @this: org.h2.command.query.Select;
+
+        r10 := @parameter0: org.h2.table.TableFilter;
+
+     label1:
+        if r10 == null goto label8;
+
+        virtualinvoke r10.<org.h2.table.TableFilter: void setEvaluatable(org.h2.table.TableFilter,boolean)>(r10, 1);
+
+        $r1 = r0.<org.h2.command.query.Select: org.h2.expression.Expression condition>;
+
+        if $r1 == null goto label2;
+
+        $r8 = r0.<org.h2.command.query.Select: org.h2.expression.Expression condition>;
+
+        virtualinvoke $r8.<org.h2.expression.Expression: void setEvaluatable(org.h2.table.TableFilter,boolean)>(r10, 1);
+
+     label2:
+        $r9 = virtualinvoke r10.<org.h2.table.TableFilter: org.h2.table.TableFilter getNestedJoin()>();
+
+        if $r9 == null goto label3;
+
+        specialinvoke r0.<org.h2.command.query.Select: void setEvaluatableRecursive(org.h2.table.TableFilter)>($r9);
+
+     label3:
+        $r7 = virtualinvoke r10.<org.h2.table.TableFilter: org.h2.expression.Expression getJoinCondition()>();
+
+        if $r7 == null goto label4;
+
+        $r5 = <org.h2.expression.ExpressionVisitor: org.h2.expression.ExpressionVisitor EVALUATABLE_VISITOR>;
+
+        $z1 = virtualinvoke $r7.<org.h2.expression.Expression: boolean isEverything(org.h2.expression.ExpressionVisitor)>($r5);
+
+        if $z1 != 0 goto label4;
+
+        $r6 = r0.<org.h2.command.query.Select: org.h2.engine.SessionLocal session>;
+
+        r11 = virtualinvoke $r7.<org.h2.expression.Expression: org.h2.expression.Expression optimize(org.h2.engine.SessionLocal)>($r6);
+
+        $z2 = virtualinvoke r10.<org.h2.table.TableFilter: boolean isJoinOuter()>();
+
+        if $z2 != 0 goto label4;
+
+        $z3 = virtualinvoke r10.<org.h2.table.TableFilter: boolean isJoinOuterIndirect()>();
+
+        if $z3 != 0 goto label4;
+
+        virtualinvoke r10.<org.h2.table.TableFilter: void removeJoinCondition()>();
+
+        virtualinvoke r0.<org.h2.command.query.Select: void addCondition(org.h2.expression.Expression)>(r11);
+
+     label4:
+        $r12 = virtualinvoke r10.<org.h2.table.TableFilter: org.h2.expression.Expression getFilterCondition()>();
+
+        if $r12 == null goto label5;
+
+        $r4 = <org.h2.expression.ExpressionVisitor: org.h2.expression.ExpressionVisitor EVALUATABLE_VISITOR>;
+
+        $z0 = virtualinvoke $r12.<org.h2.expression.Expression: boolean isEverything(org.h2.expression.ExpressionVisitor)>($r4);
+
+        if $z0 != 0 goto label5;
+
+        virtualinvoke r10.<org.h2.table.TableFilter: void removeFilterCondition()>();
+
+        virtualinvoke r0.<org.h2.command.query.Select: void addCondition(org.h2.expression.Expression)>($r12);
+
+     label5:
+        $r13 = r0.<org.h2.command.query.Select: java.util.ArrayList expressions>;
+
+        $r14 = virtualinvoke $r13.<java.util.ArrayList: java.util.Iterator iterator()>();
+
+     label6:
+        $z4 = interfaceinvoke $r14.<java.util.Iterator: boolean hasNext()>();
+
+        if $z4 == false goto label7;
+
+        $r2 = interfaceinvoke $r14.<java.util.Iterator: java.lang.Object next()>();
+
+        r3 = (org.h2.expression.Expression) $r2;
+
+        virtualinvoke r3.<org.h2.expression.Expression: void setEvaluatable(org.h2.table.TableFilter,boolean)>(r10, 1);
+
+        goto label6;
+
+     label7:
+        r10 = virtualinvoke r10.<org.h2.table.TableFilter: org.h2.table.TableFilter getJoin()>();
+
+        goto label1;
+
+     label8:
+        return;
+    }
+
+    public java.lang.String getPlanSQL(int)
+    {
+        org.h2.table.TableView $r47;
+        java.lang.StringBuilder $r5, $r20, $r32, $r33, $r39, $r41, $r43;
+        java.lang.Object[] $r3;
+        org.h2.table.TableFilter $r24, $r27, $r36, r45, r48;
+        java.util.ArrayList $r2, $r6, $r8, $r11, $r12, $r21, $r22, $r25, $r34;
+        java.lang.String $r29, $r40, $r52;
+        org.h2.expression.Expression $r9, $r10, $r14, $r17, $r18, $r19, $r28, $r49, $r50, $r51;
+        org.h2.expression.Expression[] $r1, r4, $r30, $r31;
+        org.h2.schema.Schema $r38;
+        int[] $r7, $r15, $r16;
+        boolean $z0, $z1, $z2, $z3, $z4, $z5, $z6, $z7, $z8, $z9, $z10, $z11, $z12, $z13, $z14, $z15, z16, $z17;
+        org.h2.command.query.Select r0;
+        int i0, $i1, $i2, $i3, $i4, i5, $i6, i7, i8, i9, i10, i11, i12, i13, $i14, $i15;
+        org.h2.table.Table r46;
+        java.util.Iterator r44;
+        java.lang.Object $r13, $r23, $r26, $r35, $r37;
+        org.h2.table.Column[] $r42;
+
+        r0 := @this: org.h2.command.query.Select;
+
+        i0 := @parameter0: int;
+
+        $r2 = r0.<org.h2.command.query.Select: java.util.ArrayList expressions>;
+
+        $r1 = newarray (org.h2.expression.Expression)[0];
+
+        $r3 = virtualinvoke $r2.<java.util.ArrayList: java.lang.Object[] toArray(java.lang.Object[])>($r1);
+
+        r4 = (org.h2.expression.Expression[]) $r3;
+
+        $r5 = new java.lang.StringBuilder;
+
+        specialinvoke $r5.<java.lang.StringBuilder: void <init>()>();
+
+        $r6 = r0.<org.h2.command.query.Select: java.util.ArrayList topFilters>;
+
+        r44 = virtualinvoke $r6.<java.util.ArrayList: java.util.Iterator iterator()>();
+
+     label01:
+        $z0 = interfaceinvoke r44.<java.util.Iterator: boolean hasNext()>();
+
+        if $z0 == false goto label06;
+
+        $r37 = interfaceinvoke r44.<java.util.Iterator: java.lang.Object next()>();
+
+        r45 = (org.h2.table.TableFilter) $r37;
+
+        r46 = virtualinvoke r45.<org.h2.table.TableFilter: org.h2.table.Table getTable()>();
+
+        $z12 = r46 instanceof org.h2.table.TableView;
+
+        if $z12 == false goto label02;
+
+        $r47 = (org.h2.table.TableView) r46;
+
+        goto label03;
+
+     label02:
+        $r47 = null;
+
+     label03:
+        if $r47 == null goto label05;
+
+        $z13 = virtualinvoke $r47.<org.h2.table.TableView: boolean isRecursive()>();
+
+        if $z13 == false goto label05;
+
+        $z14 = virtualinvoke $r47.<org.h2.table.TableView: boolean isTableExpression()>();
+
+        if $z14 == false goto label05;
+
+        $z15 = virtualinvoke $r47.<org.h2.table.TableView: boolean isTemporary()>();
+
+        if $z15 != 0 goto label04;
+
+        goto label05;
+
+     label04:
+        virtualinvoke $r5.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("WITH RECURSIVE ");
+
+        $r38 = virtualinvoke r46.<org.h2.table.Table: org.h2.schema.Schema getSchema()>();
+
+        $r39 = virtualinvoke $r38.<org.h2.schema.Schema: java.lang.StringBuilder getSQL(java.lang.StringBuilder,int)>($r5, i0);
+
+        virtualinvoke $r39.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(46);
+
+        $r40 = virtualinvoke r46.<org.h2.table.Table: java.lang.String getName()>();
+
+        $r41 = staticinvoke <org.h2.util.ParserUtil: java.lang.StringBuilder quoteIdentifier(java.lang.StringBuilder,java.lang.String,int)>($r5, $r40, i0);
+
+        virtualinvoke $r41.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(40);
+
+        $r42 = virtualinvoke r46.<org.h2.table.Table: org.h2.table.Column[] getColumns()>();
+
+        staticinvoke <org.h2.table.Column: java.lang.StringBuilder writeColumns(java.lang.StringBuilder,org.h2.table.Column[],int)>($r5, $r42, i0);
+
+        virtualinvoke $r5.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(") AS ");
+
+        $r43 = virtualinvoke r46.<org.h2.table.Table: java.lang.StringBuilder getSQL(java.lang.StringBuilder,int)>($r5, i0);
+
+        virtualinvoke $r43.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(10);
+
+     label05:
+        goto label01;
+
+     label06:
+        $z1 = r0.<org.h2.command.query.Select: boolean isExplicitTable>;
+
+        if $z1 == false goto label07;
+
+        virtualinvoke $r5.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("TABLE ");
+
+        $r34 = r0.<org.h2.command.query.Select: java.util.ArrayList filters>;
+
+        $r35 = virtualinvoke $r34.<java.util.ArrayList: java.lang.Object get(int)>(0);
+
+        $r36 = (org.h2.table.TableFilter) $r35;
+
+        virtualinvoke $r36.<org.h2.table.TableFilter: java.lang.StringBuilder getPlanSQL(java.lang.StringBuilder,boolean,int)>($r5, 0, i0);
+
+        goto label30;
+
+     label07:
+        virtualinvoke $r5.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("SELECT");
+
+        $z2 = virtualinvoke r0.<org.h2.command.query.Select: boolean isAnyDistinct()>();
+
+        if $z2 == false goto label08;
+
+        virtualinvoke $r5.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(" DISTINCT");
+
+        $r30 = r0.<org.h2.command.query.Select: org.h2.expression.Expression[] distinctExpressions>;
+
+        if $r30 == null goto label08;
+
+        $r32 = virtualinvoke $r5.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(" ON(");
+
+        $r31 = r0.<org.h2.command.query.Select: org.h2.expression.Expression[] distinctExpressions>;
+
+        $r33 = staticinvoke <org.h2.expression.Expression: java.lang.StringBuilder writeExpressions(java.lang.StringBuilder,org.h2.expression.Expression[],int)>($r32, $r31, i0);
+
+        virtualinvoke $r33.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(41);
+
+     label08:
+        i5 = 0;
+
+     label09:
+        $i6 = r0.<org.h2.command.query.Select: int visibleColumnCount>;
+
+        if i5 >= $i6 goto label11;
+
+        if i5 <= 0 goto label10;
+
+        virtualinvoke $r5.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(44);
+
+     label10:
+        virtualinvoke $r5.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(10);
+
+        $r28 = r4[i5];
+
+        $r29 = virtualinvoke $r28.<org.h2.expression.Expression: java.lang.String getSQL(int,int)>(i0, 2);
+
+        staticinvoke <org.h2.util.StringUtils: java.lang.StringBuilder indent(java.lang.StringBuilder,java.lang.String,int,boolean)>($r5, $r29, 4, 0);
+
+        i5 = i5 + 1;
+
+        goto label09;
+
+     label11:
+        r48 = r0.<org.h2.command.query.Select: org.h2.table.TableFilter topTableFilter>;
+
+        if r48 != null goto label15;
+
+        $r21 = r0.<org.h2.command.query.Select: java.util.ArrayList topFilters>;
+
+        i7 = virtualinvoke $r21.<java.util.ArrayList: int size()>();
+
+        if i7 != 1 goto label12;
+
+        $r25 = r0.<org.h2.command.query.Select: java.util.ArrayList topFilters>;
+
+        $r26 = virtualinvoke $r25.<java.util.ArrayList: java.lang.Object get(int)>(0);
+
+        $r27 = (org.h2.table.TableFilter) $r26;
+
+        $z11 = virtualinvoke $r27.<org.h2.table.TableFilter: boolean isNoFromClauseFilter()>();
+
+        if $z11 != 0 goto label14;
+
+     label12:
+        virtualinvoke $r5.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("\nFROM ");
+
+        z16 = 0;
+
+        i8 = 0;
+
+     label13:
+        if i8 >= i7 goto label14;
+
+        $r22 = r0.<org.h2.command.query.Select: java.util.ArrayList topFilters>;
+
+        $r23 = virtualinvoke $r22.<java.util.ArrayList: java.lang.Object get(int)>(i8);
+
+        $r24 = (org.h2.table.TableFilter) $r23;
+
+        z16 = staticinvoke <org.h2.command.query.Select: boolean getPlanFromFilter(java.lang.StringBuilder,int,org.h2.table.TableFilter,boolean)>($r5, i0, $r24, z16);
+
+        i8 = i8 + 1;
+
+        goto label13;
+
+     label14:
+        goto label16;
+
+     label15:
+        $z3 = virtualinvoke r48.<org.h2.table.TableFilter: boolean isNoFromClauseFilter()>();
+
+        if $z3 != 0 goto label16;
+
+        $r20 = virtualinvoke $r5.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("\nFROM ");
+
+        staticinvoke <org.h2.command.query.Select: boolean getPlanFromFilter(java.lang.StringBuilder,int,org.h2.table.TableFilter,boolean)>($r20, i0, r48, 0);
+
+     label16:
+        $r49 = r0.<org.h2.command.query.Select: org.h2.expression.Expression condition>;
+
+        if $r49 == null goto label17;
+
+        $r19 = r0.<org.h2.command.query.Select: org.h2.expression.Expression condition>;
+
+        staticinvoke <org.h2.command.query.Select: void getFilterSQL(java.lang.StringBuilder,java.lang.String,org.h2.expression.Expression,int)>($r5, "\nWHERE ", $r19, i0);
+
+     label17:
+        $r7 = r0.<org.h2.command.query.Select: int[] groupIndex>;
+
+        if $r7 == null goto label21;
+
+        virtualinvoke $r5.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("\nGROUP BY ");
+
+        i9 = 0;
+
+        $r15 = r0.<org.h2.command.query.Select: int[] groupIndex>;
+
+        i10 = lengthof $r15;
+
+     label18:
+        if i9 >= i10 goto label20;
+
+        if i9 <= 0 goto label19;
+
+        virtualinvoke $r5.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(", ");
+
+     label19:
+        $r16 = r0.<org.h2.command.query.Select: int[] groupIndex>;
+
+        $i4 = $r16[i9];
+
+        $r17 = r4[$i4];
+
+        $r18 = virtualinvoke $r17.<org.h2.expression.Expression: org.h2.expression.Expression getNonAliasExpression()>();
+
+        virtualinvoke $r18.<org.h2.expression.Expression: java.lang.StringBuilder getUnenclosedSQL(java.lang.StringBuilder,int)>($r5, i0);
+
+        i9 = i9 + 1;
+
+        goto label18;
+
+     label20:
+        goto label29;
+
+     label21:
+        $r8 = r0.<org.h2.command.query.Select: java.util.ArrayList group>;
+
+        if $r8 == null goto label25;
+
+        virtualinvoke $r5.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("\nGROUP BY ");
+
+        i11 = 0;
+
+        $r11 = r0.<org.h2.command.query.Select: java.util.ArrayList group>;
+
+        i12 = virtualinvoke $r11.<java.util.ArrayList: int size()>();
+
+     label22:
+        if i11 >= i12 goto label24;
+
+        if i11 <= 0 goto label23;
+
+        virtualinvoke $r5.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(", ");
+
+     label23:
+        $r12 = r0.<org.h2.command.query.Select: java.util.ArrayList group>;
+
+        $r13 = virtualinvoke $r12.<java.util.ArrayList: java.lang.Object get(int)>(i11);
+
+        $r14 = (org.h2.expression.Expression) $r13;
+
+        virtualinvoke $r14.<org.h2.expression.Expression: java.lang.StringBuilder getUnenclosedSQL(java.lang.StringBuilder,int)>($r5, i0);
+
+        i11 = i11 + 1;
+
+        goto label22;
+
+     label24:
+        goto label29;
+
+     label25:
+        $z4 = r0.<org.h2.command.query.Select: boolean isGroupQuery>;
+
+        if $z4 == false goto label29;
+
+        $r9 = r0.<org.h2.command.query.Select: org.h2.expression.Expression having>;
+
+        if $r9 != null goto label29;
+
+        $i2 = r0.<org.h2.command.query.Select: int havingIndex>;
+
+        if $i2 >= 0 goto label29;
+
+        i13 = 0;
+
+     label26:
+        $i3 = r0.<org.h2.command.query.Select: int visibleColumnCount>;
+
+        if i13 >= $i3 goto label28;
+
+        $r10 = r4[i13];
+
+        $z10 = staticinvoke <org.h2.command.query.Select: boolean containsAggregate(org.h2.expression.Expression)>($r10);
+
+        if $z10 == false goto label27;
+
+        goto label29;
+
+     label27:
+        i13 = i13 + 1;
+
+        goto label26;
+
+     label28:
+        virtualinvoke $r5.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("\nGROUP BY ()");
+
+     label29:
+        $r50 = r0.<org.h2.command.query.Select: org.h2.expression.Expression having>;
+
+        $i14 = r0.<org.h2.command.query.Select: int havingIndex>;
+
+        staticinvoke <org.h2.command.query.Select: void getFilterSQL(java.lang.StringBuilder,java.lang.String,org.h2.expression.Expression[],org.h2.expression.Expression,int,int)>($r5, "\nHAVING ", r4, $r50, $i14, i0);
+
+        $r51 = r0.<org.h2.command.query.Select: org.h2.expression.Expression qualify>;
+
+        $i15 = r0.<org.h2.command.query.Select: int qualifyIndex>;
+
+        staticinvoke <org.h2.command.query.Select: void getFilterSQL(java.lang.StringBuilder,java.lang.String,org.h2.expression.Expression[],org.h2.expression.Expression,int,int)>($r5, "\nQUALIFY ", r4, $r51, $i15, i0);
+
+     label30:
+        virtualinvoke r0.<org.h2.command.query.Select: void appendEndOfQueryToSQL(java.lang.StringBuilder,int,org.h2.expression.Expression[])>($r5, i0, r4);
+
+        $z17 = r0.<org.h2.command.query.Select: boolean isForUpdate>;
+
+        if $z17 == false goto label31;
+
+        virtualinvoke $r5.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("\nFOR UPDATE");
+
+     label31:
+        $i1 = i0 & 8;
+
+        if $i1 == false goto label35;
+
+        $z5 = r0.<org.h2.command.query.Select: boolean isQuickAggregateQuery>;
+
+        if $z5 == false goto label32;
+
+        virtualinvoke $r5.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("\n/* direct lookup */");
+
+     label32:
+        $z6 = r0.<org.h2.command.query.Select: boolean isDistinctQuery>;
+
+        if $z6 == false goto label33;
+
+        virtualinvoke $r5.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("\n/* distinct */");
+
+     label33:
+        $z7 = r0.<org.h2.command.query.Select: boolean sortUsingIndex>;
+
+        if $z7 == false goto label34;
+
+        virtualinvoke $r5.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("\n/* index sorted */");
+
+     label34:
+        $z8 = r0.<org.h2.command.query.Select: boolean isGroupQuery>;
+
+        if $z8 == false goto label35;
+
+        $z9 = r0.<org.h2.command.query.Select: boolean isGroupSortedQuery>;
+
+        if $z9 == false goto label35;
+
+        virtualinvoke $r5.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("\n/* group sorted */");
+
+     label35:
+        $r52 = virtualinvoke $r5.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        return $r52;
+    }
+
+    private static boolean getPlanFromFilter(java.lang.StringBuilder, int, org.h2.table.TableFilter, boolean)
+    {
+        int i0;
+        java.lang.StringBuilder r0;
+        org.h2.table.TableFilter $r1, r2;
+        boolean z0;
+
+        r0 := @parameter0: java.lang.StringBuilder;
+
+        i0 := @parameter1: int;
+
+        r2 := @parameter2: org.h2.table.TableFilter;
+
+        z0 := @parameter3: boolean;
+
+     label1:
+        if z0 == false goto label2;
+
+        virtualinvoke r0.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(10);
+
+     label2:
+        virtualinvoke r2.<org.h2.table.TableFilter: java.lang.StringBuilder getPlanSQL(java.lang.StringBuilder,boolean,int)>(r0, z0, i0);
+
+        z0 = 1;
+
+        $r1 = virtualinvoke r2.<org.h2.table.TableFilter: org.h2.table.TableFilter getJoin()>();
+
+        r2 = $r1;
+
+        if $r1 != null goto label1;
+
+        return 1;
+    }
+
+    private static void getFilterSQL(java.lang.StringBuilder, java.lang.String, org.h2.expression.Expression[], org.h2.expression.Expression, int, int)
+    {
+        org.h2.expression.Expression[] r3;
+        int i0, i1;
+        java.lang.StringBuilder r1;
+        java.lang.String r2;
+        org.h2.expression.Expression r0, $r4;
+
+        r1 := @parameter0: java.lang.StringBuilder;
+
+        r2 := @parameter1: java.lang.String;
+
+        r3 := @parameter2: org.h2.expression.Expression[];
+
+        r0 := @parameter3: org.h2.expression.Expression;
+
+        i0 := @parameter4: int;
+
+        i1 := @parameter5: int;
+
+        if r0 == null goto label1;
+
+        staticinvoke <org.h2.command.query.Select: void getFilterSQL(java.lang.StringBuilder,java.lang.String,org.h2.expression.Expression,int)>(r1, r2, r0, i1);
+
+        goto label2;
+
+     label1:
+        if i0 < 0 goto label2;
+
+        $r4 = r3[i0];
+
+        staticinvoke <org.h2.command.query.Select: void getFilterSQL(java.lang.StringBuilder,java.lang.String,org.h2.expression.Expression,int)>(r1, r2, $r4, i1);
+
+     label2:
+        return;
+    }
+
+    private static void getFilterSQL(java.lang.StringBuilder, java.lang.String, org.h2.expression.Expression, int)
+    {
+        int i0;
+        java.lang.StringBuilder r1, $r3;
+        java.lang.String r2;
+        org.h2.expression.Expression r0, $r4;
+
+        r1 := @parameter0: java.lang.StringBuilder;
+
+        r2 := @parameter1: java.lang.String;
+
+        r0 := @parameter2: org.h2.expression.Expression;
+
+        i0 := @parameter3: int;
+
+        $r4 = virtualinvoke r0.<org.h2.expression.Expression: org.h2.expression.Expression getNonAliasExpression()>();
+
+        $r3 = virtualinvoke r1.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r2);
+
+        virtualinvoke $r4.<org.h2.expression.Expression: java.lang.StringBuilder getUnenclosedSQL(java.lang.StringBuilder,int)>($r3, i0);
+
+        return;
+    }
+
+    private static boolean containsAggregate(org.h2.expression.Expression)
+    {
+        int $i0, i1;
+        org.h2.expression.Expression r0, $r1;
+        org.h2.expression.analysis.DataAnalysisOperation $r2;
+        boolean $z0, $z1, $z2;
+
+        r0 := @parameter0: org.h2.expression.Expression;
+
+        $z0 = r0 instanceof org.h2.expression.analysis.DataAnalysisOperation;
+
+        if $z0 == false goto label1;
+
+        $r2 = (org.h2.expression.analysis.DataAnalysisOperation) r0;
+
+        $z2 = virtualinvoke $r2.<org.h2.expression.analysis.DataAnalysisOperation: boolean isAggregate()>();
+
+        if $z2 == false goto label1;
+
+        return 1;
+
+     label1:
+        i1 = 0;
+
+        $i0 = virtualinvoke r0.<org.h2.expression.Expression: int getSubexpressionCount()>();
+
+     label2:
+        if i1 >= $i0 goto label4;
+
+        $r1 = virtualinvoke r0.<org.h2.expression.Expression: org.h2.expression.Expression getSubexpression(int)>(i1);
+
+        $z1 = staticinvoke <org.h2.command.query.Select: boolean containsAggregate(org.h2.expression.Expression)>($r1);
+
+        if $z1 == false goto label3;
+
+        return 1;
+
+     label3:
+        i1 = i1 + 1;
+
+        goto label2;
+
+     label4:
+        return 0;
+    }
+
+    public void setHaving(org.h2.expression.Expression)
+    {
+        org.h2.expression.Expression r1;
+        org.h2.command.query.Select r0;
+
+        r0 := @this: org.h2.command.query.Select;
+
+        r1 := @parameter0: org.h2.expression.Expression;
+
+        r0.<org.h2.command.query.Select: org.h2.expression.Expression having> = r1;
+
+        return;
+    }
+
+    public org.h2.expression.Expression getHaving()
+    {
+        org.h2.expression.Expression $r1;
+        org.h2.command.query.Select r0;
+
+        r0 := @this: org.h2.command.query.Select;
+
+        $r1 = r0.<org.h2.command.query.Select: org.h2.expression.Expression having>;
+
+        return $r1;
+    }
+
+    public void setQualify(org.h2.expression.Expression)
+    {
+        org.h2.expression.Expression r1;
+        org.h2.command.query.Select r0;
+
+        r0 := @this: org.h2.command.query.Select;
+
+        r1 := @parameter0: org.h2.expression.Expression;
+
+        r0.<org.h2.command.query.Select: org.h2.expression.Expression qualify> = r1;
+
+        return;
+    }
+
+    public org.h2.expression.Expression getQualify()
+    {
+        org.h2.expression.Expression $r1;
+        org.h2.command.query.Select r0;
+
+        r0 := @this: org.h2.command.query.Select;
+
+        $r1 = r0.<org.h2.command.query.Select: org.h2.expression.Expression qualify>;
+
+        return $r1;
+    }
+
+    public org.h2.table.TableFilter getTopTableFilter()
+    {
+        org.h2.table.TableFilter $r1;
+        org.h2.command.query.Select r0;
+
+        r0 := @this: org.h2.command.query.Select;
+
+        $r1 = r0.<org.h2.command.query.Select: org.h2.table.TableFilter topTableFilter>;
+
+        return $r1;
+    }
+
+    public void setForUpdate(boolean)
+    {
+        org.h2.command.query.Select r0;
+        org.h2.message.DbException $r1;
+        boolean z0, $z1, $z2;
+
+        r0 := @this: org.h2.command.query.Select;
+
+        z0 := @parameter0: boolean;
+
+        if z0 == false goto label2;
+
+        $z1 = virtualinvoke r0.<org.h2.command.query.Select: boolean isAnyDistinct()>();
+
+        if $z1 != 0 goto label1;
+
+        $z2 = r0.<org.h2.command.query.Select: boolean isGroupQuery>;
+
+        if $z2 == false goto label2;
+
+     label1:
+        $r1 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException get(int)>(90145);
+
+        throw $r1;
+
+     label2:
+        r0.<org.h2.command.query.Select: boolean isForUpdate> = z0;
+
+        return;
+    }
+
+    public void mapColumns(org.h2.table.ColumnResolver, int)
+    {
+        java.util.Iterator r2;
+        org.h2.command.query.Select r0;
+        java.util.ArrayList $r1;
+        org.h2.table.ColumnResolver r4;
+        int i0;
+        java.lang.Object $r6;
+        org.h2.expression.Expression $r3, $r5, r7;
+        boolean $z0;
+
+        r0 := @this: org.h2.command.query.Select;
+
+        r4 := @parameter0: org.h2.table.ColumnResolver;
+
+        i0 := @parameter1: int;
+
+        $r1 = r0.<org.h2.command.query.Select: java.util.ArrayList expressions>;
+
+        r2 = virtualinvoke $r1.<java.util.ArrayList: java.util.Iterator iterator()>();
+
+     label1:
+        $z0 = interfaceinvoke r2.<java.util.Iterator: boolean hasNext()>();
+
+        if $z0 == false goto label2;
+
+        $r6 = interfaceinvoke r2.<java.util.Iterator: java.lang.Object next()>();
+
+        r7 = (org.h2.expression.Expression) $r6;
+
+        virtualinvoke r7.<org.h2.expression.Expression: void mapColumns(org.h2.table.ColumnResolver,int,int)>(r4, i0, 0);
+
+        goto label1;
+
+     label2:
+        $r3 = r0.<org.h2.command.query.Select: org.h2.expression.Expression condition>;
+
+        if $r3 == null goto label3;
+
+        $r5 = r0.<org.h2.command.query.Select: org.h2.expression.Expression condition>;
+
+        virtualinvoke $r5.<org.h2.expression.Expression: void mapColumns(org.h2.table.ColumnResolver,int,int)>(r4, i0, 0);
+
+     label3:
+        return;
+    }
+
+    public void setEvaluatable(org.h2.table.TableFilter, boolean)
+    {
+        java.util.Iterator r2;
+        org.h2.command.query.Select r0;
+        org.h2.table.TableFilter r4;
+        java.util.ArrayList $r1;
+        java.lang.Object $r6;
+        org.h2.expression.Expression $r3, $r5, r7;
+        boolean $z0, z1;
+
+        r0 := @this: org.h2.command.query.Select;
+
+        r4 := @parameter0: org.h2.table.TableFilter;
+
+        z1 := @parameter1: boolean;
+
+        $r1 = r0.<org.h2.command.query.Select: java.util.ArrayList expressions>;
+
+        r2 = virtualinvoke $r1.<java.util.ArrayList: java.util.Iterator iterator()>();
+
+     label1:
+        $z0 = interfaceinvoke r2.<java.util.Iterator: boolean hasNext()>();
+
+        if $z0 == false goto label2;
+
+        $r6 = interfaceinvoke r2.<java.util.Iterator: java.lang.Object next()>();
+
+        r7 = (org.h2.expression.Expression) $r6;
+
+        virtualinvoke r7.<org.h2.expression.Expression: void setEvaluatable(org.h2.table.TableFilter,boolean)>(r4, z1);
+
+        goto label1;
+
+     label2:
+        $r3 = r0.<org.h2.command.query.Select: org.h2.expression.Expression condition>;
+
+        if $r3 == null goto label3;
+
+        $r5 = r0.<org.h2.command.query.Select: org.h2.expression.Expression condition>;
+
+        virtualinvoke $r5.<org.h2.expression.Expression: void setEvaluatable(org.h2.table.TableFilter,boolean)>(r4, z1);
+
+     label3:
+        return;
+    }
+
+    public boolean isQuickAggregateQuery()
+    {
+        org.h2.command.query.Select r0;
+        boolean $z0;
+
+        r0 := @this: org.h2.command.query.Select;
+
+        $z0 = r0.<org.h2.command.query.Select: boolean isQuickAggregateQuery>;
+
+        return $z0;
+    }
+
+    public boolean isGroupQuery()
+    {
+        org.h2.command.query.Select r0;
+        boolean $z0;
+
+        r0 := @this: org.h2.command.query.Select;
+
+        $z0 = r0.<org.h2.command.query.Select: boolean isGroupQuery>;
+
+        return $z0;
+    }
+
+    public boolean isWindowQuery()
+    {
+        org.h2.command.query.Select r0;
+        boolean $z0;
+
+        r0 := @this: org.h2.command.query.Select;
+
+        $z0 = r0.<org.h2.command.query.Select: boolean isWindowQuery>;
+
+        return $z0;
+    }
+
+    public boolean isGroupWindowStage2()
+    {
+        org.h2.command.query.Select r0;
+        boolean $z0;
+
+        r0 := @this: org.h2.command.query.Select;
+
+        $z0 = r0.<org.h2.command.query.Select: boolean isGroupWindowStage2>;
+
+        return $z0;
+    }
+
+    public void addGlobalCondition(org.h2.expression.Parameter, int, int)
+    {
+        org.h2.expression.ExpressionVisitor $r4;
+        int[] $r9, $r15, $r16;
+        boolean $z0, $z1, $z2;
+        org.h2.engine.SessionLocal $r6;
+        org.h2.expression.Parameter r1;
+        org.h2.command.query.Select r0;
+        java.util.ArrayList $r2, $r12;
+        org.h2.expression.condition.Comparison $r5, $r21, r25;
+        int i0, $i1, $i2, $i3, $i4, i5, i6;
+        java.lang.Object $r3, $r13;
+        org.h2.expression.Expression $r7, $r8, $r10, $r11, $r14, $r17, $r18, $r19, $r20, $r22, r23, r24;
+
+        r0 := @this: org.h2.command.query.Select;
+
+        r1 := @parameter0: org.h2.expression.Parameter;
+
+        i0 := @parameter1: int;
+
+        i5 := @parameter2: int;
+
+        virtualinvoke r0.<org.h2.command.query.Select: void addParameter(org.h2.expression.Parameter)>(r1);
+
+        $r2 = r0.<org.h2.command.query.Select: java.util.ArrayList expressions>;
+
+        $r3 = virtualinvoke $r2.<java.util.ArrayList: java.lang.Object get(int)>(i0);
+
+        r23 = (org.h2.expression.Expression) $r3;
+
+        r24 = virtualinvoke r23.<org.h2.expression.Expression: org.h2.expression.Expression getNonAliasExpression()>();
+
+        $r4 = <org.h2.expression.ExpressionVisitor: org.h2.expression.ExpressionVisitor QUERY_COMPARABLE_VISITOR>;
+
+        $z0 = virtualinvoke r24.<org.h2.expression.Expression: boolean isEverything(org.h2.expression.ExpressionVisitor)>($r4);
+
+        if $z0 == false goto label1;
+
+        $r21 = new org.h2.expression.condition.Comparison;
+
+        specialinvoke $r21.<org.h2.expression.condition.Comparison: void <init>(int,org.h2.expression.Expression,org.h2.expression.Expression,boolean)>(i5, r24, r1, 0);
+
+        r25 = $r21;
+
+        goto label2;
+
+     label1:
+        $r5 = new org.h2.expression.condition.Comparison;
+
+        specialinvoke $r5.<org.h2.expression.condition.Comparison: void <init>(int,org.h2.expression.Expression,org.h2.expression.Expression,boolean)>(6, r1, r1, 0);
+
+        r25 = $r5;
+
+     label2:
+        $r6 = r0.<org.h2.command.query.Select: org.h2.engine.SessionLocal session>;
+
+        $r22 = virtualinvoke r25.<org.h2.expression.Expression: org.h2.expression.Expression optimize(org.h2.engine.SessionLocal)>($r6);
+
+        $z1 = r0.<org.h2.command.query.Select: boolean isWindowQuery>;
+
+        if $z1 == false goto label3;
+
+        $r19 = r0.<org.h2.command.query.Select: org.h2.expression.Expression qualify>;
+
+        $r20 = staticinvoke <org.h2.command.query.Select: org.h2.expression.Expression addGlobalCondition(org.h2.expression.Expression,org.h2.expression.Expression)>($r19, $r22);
+
+        r0.<org.h2.command.query.Select: org.h2.expression.Expression qualify> = $r20;
+
+        goto label9;
+
+     label3:
+        $z2 = r0.<org.h2.command.query.Select: boolean isGroupQuery>;
+
+        if $z2 == false goto label8;
+
+        i6 = 0;
+
+     label4:
+        $r9 = r0.<org.h2.command.query.Select: int[] groupIndex>;
+
+        if $r9 == null goto label6;
+
+        $r15 = r0.<org.h2.command.query.Select: int[] groupIndex>;
+
+        $i3 = lengthof $r15;
+
+        if i6 >= $i3 goto label6;
+
+        $r16 = r0.<org.h2.command.query.Select: int[] groupIndex>;
+
+        $i4 = $r16[i6];
+
+        if $i4 != i0 goto label5;
+
+        $r17 = r0.<org.h2.command.query.Select: org.h2.expression.Expression condition>;
+
+        $r18 = staticinvoke <org.h2.command.query.Select: org.h2.expression.Expression addGlobalCondition(org.h2.expression.Expression,org.h2.expression.Expression)>($r17, $r22);
+
+        r0.<org.h2.command.query.Select: org.h2.expression.Expression condition> = $r18;
+
+        return;
+
+     label5:
+        i6 = i6 + 1;
+
+        goto label4;
+
+     label6:
+        $i1 = r0.<org.h2.command.query.Select: int havingIndex>;
+
+        if $i1 < 0 goto label7;
+
+        $r12 = r0.<org.h2.command.query.Select: java.util.ArrayList expressions>;
+
+        $i2 = r0.<org.h2.command.query.Select: int havingIndex>;
+
+        $r13 = virtualinvoke $r12.<java.util.ArrayList: java.lang.Object get(int)>($i2);
+
+        $r14 = (org.h2.expression.Expression) $r13;
+
+        r0.<org.h2.command.query.Select: org.h2.expression.Expression having> = $r14;
+
+     label7:
+        $r10 = r0.<org.h2.command.query.Select: org.h2.expression.Expression having>;
+
+        $r11 = staticinvoke <org.h2.command.query.Select: org.h2.expression.Expression addGlobalCondition(org.h2.expression.Expression,org.h2.expression.Expression)>($r10, $r22);
+
+        r0.<org.h2.command.query.Select: org.h2.expression.Expression having> = $r11;
+
+        goto label9;
+
+     label8:
+        $r7 = r0.<org.h2.command.query.Select: org.h2.expression.Expression condition>;
+
+        $r8 = staticinvoke <org.h2.command.query.Select: org.h2.expression.Expression addGlobalCondition(org.h2.expression.Expression,org.h2.expression.Expression)>($r7, $r22);
+
+        r0.<org.h2.command.query.Select: org.h2.expression.Expression condition> = $r8;
+
+     label9:
+        return;
+    }
+
+    private static org.h2.expression.Expression addGlobalCondition(org.h2.expression.Expression, org.h2.expression.Expression)
+    {
+        int $i0;
+        org.h2.expression.condition.ConditionAndOr $r2;
+        org.h2.expression.Expression r0, r3, r5, r6;
+        boolean $z0;
+        org.h2.expression.condition.ConditionLocalAndGlobal $r1, $r4;
+
+        r0 := @parameter0: org.h2.expression.Expression;
+
+        r3 := @parameter1: org.h2.expression.Expression;
+
+        $z0 = r0 instanceof org.h2.expression.condition.ConditionLocalAndGlobal;
+
+        if $z0 != 0 goto label1;
+
+        $r4 = new org.h2.expression.condition.ConditionLocalAndGlobal;
+
+        specialinvoke $r4.<org.h2.expression.condition.ConditionLocalAndGlobal: void <init>(org.h2.expression.Expression,org.h2.expression.Expression)>(r0, r3);
+
+        return $r4;
+
+     label1:
+        $i0 = virtualinvoke r0.<org.h2.expression.Expression: int getSubexpressionCount()>();
+
+        if $i0 != 1 goto label2;
+
+        r5 = null;
+
+        r6 = virtualinvoke r0.<org.h2.expression.Expression: org.h2.expression.Expression getSubexpression(int)>(0);
+
+        goto label3;
+
+     label2:
+        r5 = virtualinvoke r0.<org.h2.expression.Expression: org.h2.expression.Expression getSubexpression(int)>(0);
+
+        r6 = virtualinvoke r0.<org.h2.expression.Expression: org.h2.expression.Expression getSubexpression(int)>(1);
+
+     label3:
+        $r1 = new org.h2.expression.condition.ConditionLocalAndGlobal;
+
+        $r2 = new org.h2.expression.condition.ConditionAndOr;
+
+        specialinvoke $r2.<org.h2.expression.condition.ConditionAndOr: void <init>(int,org.h2.expression.Expression,org.h2.expression.Expression)>(0, r6, r3);
+
+        specialinvoke $r1.<org.h2.expression.condition.ConditionLocalAndGlobal: void <init>(org.h2.expression.Expression,org.h2.expression.Expression)>(r5, $r2);
+
+        return $r1;
+    }
+
+    public void updateAggregate(org.h2.engine.SessionLocal, int)
+    {
+        java.util.Iterator r2;
+        org.h2.command.query.Select r0;
+        org.h2.engine.SessionLocal r6;
+        java.util.ArrayList $r1;
+        int i0;
+        java.lang.Object $r10;
+        org.h2.expression.Expression $r3, $r4, $r5, $r7, $r8, $r9, r11;
+        boolean $z0;
+
+        r0 := @this: org.h2.command.query.Select;
+
+        r6 := @parameter0: org.h2.engine.SessionLocal;
+
+        i0 := @parameter1: int;
+
+        $r1 = r0.<org.h2.command.query.Select: java.util.ArrayList expressions>;
+
+        r2 = virtualinvoke $r1.<java.util.ArrayList: java.util.Iterator iterator()>();
+
+     label1:
+        $z0 = interfaceinvoke r2.<java.util.Iterator: boolean hasNext()>();
+
+        if $z0 == false goto label2;
+
+        $r10 = interfaceinvoke r2.<java.util.Iterator: java.lang.Object next()>();
+
+        r11 = (org.h2.expression.Expression) $r10;
+
+        virtualinvoke r11.<org.h2.expression.Expression: void updateAggregate(org.h2.engine.SessionLocal,int)>(r6, i0);
+
+        goto label1;
+
+     label2:
+        $r3 = r0.<org.h2.command.query.Select: org.h2.expression.Expression condition>;
+
+        if $r3 == null goto label3;
+
+        $r9 = r0.<org.h2.command.query.Select: org.h2.expression.Expression condition>;
+
+        virtualinvoke $r9.<org.h2.expression.Expression: void updateAggregate(org.h2.engine.SessionLocal,int)>(r6, i0);
+
+     label3:
+        $r4 = r0.<org.h2.command.query.Select: org.h2.expression.Expression having>;
+
+        if $r4 == null goto label4;
+
+        $r8 = r0.<org.h2.command.query.Select: org.h2.expression.Expression having>;
+
+        virtualinvoke $r8.<org.h2.expression.Expression: void updateAggregate(org.h2.engine.SessionLocal,int)>(r6, i0);
+
+     label4:
+        $r5 = r0.<org.h2.command.query.Select: org.h2.expression.Expression qualify>;
+
+        if $r5 == null goto label5;
+
+        $r7 = r0.<org.h2.command.query.Select: org.h2.expression.Expression qualify>;
+
+        virtualinvoke $r7.<org.h2.expression.Expression: void updateAggregate(org.h2.engine.SessionLocal,int)>(r6, i0);
+
+     label5:
+        return;
+    }
+
+    public boolean isEverything(org.h2.expression.ExpressionVisitor)
+    {
+        org.h2.expression.ExpressionVisitor r0, $r28;
+        org.h2.engine.Database $r16;
+        boolean $z0, $z1, $z2, $z3, $z4, $z5, $z6, $z7, $z8, $z9, $z10;
+        org.h2.engine.SessionLocal $r15;
+        org.h2.command.query.Select r1;
+        long l1;
+        org.h2.table.TableFilter r22, r24, r26;
+        java.util.ArrayList $r2, $r12, $r18, $r29;
+        java.util.HashSet $r11;
+        int $i0;
+        org.h2.table.Table $r14, $r20, r27;
+        java.util.Iterator r21, r23, r25, $r30;
+        java.lang.Object $r9, $r10, $r13, $r19;
+        org.h2.engine.DbSettings $r17;
+        org.h2.expression.Expression $r3, $r4, $r5, $r6, $r7, $r8, r31;
+
+        r1 := @this: org.h2.command.query.Select;
+
+        r0 := @parameter0: org.h2.expression.ExpressionVisitor;
+
+        $i0 = virtualinvoke r0.<org.h2.expression.ExpressionVisitor: int getType()>();
+
+        tableswitch($i0)
+        {
+            case 2: goto label01;
+            case 3: goto label09;
+            case 4: goto label06;
+            case 5: goto label13;
+            case 6: goto label13;
+            case 7: goto label10;
+            default: goto label13;
+        };
+
+     label01:
+        $z7 = r1.<org.h2.command.query.Select: boolean isForUpdate>;
+
+        if $z7 == false goto label02;
+
+        return 0;
+
+     label02:
+        $r18 = r1.<org.h2.command.query.Select: java.util.ArrayList filters>;
+
+        r21 = virtualinvoke $r18.<java.util.ArrayList: java.util.Iterator iterator()>();
+
+     label03:
+        $z8 = interfaceinvoke r21.<java.util.Iterator: boolean hasNext()>();
+
+        if $z8 == false goto label05;
+
+        $r19 = interfaceinvoke r21.<java.util.Iterator: java.lang.Object next()>();
+
+        r22 = (org.h2.table.TableFilter) $r19;
+
+        $r20 = virtualinvoke r22.<org.h2.table.TableFilter: org.h2.table.Table getTable()>();
+
+        $z9 = virtualinvoke $r20.<org.h2.table.Table: boolean isDeterministic()>();
+
+        if $z9 != 0 goto label04;
+
+        return 0;
+
+     label04:
+        goto label03;
+
+     label05:
+        goto label13;
+
+     label06:
+        $r12 = r1.<org.h2.command.query.Select: java.util.ArrayList filters>;
+
+        r23 = virtualinvoke $r12.<java.util.ArrayList: java.util.Iterator iterator()>();
+
+     label07:
+        $z5 = interfaceinvoke r23.<java.util.Iterator: boolean hasNext()>();
+
+        if $z5 == false goto label08;
+
+        $r13 = interfaceinvoke r23.<java.util.Iterator: java.lang.Object next()>();
+
+        r24 = (org.h2.table.TableFilter) $r13;
+
+        $r14 = virtualinvoke r24.<org.h2.table.TableFilter: org.h2.table.Table getTable()>();
+
+        l1 = virtualinvoke $r14.<org.h2.table.Table: long getMaxDataModificationId()>();
+
+        virtualinvoke r0.<org.h2.expression.ExpressionVisitor: void addDataModificationId(long)>(l1);
+
+        goto label07;
+
+     label08:
+        goto label13;
+
+     label09:
+        $r15 = r1.<org.h2.command.query.Select: org.h2.engine.SessionLocal session>;
+
+        $r16 = virtualinvoke $r15.<org.h2.engine.SessionLocal: org.h2.engine.Database getDatabase()>();
+
+        $r17 = virtualinvoke $r16.<org.h2.engine.Database: org.h2.engine.DbSettings getSettings()>();
+
+        $z6 = $r17.<org.h2.engine.DbSettings: boolean optimizeEvaluatableSubqueries>;
+
+        if $z6 != 0 goto label13;
+
+        return 0;
+
+     label10:
+        $r2 = r1.<org.h2.command.query.Select: java.util.ArrayList filters>;
+
+        r25 = virtualinvoke $r2.<java.util.ArrayList: java.util.Iterator iterator()>();
+
+     label11:
+        $z0 = interfaceinvoke r25.<java.util.Iterator: boolean hasNext()>();
+
+        if $z0 == false goto label12;
+
+        $r10 = interfaceinvoke r25.<java.util.Iterator: java.lang.Object next()>();
+
+        r26 = (org.h2.table.TableFilter) $r10;
+
+        r27 = virtualinvoke r26.<org.h2.table.TableFilter: org.h2.table.Table getTable()>();
+
+        virtualinvoke r0.<org.h2.expression.ExpressionVisitor: void addDependency(org.h2.engine.DbObject)>(r27);
+
+        $r11 = virtualinvoke r0.<org.h2.expression.ExpressionVisitor: java.util.HashSet getDependencies()>();
+
+        virtualinvoke r27.<org.h2.table.Table: void addDependencies(java.util.HashSet)>($r11);
+
+        goto label11;
+
+     label12:
+        goto label13;
+
+     label13:
+        $r28 = virtualinvoke r0.<org.h2.expression.ExpressionVisitor: org.h2.expression.ExpressionVisitor incrementQueryLevel(int)>(1);
+
+        $r29 = r1.<org.h2.command.query.Select: java.util.ArrayList expressions>;
+
+        $r30 = virtualinvoke $r29.<java.util.ArrayList: java.util.Iterator iterator()>();
+
+     label14:
+        $z10 = interfaceinvoke $r30.<java.util.Iterator: boolean hasNext()>();
+
+        if $z10 == false goto label16;
+
+        $r9 = interfaceinvoke $r30.<java.util.Iterator: java.lang.Object next()>();
+
+        r31 = (org.h2.expression.Expression) $r9;
+
+        $z4 = virtualinvoke r31.<org.h2.expression.Expression: boolean isEverything(org.h2.expression.ExpressionVisitor)>($r28);
+
+        if $z4 != 0 goto label15;
+
+        return 0;
+
+     label15:
+        goto label14;
+
+     label16:
+        $r3 = r1.<org.h2.command.query.Select: org.h2.expression.Expression condition>;
+
+        if $r3 == null goto label17;
+
+        $r8 = r1.<org.h2.command.query.Select: org.h2.expression.Expression condition>;
+
+        $z3 = virtualinvoke $r8.<org.h2.expression.Expression: boolean isEverything(org.h2.expression.ExpressionVisitor)>($r28);
+
+        if $z3 != 0 goto label17;
+
+        return 0;
+
+     label17:
+        $r4 = r1.<org.h2.command.query.Select: org.h2.expression.Expression having>;
+
+        if $r4 == null goto label18;
+
+        $r7 = r1.<org.h2.command.query.Select: org.h2.expression.Expression having>;
+
+        $z2 = virtualinvoke $r7.<org.h2.expression.Expression: boolean isEverything(org.h2.expression.ExpressionVisitor)>($r28);
+
+        if $z2 != 0 goto label18;
+
+        return 0;
+
+     label18:
+        $r5 = r1.<org.h2.command.query.Select: org.h2.expression.Expression qualify>;
+
+        if $r5 == null goto label19;
+
+        $r6 = r1.<org.h2.command.query.Select: org.h2.expression.Expression qualify>;
+
+        $z1 = virtualinvoke $r6.<org.h2.expression.Expression: boolean isEverything(org.h2.expression.ExpressionVisitor)>($r28);
+
+        if $z1 != 0 goto label19;
+
+        return 0;
+
+     label19:
+        return 1;
+    }
+
+    public boolean isCacheable()
+    {
+        org.h2.command.query.Select r0;
+        boolean $z0, $z1;
+
+        r0 := @this: org.h2.command.query.Select;
+
+        $z0 = r0.<org.h2.command.query.Select: boolean isForUpdate>;
+
+        if $z0 != 0 goto label1;
+
+        $z1 = 1;
+
+        goto label2;
+
+     label1:
+        $z1 = 0;
+
+     label2:
+        return $z1;
+    }
+
+    public boolean allowGlobalConditions()
+    {
+        org.h2.expression.Expression[] $r3;
+        org.h2.command.query.Select r0;
+        org.h2.expression.Expression $r1, $r2;
+        boolean $z0;
+
+        r0 := @this: org.h2.command.query.Select;
+
+        $r1 = r0.<org.h2.command.query.Select: org.h2.expression.Expression offsetExpr>;
+
+        if $r1 != null goto label1;
+
+        $r2 = r0.<org.h2.command.query.Select: org.h2.expression.Expression fetchExpr>;
+
+        if $r2 != null goto label1;
+
+        $r3 = r0.<org.h2.command.query.Select: org.h2.expression.Expression[] distinctExpressions>;
+
+        if $r3 != null goto label1;
+
+        $z0 = 1;
+
+        goto label2;
+
+     label1:
+        $z0 = 0;
+
+     label2:
+        return $z0;
+    }
+
+    public org.h2.result.SortOrder getSortOrder()
+    {
+        org.h2.result.SortOrder $r1;
+        org.h2.command.query.Select r0;
+
+        r0 := @this: org.h2.command.query.Select;
+
+        $r1 = r0.<org.h2.command.query.Select: org.h2.result.SortOrder sort>;
+
+        return $r1;
+    }
+
+    public org.h2.command.query.Select getParentSelect()
+    {
+        org.h2.command.query.Select r0, $r1;
+
+        r0 := @this: org.h2.command.query.Select;
+
+        $r1 = r0.<org.h2.command.query.Select: org.h2.command.query.Select parentSelect>;
+
+        return $r1;
+    }
+
+    public boolean isConstantQuery()
+    {
+        org.h2.expression.Expression[] $r1;
+        org.h2.command.query.Select r0;
+        java.util.ArrayList $r3;
+        int $i0, i1;
+        java.lang.Object $r4;
+        org.h2.expression.Expression $r2, $r5;
+        boolean $z0, $z1, $z2, $z3, $z4;
+
+        r0 := @this: org.h2.command.query.Select;
+
+        $z0 = specialinvoke r0.<org.h2.command.query.Query: boolean isConstantQuery()>();
+
+        if $z0 == false goto label1;
+
+        $r1 = r0.<org.h2.command.query.Select: org.h2.expression.Expression[] distinctExpressions>;
+
+        if $r1 != null goto label1;
+
+        $r2 = r0.<org.h2.command.query.Select: org.h2.expression.Expression condition>;
+
+        if $r2 != null goto label1;
+
+        $z1 = r0.<org.h2.command.query.Select: boolean isGroupQuery>;
+
+        if $z1 != 0 goto label1;
+
+        $z2 = r0.<org.h2.command.query.Select: boolean isWindowQuery>;
+
+        if $z2 != 0 goto label1;
+
+        $z3 = specialinvoke r0.<org.h2.command.query.Select: boolean isNoFromClause()>();
+
+        if $z3 != 0 goto label2;
+
+     label1:
+        return 0;
+
+     label2:
+        i1 = 0;
+
+     label3:
+        $i0 = r0.<org.h2.command.query.Select: int visibleColumnCount>;
+
+        if i1 >= $i0 goto label5;
+
+        $r3 = r0.<org.h2.command.query.Select: java.util.ArrayList expressions>;
+
+        $r4 = virtualinvoke $r3.<java.util.ArrayList: java.lang.Object get(int)>(i1);
+
+        $r5 = (org.h2.expression.Expression) $r4;
+
+        $z4 = virtualinvoke $r5.<org.h2.expression.Expression: boolean isConstant()>();
+
+        if $z4 != 0 goto label4;
+
+        return 0;
+
+     label4:
+        i1 = i1 + 1;
+
+        goto label3;
+
+     label5:
+        return 1;
+    }
+
+    public org.h2.expression.Expression getIfSingleRow()
+    {
+        org.h2.expression.Expression[] r4;
+        org.h2.command.query.Select r0;
+        java.util.ArrayList $r6, $r9;
+        int $i0, $i1, $i2, i3;
+        boolean $z0, $z1, $z2;
+        org.h2.expression.ExpressionList $r5;
+        java.lang.Object $r7, $r10;
+        org.h2.expression.Expression $r1, $r2, $r3, $r8, $r11;
+
+        r0 := @this: org.h2.command.query.Select;
+
+        $r1 = r0.<org.h2.command.query.Select: org.h2.expression.Expression offsetExpr>;
+
+        if $r1 != null goto label1;
+
+        $r2 = r0.<org.h2.command.query.Select: org.h2.expression.Expression fetchExpr>;
+
+        if $r2 != null goto label1;
+
+        $r3 = r0.<org.h2.command.query.Select: org.h2.expression.Expression condition>;
+
+        if $r3 != null goto label1;
+
+        $z0 = r0.<org.h2.command.query.Select: boolean isGroupQuery>;
+
+        if $z0 != 0 goto label1;
+
+        $z1 = r0.<org.h2.command.query.Select: boolean isWindowQuery>;
+
+        if $z1 != 0 goto label1;
+
+        $z2 = specialinvoke r0.<org.h2.command.query.Select: boolean isNoFromClause()>();
+
+        if $z2 != 0 goto label2;
+
+     label1:
+        return null;
+
+     label2:
+        $i0 = r0.<org.h2.command.query.Select: int visibleColumnCount>;
+
+        if $i0 != 1 goto label3;
+
+        $r9 = r0.<org.h2.command.query.Select: java.util.ArrayList expressions>;
+
+        $r10 = virtualinvoke $r9.<java.util.ArrayList: java.lang.Object get(int)>(0);
+
+        $r11 = (org.h2.expression.Expression) $r10;
+
+        return $r11;
+
+     label3:
+        $i1 = r0.<org.h2.command.query.Select: int visibleColumnCount>;
+
+        r4 = newarray (org.h2.expression.Expression)[$i1];
+
+        i3 = 0;
+
+     label4:
+        $i2 = r0.<org.h2.command.query.Select: int visibleColumnCount>;
+
+        if i3 >= $i2 goto label5;
+
+        $r6 = r0.<org.h2.command.query.Select: java.util.ArrayList expressions>;
+
+        $r7 = virtualinvoke $r6.<java.util.ArrayList: java.lang.Object get(int)>(i3);
+
+        $r8 = (org.h2.expression.Expression) $r7;
+
+        r4[i3] = $r8;
+
+        i3 = i3 + 1;
+
+        goto label4;
+
+     label5:
+        $r5 = new org.h2.expression.ExpressionList;
+
+        specialinvoke $r5.<org.h2.expression.ExpressionList: void <init>(org.h2.expression.Expression[],boolean)>(r4, 0);
+
+        return $r5;
+    }
+
+    private boolean isNoFromClause()
+    {
+        org.h2.command.query.Select r0;
+        org.h2.table.TableFilter $r1, $r5, $r6;
+        java.util.ArrayList $r2, $r3;
+        int $i0;
+        java.lang.Object $r4;
+        boolean $z0, $z1;
+
+        r0 := @this: org.h2.command.query.Select;
+
+        $r1 = r0.<org.h2.command.query.Select: org.h2.table.TableFilter topTableFilter>;
+
+        if $r1 == null goto label1;
+
+        $r6 = r0.<org.h2.command.query.Select: org.h2.table.TableFilter topTableFilter>;
+
+        $z1 = virtualinvoke $r6.<org.h2.table.TableFilter: boolean isNoFromClauseFilter()>();
+
+        return $z1;
+
+     label1:
+        $r2 = r0.<org.h2.command.query.Select: java.util.ArrayList topFilters>;
+
+        $i0 = virtualinvoke $r2.<java.util.ArrayList: int size()>();
+
+        if $i0 != 1 goto label2;
+
+        $r3 = r0.<org.h2.command.query.Select: java.util.ArrayList topFilters>;
+
+        $r4 = virtualinvoke $r3.<java.util.ArrayList: java.lang.Object get(int)>(0);
+
+        $r5 = (org.h2.table.TableFilter) $r4;
+
+        $z0 = virtualinvoke $r5.<org.h2.table.TableFilter: boolean isNoFromClauseFilter()>();
+
+        return $z0;
+
+     label2:
+        return 0;
+    }
+
+    public static void lambda$disableLazyForJoinSubqueries$1(org.h2.table.TableFilter, org.h2.table.TableFilter)
+    {
+        org.h2.index.QueryExpressionIndex r6;
+        org.h2.table.TableFilter r0, r1;
+        org.h2.table.TableType $r3, $r4;
+        org.h2.index.Index $r5;
+        org.h2.command.query.Query $r7, $r8;
+        org.h2.table.Table $r2;
+
+        r1 := @parameter0: org.h2.table.TableFilter;
+
+        r0 := @parameter1: org.h2.table.TableFilter;
+
+        if r0 == r1 goto label1;
+
+        $r2 = virtualinvoke r0.<org.h2.table.TableFilter: org.h2.table.Table getTable()>();
+
+        $r4 = virtualinvoke $r2.<org.h2.table.Table: org.h2.table.TableType getTableType()>();
+
+        $r3 = <org.h2.table.TableType: org.h2.table.TableType VIEW>;
+
+        if $r4 != $r3 goto label1;
+
+        $r5 = virtualinvoke r0.<org.h2.table.TableFilter: org.h2.index.Index getIndex()>();
+
+        r6 = (org.h2.index.QueryExpressionIndex) $r5;
+
+        if r6 == null goto label1;
+
+        $r7 = virtualinvoke r6.<org.h2.index.QueryExpressionIndex: org.h2.command.query.Query getQuery()>();
+
+        if $r7 == null goto label1;
+
+        $r8 = virtualinvoke r6.<org.h2.index.QueryExpressionIndex: org.h2.command.query.Query getQuery()>();
+
+        virtualinvoke $r8.<org.h2.command.query.Query: void setNeverLazy(boolean)>(1);
+
+     label1:
+        return;
+    }
+
+    public static void lambda$setGroupData$0(org.h2.command.query.SelectGroups, org.h2.table.TableFilter)
+    {
+        org.h2.table.TableFilter r0;
+        org.h2.command.query.SelectGroups r2;
+        org.h2.command.query.Select r1;
+
+        r2 := @parameter0: org.h2.command.query.SelectGroups;
+
+        r0 := @parameter1: org.h2.table.TableFilter;
+
+        r1 = virtualinvoke r0.<org.h2.table.TableFilter: org.h2.command.query.Select getSelect()>();
+
+        if r1 == null goto label1;
+
+        r1.<org.h2.command.query.Select: org.h2.command.query.SelectGroups groupData> = r2;
+
+     label1:
+        return;
+    }
+
+    static void <clinit>()
+    {
+        java.lang.Class $r0;
+        boolean $z0, $z1;
+
+        $r0 = class "Lorg/h2/command/query/Select;";
+
+        $z0 = virtualinvoke $r0.<java.lang.Class: boolean desiredAssertionStatus()>();
+
+        if $z0 != 0 goto label1;
+
+        $z1 = 1;
+
+        goto label2;
+
+     label1:
+        $z1 = 0;
+
+     label2:
+        <org.h2.command.query.Select: boolean $assertionsDisabled> = $z1;
+
+        return;
+    }
+}

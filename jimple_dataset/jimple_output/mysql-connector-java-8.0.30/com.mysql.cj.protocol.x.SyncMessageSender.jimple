@@ -1,0 +1,345 @@
+public class com.mysql.cj.protocol.x.SyncMessageSender extends java.lang.Object implements com.mysql.cj.protocol.MessageSender, com.mysql.cj.protocol.PacketSentTimeHolder
+{
+    static final int HEADER_LEN;
+    private java.io.OutputStream outputStream;
+    private long lastPacketSentTime;
+    private long previousPacketSentTime;
+    private int maxAllowedPacket;
+    java.lang.Object waitingAsyncOperationMonitor;
+
+    public void <init>(java.io.OutputStream)
+    {
+        java.io.OutputStream r2;
+        com.mysql.cj.protocol.x.SyncMessageSender r0;
+        int $i1;
+        java.lang.Object $r3;
+
+        r0 := @this: com.mysql.cj.protocol.x.SyncMessageSender;
+
+        r2 := @parameter0: java.io.OutputStream;
+
+        specialinvoke r0.<java.lang.Object: void <init>()>();
+
+        r0.<com.mysql.cj.protocol.x.SyncMessageSender: long lastPacketSentTime> = 0L;
+
+        r0.<com.mysql.cj.protocol.x.SyncMessageSender: long previousPacketSentTime> = 0L;
+
+        $i1 = (int) -1;
+
+        r0.<com.mysql.cj.protocol.x.SyncMessageSender: int maxAllowedPacket> = $i1;
+
+        $r3 = new java.lang.Object;
+
+        specialinvoke $r3.<java.lang.Object: void <init>()>();
+
+        r0.<com.mysql.cj.protocol.x.SyncMessageSender: java.lang.Object waitingAsyncOperationMonitor> = $r3;
+
+        r0.<com.mysql.cj.protocol.x.SyncMessageSender: java.io.OutputStream outputStream> = r2;
+
+        return;
+    }
+
+    public void send(com.mysql.cj.protocol.x.XMessage)
+    {
+        byte[] $r13;
+        java.lang.Integer $r16, $r17;
+        java.nio.ByteBuffer $r6, $r7, $r8;
+        com.mysql.cj.exceptions.CJCommunicationsException $r23;
+        java.nio.ByteOrder $r5;
+        com.mysql.cj.protocol.x.SyncMessageSender r0;
+        java.lang.Throwable $r19;
+        java.lang.Object[] $r15;
+        long $l3, $l4;
+        com.mysql.cj.protocol.x.XMessage r2;
+        int $i0, i1, $i2, $i5, $i6, i7;
+        java.lang.String $r18;
+        java.io.OutputStream $r9, $r10, $r11, $r12;
+        java.io.IOException $r20;
+        com.google.protobuf.MessageLite $r24, $r25;
+        com.google.protobuf.Message r3;
+        java.lang.Object $r1;
+        java.lang.Class $r4;
+        com.mysql.cj.exceptions.CJPacketTooBigException $r22;
+
+        r0 := @this: com.mysql.cj.protocol.x.SyncMessageSender;
+
+        r2 := @parameter0: com.mysql.cj.protocol.x.XMessage;
+
+        $r1 = r0.<com.mysql.cj.protocol.x.SyncMessageSender: java.lang.Object waitingAsyncOperationMonitor>;
+
+        entermonitor $r1;
+
+     label01:
+        r3 = virtualinvoke r2.<com.mysql.cj.protocol.x.XMessage: com.google.protobuf.Message getMessage()>();
+
+     label02:
+        $r4 = virtualinvoke r3.<java.lang.Object: java.lang.Class getClass()>();
+
+        i7 = staticinvoke <com.mysql.cj.protocol.x.MessageConstants: int getTypeForMessageClass(java.lang.Class)>($r4);
+
+        $r24 = (com.google.protobuf.MessageLite) r3;
+
+        $i0 = interfaceinvoke $r24.<com.google.protobuf.MessageLite: int getSerializedSize()>();
+
+        i1 = 1 + $i0;
+
+        $i2 = r0.<com.mysql.cj.protocol.x.SyncMessageSender: int maxAllowedPacket>;
+
+        if $i2 <= 0 goto label03;
+
+        $i5 = r0.<com.mysql.cj.protocol.x.SyncMessageSender: int maxAllowedPacket>;
+
+        if i1 <= $i5 goto label03;
+
+        $r22 = new com.mysql.cj.exceptions.CJPacketTooBigException;
+
+        $r15 = newarray (java.lang.Object)[2];
+
+        $r16 = staticinvoke <java.lang.Integer: java.lang.Integer valueOf(int)>(i1);
+
+        $r15[0] = $r16;
+
+        $i6 = r0.<com.mysql.cj.protocol.x.SyncMessageSender: int maxAllowedPacket>;
+
+        $r17 = staticinvoke <java.lang.Integer: java.lang.Integer valueOf(int)>($i6);
+
+        $r15[1] = $r17;
+
+        $r18 = staticinvoke <com.mysql.cj.Messages: java.lang.String getString(java.lang.String,java.lang.Object[])>("PacketTooBigException.1", $r15);
+
+        specialinvoke $r22.<com.mysql.cj.exceptions.CJPacketTooBigException: void <init>(java.lang.String)>($r18);
+
+        throw $r22;
+
+     label03:
+        $r6 = staticinvoke <java.nio.ByteBuffer: java.nio.ByteBuffer allocate(int)>(4);
+
+        $r5 = <java.nio.ByteOrder: java.nio.ByteOrder LITTLE_ENDIAN>;
+
+        $r7 = virtualinvoke $r6.<java.nio.ByteBuffer: java.nio.ByteBuffer order(java.nio.ByteOrder)>($r5);
+
+        $r8 = virtualinvoke $r7.<java.nio.ByteBuffer: java.nio.ByteBuffer putInt(int)>(i1);
+
+        $r13 = virtualinvoke $r8.<java.nio.ByteBuffer: byte[] array()>();
+
+        $r9 = r0.<com.mysql.cj.protocol.x.SyncMessageSender: java.io.OutputStream outputStream>;
+
+        virtualinvoke $r9.<java.io.OutputStream: void write(byte[])>($r13);
+
+        $r10 = r0.<com.mysql.cj.protocol.x.SyncMessageSender: java.io.OutputStream outputStream>;
+
+        virtualinvoke $r10.<java.io.OutputStream: void write(int)>(i7);
+
+        $r11 = r0.<com.mysql.cj.protocol.x.SyncMessageSender: java.io.OutputStream outputStream>;
+
+        $r25 = (com.google.protobuf.MessageLite) r3;
+
+        interfaceinvoke $r25.<com.google.protobuf.MessageLite: void writeTo(java.io.OutputStream)>($r11);
+
+        $r12 = r0.<com.mysql.cj.protocol.x.SyncMessageSender: java.io.OutputStream outputStream>;
+
+        virtualinvoke $r12.<java.io.OutputStream: void flush()>();
+
+        $l3 = r0.<com.mysql.cj.protocol.x.SyncMessageSender: long lastPacketSentTime>;
+
+        r0.<com.mysql.cj.protocol.x.SyncMessageSender: long previousPacketSentTime> = $l3;
+
+        $l4 = staticinvoke <java.lang.System: long currentTimeMillis()>();
+
+        r0.<com.mysql.cj.protocol.x.SyncMessageSender: long lastPacketSentTime> = $l4;
+
+     label04:
+        goto label06;
+
+     label05:
+        $r20 := @caughtexception;
+
+        $r23 = new com.mysql.cj.exceptions.CJCommunicationsException;
+
+        specialinvoke $r23.<com.mysql.cj.exceptions.CJCommunicationsException: void <init>(java.lang.String,java.lang.Throwable)>("Unable to write message", $r20);
+
+        throw $r23;
+
+     label06:
+        exitmonitor $r1;
+
+     label07:
+        goto label10;
+
+     label08:
+        $r19 := @caughtexception;
+
+        exitmonitor $r1;
+
+     label09:
+        throw $r19;
+
+     label10:
+        return;
+
+        catch java.io.IOException from label02 to label04 with label05;
+        catch java.lang.Throwable from label01 to label07 with label08;
+        catch java.lang.Throwable from label08 to label09 with label08;
+    }
+
+    public java.util.concurrent.CompletableFuture send(com.mysql.cj.protocol.x.XMessage, java.util.concurrent.CompletableFuture, java.lang.Runnable)
+    {
+        java.lang.Throwable $r8, $r9;
+        java.util.concurrent.CompletableFuture r3;
+        long l2;
+        java.lang.Runnable r4;
+        com.google.protobuf.MessageLite $r11;
+        java.lang.Long $r7;
+        com.mysql.cj.protocol.x.SyncMessageSender r0;
+        com.mysql.cj.protocol.x.XMessage r5;
+        com.google.protobuf.Message r6;
+        int $i0, $i1;
+        java.lang.Object $r1;
+        com.mysql.cj.protocol.x.ErrorToFutureCompletionHandler $r10;
+
+        r0 := @this: com.mysql.cj.protocol.x.SyncMessageSender;
+
+        r5 := @parameter0: com.mysql.cj.protocol.x.XMessage;
+
+        r3 := @parameter1: java.util.concurrent.CompletableFuture;
+
+        r4 := @parameter2: java.lang.Runnable;
+
+        $r1 = r0.<com.mysql.cj.protocol.x.SyncMessageSender: java.lang.Object waitingAsyncOperationMonitor>;
+
+        entermonitor $r1;
+
+     label1:
+        $r10 = new com.mysql.cj.protocol.x.ErrorToFutureCompletionHandler;
+
+        specialinvoke $r10.<com.mysql.cj.protocol.x.ErrorToFutureCompletionHandler: void <init>(java.util.concurrent.CompletableFuture,java.lang.Runnable)>(r3, r4);
+
+        r6 = virtualinvoke r5.<com.mysql.cj.protocol.x.XMessage: com.google.protobuf.Message getMessage()>();
+
+     label2:
+        virtualinvoke r0.<com.mysql.cj.protocol.x.SyncMessageSender: void send(com.mysql.cj.protocol.x.XMessage)>(r5);
+
+        $r11 = (com.google.protobuf.MessageLite) r6;
+
+        $i0 = interfaceinvoke $r11.<com.google.protobuf.MessageLite: int getSerializedSize()>();
+
+        $i1 = 5 + $i0;
+
+        l2 = (long) $i1;
+
+        $r7 = staticinvoke <java.lang.Long: java.lang.Long valueOf(long)>(l2);
+
+        interfaceinvoke $r10.<java.nio.channels.CompletionHandler: void completed(java.lang.Object,java.lang.Object)>($r7, null);
+
+     label3:
+        goto label5;
+
+     label4:
+        $r9 := @caughtexception;
+
+        interfaceinvoke $r10.<java.nio.channels.CompletionHandler: void failed(java.lang.Throwable,java.lang.Object)>($r9, null);
+
+     label5:
+        exitmonitor $r1;
+
+     label6:
+        return r3;
+
+     label7:
+        $r8 := @caughtexception;
+
+        exitmonitor $r1;
+
+     label8:
+        throw $r8;
+
+        catch java.lang.Throwable from label2 to label3 with label4;
+        catch java.lang.Throwable from label1 to label6 with label7;
+        catch java.lang.Throwable from label7 to label8 with label7;
+    }
+
+    public long getLastPacketSentTime()
+    {
+        long $l0;
+        com.mysql.cj.protocol.x.SyncMessageSender r0;
+
+        r0 := @this: com.mysql.cj.protocol.x.SyncMessageSender;
+
+        $l0 = r0.<com.mysql.cj.protocol.x.SyncMessageSender: long lastPacketSentTime>;
+
+        return $l0;
+    }
+
+    public long getPreviousPacketSentTime()
+    {
+        long $l0;
+        com.mysql.cj.protocol.x.SyncMessageSender r0;
+
+        r0 := @this: com.mysql.cj.protocol.x.SyncMessageSender;
+
+        $l0 = r0.<com.mysql.cj.protocol.x.SyncMessageSender: long previousPacketSentTime>;
+
+        return $l0;
+    }
+
+    public void setMaxAllowedPacket(int)
+    {
+        int i0;
+        com.mysql.cj.protocol.x.SyncMessageSender r0;
+
+        r0 := @this: com.mysql.cj.protocol.x.SyncMessageSender;
+
+        i0 := @parameter0: int;
+
+        r0.<com.mysql.cj.protocol.x.SyncMessageSender: int maxAllowedPacket> = i0;
+
+        return;
+    }
+
+    public volatile java.util.concurrent.CompletableFuture send(com.mysql.cj.protocol.Message, java.util.concurrent.CompletableFuture, java.lang.Runnable)
+    {
+        com.mysql.cj.protocol.Message r1;
+        com.mysql.cj.protocol.x.SyncMessageSender r0;
+        com.mysql.cj.protocol.x.XMessage $r4;
+        java.util.concurrent.CompletableFuture r2, $r5;
+        java.lang.Runnable r3;
+
+        r0 := @this: com.mysql.cj.protocol.x.SyncMessageSender;
+
+        r1 := @parameter0: com.mysql.cj.protocol.Message;
+
+        r2 := @parameter1: java.util.concurrent.CompletableFuture;
+
+        r3 := @parameter2: java.lang.Runnable;
+
+        $r4 = (com.mysql.cj.protocol.x.XMessage) r1;
+
+        $r5 = virtualinvoke r0.<com.mysql.cj.protocol.x.SyncMessageSender: java.util.concurrent.CompletableFuture send(com.mysql.cj.protocol.x.XMessage,java.util.concurrent.CompletableFuture,java.lang.Runnable)>($r4, r2, r3);
+
+        return $r5;
+    }
+
+    public volatile void send(com.mysql.cj.protocol.Message)
+    {
+        com.mysql.cj.protocol.x.XMessage $r2;
+        com.mysql.cj.protocol.Message r1;
+        com.mysql.cj.protocol.x.SyncMessageSender r0;
+
+        r0 := @this: com.mysql.cj.protocol.x.SyncMessageSender;
+
+        r1 := @parameter0: com.mysql.cj.protocol.Message;
+
+        $r2 = (com.mysql.cj.protocol.x.XMessage) r1;
+
+        virtualinvoke r0.<com.mysql.cj.protocol.x.SyncMessageSender: void send(com.mysql.cj.protocol.x.XMessage)>($r2);
+
+        return;
+    }
+
+    public static void <clinit>()
+    {
+        <com.mysql.cj.protocol.x.SyncMessageSender: int HEADER_LEN> = 5;
+
+        return;
+    }
+}

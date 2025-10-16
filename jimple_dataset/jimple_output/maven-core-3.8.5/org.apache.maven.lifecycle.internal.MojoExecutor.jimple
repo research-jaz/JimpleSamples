@@ -1,0 +1,999 @@
+public class org.apache.maven.lifecycle.internal.MojoExecutor extends java.lang.Object
+{
+    private org.apache.maven.plugin.BuildPluginManager pluginManager;
+    private org.apache.maven.plugin.MavenPluginManager mavenPluginManager;
+    private org.apache.maven.lifecycle.internal.LifecycleDependencyResolver lifeCycleDependencyResolver;
+    private org.apache.maven.lifecycle.internal.ExecutionEventCatapult eventCatapult;
+    private final java.util.concurrent.locks.ReadWriteLock aggregatorLock;
+
+    public void <init>()
+    {
+        org.apache.maven.lifecycle.internal.MojoExecutor r0;
+        java.util.concurrent.locks.ReentrantReadWriteLock $r1;
+
+        r0 := @this: org.apache.maven.lifecycle.internal.MojoExecutor;
+
+        specialinvoke r0.<java.lang.Object: void <init>()>();
+
+        $r1 = new java.util.concurrent.locks.ReentrantReadWriteLock;
+
+        specialinvoke $r1.<java.util.concurrent.locks.ReentrantReadWriteLock: void <init>()>();
+
+        r0.<org.apache.maven.lifecycle.internal.MojoExecutor: java.util.concurrent.locks.ReadWriteLock aggregatorLock> = $r1;
+
+        return;
+    }
+
+    public org.apache.maven.lifecycle.internal.DependencyContext newDependencyContext(org.apache.maven.execution.MavenSession, java.util.List)
+    {
+        java.util.List r3;
+        org.apache.maven.execution.MavenSession r5;
+        org.apache.maven.project.MavenProject $r6;
+        org.apache.maven.lifecycle.internal.MojoExecutor r2;
+        java.util.TreeSet $r0, $r1;
+        org.apache.maven.lifecycle.internal.DependencyContext $r4;
+
+        r2 := @this: org.apache.maven.lifecycle.internal.MojoExecutor;
+
+        r5 := @parameter0: org.apache.maven.execution.MavenSession;
+
+        r3 := @parameter1: java.util.List;
+
+        $r0 = new java.util.TreeSet;
+
+        specialinvoke $r0.<java.util.TreeSet: void <init>()>();
+
+        $r1 = new java.util.TreeSet;
+
+        specialinvoke $r1.<java.util.TreeSet: void <init>()>();
+
+        specialinvoke r2.<org.apache.maven.lifecycle.internal.MojoExecutor: void collectDependencyRequirements(java.util.Set,java.util.Set,java.util.Collection)>($r1, $r0, r3);
+
+        $r4 = new org.apache.maven.lifecycle.internal.DependencyContext;
+
+        $r6 = virtualinvoke r5.<org.apache.maven.execution.MavenSession: org.apache.maven.project.MavenProject getCurrentProject()>();
+
+        specialinvoke $r4.<org.apache.maven.lifecycle.internal.DependencyContext: void <init>(org.apache.maven.project.MavenProject,java.util.Collection,java.util.Collection)>($r6, $r0, $r1);
+
+        return $r4;
+    }
+
+    private void collectDependencyRequirements(java.util.Set, java.util.Set, java.util.Collection)
+    {
+        java.util.Iterator r1;
+        java.util.Collection r0, $r8, $r11;
+        org.apache.maven.plugin.MojoExecution r3;
+        java.util.Set r5, r9;
+        java.lang.Object $r2;
+        org.apache.maven.plugin.descriptor.MojoDescriptor r4;
+        org.apache.maven.lifecycle.internal.MojoExecutor r6;
+        java.lang.String $r7, $r10;
+        boolean $z0;
+
+        r6 := @this: org.apache.maven.lifecycle.internal.MojoExecutor;
+
+        r5 := @parameter0: java.util.Set;
+
+        r9 := @parameter1: java.util.Set;
+
+        r0 := @parameter2: java.util.Collection;
+
+        r1 = interfaceinvoke r0.<java.util.Collection: java.util.Iterator iterator()>();
+
+     label1:
+        $z0 = interfaceinvoke r1.<java.util.Iterator: boolean hasNext()>();
+
+        if $z0 == false goto label2;
+
+        $r2 = interfaceinvoke r1.<java.util.Iterator: java.lang.Object next()>();
+
+        r3 = (org.apache.maven.plugin.MojoExecution) $r2;
+
+        r4 = virtualinvoke r3.<org.apache.maven.plugin.MojoExecution: org.apache.maven.plugin.descriptor.MojoDescriptor getMojoDescriptor()>();
+
+        $r7 = virtualinvoke r4.<org.apache.maven.plugin.descriptor.MojoDescriptor: java.lang.String getDependencyResolutionRequired()>();
+
+        $r8 = specialinvoke r6.<org.apache.maven.lifecycle.internal.MojoExecutor: java.util.Collection toScopes(java.lang.String)>($r7);
+
+        interfaceinvoke r5.<java.util.Set: boolean addAll(java.util.Collection)>($r8);
+
+        $r10 = virtualinvoke r4.<org.apache.maven.plugin.descriptor.MojoDescriptor: java.lang.String getDependencyCollectionRequired()>();
+
+        $r11 = specialinvoke r6.<org.apache.maven.lifecycle.internal.MojoExecutor: java.util.Collection toScopes(java.lang.String)>($r10);
+
+        interfaceinvoke r9.<java.util.Set: boolean addAll(java.util.Collection)>($r11);
+
+        goto label1;
+
+     label2:
+        return;
+    }
+
+    private java.util.Collection toScopes(java.lang.String)
+    {
+        java.lang.String[] $r6, $r7, $r8, $r9, $r10;
+        java.lang.String r0, $r1, $r2, $r3, $r4, $r5;
+        org.apache.maven.lifecycle.internal.MojoExecutor r11;
+        boolean $z0, $z1, $z2, $z3, $z4, $z5;
+        java.util.Collection $r13;
+        java.util.List r12;
+
+        r11 := @this: org.apache.maven.lifecycle.internal.MojoExecutor;
+
+        r0 := @parameter0: java.lang.String;
+
+        r12 = staticinvoke <java.util.Collections: java.util.List emptyList()>();
+
+        $z0 = staticinvoke <org.codehaus.plexus.util.StringUtils: boolean isNotEmpty(java.lang.String)>(r0);
+
+        if $z0 == false goto label5;
+
+        $r1 = "compile";
+
+        $z1 = virtualinvoke $r1.<java.lang.String: boolean equals(java.lang.Object)>(r0);
+
+        if $z1 == false goto label1;
+
+        $r10 = newarray (java.lang.String)[3];
+
+        $r10[0] = "compile";
+
+        $r10[1] = "system";
+
+        $r10[2] = "provided";
+
+        r12 = staticinvoke <java.util.Arrays: java.util.List asList(java.lang.Object[])>($r10);
+
+        goto label5;
+
+     label1:
+        $r2 = "runtime";
+
+        $z2 = virtualinvoke $r2.<java.lang.String: boolean equals(java.lang.Object)>(r0);
+
+        if $z2 == false goto label2;
+
+        $r9 = newarray (java.lang.String)[2];
+
+        $r9[0] = "compile";
+
+        $r9[1] = "runtime";
+
+        r12 = staticinvoke <java.util.Arrays: java.util.List asList(java.lang.Object[])>($r9);
+
+        goto label5;
+
+     label2:
+        $r3 = "compile+runtime";
+
+        $z3 = virtualinvoke $r3.<java.lang.String: boolean equals(java.lang.Object)>(r0);
+
+        if $z3 == false goto label3;
+
+        $r8 = newarray (java.lang.String)[4];
+
+        $r8[0] = "compile";
+
+        $r8[1] = "system";
+
+        $r8[2] = "provided";
+
+        $r8[3] = "runtime";
+
+        r12 = staticinvoke <java.util.Arrays: java.util.List asList(java.lang.Object[])>($r8);
+
+        goto label5;
+
+     label3:
+        $r4 = "runtime+system";
+
+        $z4 = virtualinvoke $r4.<java.lang.String: boolean equals(java.lang.Object)>(r0);
+
+        if $z4 == false goto label4;
+
+        $r7 = newarray (java.lang.String)[3];
+
+        $r7[0] = "compile";
+
+        $r7[1] = "system";
+
+        $r7[2] = "runtime";
+
+        r12 = staticinvoke <java.util.Arrays: java.util.List asList(java.lang.Object[])>($r7);
+
+        goto label5;
+
+     label4:
+        $r5 = "test";
+
+        $z5 = virtualinvoke $r5.<java.lang.String: boolean equals(java.lang.Object)>(r0);
+
+        if $z5 == false goto label5;
+
+        $r6 = newarray (java.lang.String)[5];
+
+        $r6[0] = "compile";
+
+        $r6[1] = "system";
+
+        $r6[2] = "provided";
+
+        $r6[3] = "runtime";
+
+        $r6[4] = "test";
+
+        r12 = staticinvoke <java.util.Arrays: java.util.List asList(java.lang.Object[])>($r6);
+
+     label5:
+        $r13 = staticinvoke <java.util.Collections: java.util.Collection unmodifiableCollection(java.util.Collection)>(r12);
+
+        return $r13;
+    }
+
+    public void execute(org.apache.maven.execution.MavenSession, java.util.List, org.apache.maven.lifecycle.internal.ProjectIndex) throws org.apache.maven.lifecycle.LifecycleExecutionException
+    {
+        org.apache.maven.execution.MavenSession r1;
+        java.util.Iterator r6;
+        org.apache.maven.plugin.MojoExecution r8;
+        org.apache.maven.lifecycle.internal.PhaseRecorder $r4;
+        org.apache.maven.lifecycle.internal.DependencyContext r3;
+        java.util.List r2;
+        org.apache.maven.project.MavenProject $r5;
+        org.apache.maven.lifecycle.internal.ProjectIndex r9;
+        java.lang.Object $r7;
+        org.apache.maven.lifecycle.internal.MojoExecutor r0;
+        boolean $z0;
+
+        r0 := @this: org.apache.maven.lifecycle.internal.MojoExecutor;
+
+        r1 := @parameter0: org.apache.maven.execution.MavenSession;
+
+        r2 := @parameter1: java.util.List;
+
+        r9 := @parameter2: org.apache.maven.lifecycle.internal.ProjectIndex;
+
+        r3 = virtualinvoke r0.<org.apache.maven.lifecycle.internal.MojoExecutor: org.apache.maven.lifecycle.internal.DependencyContext newDependencyContext(org.apache.maven.execution.MavenSession,java.util.List)>(r1, r2);
+
+        $r4 = new org.apache.maven.lifecycle.internal.PhaseRecorder;
+
+        $r5 = virtualinvoke r1.<org.apache.maven.execution.MavenSession: org.apache.maven.project.MavenProject getCurrentProject()>();
+
+        specialinvoke $r4.<org.apache.maven.lifecycle.internal.PhaseRecorder: void <init>(org.apache.maven.project.MavenProject)>($r5);
+
+        r6 = interfaceinvoke r2.<java.util.List: java.util.Iterator iterator()>();
+
+     label1:
+        $z0 = interfaceinvoke r6.<java.util.Iterator: boolean hasNext()>();
+
+        if $z0 == false goto label2;
+
+        $r7 = interfaceinvoke r6.<java.util.Iterator: java.lang.Object next()>();
+
+        r8 = (org.apache.maven.plugin.MojoExecution) $r7;
+
+        virtualinvoke r0.<org.apache.maven.lifecycle.internal.MojoExecutor: void execute(org.apache.maven.execution.MavenSession,org.apache.maven.plugin.MojoExecution,org.apache.maven.lifecycle.internal.ProjectIndex,org.apache.maven.lifecycle.internal.DependencyContext,org.apache.maven.lifecycle.internal.PhaseRecorder)>(r1, r8, r9, r3, $r4);
+
+        goto label1;
+
+     label2:
+        return;
+    }
+
+    public void execute(org.apache.maven.execution.MavenSession, org.apache.maven.plugin.MojoExecution, org.apache.maven.lifecycle.internal.ProjectIndex, org.apache.maven.lifecycle.internal.DependencyContext, org.apache.maven.lifecycle.internal.PhaseRecorder) throws org.apache.maven.lifecycle.LifecycleExecutionException
+    {
+        org.apache.maven.execution.MavenSession r1;
+        org.apache.maven.lifecycle.internal.ProjectIndex r3;
+        org.apache.maven.plugin.MojoExecution r2;
+        org.apache.maven.lifecycle.internal.MojoExecutor r0;
+        org.apache.maven.lifecycle.internal.PhaseRecorder r5;
+        org.apache.maven.lifecycle.internal.DependencyContext r4;
+
+        r0 := @this: org.apache.maven.lifecycle.internal.MojoExecutor;
+
+        r1 := @parameter0: org.apache.maven.execution.MavenSession;
+
+        r2 := @parameter1: org.apache.maven.plugin.MojoExecution;
+
+        r3 := @parameter2: org.apache.maven.lifecycle.internal.ProjectIndex;
+
+        r4 := @parameter3: org.apache.maven.lifecycle.internal.DependencyContext;
+
+        r5 := @parameter4: org.apache.maven.lifecycle.internal.PhaseRecorder;
+
+        specialinvoke r0.<org.apache.maven.lifecycle.internal.MojoExecutor: void execute(org.apache.maven.execution.MavenSession,org.apache.maven.plugin.MojoExecution,org.apache.maven.lifecycle.internal.ProjectIndex,org.apache.maven.lifecycle.internal.DependencyContext)>(r1, r2, r3, r4);
+
+        virtualinvoke r5.<org.apache.maven.lifecycle.internal.PhaseRecorder: void observeExecution(org.apache.maven.plugin.MojoExecution)>(r2);
+
+        return;
+    }
+
+    private void execute(org.apache.maven.execution.MavenSession, org.apache.maven.plugin.MojoExecution, org.apache.maven.lifecycle.internal.ProjectIndex, org.apache.maven.lifecycle.internal.DependencyContext) throws org.apache.maven.lifecycle.LifecycleExecutionException
+    {
+        java.lang.IllegalStateException $r14;
+        org.apache.maven.lifecycle.internal.DependencyContext r9;
+        org.apache.maven.project.MavenProject $r16, $r32;
+        org.apache.maven.lifecycle.LifecycleExecutionException $r15, $r25, $r31;
+        org.apache.maven.plugin.descriptor.MojoDescriptor r1;
+        java.util.concurrent.locks.ReadWriteLock $r7;
+        boolean $z0, $z1, $z2, $z3, $z4;
+        org.apache.maven.lifecycle.internal.ExecutionEventCatapult $r13;
+        org.apache.maven.plugin.MojoExecution r0;
+        org.apache.maven.execution.MavenExecutionRequest $r17;
+        java.lang.StringBuilder $r19, $r21, $r22, $r23;
+        java.lang.Throwable $r26, $r27, $r28, r33;
+        org.apache.maven.plugin.MojoExecution$Source $r10, $r11;
+        org.apache.maven.plugin.descriptor.PluginDescriptor $r4;
+        org.apache.maven.lifecycle.internal.MojoExecutor r2;
+        java.lang.String $r20, $r24;
+        org.apache.maven.execution.MavenSession r6;
+        org.apache.maven.plugin.PluginIncompatibleException $r30;
+        org.apache.maven.lifecycle.MissingProjectException $r18;
+        org.apache.maven.plugin.MavenPluginManager $r3;
+        org.apache.maven.lifecycle.internal.ProjectIndex r8;
+        org.apache.maven.execution.ExecutionEvent$Type $r12;
+        org.apache.maven.lifecycle.internal.MojoExecutor$ProjectLock $r5;
+
+        r2 := @this: org.apache.maven.lifecycle.internal.MojoExecutor;
+
+        r6 := @parameter0: org.apache.maven.execution.MavenSession;
+
+        r0 := @parameter1: org.apache.maven.plugin.MojoExecution;
+
+        r8 := @parameter2: org.apache.maven.lifecycle.internal.ProjectIndex;
+
+        r9 := @parameter3: org.apache.maven.lifecycle.internal.DependencyContext;
+
+        r1 = virtualinvoke r0.<org.apache.maven.plugin.MojoExecution: org.apache.maven.plugin.descriptor.MojoDescriptor getMojoDescriptor()>();
+
+     label01:
+        $r3 = r2.<org.apache.maven.lifecycle.internal.MojoExecutor: org.apache.maven.plugin.MavenPluginManager mavenPluginManager>;
+
+        $r4 = virtualinvoke r1.<org.apache.maven.plugin.descriptor.MojoDescriptor: org.apache.maven.plugin.descriptor.PluginDescriptor getPluginDescriptor()>();
+
+        interfaceinvoke $r3.<org.apache.maven.plugin.MavenPluginManager: void checkRequiredMavenVersion(org.apache.maven.plugin.descriptor.PluginDescriptor)>($r4);
+
+     label02:
+        goto label04;
+
+     label03:
+        $r30 := @caughtexception;
+
+        $r31 = new org.apache.maven.lifecycle.LifecycleExecutionException;
+
+        $r32 = virtualinvoke r6.<org.apache.maven.execution.MavenSession: org.apache.maven.project.MavenProject getCurrentProject()>();
+
+        specialinvoke $r31.<org.apache.maven.lifecycle.LifecycleExecutionException: void <init>(org.apache.maven.plugin.MojoExecution,org.apache.maven.project.MavenProject,java.lang.Throwable)>(r0, $r32, $r30);
+
+        throw $r31;
+
+     label04:
+        $z0 = virtualinvoke r1.<org.apache.maven.plugin.descriptor.MojoDescriptor: boolean isProjectRequired()>();
+
+        if $z0 == false goto label05;
+
+        $r17 = virtualinvoke r6.<org.apache.maven.execution.MavenSession: org.apache.maven.execution.MavenExecutionRequest getRequest()>();
+
+        $z4 = interfaceinvoke $r17.<org.apache.maven.execution.MavenExecutionRequest: boolean isProjectPresent()>();
+
+        if $z4 != 0 goto label05;
+
+        $r18 = new org.apache.maven.lifecycle.MissingProjectException;
+
+        $r19 = new java.lang.StringBuilder;
+
+        specialinvoke $r19.<java.lang.StringBuilder: void <init>()>();
+
+        $r21 = virtualinvoke $r19.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("Goal requires a project to execute but there is no POM in this directory (");
+
+        $r20 = virtualinvoke r6.<org.apache.maven.execution.MavenSession: java.lang.String getExecutionRootDirectory()>();
+
+        $r22 = virtualinvoke $r21.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r20);
+
+        $r23 = virtualinvoke $r22.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("). Please verify you invoked Maven from the correct directory.");
+
+        $r24 = virtualinvoke $r23.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        specialinvoke $r18.<org.apache.maven.lifecycle.MissingProjectException: void <init>(java.lang.String)>($r24);
+
+        $r25 = new org.apache.maven.lifecycle.LifecycleExecutionException;
+
+        specialinvoke $r25.<org.apache.maven.lifecycle.LifecycleExecutionException: void <init>(org.apache.maven.plugin.MojoExecution,org.apache.maven.project.MavenProject,java.lang.Throwable)>(r0, null, $r18);
+
+        throw $r25;
+
+     label05:
+        $z1 = virtualinvoke r1.<org.apache.maven.plugin.descriptor.MojoDescriptor: boolean isOnlineRequired()>();
+
+        if $z1 == false goto label07;
+
+        $z2 = virtualinvoke r6.<org.apache.maven.execution.MavenSession: boolean isOffline()>();
+
+        if $z2 == false goto label07;
+
+        $r10 = <org.apache.maven.plugin.MojoExecution$Source: org.apache.maven.plugin.MojoExecution$Source CLI>;
+
+        $r11 = virtualinvoke r0.<org.apache.maven.plugin.MojoExecution: org.apache.maven.plugin.MojoExecution$Source getSource()>();
+
+        $z3 = virtualinvoke $r10.<org.apache.maven.plugin.MojoExecution$Source: boolean equals(java.lang.Object)>($r11);
+
+        if $z3 == false goto label06;
+
+        $r14 = new java.lang.IllegalStateException;
+
+        specialinvoke $r14.<java.lang.IllegalStateException: void <init>(java.lang.String)>("Goal requires online mode for execution but Maven is currently offline.");
+
+        $r15 = new org.apache.maven.lifecycle.LifecycleExecutionException;
+
+        $r16 = virtualinvoke r6.<org.apache.maven.execution.MavenSession: org.apache.maven.project.MavenProject getCurrentProject()>();
+
+        specialinvoke $r15.<org.apache.maven.lifecycle.LifecycleExecutionException: void <init>(org.apache.maven.plugin.MojoExecution,org.apache.maven.project.MavenProject,java.lang.Throwable)>(r0, $r16, $r14);
+
+        throw $r15;
+
+     label06:
+        $r13 = r2.<org.apache.maven.lifecycle.internal.MojoExecutor: org.apache.maven.lifecycle.internal.ExecutionEventCatapult eventCatapult>;
+
+        $r12 = <org.apache.maven.execution.ExecutionEvent$Type: org.apache.maven.execution.ExecutionEvent$Type MojoSkipped>;
+
+        interfaceinvoke $r13.<org.apache.maven.lifecycle.internal.ExecutionEventCatapult: void fire(org.apache.maven.execution.ExecutionEvent$Type,org.apache.maven.execution.MavenSession,org.apache.maven.plugin.MojoExecution)>($r12, r6, r0);
+
+        return;
+
+     label07:
+        $r5 = new org.apache.maven.lifecycle.internal.MojoExecutor$ProjectLock;
+
+        $r7 = r2.<org.apache.maven.lifecycle.internal.MojoExecutor: java.util.concurrent.locks.ReadWriteLock aggregatorLock>;
+
+        specialinvoke $r5.<org.apache.maven.lifecycle.internal.MojoExecutor$ProjectLock: void <init>(org.apache.maven.execution.MavenSession,org.apache.maven.plugin.descriptor.MojoDescriptor,java.util.concurrent.locks.ReadWriteLock)>(r6, r1, $r7);
+
+        r33 = null;
+
+     label08:
+        specialinvoke r2.<org.apache.maven.lifecycle.internal.MojoExecutor: void doExecute(org.apache.maven.execution.MavenSession,org.apache.maven.plugin.MojoExecution,org.apache.maven.lifecycle.internal.ProjectIndex,org.apache.maven.lifecycle.internal.DependencyContext)>(r6, r0, r8, r9);
+
+     label09:
+        if $r5 == null goto label19;
+
+        goto label10;
+
+     label10:
+        virtualinvoke $r5.<org.apache.maven.lifecycle.internal.MojoExecutor$ProjectLock: void close()>();
+
+        goto label19;
+
+     label11:
+        $r28 := @caughtexception;
+
+        r33 = $r28;
+
+        throw $r28;
+
+     label12:
+        $r27 := @caughtexception;
+
+     label13:
+        if $r5 == null goto label18;
+
+        if r33 == null goto label17;
+
+     label14:
+        virtualinvoke $r5.<org.apache.maven.lifecycle.internal.MojoExecutor$ProjectLock: void close()>();
+
+     label15:
+        goto label18;
+
+     label16:
+        $r26 := @caughtexception;
+
+        virtualinvoke r33.<java.lang.Throwable: void addSuppressed(java.lang.Throwable)>($r26);
+
+        goto label18;
+
+     label17:
+        virtualinvoke $r5.<org.apache.maven.lifecycle.internal.MojoExecutor$ProjectLock: void close()>();
+
+     label18:
+        throw $r27;
+
+     label19:
+        return;
+
+        catch org.apache.maven.plugin.PluginIncompatibleException from label01 to label02 with label03;
+        catch java.lang.Throwable from label08 to label09 with label11;
+        catch java.lang.Throwable from label14 to label15 with label16;
+        catch java.lang.Throwable from label11 to label13 with label12;
+    }
+
+    private void doExecute(org.apache.maven.execution.MavenSession, org.apache.maven.plugin.MojoExecution, org.apache.maven.lifecycle.internal.ProjectIndex, org.apache.maven.lifecycle.internal.DependencyContext) throws org.apache.maven.lifecycle.LifecycleExecutionException
+    {
+        java.lang.Throwable $r14, $r21;
+        org.apache.maven.lifecycle.internal.DependencyContext r6;
+        org.apache.maven.project.MavenProject r13, r17, $r23;
+        org.apache.maven.lifecycle.LifecycleExecutionException $r18, $r22;
+        org.apache.maven.plugin.descriptor.MojoDescriptor r1;
+        org.apache.maven.lifecycle.internal.MojoExecutor r2;
+        boolean $z0, $z1;
+        org.apache.maven.plugin.BuildPluginManager $r9;
+        org.apache.maven.execution.MavenSession r3;
+        java.util.Iterator r15, r24;
+        org.apache.maven.lifecycle.internal.ExecutionEventCatapult $r8, $r11, $r20;
+        org.apache.maven.plugin.MojoExecution r0;
+        java.util.List r5;
+        org.apache.maven.lifecycle.internal.ProjectIndex r4;
+        org.apache.maven.execution.ExecutionEvent$Type $r7, $r10, $r19;
+        java.lang.Object $r12, $r16;
+
+        r2 := @this: org.apache.maven.lifecycle.internal.MojoExecutor;
+
+        r3 := @parameter0: org.apache.maven.execution.MavenSession;
+
+        r0 := @parameter1: org.apache.maven.plugin.MojoExecution;
+
+        r4 := @parameter2: org.apache.maven.lifecycle.internal.ProjectIndex;
+
+        r6 := @parameter3: org.apache.maven.lifecycle.internal.DependencyContext;
+
+        r1 = virtualinvoke r0.<org.apache.maven.plugin.MojoExecution: org.apache.maven.plugin.descriptor.MojoDescriptor getMojoDescriptor()>();
+
+        r5 = virtualinvoke r2.<org.apache.maven.lifecycle.internal.MojoExecutor: java.util.List executeForkedExecutions(org.apache.maven.plugin.MojoExecution,org.apache.maven.execution.MavenSession,org.apache.maven.lifecycle.internal.ProjectIndex)>(r0, r3, r4);
+
+        virtualinvoke r2.<org.apache.maven.lifecycle.internal.MojoExecutor: void ensureDependenciesAreResolved(org.apache.maven.plugin.descriptor.MojoDescriptor,org.apache.maven.execution.MavenSession,org.apache.maven.lifecycle.internal.DependencyContext)>(r1, r3, r6);
+
+        $r8 = r2.<org.apache.maven.lifecycle.internal.MojoExecutor: org.apache.maven.lifecycle.internal.ExecutionEventCatapult eventCatapult>;
+
+        $r7 = <org.apache.maven.execution.ExecutionEvent$Type: org.apache.maven.execution.ExecutionEvent$Type MojoStarted>;
+
+        interfaceinvoke $r8.<org.apache.maven.lifecycle.internal.ExecutionEventCatapult: void fire(org.apache.maven.execution.ExecutionEvent$Type,org.apache.maven.execution.MavenSession,org.apache.maven.plugin.MojoExecution)>($r7, r3, r0);
+
+     label01:
+        $r9 = r2.<org.apache.maven.lifecycle.internal.MojoExecutor: org.apache.maven.plugin.BuildPluginManager pluginManager>;
+
+        interfaceinvoke $r9.<org.apache.maven.plugin.BuildPluginManager: void executeMojo(org.apache.maven.execution.MavenSession,org.apache.maven.plugin.MojoExecution)>(r3, r0);
+
+     label02:
+        goto label04;
+
+     label03:
+        $r21 := @caughtexception;
+
+        $r22 = new org.apache.maven.lifecycle.LifecycleExecutionException;
+
+        $r23 = virtualinvoke r3.<org.apache.maven.execution.MavenSession: org.apache.maven.project.MavenProject getCurrentProject()>();
+
+        specialinvoke $r22.<org.apache.maven.lifecycle.LifecycleExecutionException: void <init>(org.apache.maven.plugin.MojoExecution,org.apache.maven.project.MavenProject,java.lang.Throwable)>(r0, $r23, $r21);
+
+        throw $r22;
+
+     label04:
+        $r11 = r2.<org.apache.maven.lifecycle.internal.MojoExecutor: org.apache.maven.lifecycle.internal.ExecutionEventCatapult eventCatapult>;
+
+        $r10 = <org.apache.maven.execution.ExecutionEvent$Type: org.apache.maven.execution.ExecutionEvent$Type MojoSucceeded>;
+
+        interfaceinvoke $r11.<org.apache.maven.lifecycle.internal.ExecutionEventCatapult: void fire(org.apache.maven.execution.ExecutionEvent$Type,org.apache.maven.execution.MavenSession,org.apache.maven.plugin.MojoExecution)>($r10, r3, r0);
+
+     label05:
+        r24 = interfaceinvoke r5.<java.util.List: java.util.Iterator iterator()>();
+
+     label06:
+        $z0 = interfaceinvoke r24.<java.util.Iterator: boolean hasNext()>();
+
+        if $z0 == false goto label07;
+
+        $r12 = interfaceinvoke r24.<java.util.Iterator: java.lang.Object next()>();
+
+        r13 = (org.apache.maven.project.MavenProject) $r12;
+
+        virtualinvoke r13.<org.apache.maven.project.MavenProject: void setExecutionProject(org.apache.maven.project.MavenProject)>(null);
+
+        goto label06;
+
+     label07:
+        goto label13;
+
+     label08:
+        $r18 := @caughtexception;
+
+        $r20 = r2.<org.apache.maven.lifecycle.internal.MojoExecutor: org.apache.maven.lifecycle.internal.ExecutionEventCatapult eventCatapult>;
+
+        $r19 = <org.apache.maven.execution.ExecutionEvent$Type: org.apache.maven.execution.ExecutionEvent$Type MojoFailed>;
+
+        interfaceinvoke $r20.<org.apache.maven.lifecycle.internal.ExecutionEventCatapult: void fire(org.apache.maven.execution.ExecutionEvent$Type,org.apache.maven.execution.MavenSession,org.apache.maven.plugin.MojoExecution,java.lang.Exception)>($r19, r3, r0, $r18);
+
+        throw $r18;
+
+     label09:
+        $r14 := @caughtexception;
+
+     label10:
+        r15 = interfaceinvoke r5.<java.util.List: java.util.Iterator iterator()>();
+
+     label11:
+        $z1 = interfaceinvoke r15.<java.util.Iterator: boolean hasNext()>();
+
+        if $z1 == false goto label12;
+
+        $r16 = interfaceinvoke r15.<java.util.Iterator: java.lang.Object next()>();
+
+        r17 = (org.apache.maven.project.MavenProject) $r16;
+
+        virtualinvoke r17.<org.apache.maven.project.MavenProject: void setExecutionProject(org.apache.maven.project.MavenProject)>(null);
+
+        goto label11;
+
+     label12:
+        throw $r14;
+
+     label13:
+        return;
+
+        catch org.apache.maven.plugin.MojoFailureException from label01 to label02 with label03;
+        catch org.apache.maven.plugin.PluginManagerException from label01 to label02 with label03;
+        catch org.apache.maven.plugin.PluginConfigurationException from label01 to label02 with label03;
+        catch org.apache.maven.plugin.MojoExecutionException from label01 to label02 with label03;
+        catch org.apache.maven.lifecycle.LifecycleExecutionException from label01 to label05 with label08;
+        catch java.lang.Throwable from label01 to label05 with label09;
+        catch java.lang.Throwable from label08 to label10 with label09;
+    }
+
+    public void ensureDependenciesAreResolved(org.apache.maven.plugin.descriptor.MojoDescriptor, org.apache.maven.execution.MavenSession, org.apache.maven.lifecycle.internal.DependencyContext) throws org.apache.maven.lifecycle.LifecycleExecutionException
+    {
+        org.apache.maven.lifecycle.internal.DependencyContext r0;
+        org.apache.maven.artifact.resolver.filter.ArtifactFilter $r20;
+        org.apache.maven.project.MavenProject r1, r19, $r21, r24;
+        org.apache.maven.plugin.descriptor.MojoDescriptor r2;
+        org.apache.maven.lifecycle.internal.MojoExecutor r3;
+        java.lang.String $r6, $r7;
+        boolean z0, $z1, $z2, $z3, $z4, $z5;
+        org.apache.maven.execution.MavenSession r4;
+        java.util.Iterator r18, $r23;
+        java.util.Collection r14, r15, r16, r17;
+        java.util.Set $r11, $r13;
+        org.apache.maven.lifecycle.internal.LifecycleDependencyResolver $r10, $r12;
+        java.util.List $r8, $r22;
+        java.lang.Object $r5, $r9;
+
+        r3 := @this: org.apache.maven.lifecycle.internal.MojoExecutor;
+
+        r2 := @parameter0: org.apache.maven.plugin.descriptor.MojoDescriptor;
+
+        r4 := @parameter1: org.apache.maven.execution.MavenSession;
+
+        r0 := @parameter2: org.apache.maven.lifecycle.internal.DependencyContext;
+
+        r1 = virtualinvoke r0.<org.apache.maven.lifecycle.internal.DependencyContext: org.apache.maven.project.MavenProject getProject()>();
+
+        z0 = virtualinvoke r2.<org.apache.maven.plugin.descriptor.MojoDescriptor: boolean isAggregator()>();
+
+        $z1 = virtualinvoke r0.<org.apache.maven.lifecycle.internal.DependencyContext: boolean isResolutionRequiredForCurrentProject()>();
+
+        if $z1 == false goto label1;
+
+        r14 = virtualinvoke r0.<org.apache.maven.lifecycle.internal.DependencyContext: java.util.Collection getScopesToCollectForCurrentProject()>();
+
+        r15 = virtualinvoke r0.<org.apache.maven.lifecycle.internal.DependencyContext: java.util.Collection getScopesToResolveForCurrentProject()>();
+
+        $r12 = r3.<org.apache.maven.lifecycle.internal.MojoExecutor: org.apache.maven.lifecycle.internal.LifecycleDependencyResolver lifeCycleDependencyResolver>;
+
+        $r13 = staticinvoke <java.util.Collections: java.util.Set emptySet()>();
+
+        virtualinvoke $r12.<org.apache.maven.lifecycle.internal.LifecycleDependencyResolver: void resolveProjectDependencies(org.apache.maven.project.MavenProject,java.util.Collection,java.util.Collection,org.apache.maven.execution.MavenSession,boolean,java.util.Set)>(r1, r14, r15, r4, z0, $r13);
+
+        virtualinvoke r0.<org.apache.maven.lifecycle.internal.DependencyContext: void synchronizeWithProjectState()>();
+
+     label1:
+        if z0 == false goto label4;
+
+        $r6 = virtualinvoke r2.<org.apache.maven.plugin.descriptor.MojoDescriptor: java.lang.String getDependencyCollectionRequired()>();
+
+        r16 = specialinvoke r3.<org.apache.maven.lifecycle.internal.MojoExecutor: java.util.Collection toScopes(java.lang.String)>($r6);
+
+        $r7 = virtualinvoke r2.<org.apache.maven.plugin.descriptor.MojoDescriptor: java.lang.String getDependencyResolutionRequired()>();
+
+        r17 = specialinvoke r3.<org.apache.maven.lifecycle.internal.MojoExecutor: java.util.Collection toScopes(java.lang.String)>($r7);
+
+        $z2 = virtualinvoke r0.<org.apache.maven.lifecycle.internal.DependencyContext: boolean isResolutionRequiredForAggregatedProjects(java.util.Collection,java.util.Collection)>(r16, r17);
+
+        if $z2 == false goto label4;
+
+        $r8 = virtualinvoke r4.<org.apache.maven.execution.MavenSession: java.util.List getProjects()>();
+
+        r18 = interfaceinvoke $r8.<java.util.List: java.util.Iterator iterator()>();
+
+     label2:
+        $z3 = interfaceinvoke r18.<java.util.Iterator: boolean hasNext()>();
+
+        if $z3 == false goto label4;
+
+        $r9 = interfaceinvoke r18.<java.util.Iterator: java.lang.Object next()>();
+
+        r19 = (org.apache.maven.project.MavenProject) $r9;
+
+        if r19 == r1 goto label3;
+
+        $r10 = r3.<org.apache.maven.lifecycle.internal.MojoExecutor: org.apache.maven.lifecycle.internal.LifecycleDependencyResolver lifeCycleDependencyResolver>;
+
+        $r11 = staticinvoke <java.util.Collections: java.util.Set emptySet()>();
+
+        virtualinvoke $r10.<org.apache.maven.lifecycle.internal.LifecycleDependencyResolver: void resolveProjectDependencies(org.apache.maven.project.MavenProject,java.util.Collection,java.util.Collection,org.apache.maven.execution.MavenSession,boolean,java.util.Set)>(r19, r16, r17, r4, z0, $r11);
+
+     label3:
+        goto label2;
+
+     label4:
+        $r20 = specialinvoke r3.<org.apache.maven.lifecycle.internal.MojoExecutor: org.apache.maven.artifact.resolver.filter.ArtifactFilter getArtifactFilter(org.apache.maven.plugin.descriptor.MojoDescriptor)>(r2);
+
+        $r21 = virtualinvoke r4.<org.apache.maven.execution.MavenSession: org.apache.maven.project.MavenProject getCurrentProject()>();
+
+        $z4 = virtualinvoke r2.<org.apache.maven.plugin.descriptor.MojoDescriptor: boolean isAggregator()>();
+
+        $r22 = staticinvoke <org.apache.maven.lifecycle.internal.LifecycleDependencyResolver: java.util.List getProjects(org.apache.maven.project.MavenProject,org.apache.maven.execution.MavenSession,boolean)>($r21, r4, $z4);
+
+        $r23 = interfaceinvoke $r22.<java.util.List: java.util.Iterator iterator()>();
+
+     label5:
+        $z5 = interfaceinvoke $r23.<java.util.Iterator: boolean hasNext()>();
+
+        if $z5 == false goto label6;
+
+        $r5 = interfaceinvoke $r23.<java.util.Iterator: java.lang.Object next()>();
+
+        r24 = (org.apache.maven.project.MavenProject) $r5;
+
+        virtualinvoke r24.<org.apache.maven.project.MavenProject: void setArtifactFilter(org.apache.maven.artifact.resolver.filter.ArtifactFilter)>($r20);
+
+        goto label5;
+
+     label6:
+        return;
+    }
+
+    private org.apache.maven.artifact.resolver.filter.ArtifactFilter getArtifactFilter(org.apache.maven.plugin.descriptor.MojoDescriptor)
+    {
+        org.apache.maven.artifact.resolver.filter.CumulativeScopeArtifactFilter $r4;
+        java.util.ArrayList $r3;
+        org.apache.maven.plugin.descriptor.MojoDescriptor r0;
+        java.lang.String r1, r2;
+        org.apache.maven.lifecycle.internal.MojoExecutor r5;
+        boolean $z0, $z1, $z2;
+
+        r5 := @this: org.apache.maven.lifecycle.internal.MojoExecutor;
+
+        r0 := @parameter0: org.apache.maven.plugin.descriptor.MojoDescriptor;
+
+        r1 = virtualinvoke r0.<org.apache.maven.plugin.descriptor.MojoDescriptor: java.lang.String getDependencyResolutionRequired()>();
+
+        r2 = virtualinvoke r0.<org.apache.maven.plugin.descriptor.MojoDescriptor: java.lang.String getDependencyCollectionRequired()>();
+
+        $r3 = new java.util.ArrayList;
+
+        specialinvoke $r3.<java.util.ArrayList: void <init>(int)>(2);
+
+        $z0 = staticinvoke <org.codehaus.plexus.util.StringUtils: boolean isNotEmpty(java.lang.String)>(r2);
+
+        if $z0 == false goto label1;
+
+        interfaceinvoke $r3.<java.util.List: boolean add(java.lang.Object)>(r2);
+
+     label1:
+        $z1 = staticinvoke <org.codehaus.plexus.util.StringUtils: boolean isNotEmpty(java.lang.String)>(r1);
+
+        if $z1 == false goto label2;
+
+        interfaceinvoke $r3.<java.util.List: boolean add(java.lang.Object)>(r1);
+
+     label2:
+        $z2 = interfaceinvoke $r3.<java.util.List: boolean isEmpty()>();
+
+        if $z2 == false goto label3;
+
+        return null;
+
+     label3:
+        $r4 = new org.apache.maven.artifact.resolver.filter.CumulativeScopeArtifactFilter;
+
+        specialinvoke $r4.<org.apache.maven.artifact.resolver.filter.CumulativeScopeArtifactFilter: void <init>(java.util.Collection)>($r3);
+
+        return $r4;
+    }
+
+    public java.util.List executeForkedExecutions(org.apache.maven.plugin.MojoExecution, org.apache.maven.execution.MavenSession, org.apache.maven.lifecycle.internal.ProjectIndex) throws org.apache.maven.lifecycle.LifecycleExecutionException
+    {
+        java.lang.Integer $r18;
+        org.apache.maven.project.MavenProject r6, r21, r22;
+        java.util.Map r1, $r16, $r19, $r26, $r31, $r37;
+        org.apache.maven.lifecycle.LifecycleExecutionException $r33, $r39;
+        boolean $z0, $z1, $z2;
+        org.apache.maven.lifecycle.internal.ExecutionEventCatapult $r5, $r10, $r28, $r30, $r35, $r41;
+        org.apache.maven.plugin.MojoExecution r0;
+        java.util.Set $r8;
+        java.util.List r24, $r25, $r32, $r38, r42;
+        java.lang.Throwable $r36;
+        java.util.ArrayList $r7;
+        int $i0, i1;
+        org.apache.maven.lifecycle.internal.MojoExecutor r2;
+        java.lang.String r14;
+        java.util.Map$Entry r12;
+        org.apache.maven.execution.MavenSession r3;
+        java.util.Iterator r43;
+        org.apache.maven.lifecycle.internal.ProjectIndex r15;
+        org.apache.maven.execution.ExecutionEvent$Type $r4, $r9, $r27, $r29, $r34, $r40;
+        java.lang.Object $r11, $r13, $r17, $r20, $r23;
+
+        r2 := @this: org.apache.maven.lifecycle.internal.MojoExecutor;
+
+        r0 := @parameter0: org.apache.maven.plugin.MojoExecution;
+
+        r3 := @parameter1: org.apache.maven.execution.MavenSession;
+
+        r15 := @parameter2: org.apache.maven.lifecycle.internal.ProjectIndex;
+
+        r42 = staticinvoke <java.util.Collections: java.util.List emptyList()>();
+
+        r1 = virtualinvoke r0.<org.apache.maven.plugin.MojoExecution: java.util.Map getForkedExecutions()>();
+
+        $z0 = interfaceinvoke r1.<java.util.Map: boolean isEmpty()>();
+
+        if $z0 != 0 goto label12;
+
+        $r5 = r2.<org.apache.maven.lifecycle.internal.MojoExecutor: org.apache.maven.lifecycle.internal.ExecutionEventCatapult eventCatapult>;
+
+        $r4 = <org.apache.maven.execution.ExecutionEvent$Type: org.apache.maven.execution.ExecutionEvent$Type ForkStarted>;
+
+        interfaceinvoke $r5.<org.apache.maven.lifecycle.internal.ExecutionEventCatapult: void fire(org.apache.maven.execution.ExecutionEvent$Type,org.apache.maven.execution.MavenSession,org.apache.maven.plugin.MojoExecution)>($r4, r3, r0);
+
+        r6 = virtualinvoke r3.<org.apache.maven.execution.MavenSession: org.apache.maven.project.MavenProject getCurrentProject()>();
+
+        $r7 = new java.util.ArrayList;
+
+        $i0 = interfaceinvoke r1.<java.util.Map: int size()>();
+
+        specialinvoke $r7.<java.util.ArrayList: void <init>(int)>($i0);
+
+        r42 = $r7;
+
+     label01:
+        $r8 = interfaceinvoke r1.<java.util.Map: java.util.Set entrySet()>();
+
+        r43 = interfaceinvoke $r8.<java.util.Set: java.util.Iterator iterator()>();
+
+     label02:
+        $z2 = interfaceinvoke r43.<java.util.Iterator: boolean hasNext()>();
+
+        if $z2 == false goto label09;
+
+        $r11 = interfaceinvoke r43.<java.util.Iterator: java.lang.Object next()>();
+
+        r12 = (java.util.Map$Entry) $r11;
+
+        $r13 = interfaceinvoke r12.<java.util.Map$Entry: java.lang.Object getKey()>();
+
+        r14 = (java.lang.String) $r13;
+
+        $r16 = virtualinvoke r15.<org.apache.maven.lifecycle.internal.ProjectIndex: java.util.Map getIndices()>();
+
+        $r17 = interfaceinvoke $r16.<java.util.Map: java.lang.Object get(java.lang.Object)>(r14);
+
+        $r18 = (java.lang.Integer) $r17;
+
+        i1 = virtualinvoke $r18.<java.lang.Integer: int intValue()>();
+
+        $r19 = virtualinvoke r15.<org.apache.maven.lifecycle.internal.ProjectIndex: java.util.Map getProjects()>();
+
+        $r20 = interfaceinvoke $r19.<java.util.Map: java.lang.Object get(java.lang.Object)>(r14);
+
+        r21 = (org.apache.maven.project.MavenProject) $r20;
+
+        interfaceinvoke $r7.<java.util.List: boolean add(java.lang.Object)>(r21);
+
+        r22 = virtualinvoke r21.<org.apache.maven.project.MavenProject: org.apache.maven.project.MavenProject clone()>();
+
+        virtualinvoke r21.<org.apache.maven.project.MavenProject: void setExecutionProject(org.apache.maven.project.MavenProject)>(r22);
+
+        $r23 = interfaceinvoke r12.<java.util.Map$Entry: java.lang.Object getValue()>();
+
+        r24 = (java.util.List) $r23;
+
+        $z1 = interfaceinvoke r24.<java.util.List: boolean isEmpty()>();
+
+        if $z1 == false goto label03;
+
+        goto label02;
+
+     label03:
+        virtualinvoke r3.<org.apache.maven.execution.MavenSession: void setCurrentProject(org.apache.maven.project.MavenProject)>(r22);
+
+        $r25 = virtualinvoke r3.<org.apache.maven.execution.MavenSession: java.util.List getProjects()>();
+
+        interfaceinvoke $r25.<java.util.List: java.lang.Object set(int,java.lang.Object)>(i1, r22);
+
+        $r26 = virtualinvoke r15.<org.apache.maven.lifecycle.internal.ProjectIndex: java.util.Map getProjects()>();
+
+        interfaceinvoke $r26.<java.util.Map: java.lang.Object put(java.lang.Object,java.lang.Object)>(r14, r22);
+
+        $r28 = r2.<org.apache.maven.lifecycle.internal.MojoExecutor: org.apache.maven.lifecycle.internal.ExecutionEventCatapult eventCatapult>;
+
+        $r27 = <org.apache.maven.execution.ExecutionEvent$Type: org.apache.maven.execution.ExecutionEvent$Type ForkedProjectStarted>;
+
+        interfaceinvoke $r28.<org.apache.maven.lifecycle.internal.ExecutionEventCatapult: void fire(org.apache.maven.execution.ExecutionEvent$Type,org.apache.maven.execution.MavenSession,org.apache.maven.plugin.MojoExecution)>($r27, r3, r0);
+
+        virtualinvoke r2.<org.apache.maven.lifecycle.internal.MojoExecutor: void execute(org.apache.maven.execution.MavenSession,java.util.List,org.apache.maven.lifecycle.internal.ProjectIndex)>(r3, r24, r15);
+
+        $r30 = r2.<org.apache.maven.lifecycle.internal.MojoExecutor: org.apache.maven.lifecycle.internal.ExecutionEventCatapult eventCatapult>;
+
+        $r29 = <org.apache.maven.execution.ExecutionEvent$Type: org.apache.maven.execution.ExecutionEvent$Type ForkedProjectSucceeded>;
+
+        interfaceinvoke $r30.<org.apache.maven.lifecycle.internal.ExecutionEventCatapult: void fire(org.apache.maven.execution.ExecutionEvent$Type,org.apache.maven.execution.MavenSession,org.apache.maven.plugin.MojoExecution)>($r29, r3, r0);
+
+     label04:
+        $r31 = virtualinvoke r15.<org.apache.maven.lifecycle.internal.ProjectIndex: java.util.Map getProjects()>();
+
+        interfaceinvoke $r31.<java.util.Map: java.lang.Object put(java.lang.Object,java.lang.Object)>(r14, r21);
+
+        $r32 = virtualinvoke r3.<org.apache.maven.execution.MavenSession: java.util.List getProjects()>();
+
+        interfaceinvoke $r32.<java.util.List: java.lang.Object set(int,java.lang.Object)>(i1, r21);
+
+        virtualinvoke r3.<org.apache.maven.execution.MavenSession: void setCurrentProject(org.apache.maven.project.MavenProject)>(r6);
+
+        goto label08;
+
+     label05:
+        $r39 := @caughtexception;
+
+        $r41 = r2.<org.apache.maven.lifecycle.internal.MojoExecutor: org.apache.maven.lifecycle.internal.ExecutionEventCatapult eventCatapult>;
+
+        $r40 = <org.apache.maven.execution.ExecutionEvent$Type: org.apache.maven.execution.ExecutionEvent$Type ForkedProjectFailed>;
+
+        interfaceinvoke $r41.<org.apache.maven.lifecycle.internal.ExecutionEventCatapult: void fire(org.apache.maven.execution.ExecutionEvent$Type,org.apache.maven.execution.MavenSession,org.apache.maven.plugin.MojoExecution,java.lang.Exception)>($r40, r3, r0, $r39);
+
+        throw $r39;
+
+     label06:
+        $r36 := @caughtexception;
+
+     label07:
+        $r37 = virtualinvoke r15.<org.apache.maven.lifecycle.internal.ProjectIndex: java.util.Map getProjects()>();
+
+        interfaceinvoke $r37.<java.util.Map: java.lang.Object put(java.lang.Object,java.lang.Object)>(r14, r21);
+
+        $r38 = virtualinvoke r3.<org.apache.maven.execution.MavenSession: java.util.List getProjects()>();
+
+        interfaceinvoke $r38.<java.util.List: java.lang.Object set(int,java.lang.Object)>(i1, r21);
+
+        virtualinvoke r3.<org.apache.maven.execution.MavenSession: void setCurrentProject(org.apache.maven.project.MavenProject)>(r6);
+
+        throw $r36;
+
+     label08:
+        goto label02;
+
+     label09:
+        $r10 = r2.<org.apache.maven.lifecycle.internal.MojoExecutor: org.apache.maven.lifecycle.internal.ExecutionEventCatapult eventCatapult>;
+
+        $r9 = <org.apache.maven.execution.ExecutionEvent$Type: org.apache.maven.execution.ExecutionEvent$Type ForkSucceeded>;
+
+        interfaceinvoke $r10.<org.apache.maven.lifecycle.internal.ExecutionEventCatapult: void fire(org.apache.maven.execution.ExecutionEvent$Type,org.apache.maven.execution.MavenSession,org.apache.maven.plugin.MojoExecution)>($r9, r3, r0);
+
+     label10:
+        goto label12;
+
+     label11:
+        $r33 := @caughtexception;
+
+        $r35 = r2.<org.apache.maven.lifecycle.internal.MojoExecutor: org.apache.maven.lifecycle.internal.ExecutionEventCatapult eventCatapult>;
+
+        $r34 = <org.apache.maven.execution.ExecutionEvent$Type: org.apache.maven.execution.ExecutionEvent$Type ForkFailed>;
+
+        interfaceinvoke $r35.<org.apache.maven.lifecycle.internal.ExecutionEventCatapult: void fire(org.apache.maven.execution.ExecutionEvent$Type,org.apache.maven.execution.MavenSession,org.apache.maven.plugin.MojoExecution,java.lang.Exception)>($r34, r3, r0, $r33);
+
+        throw $r33;
+
+     label12:
+        return r42;
+
+        catch org.apache.maven.lifecycle.LifecycleExecutionException from label03 to label04 with label05;
+        catch java.lang.Throwable from label03 to label04 with label06;
+        catch java.lang.Throwable from label05 to label07 with label06;
+        catch org.apache.maven.lifecycle.LifecycleExecutionException from label01 to label10 with label11;
+    }
+}

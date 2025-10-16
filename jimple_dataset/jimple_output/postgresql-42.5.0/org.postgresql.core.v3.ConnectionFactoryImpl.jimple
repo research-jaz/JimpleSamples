@@ -1,0 +1,2534 @@
+public class org.postgresql.core.v3.ConnectionFactoryImpl extends org.postgresql.core.ConnectionFactory
+{
+    private static final java.util.logging.Logger LOGGER;
+    private static final int AUTH_REQ_OK;
+    private static final int AUTH_REQ_KRB4;
+    private static final int AUTH_REQ_KRB5;
+    private static final int AUTH_REQ_PASSWORD;
+    private static final int AUTH_REQ_CRYPT;
+    private static final int AUTH_REQ_MD5;
+    private static final int AUTH_REQ_SCM;
+    private static final int AUTH_REQ_GSS;
+    private static final int AUTH_REQ_GSS_CONTINUE;
+    private static final int AUTH_REQ_SSPI;
+    private static final int AUTH_REQ_SASL;
+    private static final int AUTH_REQ_SASL_CONTINUE;
+    private static final int AUTH_REQ_SASL_FINAL;
+    private static final java.lang.String IN_HOT_STANDBY;
+
+    public void <init>()
+    {
+        org.postgresql.core.v3.ConnectionFactoryImpl r0;
+
+        r0 := @this: org.postgresql.core.v3.ConnectionFactoryImpl;
+
+        specialinvoke r0.<org.postgresql.core.ConnectionFactory: void <init>()>();
+
+        return;
+    }
+
+    private org.postgresql.sspi.ISSPIClient createSSPI(org.postgresql.core.PGStream, java.lang.String, boolean)
+    {
+        java.lang.IllegalStateException $r10;
+        java.lang.Object[] $r2;
+        org.postgresql.core.PGStream r3;
+        java.lang.Class[] $r0;
+        java.lang.reflect.Constructor $r6;
+        java.lang.Exception $r9;
+        java.lang.Boolean $r5;
+        org.postgresql.sspi.ISSPIClient $r8;
+        java.lang.Class $r1, r12;
+        java.lang.Object $r7;
+        java.lang.String r4;
+        org.postgresql.core.v3.ConnectionFactoryImpl r11;
+        boolean z0;
+
+        r11 := @this: org.postgresql.core.v3.ConnectionFactoryImpl;
+
+        r3 := @parameter0: org.postgresql.core.PGStream;
+
+        r4 := @parameter1: java.lang.String;
+
+        z0 := @parameter2: boolean;
+
+     label1:
+        r12 = staticinvoke <java.lang.Class: java.lang.Class forName(java.lang.String)>("org.postgresql.sspi.SSPIClient");
+
+        $r0 = newarray (java.lang.Class)[3];
+
+        $r0[0] = class "Lorg/postgresql/core/PGStream;";
+
+        $r0[1] = class "Ljava/lang/String;";
+
+        $r1 = <java.lang.Boolean: java.lang.Class TYPE>;
+
+        $r0[2] = $r1;
+
+        $r6 = virtualinvoke r12.<java.lang.Class: java.lang.reflect.Constructor getDeclaredConstructor(java.lang.Class[])>($r0);
+
+        $r2 = newarray (java.lang.Object)[3];
+
+        $r2[0] = r3;
+
+        $r2[1] = r4;
+
+        $r5 = staticinvoke <java.lang.Boolean: java.lang.Boolean valueOf(boolean)>(z0);
+
+        $r2[2] = $r5;
+
+        $r7 = virtualinvoke $r6.<java.lang.reflect.Constructor: java.lang.Object newInstance(java.lang.Object[])>($r2);
+
+        $r8 = (org.postgresql.sspi.ISSPIClient) $r7;
+
+     label2:
+        return $r8;
+
+     label3:
+        $r9 := @caughtexception;
+
+        $r10 = new java.lang.IllegalStateException;
+
+        specialinvoke $r10.<java.lang.IllegalStateException: void <init>(java.lang.String,java.lang.Throwable)>("Unable to load org.postgresql.sspi.SSPIClient. Please check that SSPIClient is included in your pgjdbc distribution.", $r9);
+
+        throw $r10;
+
+        catch java.lang.Exception from label1 to label2 with label3;
+    }
+
+    private org.postgresql.core.PGStream tryConnect(java.util.Properties, javax.net.SocketFactory, org.postgresql.util.HostSpec, org.postgresql.jdbc.SslMode, org.postgresql.jdbc.GSSEncMode) throws java.sql.SQLException, java.io.IOException
+    {
+        org.postgresql.jdbc.GSSEncMode r17;
+        java.lang.Integer $r25, $r29, $r33, $r37;
+        org.postgresql.core.PGStream $r30, r49, $r55;
+        java.lang.Exception $r48;
+        java.lang.Object[] $r41, $r45;
+        org.postgresql.jdbc.SslMode r21;
+        org.postgresql.util.PSQLException $r53, $r54;
+        java.lang.String r3, r5, $r18, $r19, $r39, $r43, $r47;
+        org.postgresql.core.v3.ConnectionFactoryImpl r16;
+        java.util.Properties r0;
+        org.postgresql.util.PSQLState $r42, $r46;
+        org.postgresql.PGProperty $r1, $r2, $r4, $r9, $r10, $r11, $r13, $r15, $r50;
+        boolean $z0, $z1, $z2, $z3;
+        java.util.logging.Logger $r22, $r26, $r31, $r35, $r51;
+        javax.net.SocketFactory r7;
+        java.util.List $r20;
+        java.net.Socket $r12, $r14, $r24, $r28, $r34, $r38;
+        org.postgresql.util.HostSpec r8;
+        java.util.logging.Level $r23, $r27, $r32, $r36, $r52;
+        int $i0, i1, $i2, $i3, $i4, $i5, $i6, i7, $i8, $i10, $i12;
+
+        r16 := @this: org.postgresql.core.v3.ConnectionFactoryImpl;
+
+        r0 := @parameter0: java.util.Properties;
+
+        r7 := @parameter1: javax.net.SocketFactory;
+
+        r8 := @parameter2: org.postgresql.util.HostSpec;
+
+        r21 := @parameter3: org.postgresql.jdbc.SslMode;
+
+        r17 := @parameter4: org.postgresql.jdbc.GSSEncMode;
+
+        $r1 = <org.postgresql.PGProperty: org.postgresql.PGProperty CONNECT_TIMEOUT>;
+
+        $i0 = virtualinvoke $r1.<org.postgresql.PGProperty: int getInt(java.util.Properties)>(r0);
+
+        i1 = $i0 * 1000;
+
+        $r2 = <org.postgresql.PGProperty: org.postgresql.PGProperty USER>;
+
+        r3 = virtualinvoke $r2.<org.postgresql.PGProperty: java.lang.String get(java.util.Properties)>(r0);
+
+        $r4 = <org.postgresql.PGProperty: org.postgresql.PGProperty PG_DBNAME>;
+
+        r5 = virtualinvoke $r4.<org.postgresql.PGProperty: java.lang.String get(java.util.Properties)>(r0);
+
+        if r3 != null goto label01;
+
+        $r53 = new org.postgresql.util.PSQLException;
+
+        $r45 = newarray (java.lang.Object)[0];
+
+        $r47 = staticinvoke <org.postgresql.util.GT: java.lang.String tr(java.lang.String,java.lang.Object[])>("User cannot be null", $r45);
+
+        $r46 = <org.postgresql.util.PSQLState: org.postgresql.util.PSQLState INVALID_NAME>;
+
+        specialinvoke $r53.<org.postgresql.util.PSQLException: void <init>(java.lang.String,org.postgresql.util.PSQLState)>($r47, $r46);
+
+        throw $r53;
+
+     label01:
+        if r5 != null goto label02;
+
+        $r54 = new org.postgresql.util.PSQLException;
+
+        $r41 = newarray (java.lang.Object)[0];
+
+        $r43 = staticinvoke <org.postgresql.util.GT: java.lang.String tr(java.lang.String,java.lang.Object[])>("Database cannot be null", $r41);
+
+        $r42 = <org.postgresql.util.PSQLState: org.postgresql.util.PSQLState INVALID_NAME>;
+
+        specialinvoke $r54.<org.postgresql.util.PSQLException: void <init>(java.lang.String,org.postgresql.util.PSQLState)>($r43, $r42);
+
+        throw $r54;
+
+     label02:
+        $r55 = new org.postgresql.core.PGStream;
+
+        specialinvoke $r55.<org.postgresql.core.PGStream: void <init>(javax.net.SocketFactory,org.postgresql.util.HostSpec,int)>(r7, r8, i1);
+
+        r49 = $r55;
+
+     label03:
+        $r9 = <org.postgresql.PGProperty: org.postgresql.PGProperty SOCKET_TIMEOUT>;
+
+        i7 = virtualinvoke $r9.<org.postgresql.PGProperty: int getInt(java.util.Properties)>(r0);
+
+        if i7 <= 0 goto label04;
+
+        $i5 = i7 * 1000;
+
+        virtualinvoke $r55.<org.postgresql.core.PGStream: void setNetworkTimeout(int)>($i5);
+
+     label04:
+        $r10 = <org.postgresql.PGProperty: org.postgresql.PGProperty MAX_RESULT_BUFFER>;
+
+        $r39 = virtualinvoke $r10.<org.postgresql.PGProperty: java.lang.String get(java.util.Properties)>(r0);
+
+        virtualinvoke $r55.<org.postgresql.core.PGStream: void setMaxResultBuffer(java.lang.String)>($r39);
+
+        $r11 = <org.postgresql.PGProperty: org.postgresql.PGProperty TCP_KEEP_ALIVE>;
+
+        $z1 = virtualinvoke $r11.<org.postgresql.PGProperty: boolean getBoolean(java.util.Properties)>(r0);
+
+        $r12 = virtualinvoke $r55.<org.postgresql.core.PGStream: java.net.Socket getSocket()>();
+
+        virtualinvoke $r12.<java.net.Socket: void setKeepAlive(boolean)>($z1);
+
+        $r13 = <org.postgresql.PGProperty: org.postgresql.PGProperty TCP_NO_DELAY>;
+
+        $z2 = virtualinvoke $r13.<org.postgresql.PGProperty: boolean getBoolean(java.util.Properties)>(r0);
+
+        $r14 = virtualinvoke $r55.<org.postgresql.core.PGStream: java.net.Socket getSocket()>();
+
+        virtualinvoke $r14.<java.net.Socket: void setTcpNoDelay(boolean)>($z2);
+
+        $r15 = <org.postgresql.PGProperty: org.postgresql.PGProperty RECEIVE_BUFFER_SIZE>;
+
+        $i6 = virtualinvoke $r15.<org.postgresql.PGProperty: int getInt(java.util.Properties)>(r0);
+
+        $i10 = (int) -1;
+
+        if $i6 <= $i10 goto label06;
+
+        if $i6 <= 0 goto label05;
+
+        $r38 = virtualinvoke $r55.<org.postgresql.core.PGStream: java.net.Socket getSocket()>();
+
+        virtualinvoke $r38.<java.net.Socket: void setReceiveBufferSize(int)>($i6);
+
+        goto label06;
+
+     label05:
+        $r35 = <org.postgresql.core.v3.ConnectionFactoryImpl: java.util.logging.Logger LOGGER>;
+
+        $r36 = <java.util.logging.Level: java.util.logging.Level WARNING>;
+
+        $r37 = staticinvoke <java.lang.Integer: java.lang.Integer valueOf(int)>($i6);
+
+        virtualinvoke $r35.<java.util.logging.Logger: void log(java.util.logging.Level,java.lang.String,java.lang.Object)>($r36, "Ignore invalid value for receiveBufferSize: {0}", $r37);
+
+     label06:
+        $r50 = <org.postgresql.PGProperty: org.postgresql.PGProperty SEND_BUFFER_SIZE>;
+
+        $i8 = virtualinvoke $r50.<org.postgresql.PGProperty: int getInt(java.util.Properties)>(r0);
+
+        $i12 = (int) -1;
+
+        if $i8 <= $i12 goto label08;
+
+        if $i8 <= 0 goto label07;
+
+        $r34 = virtualinvoke $r55.<org.postgresql.core.PGStream: java.net.Socket getSocket()>();
+
+        virtualinvoke $r34.<java.net.Socket: void setSendBufferSize(int)>($i8);
+
+        goto label08;
+
+     label07:
+        $r31 = <org.postgresql.core.v3.ConnectionFactoryImpl: java.util.logging.Logger LOGGER>;
+
+        $r32 = <java.util.logging.Level: java.util.logging.Level WARNING>;
+
+        $r33 = staticinvoke <java.lang.Integer: java.lang.Integer valueOf(int)>($i8);
+
+        virtualinvoke $r31.<java.util.logging.Logger: void log(java.util.logging.Level,java.lang.String,java.lang.Object)>($r32, "Ignore invalid value for sendBufferSize: {0}", $r33);
+
+     label08:
+        $r51 = <org.postgresql.core.v3.ConnectionFactoryImpl: java.util.logging.Logger LOGGER>;
+
+        $r52 = <java.util.logging.Level: java.util.logging.Level FINE>;
+
+        $z3 = virtualinvoke $r51.<java.util.logging.Logger: boolean isLoggable(java.util.logging.Level)>($r52);
+
+        if $z3 == false goto label09;
+
+        $r22 = <org.postgresql.core.v3.ConnectionFactoryImpl: java.util.logging.Logger LOGGER>;
+
+        $r23 = <java.util.logging.Level: java.util.logging.Level FINE>;
+
+        $r24 = virtualinvoke $r55.<org.postgresql.core.PGStream: java.net.Socket getSocket()>();
+
+        $i3 = virtualinvoke $r24.<java.net.Socket: int getReceiveBufferSize()>();
+
+        $r25 = staticinvoke <java.lang.Integer: java.lang.Integer valueOf(int)>($i3);
+
+        virtualinvoke $r22.<java.util.logging.Logger: void log(java.util.logging.Level,java.lang.String,java.lang.Object)>($r23, "Receive Buffer Size is {0}", $r25);
+
+        $r26 = <org.postgresql.core.v3.ConnectionFactoryImpl: java.util.logging.Logger LOGGER>;
+
+        $r27 = <java.util.logging.Level: java.util.logging.Level FINE>;
+
+        $r28 = virtualinvoke $r55.<org.postgresql.core.PGStream: java.net.Socket getSocket()>();
+
+        $i4 = virtualinvoke $r28.<java.net.Socket: int getSendBufferSize()>();
+
+        $r29 = staticinvoke <java.lang.Integer: java.lang.Integer valueOf(int)>($i4);
+
+        virtualinvoke $r26.<java.util.logging.Logger: void log(java.util.logging.Level,java.lang.String,java.lang.Object)>($r27, "Send Buffer Size is {0}", $r29);
+
+     label09:
+        $r18 = virtualinvoke r8.<org.postgresql.util.HostSpec: java.lang.String getHost()>();
+
+        $r30 = specialinvoke r16.<org.postgresql.core.v3.ConnectionFactoryImpl: org.postgresql.core.PGStream enableGSSEncrypted(org.postgresql.core.PGStream,org.postgresql.jdbc.GSSEncMode,java.lang.String,java.util.Properties,int)>($r55, r17, $r18, r0, i1);
+
+        r49 = $r30;
+
+        $z0 = virtualinvoke $r30.<org.postgresql.core.PGStream: boolean isGssEncrypted()>();
+
+        if $z0 != 0 goto label10;
+
+        r49 = specialinvoke r16.<org.postgresql.core.v3.ConnectionFactoryImpl: org.postgresql.core.PGStream enableSSL(org.postgresql.core.PGStream,org.postgresql.jdbc.SslMode,java.util.Properties,int)>($r30, r21, r0, i1);
+
+     label10:
+        if i7 <= 0 goto label11;
+
+        $i2 = i7 * 1000;
+
+        virtualinvoke r49.<org.postgresql.core.PGStream: void setNetworkTimeout(int)>($i2);
+
+     label11:
+        $r20 = specialinvoke r16.<org.postgresql.core.v3.ConnectionFactoryImpl: java.util.List getParametersForStartup(java.lang.String,java.lang.String,java.util.Properties)>(r3, r5, r0);
+
+        specialinvoke r16.<org.postgresql.core.v3.ConnectionFactoryImpl: void sendStartupPacket(org.postgresql.core.PGStream,java.util.List)>(r49, $r20);
+
+        $r19 = virtualinvoke r8.<org.postgresql.util.HostSpec: java.lang.String getHost()>();
+
+        specialinvoke r16.<org.postgresql.core.v3.ConnectionFactoryImpl: void doAuthentication(org.postgresql.core.PGStream,java.lang.String,java.lang.String,java.util.Properties)>(r49, $r19, r3, r0);
+
+     label12:
+        return r49;
+
+     label13:
+        $r48 := @caughtexception;
+
+        virtualinvoke r16.<org.postgresql.core.v3.ConnectionFactoryImpl: void closeStream(org.postgresql.core.PGStream)>(r49);
+
+        throw $r48;
+
+        catch java.lang.Exception from label03 to label12 with label13;
+    }
+
+    public org.postgresql.core.QueryExecutor openConnectionImpl(org.postgresql.util.HostSpec[], java.util.Properties) throws java.sql.SQLException
+    {
+        org.postgresql.jdbc.GSSEncMode r2;
+        org.postgresql.hostchooser.HostRequirement r7, $r24, $r28, $r88, $r89, $r91;
+        org.postgresql.core.v3.QueryExecutorImpl $r86;
+        org.postgresql.core.PGStream r82;
+        java.lang.Exception $r58, r83, r84;
+        java.lang.Object[] $r13, $r27, $r34, $r40, $r43, $r49, $r52, $r55, $r59, $r78;
+        org.postgresql.jdbc.SslMode r1, $r62, $r63, $r67, $r73;
+        org.postgresql.util.PSQLException $r12, $r39, $r48, $r77;
+        java.sql.SQLException $r31, $r57, $r61;
+        java.net.ConnectException $r45;
+        java.lang.String $r4, r6, $r15, $r42, $r51, $r65, $r66, $r71, $r72, $r80;
+        org.postgresql.core.v3.ConnectionFactoryImpl r23;
+        java.util.Properties r0;
+        org.postgresql.hostchooser.CandidateHost r17;
+        org.postgresql.util.PSQLState $r14, $r41, $r50, $r64, $r70, $r79;
+        java.io.IOException $r36, $r54;
+        org.postgresql.PGProperty $r3, $r85;
+        boolean $z0, $z1, $z2, $z3, $z4, $z5, $z6, $z7, $z8, $z9;
+        org.postgresql.util.HostSpec[] r8;
+        java.util.logging.Logger $r20, $r26, $r30, $r69, $r75;
+        javax.net.SocketFactory r81;
+        org.postgresql.hostchooser.HostChooser r9;
+        org.postgresql.util.HostSpec r18;
+        java.util.HashMap $r11;
+        java.util.logging.Level $r19, $r25, $r29, $r35, $r44, $r53, $r56, $r60, $r68, $r74;
+        int $i0, $i1;
+        java.util.Iterator r10;
+        java.lang.IllegalArgumentException $r76;
+        org.postgresql.hostchooser.HostStatus r22, $r32, $r33, $r37, $r38, $r46, $r47, r87, $r90;
+        java.lang.Object $r5, $r16, $r21;
+
+        r23 := @this: org.postgresql.core.v3.ConnectionFactoryImpl;
+
+        r8 := @parameter0: org.postgresql.util.HostSpec[];
+
+        r0 := @parameter1: java.util.Properties;
+
+        r1 = staticinvoke <org.postgresql.jdbc.SslMode: org.postgresql.jdbc.SslMode of(java.util.Properties)>(r0);
+
+        r2 = staticinvoke <org.postgresql.jdbc.GSSEncMode: org.postgresql.jdbc.GSSEncMode of(java.util.Properties)>(r0);
+
+        $r3 = <org.postgresql.PGProperty: org.postgresql.PGProperty TARGET_SERVER_TYPE>;
+
+        $r4 = virtualinvoke $r3.<org.postgresql.PGProperty: java.lang.String get(java.util.Properties)>(r0);
+
+        $r5 = staticinvoke <org.postgresql.util.internal.Nullness: java.lang.Object castNonNull(java.lang.Object)>($r4);
+
+        r6 = (java.lang.String) $r5;
+
+     label01:
+        r7 = staticinvoke <org.postgresql.hostchooser.HostRequirement: org.postgresql.hostchooser.HostRequirement getTargetServerType(java.lang.String)>(r6);
+
+     label02:
+        goto label04;
+
+     label03:
+        $r76 := @caughtexception;
+
+        $r77 = new org.postgresql.util.PSQLException;
+
+        $r78 = newarray (java.lang.Object)[1];
+
+        $r78[0] = r6;
+
+        $r80 = staticinvoke <org.postgresql.util.GT: java.lang.String tr(java.lang.String,java.lang.Object[])>("Invalid targetServerType value: {0}", $r78);
+
+        $r79 = <org.postgresql.util.PSQLState: org.postgresql.util.PSQLState CONNECTION_UNABLE_TO_CONNECT>;
+
+        specialinvoke $r77.<org.postgresql.util.PSQLException: void <init>(java.lang.String,org.postgresql.util.PSQLState)>($r80, $r79);
+
+        throw $r77;
+
+     label04:
+        r81 = staticinvoke <org.postgresql.core.SocketFactoryFactory: javax.net.SocketFactory getSocketFactory(java.util.Properties)>(r0);
+
+        r9 = staticinvoke <org.postgresql.hostchooser.HostChooserFactory: org.postgresql.hostchooser.HostChooser createHostChooser(org.postgresql.util.HostSpec[],org.postgresql.hostchooser.HostRequirement,java.util.Properties)>(r8, r7, r0);
+
+        r10 = interfaceinvoke r9.<org.postgresql.hostchooser.HostChooser: java.util.Iterator iterator()>();
+
+        $r11 = new java.util.HashMap;
+
+        specialinvoke $r11.<java.util.HashMap: void <init>()>();
+
+     label05:
+        $z8 = interfaceinvoke r10.<java.util.Iterator: boolean hasNext()>();
+
+        if $z8 == false goto label36;
+
+        $r16 = interfaceinvoke r10.<java.util.Iterator: java.lang.Object next()>();
+
+        r17 = (org.postgresql.hostchooser.CandidateHost) $r16;
+
+        r18 = r17.<org.postgresql.hostchooser.CandidateHost: org.postgresql.util.HostSpec hostSpec>;
+
+        $r20 = <org.postgresql.core.v3.ConnectionFactoryImpl: java.util.logging.Logger LOGGER>;
+
+        $r19 = <java.util.logging.Level: java.util.logging.Level FINE>;
+
+        virtualinvoke $r20.<java.util.logging.Logger: void log(java.util.logging.Level,java.lang.String,java.lang.Object)>($r19, "Trying to establish a protocol version 3 connection to {0}", r18);
+
+        $r21 = interfaceinvoke $r11.<java.util.Map: java.lang.Object get(java.lang.Object)>(r18);
+
+        r22 = (org.postgresql.hostchooser.HostStatus) $r21;
+
+        if r22 == null goto label06;
+
+        $r24 = r17.<org.postgresql.hostchooser.CandidateHost: org.postgresql.hostchooser.HostRequirement targetServerType>;
+
+        $z1 = virtualinvoke $r24.<org.postgresql.hostchooser.HostRequirement: boolean allowConnectingTo(org.postgresql.hostchooser.HostStatus)>(r22);
+
+        if $z1 != 0 goto label06;
+
+        $r26 = <org.postgresql.core.v3.ConnectionFactoryImpl: java.util.logging.Logger LOGGER>;
+
+        $r25 = <java.util.logging.Level: java.util.logging.Level FINER>;
+
+        $z2 = virtualinvoke $r26.<java.util.logging.Logger: boolean isLoggable(java.util.logging.Level)>($r25);
+
+        if $z2 == false goto label05;
+
+        $r30 = <org.postgresql.core.v3.ConnectionFactoryImpl: java.util.logging.Logger LOGGER>;
+
+        $r29 = <java.util.logging.Level: java.util.logging.Level FINER>;
+
+        $r27 = newarray (java.lang.Object)[3];
+
+        $r27[0] = r18;
+
+        $r27[1] = r22;
+
+        $r28 = r17.<org.postgresql.hostchooser.CandidateHost: org.postgresql.hostchooser.HostRequirement targetServerType>;
+
+        $r27[2] = $r28;
+
+        virtualinvoke $r30.<java.util.logging.Logger: void log(java.util.logging.Level,java.lang.String,java.lang.Object[])>($r29, "Known status of host {0} is {1}, and required status was {2}. Will try next host", $r27);
+
+        goto label05;
+
+     label06:
+        r82 = null;
+
+     label07:
+        r82 = specialinvoke r23.<org.postgresql.core.v3.ConnectionFactoryImpl: org.postgresql.core.PGStream tryConnect(java.util.Properties,javax.net.SocketFactory,org.postgresql.util.HostSpec,org.postgresql.jdbc.SslMode,org.postgresql.jdbc.GSSEncMode)>(r0, r81, r18, r1, r2);
+
+     label08:
+        goto label23;
+
+     label09:
+        $r61 := @caughtexception;
+
+        $r62 = <org.postgresql.jdbc.SslMode: org.postgresql.jdbc.SslMode PREFER>;
+
+        if r1 != $r62 goto label15;
+
+        $r70 = <org.postgresql.util.PSQLState: org.postgresql.util.PSQLState INVALID_AUTHORIZATION_SPECIFICATION>;
+
+        $r72 = virtualinvoke $r70.<org.postgresql.util.PSQLState: java.lang.String getState()>();
+
+        $r71 = virtualinvoke $r61.<java.sql.SQLException: java.lang.String getSQLState()>();
+
+        $z7 = virtualinvoke $r72.<java.lang.String: boolean equals(java.lang.Object)>($r71);
+
+        if $z7 == false goto label15;
+
+        r83 = null;
+
+     label10:
+        $r73 = <org.postgresql.jdbc.SslMode: org.postgresql.jdbc.SslMode DISABLE>;
+
+        r82 = specialinvoke r23.<org.postgresql.core.v3.ConnectionFactoryImpl: org.postgresql.core.PGStream tryConnect(java.util.Properties,javax.net.SocketFactory,org.postgresql.util.HostSpec,org.postgresql.jdbc.SslMode,org.postgresql.jdbc.GSSEncMode)>(r0, r81, r18, $r73, r2);
+
+        $r75 = <org.postgresql.core.v3.ConnectionFactoryImpl: java.util.logging.Logger LOGGER>;
+
+        $r74 = <java.util.logging.Level: java.util.logging.Level FINE>;
+
+        virtualinvoke $r75.<java.util.logging.Logger: void log(java.util.logging.Level,java.lang.String,java.lang.Object)>($r74, "Downgraded to non-encrypted connection for host {0}", r18);
+
+     label11:
+        goto label13;
+
+     label12:
+        $r58 := @caughtexception;
+
+        r83 = $r58;
+
+     label13:
+        if r83 == null goto label14;
+
+        $r60 = <java.util.logging.Level: java.util.logging.Level FINE>;
+
+        $r59 = newarray (java.lang.Object)[0];
+
+        staticinvoke <org.postgresql.core.v3.ConnectionFactoryImpl: void log(java.util.logging.Level,java.lang.String,java.lang.Throwable,java.lang.Object[])>($r60, "sslMode==PREFER, however non-SSL connection failed as well", r83, $r59);
+
+        virtualinvoke $r61.<java.sql.SQLException: void addSuppressed(java.lang.Throwable)>(r83);
+
+        throw $r61;
+
+     label14:
+        goto label23;
+
+     label15:
+        $r63 = <org.postgresql.jdbc.SslMode: org.postgresql.jdbc.SslMode ALLOW>;
+
+        if r1 != $r63 goto label22;
+
+        $r64 = <org.postgresql.util.PSQLState: org.postgresql.util.PSQLState INVALID_AUTHORIZATION_SPECIFICATION>;
+
+        $r66 = virtualinvoke $r64.<org.postgresql.util.PSQLState: java.lang.String getState()>();
+
+        $r65 = virtualinvoke $r61.<java.sql.SQLException: java.lang.String getSQLState()>();
+
+        $z6 = virtualinvoke $r66.<java.lang.String: boolean equals(java.lang.Object)>($r65);
+
+        if $z6 == false goto label22;
+
+        r84 = null;
+
+     label16:
+        $r67 = <org.postgresql.jdbc.SslMode: org.postgresql.jdbc.SslMode REQUIRE>;
+
+        r82 = specialinvoke r23.<org.postgresql.core.v3.ConnectionFactoryImpl: org.postgresql.core.PGStream tryConnect(java.util.Properties,javax.net.SocketFactory,org.postgresql.util.HostSpec,org.postgresql.jdbc.SslMode,org.postgresql.jdbc.GSSEncMode)>(r0, r81, r18, $r67, r2);
+
+        $r69 = <org.postgresql.core.v3.ConnectionFactoryImpl: java.util.logging.Logger LOGGER>;
+
+        $r68 = <java.util.logging.Level: java.util.logging.Level FINE>;
+
+        virtualinvoke $r69.<java.util.logging.Logger: void log(java.util.logging.Level,java.lang.String,java.lang.Object)>($r68, "Upgraded to encrypted connection for host {0}", r18);
+
+     label17:
+        goto label20;
+
+     label18:
+        $r57 := @caughtexception;
+
+        r84 = $r57;
+
+        goto label20;
+
+     label19:
+        $r54 := @caughtexception;
+
+        r84 = $r54;
+
+     label20:
+        if r84 == null goto label21;
+
+        $r56 = <java.util.logging.Level: java.util.logging.Level FINE>;
+
+        $r55 = newarray (java.lang.Object)[0];
+
+        staticinvoke <org.postgresql.core.v3.ConnectionFactoryImpl: void log(java.util.logging.Level,java.lang.String,java.lang.Throwable,java.lang.Object[])>($r56, "sslMode==ALLOW, however SSL connection failed as well", r84, $r55);
+
+        virtualinvoke $r61.<java.sql.SQLException: void addSuppressed(java.lang.Throwable)>(r84);
+
+        throw $r61;
+
+     label21:
+        goto label23;
+
+     label22:
+        throw $r61;
+
+     label23:
+        $r85 = <org.postgresql.PGProperty: org.postgresql.PGProperty CANCEL_SIGNAL_TIMEOUT>;
+
+        $i0 = virtualinvoke $r85.<org.postgresql.PGProperty: int getInt(java.util.Properties)>(r0);
+
+        $i1 = $i0 * 1000;
+
+        staticinvoke <org.postgresql.util.internal.Nullness: java.lang.Object castNonNull(java.lang.Object)>(r82);
+
+        $r86 = new org.postgresql.core.v3.QueryExecutorImpl;
+
+        specialinvoke $r86.<org.postgresql.core.v3.QueryExecutorImpl: void <init>(org.postgresql.core.PGStream,int,java.util.Properties)>(r82, $i1, r0);
+
+        r87 = <org.postgresql.hostchooser.HostStatus: org.postgresql.hostchooser.HostStatus ConnectOK>;
+
+        $r88 = r17.<org.postgresql.hostchooser.CandidateHost: org.postgresql.hostchooser.HostRequirement targetServerType>;
+
+        $r89 = <org.postgresql.hostchooser.HostRequirement: org.postgresql.hostchooser.HostRequirement any>;
+
+        if $r88 == $r89 goto label26;
+
+        $z0 = specialinvoke r23.<org.postgresql.core.v3.ConnectionFactoryImpl: boolean isPrimary(org.postgresql.core.QueryExecutor)>($r86);
+
+        if $z0 == false goto label24;
+
+        $r90 = <org.postgresql.hostchooser.HostStatus: org.postgresql.hostchooser.HostStatus Primary>;
+
+        goto label25;
+
+     label24:
+        $r90 = <org.postgresql.hostchooser.HostStatus: org.postgresql.hostchooser.HostStatus Secondary>;
+
+     label25:
+        r87 = $r90;
+
+     label26:
+        staticinvoke <org.postgresql.hostchooser.GlobalHostStatusTracker: void reportHostStatus(org.postgresql.util.HostSpec,org.postgresql.hostchooser.HostStatus)>(r18, r87);
+
+        interfaceinvoke $r11.<java.util.Map: java.lang.Object put(java.lang.Object,java.lang.Object)>(r18, r87);
+
+        $r91 = r17.<org.postgresql.hostchooser.CandidateHost: org.postgresql.hostchooser.HostRequirement targetServerType>;
+
+        $z9 = virtualinvoke $r91.<org.postgresql.hostchooser.HostRequirement: boolean allowConnectingTo(org.postgresql.hostchooser.HostStatus)>(r87);
+
+        if $z9 != 0 goto label28;
+
+        interfaceinvoke $r86.<org.postgresql.core.QueryExecutor: void close()>();
+
+     label27:
+        goto label05;
+
+     label28:
+        specialinvoke r23.<org.postgresql.core.v3.ConnectionFactoryImpl: void runInitialQueries(org.postgresql.core.QueryExecutor,java.util.Properties)>($r86, r0);
+
+     label29:
+        return $r86;
+
+     label30:
+        $r45 := @caughtexception;
+
+        $r46 = <org.postgresql.hostchooser.HostStatus: org.postgresql.hostchooser.HostStatus ConnectFail>;
+
+        staticinvoke <org.postgresql.hostchooser.GlobalHostStatusTracker: void reportHostStatus(org.postgresql.util.HostSpec,org.postgresql.hostchooser.HostStatus)>(r18, $r46);
+
+        $r47 = <org.postgresql.hostchooser.HostStatus: org.postgresql.hostchooser.HostStatus ConnectFail>;
+
+        interfaceinvoke $r11.<java.util.Map: java.lang.Object put(java.lang.Object,java.lang.Object)>(r18, $r47);
+
+        $z5 = interfaceinvoke r10.<java.util.Iterator: boolean hasNext()>();
+
+        if $z5 == false goto label31;
+
+        $r53 = <java.util.logging.Level: java.util.logging.Level FINE>;
+
+        $r52 = newarray (java.lang.Object)[1];
+
+        $r52[0] = r18;
+
+        staticinvoke <org.postgresql.core.v3.ConnectionFactoryImpl: void log(java.util.logging.Level,java.lang.String,java.lang.Throwable,java.lang.Object[])>($r53, "ConnectException occurred while connecting to {0}", $r45, $r52);
+
+        goto label05;
+
+     label31:
+        $r48 = new org.postgresql.util.PSQLException;
+
+        $r49 = newarray (java.lang.Object)[1];
+
+        $r49[0] = r18;
+
+        $r51 = staticinvoke <org.postgresql.util.GT: java.lang.String tr(java.lang.String,java.lang.Object[])>("Connection to {0} refused. Check that the hostname and port are correct and that the postmaster is accepting TCP/IP connections.", $r49);
+
+        $r50 = <org.postgresql.util.PSQLState: org.postgresql.util.PSQLState CONNECTION_UNABLE_TO_CONNECT>;
+
+        specialinvoke $r48.<org.postgresql.util.PSQLException: void <init>(java.lang.String,org.postgresql.util.PSQLState,java.lang.Throwable)>($r51, $r50, $r45);
+
+        throw $r48;
+
+     label32:
+        $r36 := @caughtexception;
+
+        virtualinvoke r23.<org.postgresql.core.v3.ConnectionFactoryImpl: void closeStream(org.postgresql.core.PGStream)>(r82);
+
+        $r37 = <org.postgresql.hostchooser.HostStatus: org.postgresql.hostchooser.HostStatus ConnectFail>;
+
+        staticinvoke <org.postgresql.hostchooser.GlobalHostStatusTracker: void reportHostStatus(org.postgresql.util.HostSpec,org.postgresql.hostchooser.HostStatus)>(r18, $r37);
+
+        $r38 = <org.postgresql.hostchooser.HostStatus: org.postgresql.hostchooser.HostStatus ConnectFail>;
+
+        interfaceinvoke $r11.<java.util.Map: java.lang.Object put(java.lang.Object,java.lang.Object)>(r18, $r38);
+
+        $z4 = interfaceinvoke r10.<java.util.Iterator: boolean hasNext()>();
+
+        if $z4 == false goto label33;
+
+        $r44 = <java.util.logging.Level: java.util.logging.Level FINE>;
+
+        $r43 = newarray (java.lang.Object)[1];
+
+        $r43[0] = r18;
+
+        staticinvoke <org.postgresql.core.v3.ConnectionFactoryImpl: void log(java.util.logging.Level,java.lang.String,java.lang.Throwable,java.lang.Object[])>($r44, "IOException occurred while connecting to {0}", $r36, $r43);
+
+        goto label05;
+
+     label33:
+        $r39 = new org.postgresql.util.PSQLException;
+
+        $r40 = newarray (java.lang.Object)[0];
+
+        $r42 = staticinvoke <org.postgresql.util.GT: java.lang.String tr(java.lang.String,java.lang.Object[])>("The connection attempt failed.", $r40);
+
+        $r41 = <org.postgresql.util.PSQLState: org.postgresql.util.PSQLState CONNECTION_UNABLE_TO_CONNECT>;
+
+        specialinvoke $r39.<org.postgresql.util.PSQLException: void <init>(java.lang.String,org.postgresql.util.PSQLState,java.lang.Throwable)>($r42, $r41, $r36);
+
+        throw $r39;
+
+     label34:
+        $r31 := @caughtexception;
+
+        virtualinvoke r23.<org.postgresql.core.v3.ConnectionFactoryImpl: void closeStream(org.postgresql.core.PGStream)>(r82);
+
+        $r32 = <org.postgresql.hostchooser.HostStatus: org.postgresql.hostchooser.HostStatus ConnectFail>;
+
+        staticinvoke <org.postgresql.hostchooser.GlobalHostStatusTracker: void reportHostStatus(org.postgresql.util.HostSpec,org.postgresql.hostchooser.HostStatus)>(r18, $r32);
+
+        $r33 = <org.postgresql.hostchooser.HostStatus: org.postgresql.hostchooser.HostStatus ConnectFail>;
+
+        interfaceinvoke $r11.<java.util.Map: java.lang.Object put(java.lang.Object,java.lang.Object)>(r18, $r33);
+
+        $z3 = interfaceinvoke r10.<java.util.Iterator: boolean hasNext()>();
+
+        if $z3 == false goto label35;
+
+        $r35 = <java.util.logging.Level: java.util.logging.Level FINE>;
+
+        $r34 = newarray (java.lang.Object)[1];
+
+        $r34[0] = r18;
+
+        staticinvoke <org.postgresql.core.v3.ConnectionFactoryImpl: void log(java.util.logging.Level,java.lang.String,java.lang.Throwable,java.lang.Object[])>($r35, "SQLException occurred while connecting to {0}", $r31, $r34);
+
+        goto label05;
+
+     label35:
+        throw $r31;
+
+     label36:
+        $r12 = new org.postgresql.util.PSQLException;
+
+        $r13 = newarray (java.lang.Object)[1];
+
+        $r13[0] = r7;
+
+        $r15 = staticinvoke <org.postgresql.util.GT: java.lang.String tr(java.lang.String,java.lang.Object[])>("Could not find a server with specified targetServerType: {0}", $r13);
+
+        $r14 = <org.postgresql.util.PSQLState: org.postgresql.util.PSQLState CONNECTION_UNABLE_TO_CONNECT>;
+
+        specialinvoke $r12.<org.postgresql.util.PSQLException: void <init>(java.lang.String,org.postgresql.util.PSQLState)>($r15, $r14);
+
+        throw $r12;
+
+        catch java.lang.IllegalArgumentException from label01 to label02 with label03;
+        catch java.sql.SQLException from label07 to label08 with label09;
+        catch java.sql.SQLException from label10 to label11 with label12;
+        catch java.io.IOException from label10 to label11 with label12;
+        catch java.sql.SQLException from label16 to label17 with label18;
+        catch java.io.IOException from label16 to label17 with label19;
+        catch java.net.ConnectException from label07 to label27 with label30;
+        catch java.net.ConnectException from label28 to label29 with label30;
+        catch java.io.IOException from label07 to label27 with label32;
+        catch java.io.IOException from label28 to label29 with label32;
+        catch java.sql.SQLException from label07 to label27 with label34;
+        catch java.sql.SQLException from label28 to label29 with label34;
+    }
+
+    private java.util.List getParametersForStartup(java.lang.String, java.lang.String, java.util.Properties)
+    {
+        org.postgresql.core.Version r12;
+        org.postgresql.core.ServerVersion $r13, $r20;
+        java.lang.String[] $r1, $r3, $r5, $r6, $r7, $r14, $r17, $r18, $r21, $r22, $r25;
+        java.util.ArrayList $r0;
+        int $i0, $i1, $i2, $i3;
+        java.lang.String r2, r4, $r8, $r11, $r19, $r24, r27, $r29;
+        org.postgresql.core.v3.ConnectionFactoryImpl r26;
+        java.util.Properties r9;
+        org.postgresql.PGProperty $r10, $r15, $r16, $r23, $r28;
+
+        r26 := @this: org.postgresql.core.v3.ConnectionFactoryImpl;
+
+        r2 := @parameter0: java.lang.String;
+
+        r4 := @parameter1: java.lang.String;
+
+        r9 := @parameter2: java.util.Properties;
+
+        $r0 = new java.util.ArrayList;
+
+        specialinvoke $r0.<java.util.ArrayList: void <init>()>();
+
+        $r1 = newarray (java.lang.String)[2];
+
+        $r1[0] = "user";
+
+        $r1[1] = r2;
+
+        interfaceinvoke $r0.<java.util.List: boolean add(java.lang.Object)>($r1);
+
+        $r3 = newarray (java.lang.String)[2];
+
+        $r3[0] = "database";
+
+        $r3[1] = r4;
+
+        interfaceinvoke $r0.<java.util.List: boolean add(java.lang.Object)>($r3);
+
+        $r5 = newarray (java.lang.String)[2];
+
+        $r5[0] = "client_encoding";
+
+        $r5[1] = "UTF8";
+
+        interfaceinvoke $r0.<java.util.List: boolean add(java.lang.Object)>($r5);
+
+        $r6 = newarray (java.lang.String)[2];
+
+        $r6[0] = "DateStyle";
+
+        $r6[1] = "ISO";
+
+        interfaceinvoke $r0.<java.util.List: boolean add(java.lang.Object)>($r6);
+
+        $r7 = newarray (java.lang.String)[2];
+
+        $r7[0] = "TimeZone";
+
+        $r8 = staticinvoke <org.postgresql.core.v3.ConnectionFactoryImpl: java.lang.String createPostgresTimeZone()>();
+
+        $r7[1] = $r8;
+
+        interfaceinvoke $r0.<java.util.List: boolean add(java.lang.Object)>($r7);
+
+        $r10 = <org.postgresql.PGProperty: org.postgresql.PGProperty ASSUME_MIN_SERVER_VERSION>;
+
+        $r11 = virtualinvoke $r10.<org.postgresql.PGProperty: java.lang.String get(java.util.Properties)>(r9);
+
+        r12 = staticinvoke <org.postgresql.core.ServerVersion: org.postgresql.core.Version 'from'(java.lang.String)>($r11);
+
+        $i1 = interfaceinvoke r12.<org.postgresql.core.Version: int getVersionNum()>();
+
+        $r13 = <org.postgresql.core.ServerVersion: org.postgresql.core.ServerVersion v9_0>;
+
+        $i0 = virtualinvoke $r13.<org.postgresql.core.ServerVersion: int getVersionNum()>();
+
+        if $i1 < $i0 goto label2;
+
+        $r22 = newarray (java.lang.String)[2];
+
+        $r22[0] = "extra_float_digits";
+
+        $r22[1] = "3";
+
+        interfaceinvoke $r0.<java.util.List: boolean add(java.lang.Object)>($r22);
+
+        $r23 = <org.postgresql.PGProperty: org.postgresql.PGProperty APPLICATION_NAME>;
+
+        r27 = virtualinvoke $r23.<org.postgresql.PGProperty: java.lang.String get(java.util.Properties)>(r9);
+
+        if r27 == null goto label1;
+
+        $r25 = newarray (java.lang.String)[2];
+
+        $r25[0] = "application_name";
+
+        $r25[1] = r27;
+
+        interfaceinvoke $r0.<java.util.List: boolean add(java.lang.Object)>($r25);
+
+     label1:
+        goto label3;
+
+     label2:
+        $r14 = newarray (java.lang.String)[2];
+
+        $r14[0] = "extra_float_digits";
+
+        $r14[1] = "2";
+
+        interfaceinvoke $r0.<java.util.List: boolean add(java.lang.Object)>($r14);
+
+     label3:
+        $r15 = <org.postgresql.PGProperty: org.postgresql.PGProperty REPLICATION>;
+
+        $r24 = virtualinvoke $r15.<org.postgresql.PGProperty: java.lang.String get(java.util.Properties)>(r9);
+
+        if $r24 == null goto label4;
+
+        $i3 = interfaceinvoke r12.<org.postgresql.core.Version: int getVersionNum()>();
+
+        $r20 = <org.postgresql.core.ServerVersion: org.postgresql.core.ServerVersion v9_4>;
+
+        $i2 = virtualinvoke $r20.<org.postgresql.core.ServerVersion: int getVersionNum()>();
+
+        if $i3 < $i2 goto label4;
+
+        $r21 = newarray (java.lang.String)[2];
+
+        $r21[0] = "replication";
+
+        $r21[1] = $r24;
+
+        interfaceinvoke $r0.<java.util.List: boolean add(java.lang.Object)>($r21);
+
+     label4:
+        $r28 = <org.postgresql.PGProperty: org.postgresql.PGProperty CURRENT_SCHEMA>;
+
+        $r29 = virtualinvoke $r28.<org.postgresql.PGProperty: java.lang.String get(java.util.Properties)>(r9);
+
+        if $r29 == null goto label5;
+
+        $r18 = newarray (java.lang.String)[2];
+
+        $r18[0] = "search_path";
+
+        $r18[1] = $r29;
+
+        interfaceinvoke $r0.<java.util.List: boolean add(java.lang.Object)>($r18);
+
+     label5:
+        $r16 = <org.postgresql.PGProperty: org.postgresql.PGProperty OPTIONS>;
+
+        $r19 = virtualinvoke $r16.<org.postgresql.PGProperty: java.lang.String get(java.util.Properties)>(r9);
+
+        if $r19 == null goto label6;
+
+        $r17 = newarray (java.lang.String)[2];
+
+        $r17[0] = "options";
+
+        $r17[1] = $r19;
+
+        interfaceinvoke $r0.<java.util.List: boolean add(java.lang.Object)>($r17);
+
+     label6:
+        return $r0;
+    }
+
+    private static transient void log(java.util.logging.Level, java.lang.String, java.lang.Throwable, java.lang.Object[])
+    {
+        java.lang.Throwable r7;
+        java.lang.Object[] r6;
+        java.util.logging.Logger $r1, $r4, $r8;
+        java.util.logging.LogRecord $r2;
+        java.util.logging.Level r0;
+        java.lang.String r3, $r5;
+        boolean $z0;
+
+        r0 := @parameter0: java.util.logging.Level;
+
+        r3 := @parameter1: java.lang.String;
+
+        r7 := @parameter2: java.lang.Throwable;
+
+        r6 := @parameter3: java.lang.Object[];
+
+        $r1 = <org.postgresql.core.v3.ConnectionFactoryImpl: java.util.logging.Logger LOGGER>;
+
+        $z0 = virtualinvoke $r1.<java.util.logging.Logger: boolean isLoggable(java.util.logging.Level)>(r0);
+
+        if $z0 != 0 goto label1;
+
+        return;
+
+     label1:
+        $r2 = new java.util.logging.LogRecord;
+
+        specialinvoke $r2.<java.util.logging.LogRecord: void <init>(java.util.logging.Level,java.lang.String)>(r0, r3);
+
+        $r4 = <org.postgresql.core.v3.ConnectionFactoryImpl: java.util.logging.Logger LOGGER>;
+
+        $r5 = virtualinvoke $r4.<java.util.logging.Logger: java.lang.String getName()>();
+
+        virtualinvoke $r2.<java.util.logging.LogRecord: void setLoggerName(java.lang.String)>($r5);
+
+        virtualinvoke $r2.<java.util.logging.LogRecord: void setParameters(java.lang.Object[])>(r6);
+
+        virtualinvoke $r2.<java.util.logging.LogRecord: void setThrown(java.lang.Throwable)>(r7);
+
+        $r8 = <org.postgresql.core.v3.ConnectionFactoryImpl: java.util.logging.Logger LOGGER>;
+
+        virtualinvoke $r8.<java.util.logging.Logger: void log(java.util.logging.LogRecord)>($r2);
+
+        return;
+    }
+
+    private static java.lang.String createPostgresTimeZone()
+    {
+        java.util.TimeZone $r0;
+        char c1;
+        int $i0, $i2;
+        java.lang.StringBuilder $r4, $r5, $r8;
+        java.lang.String r1, $r3, $r6, r7;
+        boolean $z0;
+
+        $r0 = staticinvoke <java.util.TimeZone: java.util.TimeZone getDefault()>();
+
+        r1 = virtualinvoke $r0.<java.util.TimeZone: java.lang.String getID()>();
+
+        $i0 = virtualinvoke r1.<java.lang.String: int length()>();
+
+        if $i0 <= 3 goto label1;
+
+        $z0 = virtualinvoke r1.<java.lang.String: boolean startsWith(java.lang.String)>("GMT");
+
+        if $z0 != 0 goto label2;
+
+     label1:
+        return r1;
+
+     label2:
+        c1 = virtualinvoke r1.<java.lang.String: char charAt(int)>(3);
+
+        $i2 = (int) c1;
+
+        lookupswitch($i2)
+        {
+            case 43: goto label3;
+            case 45: goto label4;
+            default: goto label5;
+        };
+
+     label3:
+        r7 = "GMT-";
+
+        goto label6;
+
+     label4:
+        r7 = "GMT+";
+
+        goto label6;
+
+     label5:
+        return r1;
+
+     label6:
+        $r8 = new java.lang.StringBuilder;
+
+        specialinvoke $r8.<java.lang.StringBuilder: void <init>()>();
+
+        $r4 = virtualinvoke $r8.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r7);
+
+        $r3 = virtualinvoke r1.<java.lang.String: java.lang.String substring(int)>(4);
+
+        $r5 = virtualinvoke $r4.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r3);
+
+        $r6 = virtualinvoke $r5.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        return $r6;
+    }
+
+    private org.postgresql.core.PGStream enableGSSEncrypted(org.postgresql.core.PGStream, org.postgresql.jdbc.GSSEncMode, java.lang.String, java.util.Properties, int) throws java.io.IOException, org.postgresql.util.PSQLException
+    {
+        org.postgresql.jdbc.GSSEncMode r0, $r1, $r2, $r36;
+        boolean $z0, $z1;
+        org.postgresql.core.PGStream r8, $r22, $r37;
+        org.postgresql.plugin.AuthenticationRequestType $r18;
+        java.util.logging.Logger $r7, $r10, $r16, $r21;
+        javax.net.SocketFactory $r24;
+        org.postgresql.core.v3.AuthenticationPluginManager$PasswordAction $r19;
+        java.lang.Object[] $r12, $r26, $r30;
+        org.postgresql.util.HostSpec $r23;
+        org.postgresql.util.PSQLException $r11, $r25, $r29, $r33, $r35;
+        java.util.logging.Level $r6, $r9, $r15, $r20;
+        int i0, i1;
+        java.lang.String r5, $r14, r17, $r28, $r32;
+        org.postgresql.core.v3.ConnectionFactoryImpl r38;
+        java.util.Properties r3;
+        org.postgresql.util.PSQLState $r13, $r27, $r31, $r34;
+        org.postgresql.PGProperty $r4;
+
+        r38 := @this: org.postgresql.core.v3.ConnectionFactoryImpl;
+
+        r8 := @parameter0: org.postgresql.core.PGStream;
+
+        r0 := @parameter1: org.postgresql.jdbc.GSSEncMode;
+
+        r17 := @parameter2: java.lang.String;
+
+        r3 := @parameter3: java.util.Properties;
+
+        i1 := @parameter4: int;
+
+        $r1 = <org.postgresql.jdbc.GSSEncMode: org.postgresql.jdbc.GSSEncMode DISABLE>;
+
+        if r0 != $r1 goto label01;
+
+        return r8;
+
+     label01:
+        $r2 = <org.postgresql.jdbc.GSSEncMode: org.postgresql.jdbc.GSSEncMode ALLOW>;
+
+        if r0 != $r2 goto label02;
+
+        return r8;
+
+     label02:
+        $r4 = <org.postgresql.PGProperty: org.postgresql.PGProperty USER>;
+
+        r5 = virtualinvoke $r4.<org.postgresql.PGProperty: java.lang.String get(java.util.Properties)>(r3);
+
+        if r5 != null goto label03;
+
+        $r33 = new org.postgresql.util.PSQLException;
+
+        $r34 = <org.postgresql.util.PSQLState: org.postgresql.util.PSQLState CONNECTION_REJECTED>;
+
+        specialinvoke $r33.<org.postgresql.util.PSQLException: void <init>(java.lang.String,org.postgresql.util.PSQLState)>("GSSAPI encryption required but was impossible user is null", $r34);
+
+        throw $r33;
+
+     label03:
+        $r7 = <org.postgresql.core.v3.ConnectionFactoryImpl: java.util.logging.Logger LOGGER>;
+
+        $r6 = <java.util.logging.Level: java.util.logging.Level FINEST>;
+
+        virtualinvoke $r7.<java.util.logging.Logger: void log(java.util.logging.Level,java.lang.String)>($r6, " FE=> GSSENCRequest");
+
+        virtualinvoke r8.<org.postgresql.core.PGStream: void sendInteger4(int)>(8);
+
+        virtualinvoke r8.<org.postgresql.core.PGStream: void sendInteger2(int)>(1234);
+
+        virtualinvoke r8.<org.postgresql.core.PGStream: void sendInteger2(int)>(5680);
+
+        virtualinvoke r8.<org.postgresql.core.PGStream: void flush()>();
+
+        i0 = virtualinvoke r8.<org.postgresql.core.PGStream: int receiveChar()>();
+
+        lookupswitch(i0)
+        {
+            case 69: goto label04;
+            case 71: goto label08;
+            case 78: goto label06;
+            default: goto label12;
+        };
+
+     label04:
+        $r21 = <org.postgresql.core.v3.ConnectionFactoryImpl: java.util.logging.Logger LOGGER>;
+
+        $r20 = <java.util.logging.Level: java.util.logging.Level FINEST>;
+
+        virtualinvoke $r21.<java.util.logging.Logger: void log(java.util.logging.Level,java.lang.String)>($r20, " <=BE GSSEncrypted Error");
+
+        $z1 = virtualinvoke r0.<org.postgresql.jdbc.GSSEncMode: boolean requireEncryption()>();
+
+        if $z1 == false goto label05;
+
+        $r25 = new org.postgresql.util.PSQLException;
+
+        $r26 = newarray (java.lang.Object)[0];
+
+        $r28 = staticinvoke <org.postgresql.util.GT: java.lang.String tr(java.lang.String,java.lang.Object[])>("The server does not support GSS Encoding.", $r26);
+
+        $r27 = <org.postgresql.util.PSQLState: org.postgresql.util.PSQLState CONNECTION_REJECTED>;
+
+        specialinvoke $r25.<org.postgresql.util.PSQLException: void <init>(java.lang.String,org.postgresql.util.PSQLState)>($r28, $r27);
+
+        throw $r25;
+
+     label05:
+        virtualinvoke r8.<org.postgresql.core.PGStream: void close()>();
+
+        $r22 = new org.postgresql.core.PGStream;
+
+        $r24 = virtualinvoke r8.<org.postgresql.core.PGStream: javax.net.SocketFactory getSocketFactory()>();
+
+        $r23 = virtualinvoke r8.<org.postgresql.core.PGStream: org.postgresql.util.HostSpec getHostSpec()>();
+
+        specialinvoke $r22.<org.postgresql.core.PGStream: void <init>(javax.net.SocketFactory,org.postgresql.util.HostSpec,int)>($r24, $r23, i1);
+
+        return $r22;
+
+     label06:
+        $r10 = <org.postgresql.core.v3.ConnectionFactoryImpl: java.util.logging.Logger LOGGER>;
+
+        $r9 = <java.util.logging.Level: java.util.logging.Level FINEST>;
+
+        virtualinvoke $r10.<java.util.logging.Logger: void log(java.util.logging.Level,java.lang.String)>($r9, " <=BE GSSEncrypted Refused");
+
+        $z0 = virtualinvoke r0.<org.postgresql.jdbc.GSSEncMode: boolean requireEncryption()>();
+
+        if $z0 == false goto label07;
+
+        $r11 = new org.postgresql.util.PSQLException;
+
+        $r12 = newarray (java.lang.Object)[0];
+
+        $r14 = staticinvoke <org.postgresql.util.GT: java.lang.String tr(java.lang.String,java.lang.Object[])>("The server does not support GSS Encryption.", $r12);
+
+        $r13 = <org.postgresql.util.PSQLState: org.postgresql.util.PSQLState CONNECTION_REJECTED>;
+
+        specialinvoke $r11.<org.postgresql.util.PSQLException: void <init>(java.lang.String,org.postgresql.util.PSQLState)>($r14, $r13);
+
+        throw $r11;
+
+     label07:
+        return r8;
+
+     label08:
+        $r16 = <org.postgresql.core.v3.ConnectionFactoryImpl: java.util.logging.Logger LOGGER>;
+
+        $r15 = <java.util.logging.Level: java.util.logging.Level FINEST>;
+
+        virtualinvoke $r16.<java.util.logging.Logger: void log(java.util.logging.Level,java.lang.String)>($r15, " <=BE GSSEncryptedOk");
+
+     label09:
+        $r18 = <org.postgresql.plugin.AuthenticationRequestType: org.postgresql.plugin.AuthenticationRequestType GSS>;
+
+        $r19 = staticinvoke <org.postgresql.core.v3.ConnectionFactoryImpl$lambda_enableGSSEncrypted_0__8: org.postgresql.core.v3.AuthenticationPluginManager$PasswordAction bootstrap$(org.postgresql.core.PGStream,java.lang.String,java.lang.String,java.util.Properties)>(r8, r17, r5, r3);
+
+        staticinvoke <org.postgresql.core.v3.AuthenticationPluginManager: java.lang.Object withPassword(org.postgresql.plugin.AuthenticationRequestType,java.util.Properties,org.postgresql.core.v3.AuthenticationPluginManager$PasswordAction)>($r18, r3, $r19);
+
+     label10:
+        return r8;
+
+     label11:
+        $r35 := @caughtexception;
+
+        $r36 = <org.postgresql.jdbc.GSSEncMode: org.postgresql.jdbc.GSSEncMode PREFER>;
+
+        if r0 != $r36 goto label12;
+
+        $r37 = new org.postgresql.core.PGStream;
+
+        specialinvoke $r37.<org.postgresql.core.PGStream: void <init>(org.postgresql.core.PGStream,int)>(r8, i1);
+
+        return $r37;
+
+     label12:
+        $r29 = new org.postgresql.util.PSQLException;
+
+        $r30 = newarray (java.lang.Object)[0];
+
+        $r32 = staticinvoke <org.postgresql.util.GT: java.lang.String tr(java.lang.String,java.lang.Object[])>("An error occurred while setting up the GSS Encoded connection.", $r30);
+
+        $r31 = <org.postgresql.util.PSQLState: org.postgresql.util.PSQLState PROTOCOL_VIOLATION>;
+
+        specialinvoke $r29.<org.postgresql.util.PSQLException: void <init>(java.lang.String,org.postgresql.util.PSQLState)>($r32, $r31);
+
+        throw $r29;
+
+        catch org.postgresql.util.PSQLException from label09 to label10 with label11;
+    }
+
+    private org.postgresql.core.PGStream enableSSL(org.postgresql.core.PGStream, org.postgresql.jdbc.SslMode, java.util.Properties, int) throws java.io.IOException, org.postgresql.util.PSQLException
+    {
+        boolean $z0, $z1;
+        org.postgresql.core.PGStream r7, $r19;
+        java.util.logging.Logger $r4, $r10, $r12, $r18;
+        java.net.Socket $r8, $r29, $r30;
+        java.lang.Object[] $r14, $r21, $r25;
+        org.postgresql.jdbc.SslMode r0, $r1, $r2;
+        org.postgresql.util.PSQLException $r13, $r20, $r24;
+        java.util.logging.Level $r3, $r9, $r11, $r17;
+        int i0, i1, i2, $i3;
+        java.lang.String $r16, $r23, $r27;
+        org.postgresql.core.v3.ConnectionFactoryImpl r28;
+        java.util.Properties r5;
+        org.postgresql.util.PSQLState $r15, $r22, $r26;
+        org.postgresql.PGProperty $r6;
+
+        r28 := @this: org.postgresql.core.v3.ConnectionFactoryImpl;
+
+        r7 := @parameter0: org.postgresql.core.PGStream;
+
+        r0 := @parameter1: org.postgresql.jdbc.SslMode;
+
+        r5 := @parameter2: java.util.Properties;
+
+        i1 := @parameter3: int;
+
+        $r1 = <org.postgresql.jdbc.SslMode: org.postgresql.jdbc.SslMode DISABLE>;
+
+        if r0 != $r1 goto label1;
+
+        return r7;
+
+     label1:
+        $r2 = <org.postgresql.jdbc.SslMode: org.postgresql.jdbc.SslMode ALLOW>;
+
+        if r0 != $r2 goto label2;
+
+        return r7;
+
+     label2:
+        $r4 = <org.postgresql.core.v3.ConnectionFactoryImpl: java.util.logging.Logger LOGGER>;
+
+        $r3 = <java.util.logging.Level: java.util.logging.Level FINEST>;
+
+        virtualinvoke $r4.<java.util.logging.Logger: void log(java.util.logging.Level,java.lang.String)>($r3, " FE=> SSLRequest");
+
+        $r6 = <org.postgresql.PGProperty: org.postgresql.PGProperty SSL_RESPONSE_TIMEOUT>;
+
+        i2 = virtualinvoke $r6.<org.postgresql.PGProperty: int getInt(java.util.Properties)>(r5);
+
+        $r8 = virtualinvoke r7.<org.postgresql.core.PGStream: java.net.Socket getSocket()>();
+
+        i0 = virtualinvoke $r8.<java.net.Socket: int getSoTimeout()>();
+
+        if i0 <= 0 goto label3;
+
+        if i0 >= i2 goto label3;
+
+        i2 = i0;
+
+     label3:
+        $r29 = virtualinvoke r7.<org.postgresql.core.PGStream: java.net.Socket getSocket()>();
+
+        virtualinvoke $r29.<java.net.Socket: void setSoTimeout(int)>(i2);
+
+        virtualinvoke r7.<org.postgresql.core.PGStream: void sendInteger4(int)>(8);
+
+        virtualinvoke r7.<org.postgresql.core.PGStream: void sendInteger2(int)>(1234);
+
+        virtualinvoke r7.<org.postgresql.core.PGStream: void sendInteger2(int)>(5679);
+
+        virtualinvoke r7.<org.postgresql.core.PGStream: void flush()>();
+
+        $i3 = virtualinvoke r7.<org.postgresql.core.PGStream: int receiveChar()>();
+
+        $r30 = virtualinvoke r7.<org.postgresql.core.PGStream: java.net.Socket getSocket()>();
+
+        virtualinvoke $r30.<java.net.Socket: void setSoTimeout(int)>(i0);
+
+        lookupswitch($i3)
+        {
+            case 69: goto label4;
+            case 78: goto label6;
+            case 83: goto label8;
+            default: goto label9;
+        };
+
+     label4:
+        $r18 = <org.postgresql.core.v3.ConnectionFactoryImpl: java.util.logging.Logger LOGGER>;
+
+        $r17 = <java.util.logging.Level: java.util.logging.Level FINEST>;
+
+        virtualinvoke $r18.<java.util.logging.Logger: void log(java.util.logging.Level,java.lang.String)>($r17, " <=BE SSLError");
+
+        $z1 = virtualinvoke r0.<org.postgresql.jdbc.SslMode: boolean requireEncryption()>();
+
+        if $z1 == false goto label5;
+
+        $r20 = new org.postgresql.util.PSQLException;
+
+        $r21 = newarray (java.lang.Object)[0];
+
+        $r23 = staticinvoke <org.postgresql.util.GT: java.lang.String tr(java.lang.String,java.lang.Object[])>("The server does not support SSL.", $r21);
+
+        $r22 = <org.postgresql.util.PSQLState: org.postgresql.util.PSQLState CONNECTION_REJECTED>;
+
+        specialinvoke $r20.<org.postgresql.util.PSQLException: void <init>(java.lang.String,org.postgresql.util.PSQLState)>($r23, $r22);
+
+        throw $r20;
+
+     label5:
+        $r19 = new org.postgresql.core.PGStream;
+
+        specialinvoke $r19.<org.postgresql.core.PGStream: void <init>(org.postgresql.core.PGStream,int)>(r7, i1);
+
+        return $r19;
+
+     label6:
+        $r12 = <org.postgresql.core.v3.ConnectionFactoryImpl: java.util.logging.Logger LOGGER>;
+
+        $r11 = <java.util.logging.Level: java.util.logging.Level FINEST>;
+
+        virtualinvoke $r12.<java.util.logging.Logger: void log(java.util.logging.Level,java.lang.String)>($r11, " <=BE SSLRefused");
+
+        $z0 = virtualinvoke r0.<org.postgresql.jdbc.SslMode: boolean requireEncryption()>();
+
+        if $z0 == false goto label7;
+
+        $r13 = new org.postgresql.util.PSQLException;
+
+        $r14 = newarray (java.lang.Object)[0];
+
+        $r16 = staticinvoke <org.postgresql.util.GT: java.lang.String tr(java.lang.String,java.lang.Object[])>("The server does not support SSL.", $r14);
+
+        $r15 = <org.postgresql.util.PSQLState: org.postgresql.util.PSQLState CONNECTION_REJECTED>;
+
+        specialinvoke $r13.<org.postgresql.util.PSQLException: void <init>(java.lang.String,org.postgresql.util.PSQLState)>($r16, $r15);
+
+        throw $r13;
+
+     label7:
+        return r7;
+
+     label8:
+        $r10 = <org.postgresql.core.v3.ConnectionFactoryImpl: java.util.logging.Logger LOGGER>;
+
+        $r9 = <java.util.logging.Level: java.util.logging.Level FINEST>;
+
+        virtualinvoke $r10.<java.util.logging.Logger: void log(java.util.logging.Level,java.lang.String)>($r9, " <=BE SSLOk");
+
+        staticinvoke <org.postgresql.ssl.MakeSSL: void convert(org.postgresql.core.PGStream,java.util.Properties)>(r7, r5);
+
+        return r7;
+
+     label9:
+        $r24 = new org.postgresql.util.PSQLException;
+
+        $r25 = newarray (java.lang.Object)[0];
+
+        $r27 = staticinvoke <org.postgresql.util.GT: java.lang.String tr(java.lang.String,java.lang.Object[])>("An error occurred while setting up the SSL connection.", $r25);
+
+        $r26 = <org.postgresql.util.PSQLState: org.postgresql.util.PSQLState PROTOCOL_VIOLATION>;
+
+        specialinvoke $r24.<org.postgresql.util.PSQLException: void <init>(java.lang.String,org.postgresql.util.PSQLState)>($r27, $r26);
+
+        throw $r24;
+    }
+
+    private void sendStartupPacket(org.postgresql.core.PGStream, java.util.List) throws java.io.IOException
+    {
+        byte[] r4, $r9, $r14, $r15, $r16;
+        boolean $z0;
+        org.postgresql.core.PGStream r3;
+        java.util.logging.Logger $r1, $r19;
+        java.util.List r2;
+        byte[][] $r20;
+        java.lang.StringBuilder $r17;
+        java.lang.String[] $r6, $r11, $r22, $r25;
+        java.util.logging.Level $r0, $r18;
+        java.nio.charset.Charset $r7, $r12;
+        int $i0, $i1, i2, $i3, $i4, $i5, $i6, $i7, $i8, $i9, $i10, $i11, $i12, $i13, $i14, i15, i16, i17, $i18, i19, i20;
+        java.lang.String $r8, $r13, $r23, $r26;
+        org.postgresql.core.v3.ConnectionFactoryImpl r27;
+        java.lang.Object $r5, $r10, $r21, $r24;
+
+        r27 := @this: org.postgresql.core.v3.ConnectionFactoryImpl;
+
+        r3 := @parameter0: org.postgresql.core.PGStream;
+
+        r2 := @parameter1: java.util.List;
+
+        $r1 = <org.postgresql.core.v3.ConnectionFactoryImpl: java.util.logging.Logger LOGGER>;
+
+        $r0 = <java.util.logging.Level: java.util.logging.Level FINEST>;
+
+        $z0 = virtualinvoke $r1.<java.util.logging.Logger: boolean isLoggable(java.util.logging.Level)>($r0);
+
+        if $z0 == false goto label4;
+
+        $r17 = new java.lang.StringBuilder;
+
+        specialinvoke $r17.<java.lang.StringBuilder: void <init>()>();
+
+        i15 = 0;
+
+     label1:
+        $i14 = interfaceinvoke r2.<java.util.List: int size()>();
+
+        if i15 >= $i14 goto label3;
+
+        if i15 == false goto label2;
+
+        virtualinvoke $r17.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(", ");
+
+     label2:
+        $r21 = interfaceinvoke r2.<java.util.List: java.lang.Object get(int)>(i15);
+
+        $r22 = (java.lang.String[]) $r21;
+
+        $r23 = $r22[0];
+
+        virtualinvoke $r17.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r23);
+
+        virtualinvoke $r17.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("=");
+
+        $r24 = interfaceinvoke r2.<java.util.List: java.lang.Object get(int)>(i15);
+
+        $r25 = (java.lang.String[]) $r24;
+
+        $r26 = $r25[1];
+
+        virtualinvoke $r17.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r26);
+
+        i15 = i15 + 1;
+
+        goto label1;
+
+     label3:
+        $r19 = <org.postgresql.core.v3.ConnectionFactoryImpl: java.util.logging.Logger LOGGER>;
+
+        $r18 = <java.util.logging.Level: java.util.logging.Level FINEST>;
+
+        virtualinvoke $r19.<java.util.logging.Logger: void log(java.util.logging.Level,java.lang.String,java.lang.Object)>($r18, " FE=> StartupPacket({0})", $r17);
+
+     label4:
+        i16 = 8;
+
+        $i0 = interfaceinvoke r2.<java.util.List: int size()>();
+
+        $i1 = $i0 * 2;
+
+        $r20 = newarray (byte[])[$i1];
+
+        i17 = 0;
+
+     label5:
+        $i18 = interfaceinvoke r2.<java.util.List: int size()>();
+
+        if i17 >= $i18 goto label6;
+
+        $i3 = i17 * 2;
+
+        $r5 = interfaceinvoke r2.<java.util.List: java.lang.Object get(int)>(i17);
+
+        $r6 = (java.lang.String[]) $r5;
+
+        $r8 = $r6[0];
+
+        $r7 = <java.nio.charset.StandardCharsets: java.nio.charset.Charset UTF_8>;
+
+        $r9 = virtualinvoke $r8.<java.lang.String: byte[] getBytes(java.nio.charset.Charset)>($r7);
+
+        $r20[$i3] = $r9;
+
+        $i4 = i17 * 2;
+
+        $i5 = $i4 + 1;
+
+        $r10 = interfaceinvoke r2.<java.util.List: java.lang.Object get(int)>(i17);
+
+        $r11 = (java.lang.String[]) $r10;
+
+        $r13 = $r11[1];
+
+        $r12 = <java.nio.charset.StandardCharsets: java.nio.charset.Charset UTF_8>;
+
+        $r14 = virtualinvoke $r13.<java.lang.String: byte[] getBytes(java.nio.charset.Charset)>($r12);
+
+        $r20[$i5] = $r14;
+
+        $i6 = i17 * 2;
+
+        $r15 = $r20[$i6];
+
+        $i7 = lengthof $r15;
+
+        $i11 = $i7 + 1;
+
+        $i8 = i17 * 2;
+
+        $i9 = $i8 + 1;
+
+        $r16 = $r20[$i9];
+
+        $i10 = lengthof $r16;
+
+        $i12 = $i11 + $i10;
+
+        $i13 = $i12 + 1;
+
+        i16 = i16 + $i13;
+
+        i17 = i17 + 1;
+
+        goto label5;
+
+     label6:
+        i19 = i16 + 1;
+
+        virtualinvoke r3.<org.postgresql.core.PGStream: void sendInteger4(int)>(i19);
+
+        virtualinvoke r3.<org.postgresql.core.PGStream: void sendInteger2(int)>(3);
+
+        virtualinvoke r3.<org.postgresql.core.PGStream: void sendInteger2(int)>(0);
+
+        i2 = lengthof $r20;
+
+        i20 = 0;
+
+     label7:
+        if i20 >= i2 goto label8;
+
+        r4 = $r20[i20];
+
+        virtualinvoke r3.<org.postgresql.core.PGStream: void send(byte[])>(r4);
+
+        virtualinvoke r3.<org.postgresql.core.PGStream: void sendChar(int)>(0);
+
+        i20 = i20 + 1;
+
+        goto label7;
+
+     label8:
+        virtualinvoke r3.<org.postgresql.core.PGStream: void sendChar(int)>(0);
+
+        virtualinvoke r3.<org.postgresql.core.PGStream: void flush()>();
+
+        return;
+    }
+
+    private void doAuthentication(org.postgresql.core.PGStream, java.lang.String, java.lang.String, java.util.Properties) throws java.io.IOException, java.sql.SQLException
+    {
+        byte[] $r52, r89;
+        java.lang.Integer $r63, $r66;
+        org.postgresql.core.PGStream r0;
+        org.postgresql.jre7.sasl.ScramAuthenticator $r2, $r4, r88;
+        org.postgresql.plugin.AuthenticationRequestType $r9, $r22, $r40, $r57;
+        org.postgresql.core.EncodingPredictor$DecodeResult $r70;
+        org.postgresql.core.v3.AuthenticationPluginManager$PasswordAction $r10, $r23, $r41, $r58;
+        org.postgresql.sspi.ISSPIClient $r13, $r25, r87, $r92;
+        java.lang.Throwable $r82, $r86;
+        java.lang.Object[] $r26, $r65, $r76;
+        org.postgresql.util.ServerErrorMessage $r69;
+        org.postgresql.util.PSQLException $r31, $r64, $r73, $r75;
+        java.lang.String r8, $r16, r21, $r30, $r33, $r45, $r51, $r68, $r78, r90, $r91;
+        org.postgresql.core.v3.ConnectionFactoryImpl r17;
+        java.util.Properties r7;
+        org.postgresql.util.PSQLState $r32, $r67, $r77;
+        java.lang.RuntimeException $r79, $r83;
+        org.postgresql.PGProperty $r14, $r15, $r18, $r74;
+        boolean $z0, $z1, $z2, $z3, $z4, $z5, $z6, z7, z8, $z9, $z10;
+        java.util.logging.Logger $r6, $r20, $r27, $r35, $r37, $r39, $r44, $r47, $r49, $r54, $r56, $r60, $r61, $r72, $r81, $r85, $r93;
+        java.util.logging.Level $r5, $r19, $r28, $r34, $r36, $r38, $r43, $r48, $r50, $r53, $r55, $r59, $r62, $r71, $r80, $r84, $r94;
+        java.nio.charset.Charset $r46;
+        int i0, i1, $i2, $i3, $i4, $i5, $i6, $i7, $i8, $i9, $i10, i11, $i12;
+        java.lang.Boolean $r29, $r95;
+        java.lang.Object $r1, $r3, $r11, $r12, $r24, $r42;
+
+        r17 := @this: org.postgresql.core.v3.ConnectionFactoryImpl;
+
+        r0 := @parameter0: org.postgresql.core.PGStream;
+
+        r21 := @parameter1: java.lang.String;
+
+        r8 := @parameter2: java.lang.String;
+
+        r7 := @parameter3: java.util.Properties;
+
+        r87 = null;
+
+        r88 = null;
+
+     label01:
+        $i4 = virtualinvoke r0.<org.postgresql.core.PGStream: int receiveChar()>();
+
+        lookupswitch($i4)
+        {
+            case 69: goto label02;
+            case 82: goto label03;
+            default: goto label27;
+        };
+
+     label02:
+        i11 = virtualinvoke r0.<org.postgresql.core.PGStream: int receiveInteger4()>();
+
+        $r69 = new org.postgresql.util.ServerErrorMessage;
+
+        $i12 = i11 - 4;
+
+        $r70 = virtualinvoke r0.<org.postgresql.core.PGStream: org.postgresql.core.EncodingPredictor$DecodeResult receiveErrorString(int)>($i12);
+
+        specialinvoke $r69.<org.postgresql.util.ServerErrorMessage: void <init>(org.postgresql.core.EncodingPredictor$DecodeResult)>($r70);
+
+        $r72 = <org.postgresql.core.v3.ConnectionFactoryImpl: java.util.logging.Logger LOGGER>;
+
+        $r71 = <java.util.logging.Level: java.util.logging.Level FINEST>;
+
+        virtualinvoke $r72.<java.util.logging.Logger: void log(java.util.logging.Level,java.lang.String,java.lang.Object)>($r71, " <=BE ErrorMessage({0})", $r69);
+
+        $r73 = new org.postgresql.util.PSQLException;
+
+        $r74 = <org.postgresql.PGProperty: org.postgresql.PGProperty LOG_SERVER_ERROR_DETAIL>;
+
+        $z6 = virtualinvoke $r74.<org.postgresql.PGProperty: boolean getBoolean(java.util.Properties)>(r7);
+
+        specialinvoke $r73.<org.postgresql.util.PSQLException: void <init>(org.postgresql.util.ServerErrorMessage,boolean)>($r69, $z6);
+
+        throw $r73;
+
+     label03:
+        i0 = virtualinvoke r0.<org.postgresql.core.PGStream: int receiveInteger4()>();
+
+        i1 = virtualinvoke r0.<org.postgresql.core.PGStream: int receiveInteger4()>();
+
+        tableswitch(i1)
+        {
+            case 0: goto label25;
+            case 1: goto label26;
+            case 2: goto label26;
+            case 3: goto label11;
+            case 4: goto label26;
+            case 5: goto label04;
+            case 6: goto label26;
+            case 7: goto label12;
+            case 8: goto label21;
+            case 9: goto label12;
+            case 10: goto label22;
+            case 11: goto label23;
+            case 12: goto label24;
+            default: goto label26;
+        };
+
+     label04:
+        r89 = virtualinvoke r0.<org.postgresql.core.PGStream: byte[] receive(int)>(4);
+
+        $r39 = <org.postgresql.core.v3.ConnectionFactoryImpl: java.util.logging.Logger LOGGER>;
+
+        $r38 = <java.util.logging.Level: java.util.logging.Level FINEST>;
+
+        $z4 = virtualinvoke $r39.<java.util.logging.Logger: boolean isLoggable(java.util.logging.Level)>($r38);
+
+        if $z4 == false goto label05;
+
+        $r49 = <org.postgresql.core.v3.ConnectionFactoryImpl: java.util.logging.Logger LOGGER>;
+
+        $r50 = <java.util.logging.Level: java.util.logging.Level FINEST>;
+
+        $r51 = staticinvoke <org.postgresql.core.Utils: java.lang.String toHexString(byte[])>(r89);
+
+        virtualinvoke $r49.<java.util.logging.Logger: void log(java.util.logging.Level,java.lang.String,java.lang.Object)>($r50, " <=BE AuthenticationReqMD5(salt={0})", $r51);
+
+     label05:
+        $r40 = <org.postgresql.plugin.AuthenticationRequestType: org.postgresql.plugin.AuthenticationRequestType MD5_PASSWORD>;
+
+        $r41 = staticinvoke <org.postgresql.core.v3.ConnectionFactoryImpl$lambda_doAuthentication_1__11: org.postgresql.core.v3.AuthenticationPluginManager$PasswordAction bootstrap$(java.lang.String,byte[])>(r8, r89);
+
+        $r42 = staticinvoke <org.postgresql.core.v3.AuthenticationPluginManager: java.lang.Object withEncodedPassword(org.postgresql.plugin.AuthenticationRequestType,java.util.Properties,org.postgresql.core.v3.AuthenticationPluginManager$PasswordAction)>($r40, r7, $r41);
+
+        $r52 = (byte[]) $r42;
+
+        $r44 = <org.postgresql.core.v3.ConnectionFactoryImpl: java.util.logging.Logger LOGGER>;
+
+        $r43 = <java.util.logging.Level: java.util.logging.Level FINEST>;
+
+        $z5 = virtualinvoke $r44.<java.util.logging.Logger: boolean isLoggable(java.util.logging.Level)>($r43);
+
+        if $z5 == false goto label06;
+
+        $r47 = <org.postgresql.core.v3.ConnectionFactoryImpl: java.util.logging.Logger LOGGER>;
+
+        $r48 = <java.util.logging.Level: java.util.logging.Level FINEST>;
+
+        $r45 = new java.lang.String;
+
+        $r46 = <java.nio.charset.StandardCharsets: java.nio.charset.Charset US_ASCII>;
+
+        specialinvoke $r45.<java.lang.String: void <init>(byte[],java.nio.charset.Charset)>($r52, $r46);
+
+        virtualinvoke $r47.<java.util.logging.Logger: void log(java.util.logging.Level,java.lang.String,java.lang.Object)>($r48, " FE=> Password(md5digest={0})", $r45);
+
+     label06:
+        virtualinvoke r0.<org.postgresql.core.PGStream: void sendChar(int)>(112);
+
+        $i8 = lengthof $r52;
+
+        $i9 = 4 + $i8;
+
+        $i10 = $i9 + 1;
+
+        virtualinvoke r0.<org.postgresql.core.PGStream: void sendInteger4(int)>($i10);
+
+        virtualinvoke r0.<org.postgresql.core.PGStream: void send(byte[])>($r52);
+
+     label07:
+        staticinvoke <java.util.Arrays: void fill(byte[],byte)>($r52, 0);
+
+        goto label10;
+
+     label08:
+        $r86 := @caughtexception;
+
+     label09:
+        staticinvoke <java.util.Arrays: void fill(byte[],byte)>($r52, 0);
+
+        throw $r86;
+
+     label10:
+        virtualinvoke r0.<org.postgresql.core.PGStream: void sendChar(int)>(0);
+
+        virtualinvoke r0.<org.postgresql.core.PGStream: void flush()>();
+
+        goto label28;
+
+     label11:
+        $r54 = <org.postgresql.core.v3.ConnectionFactoryImpl: java.util.logging.Logger LOGGER>;
+
+        $r53 = <java.util.logging.Level: java.util.logging.Level FINEST>;
+
+        virtualinvoke $r54.<java.util.logging.Logger: void log(java.util.logging.Level,java.lang.String)>($r53, "<=BE AuthenticationReqPassword");
+
+        $r56 = <org.postgresql.core.v3.ConnectionFactoryImpl: java.util.logging.Logger LOGGER>;
+
+        $r55 = <java.util.logging.Level: java.util.logging.Level FINEST>;
+
+        virtualinvoke $r56.<java.util.logging.Logger: void log(java.util.logging.Level,java.lang.String)>($r55, " FE=> Password(password=<not shown>)");
+
+        $r57 = <org.postgresql.plugin.AuthenticationRequestType: org.postgresql.plugin.AuthenticationRequestType CLEARTEXT_PASSWORD>;
+
+        $r58 = staticinvoke <org.postgresql.core.v3.ConnectionFactoryImpl$lambda_doAuthentication_2__12: org.postgresql.core.v3.AuthenticationPluginManager$PasswordAction bootstrap$(org.postgresql.core.PGStream)>(r0);
+
+        staticinvoke <org.postgresql.core.v3.AuthenticationPluginManager: java.lang.Object withEncodedPassword(org.postgresql.plugin.AuthenticationRequestType,java.util.Properties,org.postgresql.core.v3.AuthenticationPluginManager$PasswordAction)>($r57, r7, $r58);
+
+        virtualinvoke r0.<org.postgresql.core.PGStream: void sendChar(int)>(0);
+
+        virtualinvoke r0.<org.postgresql.core.PGStream: void flush()>();
+
+        goto label28;
+
+     label12:
+        $r14 = <org.postgresql.PGProperty: org.postgresql.PGProperty GSS_LIB>;
+
+        r90 = virtualinvoke $r14.<org.postgresql.PGProperty: java.lang.String get(java.util.Properties)>(r7);
+
+        $r15 = <org.postgresql.PGProperty: org.postgresql.PGProperty USE_SPNEGO>;
+
+        z7 = virtualinvoke $r15.<org.postgresql.PGProperty: boolean getBoolean(java.util.Properties)>(r7);
+
+        z8 = 0;
+
+        $r16 = "gssapi";
+
+        $z0 = virtualinvoke $r16.<java.lang.String: boolean equals(java.lang.Object)>(r90);
+
+        if $z0 == false goto label13;
+
+        $r37 = <org.postgresql.core.v3.ConnectionFactoryImpl: java.util.logging.Logger LOGGER>;
+
+        $r36 = <java.util.logging.Level: java.util.logging.Level FINE>;
+
+        virtualinvoke $r37.<java.util.logging.Logger: void log(java.util.logging.Level,java.lang.String)>($r36, "Using JSSE GSSAPI, param gsslib=gssapi");
+
+        goto label19;
+
+     label13:
+        if i1 != 7 goto label14;
+
+        $r33 = "sspi";
+
+        $z3 = virtualinvoke $r33.<java.lang.String: boolean equals(java.lang.Object)>(r90);
+
+        if $z3 != 0 goto label14;
+
+        $r35 = <org.postgresql.core.v3.ConnectionFactoryImpl: java.util.logging.Logger LOGGER>;
+
+        $r34 = <java.util.logging.Level: java.util.logging.Level FINE>;
+
+        virtualinvoke $r35.<java.util.logging.Logger: void log(java.util.logging.Level,java.lang.String)>($r34, "Using JSSE GSSAPI, gssapi requested by server and gsslib=sspi not forced");
+
+        goto label19;
+
+     label14:
+        $r18 = <org.postgresql.PGProperty: org.postgresql.PGProperty SSPI_SERVICE_CLASS>;
+
+        $r91 = virtualinvoke $r18.<org.postgresql.PGProperty: java.lang.String get(java.util.Properties)>(r7);
+
+        if i1 == 9 goto label15;
+
+        if i1 != 7 goto label16;
+
+        if z7 == false goto label16;
+
+     label15:
+        $z9 = 1;
+
+        goto label17;
+
+     label16:
+        $z9 = 0;
+
+     label17:
+        $r92 = specialinvoke r17.<org.postgresql.core.v3.ConnectionFactoryImpl: org.postgresql.sspi.ISSPIClient createSSPI(org.postgresql.core.PGStream,java.lang.String,boolean)>(r0, $r91, $z9);
+
+        r87 = $r92;
+
+        $z10 = interfaceinvoke $r92.<org.postgresql.sspi.ISSPIClient: boolean isSSPISupported()>();
+
+        z8 = $z10;
+
+        $r93 = <org.postgresql.core.v3.ConnectionFactoryImpl: java.util.logging.Logger LOGGER>;
+
+        $r94 = <java.util.logging.Level: java.util.logging.Level FINE>;
+
+        $r95 = staticinvoke <java.lang.Boolean: java.lang.Boolean valueOf(boolean)>($z10);
+
+        virtualinvoke $r93.<java.util.logging.Logger: void log(java.util.logging.Level,java.lang.String,java.lang.Object)>($r94, "SSPI support detected: {0}", $r95);
+
+        if $z10 != 0 goto label18;
+
+        r87 = null;
+
+        $r30 = "sspi";
+
+        $z2 = virtualinvoke $r30.<java.lang.String: boolean equals(java.lang.Object)>(r90);
+
+        if $z2 == false goto label18;
+
+        $r31 = new org.postgresql.util.PSQLException;
+
+        $r32 = <org.postgresql.util.PSQLState: org.postgresql.util.PSQLState CONNECTION_UNABLE_TO_CONNECT>;
+
+        specialinvoke $r31.<org.postgresql.util.PSQLException: void <init>(java.lang.String,org.postgresql.util.PSQLState)>("SSPI forced with gsslib=sspi, but SSPI not available; set loglevel=2 for details", $r32);
+
+        throw $r31;
+
+     label18:
+        $r20 = <org.postgresql.core.v3.ConnectionFactoryImpl: java.util.logging.Logger LOGGER>;
+
+        $r19 = <java.util.logging.Level: java.util.logging.Level FINE>;
+
+        $z1 = virtualinvoke $r20.<java.util.logging.Logger: boolean isLoggable(java.util.logging.Level)>($r19);
+
+        if $z1 == false goto label19;
+
+        $r27 = <org.postgresql.core.v3.ConnectionFactoryImpl: java.util.logging.Logger LOGGER>;
+
+        $r28 = <java.util.logging.Level: java.util.logging.Level FINE>;
+
+        $r26 = newarray (java.lang.Object)[2];
+
+        $r29 = staticinvoke <java.lang.Boolean: java.lang.Boolean valueOf(boolean)>($z10);
+
+        $r26[0] = $r29;
+
+        $r26[1] = r90;
+
+        virtualinvoke $r27.<java.util.logging.Logger: void log(java.util.logging.Level,java.lang.String,java.lang.Object[])>($r28, "Using SSPI: {0}, gsslib={1} and SSPI support detected", $r26);
+
+     label19:
+        if z8 == false goto label20;
+
+        $r24 = staticinvoke <org.postgresql.util.internal.Nullness: java.lang.Object castNonNull(java.lang.Object)>(r87);
+
+        $r25 = (org.postgresql.sspi.ISSPIClient) $r24;
+
+        interfaceinvoke $r25.<org.postgresql.sspi.ISSPIClient: void startSSPI()>();
+
+        goto label28;
+
+     label20:
+        $r22 = <org.postgresql.plugin.AuthenticationRequestType: org.postgresql.plugin.AuthenticationRequestType GSS>;
+
+        $r23 = staticinvoke <org.postgresql.core.v3.ConnectionFactoryImpl$lambda_doAuthentication_3__10: org.postgresql.core.v3.AuthenticationPluginManager$PasswordAction bootstrap$(org.postgresql.core.PGStream,java.lang.String,java.lang.String,java.util.Properties,boolean)>(r0, r21, r8, r7, z7);
+
+        staticinvoke <org.postgresql.core.v3.AuthenticationPluginManager: java.lang.Object withPassword(org.postgresql.plugin.AuthenticationRequestType,java.util.Properties,org.postgresql.core.v3.AuthenticationPluginManager$PasswordAction)>($r22, r7, $r23);
+
+        goto label28;
+
+     label21:
+        $r12 = staticinvoke <org.postgresql.util.internal.Nullness: java.lang.Object castNonNull(java.lang.Object)>(r87);
+
+        $r13 = (org.postgresql.sspi.ISSPIClient) $r12;
+
+        $i7 = i0 - 8;
+
+        interfaceinvoke $r13.<org.postgresql.sspi.ISSPIClient: void continueSSPI(int)>($i7);
+
+        goto label28;
+
+     label22:
+        $r6 = <org.postgresql.core.v3.ConnectionFactoryImpl: java.util.logging.Logger LOGGER>;
+
+        $r5 = <java.util.logging.Level: java.util.logging.Level FINEST>;
+
+        virtualinvoke $r6.<java.util.logging.Logger: void log(java.util.logging.Level,java.lang.String)>($r5, " <=BE AuthenticationSASL");
+
+        $r9 = <org.postgresql.plugin.AuthenticationRequestType: org.postgresql.plugin.AuthenticationRequestType SASL>;
+
+        $r10 = staticinvoke <org.postgresql.core.v3.ConnectionFactoryImpl$lambda_doAuthentication_4__9: org.postgresql.core.v3.AuthenticationPluginManager$PasswordAction bootstrap$(java.lang.String,org.postgresql.core.PGStream)>(r8, r0);
+
+        $r11 = staticinvoke <org.postgresql.core.v3.AuthenticationPluginManager: java.lang.Object withPassword(org.postgresql.plugin.AuthenticationRequestType,java.util.Properties,org.postgresql.core.v3.AuthenticationPluginManager$PasswordAction)>($r9, r7, $r10);
+
+        r88 = (org.postgresql.jre7.sasl.ScramAuthenticator) $r11;
+
+        virtualinvoke r88.<org.postgresql.jre7.sasl.ScramAuthenticator: void processServerMechanismsAndInit()>();
+
+        virtualinvoke r88.<org.postgresql.jre7.sasl.ScramAuthenticator: void sendScramClientFirstMessage()>();
+
+        goto label28;
+
+     label23:
+        $r3 = staticinvoke <org.postgresql.util.internal.Nullness: java.lang.Object castNonNull(java.lang.Object)>(r88);
+
+        $r4 = (org.postgresql.jre7.sasl.ScramAuthenticator) $r3;
+
+        $i5 = i0 - 4;
+
+        $i6 = $i5 - 4;
+
+        virtualinvoke $r4.<org.postgresql.jre7.sasl.ScramAuthenticator: void processServerFirstMessage(int)>($i6);
+
+        goto label28;
+
+     label24:
+        $r1 = staticinvoke <org.postgresql.util.internal.Nullness: java.lang.Object castNonNull(java.lang.Object)>(r88);
+
+        $r2 = (org.postgresql.jre7.sasl.ScramAuthenticator) $r1;
+
+        $i2 = i0 - 4;
+
+        $i3 = $i2 - 4;
+
+        virtualinvoke $r2.<org.postgresql.jre7.sasl.ScramAuthenticator: void verifyServerSignature(int)>($i3);
+
+        goto label28;
+
+     label25:
+        $r60 = <org.postgresql.core.v3.ConnectionFactoryImpl: java.util.logging.Logger LOGGER>;
+
+        $r59 = <java.util.logging.Level: java.util.logging.Level FINEST>;
+
+        virtualinvoke $r60.<java.util.logging.Logger: void log(java.util.logging.Level,java.lang.String)>($r59, " <=BE AuthenticationOk");
+
+        goto label29;
+
+     label26:
+        $r61 = <org.postgresql.core.v3.ConnectionFactoryImpl: java.util.logging.Logger LOGGER>;
+
+        $r62 = <java.util.logging.Level: java.util.logging.Level FINEST>;
+
+        $r63 = staticinvoke <java.lang.Integer: java.lang.Integer valueOf(int)>(i1);
+
+        virtualinvoke $r61.<java.util.logging.Logger: void log(java.util.logging.Level,java.lang.String,java.lang.Object)>($r62, " <=BE AuthenticationReq (unsupported type {0})", $r63);
+
+        $r64 = new org.postgresql.util.PSQLException;
+
+        $r65 = newarray (java.lang.Object)[1];
+
+        $r66 = staticinvoke <java.lang.Integer: java.lang.Integer valueOf(int)>(i1);
+
+        $r65[0] = $r66;
+
+        $r68 = staticinvoke <org.postgresql.util.GT: java.lang.String tr(java.lang.String,java.lang.Object[])>("The authentication type {0} is not supported. Check that you have configured the pg_hba.conf file to include the client\'\'s IP address or subnet, and that it is using an authentication scheme supported by the driver.", $r65);
+
+        $r67 = <org.postgresql.util.PSQLState: org.postgresql.util.PSQLState CONNECTION_REJECTED>;
+
+        specialinvoke $r64.<org.postgresql.util.PSQLException: void <init>(java.lang.String,org.postgresql.util.PSQLState)>($r68, $r67);
+
+        throw $r64;
+
+     label27:
+        $r75 = new org.postgresql.util.PSQLException;
+
+        $r76 = newarray (java.lang.Object)[0];
+
+        $r78 = staticinvoke <org.postgresql.util.GT: java.lang.String tr(java.lang.String,java.lang.Object[])>("Protocol error.  Session setup failed.", $r76);
+
+        $r77 = <org.postgresql.util.PSQLState: org.postgresql.util.PSQLState PROTOCOL_VIOLATION>;
+
+        specialinvoke $r75.<org.postgresql.util.PSQLException: void <init>(java.lang.String,org.postgresql.util.PSQLState)>($r78, $r77);
+
+        throw $r75;
+
+     label28:
+        goto label01;
+
+     label29:
+        if r87 == null goto label39;
+
+     label30:
+        interfaceinvoke r87.<org.postgresql.sspi.ISSPIClient: void dispose()>();
+
+     label31:
+        goto label39;
+
+     label32:
+        $r83 := @caughtexception;
+
+        $r85 = <org.postgresql.core.v3.ConnectionFactoryImpl: java.util.logging.Logger LOGGER>;
+
+        $r84 = <java.util.logging.Level: java.util.logging.Level FINE>;
+
+        virtualinvoke $r85.<java.util.logging.Logger: void log(java.util.logging.Level,java.lang.String,java.lang.Throwable)>($r84, "Unexpected error during SSPI context disposal", $r83);
+
+        goto label39;
+
+     label33:
+        $r82 := @caughtexception;
+
+     label34:
+        if r87 == null goto label38;
+
+     label35:
+        interfaceinvoke r87.<org.postgresql.sspi.ISSPIClient: void dispose()>();
+
+     label36:
+        goto label38;
+
+     label37:
+        $r79 := @caughtexception;
+
+        $r81 = <org.postgresql.core.v3.ConnectionFactoryImpl: java.util.logging.Logger LOGGER>;
+
+        $r80 = <java.util.logging.Level: java.util.logging.Level FINE>;
+
+        virtualinvoke $r81.<java.util.logging.Logger: void log(java.util.logging.Level,java.lang.String,java.lang.Throwable)>($r80, "Unexpected error during SSPI context disposal", $r79);
+
+     label38:
+        throw $r82;
+
+     label39:
+        return;
+
+        catch java.lang.Throwable from label06 to label07 with label08;
+        catch java.lang.Throwable from label08 to label09 with label08;
+        catch java.lang.RuntimeException from label30 to label31 with label32;
+        catch java.lang.Throwable from label01 to label29 with label33;
+        catch java.lang.RuntimeException from label35 to label36 with label37;
+        catch java.lang.Throwable from label33 to label34 with label33;
+    }
+
+    private void runInitialQueries(org.postgresql.core.QueryExecutor, java.util.Properties) throws java.sql.SQLException
+    {
+        org.postgresql.core.QueryExecutor r4;
+        int $i0, $i1, i2, $i3, $i4, $i5, $i6;
+        java.lang.String r2, $r10, $r11;
+        org.postgresql.core.v3.ConnectionFactoryImpl r13;
+        boolean $z0, $z1, $z2;
+        java.util.Properties r0;
+        org.postgresql.PGProperty $r1, $r5, $r6, $r15;
+        org.postgresql.core.ServerVersion $r3, $r7, $r8, $r12, $r14;
+        java.lang.StringBuilder $r9;
+
+        r13 := @this: org.postgresql.core.v3.ConnectionFactoryImpl;
+
+        r4 := @parameter0: org.postgresql.core.QueryExecutor;
+
+        r0 := @parameter1: java.util.Properties;
+
+        $r1 = <org.postgresql.PGProperty: org.postgresql.PGProperty ASSUME_MIN_SERVER_VERSION>;
+
+        r2 = virtualinvoke $r1.<org.postgresql.PGProperty: java.lang.String get(java.util.Properties)>(r0);
+
+        $i1 = staticinvoke <org.postgresql.core.Utils: int parseServerVersionStr(java.lang.String)>(r2);
+
+        $r3 = <org.postgresql.core.ServerVersion: org.postgresql.core.ServerVersion v9_0>;
+
+        $i0 = virtualinvoke $r3.<org.postgresql.core.ServerVersion: int getVersionNum()>();
+
+        if $i1 < $i0 goto label1;
+
+        return;
+
+     label1:
+        i2 = interfaceinvoke r4.<org.postgresql.core.QueryExecutor: int getServerVersionNum()>();
+
+        $r5 = <org.postgresql.PGProperty: org.postgresql.PGProperty GROUP_STARTUP_PARAMETERS>;
+
+        $z0 = virtualinvoke $r5.<org.postgresql.PGProperty: boolean getBoolean(java.util.Properties)>(r0);
+
+        if $z0 == false goto label2;
+
+        $r12 = <org.postgresql.core.ServerVersion: org.postgresql.core.ServerVersion v9_0>;
+
+        $i5 = virtualinvoke $r12.<org.postgresql.core.ServerVersion: int getVersionNum()>();
+
+        if i2 < $i5 goto label2;
+
+        staticinvoke <org.postgresql.core.SetupQueryRunner: org.postgresql.core.Tuple run(org.postgresql.core.QueryExecutor,java.lang.String,boolean)>(r4, "BEGIN", 0);
+
+     label2:
+        $r14 = <org.postgresql.core.ServerVersion: org.postgresql.core.ServerVersion v9_0>;
+
+        $i6 = virtualinvoke $r14.<org.postgresql.core.ServerVersion: int getVersionNum()>();
+
+        if i2 < $i6 goto label3;
+
+        staticinvoke <org.postgresql.core.SetupQueryRunner: org.postgresql.core.Tuple run(org.postgresql.core.QueryExecutor,java.lang.String,boolean)>(r4, "SET extra_float_digits = 3", 0);
+
+     label3:
+        $r6 = <org.postgresql.PGProperty: org.postgresql.PGProperty APPLICATION_NAME>;
+
+        $r11 = virtualinvoke $r6.<org.postgresql.PGProperty: java.lang.String get(java.util.Properties)>(r0);
+
+        if $r11 == null goto label4;
+
+        $r8 = <org.postgresql.core.ServerVersion: org.postgresql.core.ServerVersion v9_0>;
+
+        $i4 = virtualinvoke $r8.<org.postgresql.core.ServerVersion: int getVersionNum()>();
+
+        if i2 < $i4 goto label4;
+
+        $r9 = new java.lang.StringBuilder;
+
+        specialinvoke $r9.<java.lang.StringBuilder: void <init>()>();
+
+        virtualinvoke $r9.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("SET application_name = \'");
+
+        $z1 = interfaceinvoke r4.<org.postgresql.core.QueryExecutor: boolean getStandardConformingStrings()>();
+
+        staticinvoke <org.postgresql.core.Utils: java.lang.StringBuilder escapeLiteral(java.lang.StringBuilder,java.lang.String,boolean)>($r9, $r11, $z1);
+
+        virtualinvoke $r9.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("\'");
+
+        $r10 = virtualinvoke $r9.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        staticinvoke <org.postgresql.core.SetupQueryRunner: org.postgresql.core.Tuple run(org.postgresql.core.QueryExecutor,java.lang.String,boolean)>(r4, $r10, 0);
+
+     label4:
+        $r15 = <org.postgresql.PGProperty: org.postgresql.PGProperty GROUP_STARTUP_PARAMETERS>;
+
+        $z2 = virtualinvoke $r15.<org.postgresql.PGProperty: boolean getBoolean(java.util.Properties)>(r0);
+
+        if $z2 == false goto label5;
+
+        $r7 = <org.postgresql.core.ServerVersion: org.postgresql.core.ServerVersion v9_0>;
+
+        $i3 = virtualinvoke $r7.<org.postgresql.core.ServerVersion: int getVersionNum()>();
+
+        if i2 < $i3 goto label5;
+
+        staticinvoke <org.postgresql.core.SetupQueryRunner: org.postgresql.core.Tuple run(org.postgresql.core.QueryExecutor,java.lang.String,boolean)>(r4, "COMMIT", 0);
+
+     label5:
+        return;
+    }
+
+    private boolean isPrimary(org.postgresql.core.QueryExecutor) throws java.sql.SQLException, java.io.IOException
+    {
+        org.postgresql.core.QueryExecutor r0;
+        byte[] $r6, $r8;
+        org.postgresql.core.Encoding $r9;
+        org.postgresql.core.Tuple r3, r5;
+        java.lang.Object $r4, $r7;
+        java.lang.String r1, $r2, r10;
+        org.postgresql.core.v3.ConnectionFactoryImpl r11;
+        boolean $z0, $z1;
+
+        r11 := @this: org.postgresql.core.v3.ConnectionFactoryImpl;
+
+        r0 := @parameter0: org.postgresql.core.QueryExecutor;
+
+        r1 = interfaceinvoke r0.<org.postgresql.core.QueryExecutor: java.lang.String getParameterStatus(java.lang.String)>("in_hot_standby");
+
+        $r2 = "on";
+
+        $z0 = virtualinvoke $r2.<java.lang.String: boolean equalsIgnoreCase(java.lang.String)>(r1);
+
+        if $z0 == false goto label1;
+
+        return 0;
+
+     label1:
+        r3 = staticinvoke <org.postgresql.core.SetupQueryRunner: org.postgresql.core.Tuple run(org.postgresql.core.QueryExecutor,java.lang.String,boolean)>(r0, "show transaction_read_only", 1);
+
+        $r4 = staticinvoke <org.postgresql.util.internal.Nullness: java.lang.Object castNonNull(java.lang.Object)>(r3);
+
+        r5 = (org.postgresql.core.Tuple) $r4;
+
+        $r9 = interfaceinvoke r0.<org.postgresql.core.QueryExecutor: org.postgresql.core.Encoding getEncoding()>();
+
+        $r6 = virtualinvoke r5.<org.postgresql.core.Tuple: byte[] get(int)>(0);
+
+        $r7 = staticinvoke <org.postgresql.util.internal.Nullness: java.lang.Object castNonNull(java.lang.Object)>($r6);
+
+        $r8 = (byte[]) $r7;
+
+        r10 = virtualinvoke $r9.<org.postgresql.core.Encoding: java.lang.String decode(byte[])>($r8);
+
+        $z1 = virtualinvoke r10.<java.lang.String: boolean equalsIgnoreCase(java.lang.String)>("off");
+
+        return $z1;
+    }
+
+    public static org.postgresql.jre7.sasl.ScramAuthenticator lambda$doAuthentication$4(java.lang.String, org.postgresql.core.PGStream, char[]) throws org.postgresql.util.PSQLException, java.io.IOException
+    {
+        org.postgresql.core.PGStream r3;
+        java.lang.Object[] $r6, $r10;
+        org.postgresql.jre7.sasl.ScramAuthenticator $r1;
+        org.postgresql.util.PSQLState $r7, $r11;
+        org.postgresql.util.PSQLException $r5, $r9;
+        int $i0;
+        char[] r0;
+        java.lang.String r2, $r4, $r8, $r12;
+
+        r2 := @parameter0: java.lang.String;
+
+        r3 := @parameter1: org.postgresql.core.PGStream;
+
+        r0 := @parameter2: char[];
+
+        if r0 != null goto label1;
+
+        $r9 = new org.postgresql.util.PSQLException;
+
+        $r10 = newarray (java.lang.Object)[0];
+
+        $r12 = staticinvoke <org.postgresql.util.GT: java.lang.String tr(java.lang.String,java.lang.Object[])>("The server requested SCRAM-based authentication, but no password was provided.", $r10);
+
+        $r11 = <org.postgresql.util.PSQLState: org.postgresql.util.PSQLState CONNECTION_REJECTED>;
+
+        specialinvoke $r9.<org.postgresql.util.PSQLException: void <init>(java.lang.String,org.postgresql.util.PSQLState)>($r12, $r11);
+
+        throw $r9;
+
+     label1:
+        $i0 = lengthof r0;
+
+        if $i0 != 0 goto label2;
+
+        $r5 = new org.postgresql.util.PSQLException;
+
+        $r6 = newarray (java.lang.Object)[0];
+
+        $r8 = staticinvoke <org.postgresql.util.GT: java.lang.String tr(java.lang.String,java.lang.Object[])>("The server requested SCRAM-based authentication, but the password is an empty string.", $r6);
+
+        $r7 = <org.postgresql.util.PSQLState: org.postgresql.util.PSQLState CONNECTION_REJECTED>;
+
+        specialinvoke $r5.<org.postgresql.util.PSQLException: void <init>(java.lang.String,org.postgresql.util.PSQLState)>($r8, $r7);
+
+        throw $r5;
+
+     label2:
+        $r1 = new org.postgresql.jre7.sasl.ScramAuthenticator;
+
+        $r4 = staticinvoke <java.lang.String: java.lang.String valueOf(char[])>(r0);
+
+        specialinvoke $r1.<org.postgresql.jre7.sasl.ScramAuthenticator: void <init>(java.lang.String,java.lang.String,org.postgresql.core.PGStream)>(r2, $r4, r3);
+
+        return $r1;
+    }
+
+    public static java.lang.Class lambda$doAuthentication$3(org.postgresql.core.PGStream, java.lang.String, java.lang.String, java.util.Properties, boolean, char[]) throws org.postgresql.util.PSQLException, java.io.IOException
+    {
+        org.postgresql.core.PGStream r0;
+        java.util.Properties r4;
+        org.postgresql.PGProperty $r5, $r6, $r7, $r8;
+        char[] r3;
+        java.lang.Class $r11;
+        java.lang.String r1, r2, $r9, $r10;
+        boolean z0, $z1, $z2;
+
+        r0 := @parameter0: org.postgresql.core.PGStream;
+
+        r1 := @parameter1: java.lang.String;
+
+        r2 := @parameter2: java.lang.String;
+
+        r4 := @parameter3: java.util.Properties;
+
+        z0 := @parameter4: boolean;
+
+        r3 := @parameter5: char[];
+
+        $r5 = <org.postgresql.PGProperty: org.postgresql.PGProperty JAAS_APPLICATION_NAME>;
+
+        $r10 = virtualinvoke $r5.<org.postgresql.PGProperty: java.lang.String get(java.util.Properties)>(r4);
+
+        $r6 = <org.postgresql.PGProperty: org.postgresql.PGProperty KERBEROS_SERVER_NAME>;
+
+        $r9 = virtualinvoke $r6.<org.postgresql.PGProperty: java.lang.String get(java.util.Properties)>(r4);
+
+        $r7 = <org.postgresql.PGProperty: org.postgresql.PGProperty JAAS_LOGIN>;
+
+        $z2 = virtualinvoke $r7.<org.postgresql.PGProperty: boolean getBoolean(java.util.Properties)>(r4);
+
+        $r8 = <org.postgresql.PGProperty: org.postgresql.PGProperty LOG_SERVER_ERROR_DETAIL>;
+
+        $z1 = virtualinvoke $r8.<org.postgresql.PGProperty: boolean getBoolean(java.util.Properties)>(r4);
+
+        staticinvoke <org.postgresql.gss.MakeGSS: void authenticate(boolean,org.postgresql.core.PGStream,java.lang.String,java.lang.String,char[],java.lang.String,java.lang.String,boolean,boolean,boolean)>(0, r0, r1, r2, r3, $r10, $r9, z0, $z2, $z1);
+
+        $r11 = <java.lang.Void: java.lang.Class TYPE>;
+
+        return $r11;
+    }
+
+    public static java.lang.Class lambda$doAuthentication$2(org.postgresql.core.PGStream, byte[]) throws org.postgresql.util.PSQLException, java.io.IOException
+    {
+        byte[] r1;
+        org.postgresql.core.PGStream r0;
+        int $i0, $i1, $i2;
+        java.lang.Class $r2;
+
+        r0 := @parameter0: org.postgresql.core.PGStream;
+
+        r1 := @parameter1: byte[];
+
+        virtualinvoke r0.<org.postgresql.core.PGStream: void sendChar(int)>(112);
+
+        $i0 = lengthof r1;
+
+        $i1 = 4 + $i0;
+
+        $i2 = $i1 + 1;
+
+        virtualinvoke r0.<org.postgresql.core.PGStream: void sendInteger4(int)>($i2);
+
+        virtualinvoke r0.<org.postgresql.core.PGStream: void send(byte[])>(r1);
+
+        $r2 = <java.lang.Void: java.lang.Class TYPE>;
+
+        return $r2;
+    }
+
+    public static byte[] lambda$doAuthentication$1(java.lang.String, byte[], byte[]) throws org.postgresql.util.PSQLException, java.io.IOException
+    {
+        byte[] r2, r3, $r4, $r5;
+        java.nio.charset.Charset $r1;
+        java.lang.String r0;
+
+        r0 := @parameter0: java.lang.String;
+
+        r3 := @parameter1: byte[];
+
+        r2 := @parameter2: byte[];
+
+        $r1 = <java.nio.charset.StandardCharsets: java.nio.charset.Charset UTF_8>;
+
+        $r4 = virtualinvoke r0.<java.lang.String: byte[] getBytes(java.nio.charset.Charset)>($r1);
+
+        $r5 = staticinvoke <org.postgresql.util.MD5Digest: byte[] encode(byte[],byte[],byte[])>($r4, r2, r3);
+
+        return $r5;
+    }
+
+    public static java.lang.Class lambda$enableGSSEncrypted$0(org.postgresql.core.PGStream, java.lang.String, java.lang.String, java.util.Properties, char[]) throws org.postgresql.util.PSQLException, java.io.IOException
+    {
+        org.postgresql.core.PGStream r0;
+        java.util.Properties r4;
+        org.postgresql.PGProperty $r5, $r6, $r7, $r8;
+        char[] r3;
+        java.lang.Class $r11;
+        java.lang.String r1, r2, $r9, $r10;
+        boolean $z0, $z1;
+
+        r0 := @parameter0: org.postgresql.core.PGStream;
+
+        r1 := @parameter1: java.lang.String;
+
+        r2 := @parameter2: java.lang.String;
+
+        r4 := @parameter3: java.util.Properties;
+
+        r3 := @parameter4: char[];
+
+        $r5 = <org.postgresql.PGProperty: org.postgresql.PGProperty JAAS_APPLICATION_NAME>;
+
+        $r10 = virtualinvoke $r5.<org.postgresql.PGProperty: java.lang.String get(java.util.Properties)>(r4);
+
+        $r6 = <org.postgresql.PGProperty: org.postgresql.PGProperty KERBEROS_SERVER_NAME>;
+
+        $r9 = virtualinvoke $r6.<org.postgresql.PGProperty: java.lang.String get(java.util.Properties)>(r4);
+
+        $r7 = <org.postgresql.PGProperty: org.postgresql.PGProperty JAAS_LOGIN>;
+
+        $z1 = virtualinvoke $r7.<org.postgresql.PGProperty: boolean getBoolean(java.util.Properties)>(r4);
+
+        $r8 = <org.postgresql.PGProperty: org.postgresql.PGProperty LOG_SERVER_ERROR_DETAIL>;
+
+        $z0 = virtualinvoke $r8.<org.postgresql.PGProperty: boolean getBoolean(java.util.Properties)>(r4);
+
+        staticinvoke <org.postgresql.gss.MakeGSS: void authenticate(boolean,org.postgresql.core.PGStream,java.lang.String,java.lang.String,char[],java.lang.String,java.lang.String,boolean,boolean,boolean)>(1, r0, r1, r2, r3, $r10, $r9, 0, $z1, $z0);
+
+        $r11 = <java.lang.Void: java.lang.Class TYPE>;
+
+        return $r11;
+    }
+
+    static void <clinit>()
+    {
+        java.lang.Class $r0;
+        java.lang.String $r1;
+        java.util.logging.Logger $r2;
+
+        <org.postgresql.core.v3.ConnectionFactoryImpl: java.lang.String IN_HOT_STANDBY> = "in_hot_standby";
+
+        <org.postgresql.core.v3.ConnectionFactoryImpl: int AUTH_REQ_SASL_FINAL> = 12;
+
+        <org.postgresql.core.v3.ConnectionFactoryImpl: int AUTH_REQ_SASL_CONTINUE> = 11;
+
+        <org.postgresql.core.v3.ConnectionFactoryImpl: int AUTH_REQ_SASL> = 10;
+
+        <org.postgresql.core.v3.ConnectionFactoryImpl: int AUTH_REQ_SSPI> = 9;
+
+        <org.postgresql.core.v3.ConnectionFactoryImpl: int AUTH_REQ_GSS_CONTINUE> = 8;
+
+        <org.postgresql.core.v3.ConnectionFactoryImpl: int AUTH_REQ_GSS> = 7;
+
+        <org.postgresql.core.v3.ConnectionFactoryImpl: int AUTH_REQ_SCM> = 6;
+
+        <org.postgresql.core.v3.ConnectionFactoryImpl: int AUTH_REQ_MD5> = 5;
+
+        <org.postgresql.core.v3.ConnectionFactoryImpl: int AUTH_REQ_CRYPT> = 4;
+
+        <org.postgresql.core.v3.ConnectionFactoryImpl: int AUTH_REQ_PASSWORD> = 3;
+
+        <org.postgresql.core.v3.ConnectionFactoryImpl: int AUTH_REQ_KRB5> = 2;
+
+        <org.postgresql.core.v3.ConnectionFactoryImpl: int AUTH_REQ_KRB4> = 1;
+
+        <org.postgresql.core.v3.ConnectionFactoryImpl: int AUTH_REQ_OK> = 0;
+
+        $r0 = class "Lorg/postgresql/core/v3/ConnectionFactoryImpl;";
+
+        $r1 = virtualinvoke $r0.<java.lang.Class: java.lang.String getName()>();
+
+        $r2 = staticinvoke <java.util.logging.Logger: java.util.logging.Logger getLogger(java.lang.String)>($r1);
+
+        <org.postgresql.core.v3.ConnectionFactoryImpl: java.util.logging.Logger LOGGER> = $r2;
+
+        return;
+    }
+}

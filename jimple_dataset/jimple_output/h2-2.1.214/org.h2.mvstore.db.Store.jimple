@@ -1,0 +1,1246 @@
+public final class org.h2.mvstore.db.Store extends java.lang.Object
+{
+    private final java.util.concurrent.ConcurrentHashMap tableMap;
+    private final org.h2.mvstore.MVStore mvStore;
+    private final org.h2.mvstore.tx.TransactionStore transactionStore;
+    private long statisticsStart;
+    private int temporaryMapId;
+    private final boolean encrypted;
+    private final java.lang.String fileName;
+
+    static char[] decodePassword(byte[])
+    {
+        byte[] r0;
+        short $s5, $s9, $s14, $s16;
+        byte $b4, $b8;
+        int $i0, $i1, $i2, $i3, $i6, $i7, $i10, $i11, i13, $i15, $i17;
+        char $c12;
+        char[] r1;
+
+        r0 := @parameter0: byte[];
+
+        $i0 = lengthof r0;
+
+        $i1 = $i0 / 2;
+
+        r1 = newarray (char)[$i1];
+
+        i13 = 0;
+
+     label1:
+        $i2 = lengthof r1;
+
+        if i13 >= $i2 goto label2;
+
+        $i3 = i13 + i13;
+
+        $b4 = r0[$i3];
+
+        $s14 = (short) $b4;
+
+        $s5 = $s14 & 255;
+
+        $i15 = (int) $s5;
+
+        $i10 = $i15 << 16;
+
+        $i6 = i13 + i13;
+
+        $i7 = $i6 + 1;
+
+        $b8 = r0[$i7];
+
+        $s16 = (short) $b8;
+
+        $s9 = $s16 & 255;
+
+        $i17 = (int) $s9;
+
+        $i11 = $i10 | $i17;
+
+        $c12 = (char) $i11;
+
+        r1[i13] = $c12;
+
+        i13 = i13 + 1;
+
+        goto label1;
+
+     label2:
+        return r1;
+    }
+
+    public void <init>(org.h2.engine.Database, byte[])
+    {
+        org.h2.mvstore.type.MetaType $r9;
+        byte[] r18;
+        org.h2.message.DbException $r24;
+        org.h2.engine.Database r2;
+        boolean $z0, $z1, z2, $z3, $z4, z5;
+        java.util.concurrent.ConcurrentHashMap $r1;
+        org.h2.mvstore.db.ValueDataType $r13;
+        java.lang.StringBuilder $r15, $r16, $r17;
+        org.h2.mvstore.MVStore $r5, $r7, $r10, $r12, $r14;
+        java.lang.Thread$UncaughtExceptionHandler $r11, $r20;
+        int $i0, $i1, $i2;
+        java.lang.String r3, $r22, r25;
+        org.h2.mvstore.MVStore$Builder $r4;
+        org.h2.mvstore.db.Store r0;
+        org.h2.mvstore.MVStoreException $r23;
+        char[] $r21;
+        org.h2.mvstore.tx.TransactionStore $r8;
+        org.h2.engine.DbSettings $r6, $r19, $r26;
+
+        r0 := @this: org.h2.mvstore.db.Store;
+
+        r2 := @parameter0: org.h2.engine.Database;
+
+        r18 := @parameter1: byte[];
+
+        specialinvoke r0.<java.lang.Object: void <init>()>();
+
+        $r1 = new java.util.concurrent.ConcurrentHashMap;
+
+        specialinvoke $r1.<java.util.concurrent.ConcurrentHashMap: void <init>()>();
+
+        r0.<org.h2.mvstore.db.Store: java.util.concurrent.ConcurrentHashMap tableMap> = $r1;
+
+        r3 = virtualinvoke r2.<org.h2.engine.Database: java.lang.String getDatabasePath()>();
+
+        $r4 = new org.h2.mvstore.MVStore$Builder;
+
+        specialinvoke $r4.<org.h2.mvstore.MVStore$Builder: void <init>()>();
+
+        z5 = 0;
+
+        if r3 == null goto label07;
+
+        $r15 = new java.lang.StringBuilder;
+
+        specialinvoke $r15.<java.lang.StringBuilder: void <init>()>();
+
+        $r16 = virtualinvoke $r15.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r3);
+
+        $r17 = virtualinvoke $r16.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(".mv.db");
+
+        r25 = virtualinvoke $r17.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        r0.<org.h2.mvstore.db.Store: java.lang.String fileName> = r25;
+
+        staticinvoke <org.h2.mvstore.MVStoreTool: void compactCleanUp(java.lang.String)>(r25);
+
+        virtualinvoke $r4.<org.h2.mvstore.MVStore$Builder: org.h2.mvstore.MVStore$Builder fileName(java.lang.String)>(r25);
+
+        $i1 = virtualinvoke r2.<org.h2.engine.Database: int getPageSize()>();
+
+        virtualinvoke $r4.<org.h2.mvstore.MVStore$Builder: org.h2.mvstore.MVStore$Builder pageSplitSize(int)>($i1);
+
+        $z1 = virtualinvoke r2.<org.h2.engine.Database: boolean isReadOnly()>();
+
+        if $z1 == false goto label01;
+
+        virtualinvoke $r4.<org.h2.mvstore.MVStore$Builder: org.h2.mvstore.MVStore$Builder readOnly()>();
+
+        goto label04;
+
+     label01:
+        z2 = staticinvoke <org.h2.store.fs.FileUtils: boolean exists(java.lang.String)>(r25);
+
+        if z2 == false goto label02;
+
+        $z4 = staticinvoke <org.h2.store.fs.FileUtils: boolean canWrite(java.lang.String)>(r25);
+
+        if $z4 != 0 goto label02;
+
+        goto label03;
+
+     label02:
+        $r22 = staticinvoke <org.h2.store.fs.FileUtils: java.lang.String getParent(java.lang.String)>(r25);
+
+        staticinvoke <org.h2.store.fs.FileUtils: void createDirectories(java.lang.String)>($r22);
+
+     label03:
+        $r26 = virtualinvoke r2.<org.h2.engine.Database: org.h2.engine.DbSettings getSettings()>();
+
+        $i2 = $r26.<org.h2.engine.DbSettings: int autoCompactFillRate>;
+
+        if $i2 > 100 goto label04;
+
+        virtualinvoke $r4.<org.h2.mvstore.MVStore$Builder: org.h2.mvstore.MVStore$Builder autoCompactFillRate(int)>($i2);
+
+     label04:
+        if r18 == null goto label05;
+
+        z5 = 1;
+
+        $r21 = staticinvoke <org.h2.mvstore.db.Store: char[] decodePassword(byte[])>(r18);
+
+        virtualinvoke $r4.<org.h2.mvstore.MVStore$Builder: org.h2.mvstore.MVStore$Builder encryptionKey(char[])>($r21);
+
+     label05:
+        $r19 = virtualinvoke r2.<org.h2.engine.Database: org.h2.engine.DbSettings getSettings()>();
+
+        $z3 = $r19.<org.h2.engine.DbSettings: boolean compressData>;
+
+        if $z3 == false goto label06;
+
+        virtualinvoke $r4.<org.h2.mvstore.MVStore$Builder: org.h2.mvstore.MVStore$Builder compress()>();
+
+        virtualinvoke $r4.<org.h2.mvstore.MVStore$Builder: org.h2.mvstore.MVStore$Builder pageSplitSize(int)>(65536);
+
+     label06:
+        $r20 = staticinvoke <org.h2.mvstore.db.Store$lambda_new_0__40: java.lang.Thread$UncaughtExceptionHandler bootstrap$(org.h2.engine.Database)>(r2);
+
+        virtualinvoke $r4.<org.h2.mvstore.MVStore$Builder: org.h2.mvstore.MVStore$Builder backgroundExceptionHandler(java.lang.Thread$UncaughtExceptionHandler)>($r20);
+
+        virtualinvoke $r4.<org.h2.mvstore.MVStore$Builder: org.h2.mvstore.MVStore$Builder autoCommitDisabled()>();
+
+        goto label08;
+
+     label07:
+        r0.<org.h2.mvstore.db.Store: java.lang.String fileName> = null;
+
+     label08:
+        r0.<org.h2.mvstore.db.Store: boolean encrypted> = z5;
+
+     label09:
+        $r5 = virtualinvoke $r4.<org.h2.mvstore.MVStore$Builder: org.h2.mvstore.MVStore open()>();
+
+        r0.<org.h2.mvstore.db.Store: org.h2.mvstore.MVStore mvStore> = $r5;
+
+        $r6 = virtualinvoke r2.<org.h2.engine.Database: org.h2.engine.DbSettings getSettings()>();
+
+        $z0 = $r6.<org.h2.engine.DbSettings: boolean reuseSpace>;
+
+        if $z0 != 0 goto label10;
+
+        $r14 = r0.<org.h2.mvstore.db.Store: org.h2.mvstore.MVStore mvStore>;
+
+        virtualinvoke $r14.<org.h2.mvstore.MVStore: void setReuseSpace(boolean)>(0);
+
+     label10:
+        $r7 = r0.<org.h2.mvstore.db.Store: org.h2.mvstore.MVStore mvStore>;
+
+        virtualinvoke $r7.<org.h2.mvstore.MVStore: void setVersionsToKeep(int)>(0);
+
+        $r8 = new org.h2.mvstore.tx.TransactionStore;
+
+        $r12 = r0.<org.h2.mvstore.db.Store: org.h2.mvstore.MVStore mvStore>;
+
+        $r9 = new org.h2.mvstore.type.MetaType;
+
+        $r10 = r0.<org.h2.mvstore.db.Store: org.h2.mvstore.MVStore mvStore>;
+
+        $r11 = $r10.<org.h2.mvstore.MVStore: java.lang.Thread$UncaughtExceptionHandler backgroundExceptionHandler>;
+
+        specialinvoke $r9.<org.h2.mvstore.type.MetaType: void <init>(java.lang.Object,java.lang.Thread$UncaughtExceptionHandler)>(r2, $r11);
+
+        $r13 = new org.h2.mvstore.db.ValueDataType;
+
+        specialinvoke $r13.<org.h2.mvstore.db.ValueDataType: void <init>(org.h2.engine.Database,int[])>(r2, null);
+
+        $i0 = virtualinvoke r2.<org.h2.engine.Database: int getLockTimeout()>();
+
+        specialinvoke $r8.<org.h2.mvstore.tx.TransactionStore: void <init>(org.h2.mvstore.MVStore,org.h2.mvstore.type.MetaType,org.h2.mvstore.type.DataType,int)>($r12, $r9, $r13, $i0);
+
+        r0.<org.h2.mvstore.db.Store: org.h2.mvstore.tx.TransactionStore transactionStore> = $r8;
+
+     label11:
+        goto label13;
+
+     label12:
+        $r23 := @caughtexception;
+
+        $r24 = virtualinvoke r0.<org.h2.mvstore.db.Store: org.h2.message.DbException convertMVStoreException(org.h2.mvstore.MVStoreException)>($r23);
+
+        throw $r24;
+
+     label13:
+        return;
+
+        catch org.h2.mvstore.MVStoreException from label09 to label11 with label12;
+    }
+
+    org.h2.message.DbException convertMVStoreException(org.h2.mvstore.MVStoreException)
+    {
+        java.lang.String[] $r1, $r5, $r8, $r11, $r14, $r17, $r20;
+        org.h2.message.DbException $r4, $r7, $r10, $r13, $r16, $r19, $r22;
+        int $i0, $i2;
+        java.lang.String $r3, $r6, $r9, $r12, $r15, $r18, $r21;
+        boolean $z0;
+        org.h2.mvstore.db.Store r2;
+        org.h2.mvstore.MVStoreException r0;
+
+        r2 := @this: org.h2.mvstore.db.Store;
+
+        r0 := @parameter0: org.h2.mvstore.MVStoreException;
+
+        $i0 = virtualinvoke r0.<org.h2.mvstore.MVStoreException: int getErrorCode()>();
+
+        tableswitch($i0)
+        {
+            case 1: goto label6;
+            case 2: goto label6;
+            case 3: goto label7;
+            case 4: goto label1;
+            case 5: goto label2;
+            case 6: goto label3;
+            case 7: goto label5;
+            default: goto label7;
+        };
+
+     label1:
+        $r14 = newarray (java.lang.String)[1];
+
+        $r15 = r2.<org.h2.mvstore.db.Store: java.lang.String fileName>;
+
+        $r14[0] = $r15;
+
+        $r16 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException get(int,java.lang.Throwable,java.lang.String[])>(90098, r0, $r14);
+
+        throw $r16;
+
+     label2:
+        $r11 = newarray (java.lang.String)[1];
+
+        $r12 = r2.<org.h2.mvstore.db.Store: java.lang.String fileName>;
+
+        $r11[0] = $r12;
+
+        $r13 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException get(int,java.lang.Throwable,java.lang.String[])>(90048, r0, $r11);
+
+        throw $r13;
+
+     label3:
+        $z0 = r2.<org.h2.mvstore.db.Store: boolean encrypted>;
+
+        if $z0 == false goto label4;
+
+        $r8 = newarray (java.lang.String)[1];
+
+        $r9 = r2.<org.h2.mvstore.db.Store: java.lang.String fileName>;
+
+        $r8[0] = $r9;
+
+        $r10 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException get(int,java.lang.Throwable,java.lang.String[])>(90049, r0, $r8);
+
+        throw $r10;
+
+     label4:
+        $r5 = newarray (java.lang.String)[1];
+
+        $r6 = r2.<org.h2.mvstore.db.Store: java.lang.String fileName>;
+
+        $r5[0] = $r6;
+
+        $r7 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException get(int,java.lang.Throwable,java.lang.String[])>(90030, r0, $r5);
+
+        throw $r7;
+
+     label5:
+        $r1 = newarray (java.lang.String)[1];
+
+        $r3 = r2.<org.h2.mvstore.db.Store: java.lang.String fileName>;
+
+        $r1[0] = $r3;
+
+        $r4 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException get(int,java.lang.Throwable,java.lang.String[])>(90020, r0, $r1);
+
+        throw $r4;
+
+     label6:
+        $r17 = newarray (java.lang.String)[1];
+
+        $r18 = r2.<org.h2.mvstore.db.Store: java.lang.String fileName>;
+
+        $r17[0] = $r18;
+
+        $r19 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException get(int,java.lang.Throwable,java.lang.String[])>(90028, r0, $r17);
+
+        throw $r19;
+
+     label7:
+        $r20 = newarray (java.lang.String)[1];
+
+        $r21 = virtualinvoke r0.<org.h2.mvstore.MVStoreException: java.lang.String getMessage()>();
+
+        $r20[0] = $r21;
+
+        $i2 = (int) 50000;
+
+        $r22 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException get(int,java.lang.Throwable,java.lang.String[])>($i2, r0, $r20);
+
+        throw $r22;
+    }
+
+    public static org.h2.message.DbException getInvalidExpressionTypeException(java.lang.String, org.h2.value.Typed)
+    {
+        org.h2.value.Typed r0;
+        org.h2.util.HasSQL $r8;
+        org.h2.value.TypeInfo r1;
+        java.lang.String[] $r2;
+        org.h2.message.DbException $r5, $r7;
+        int $i0, $i2, $i4;
+        java.lang.String $r3, r4, $r6;
+        boolean $z0;
+
+        r4 := @parameter0: java.lang.String;
+
+        r0 := @parameter1: org.h2.value.Typed;
+
+        r1 = interfaceinvoke r0.<org.h2.value.Typed: org.h2.value.TypeInfo getType()>();
+
+        $i0 = virtualinvoke r1.<org.h2.value.TypeInfo: int getValueType()>();
+
+        $i2 = (int) -1;
+
+        if $i0 != $i2 goto label3;
+
+        $z0 = r0 instanceof org.h2.util.HasSQL;
+
+        if $z0 == false goto label1;
+
+        $r8 = (org.h2.util.HasSQL) r0;
+
+        goto label2;
+
+     label1:
+        $r8 = r1;
+
+     label2:
+        $r6 = interfaceinvoke $r8.<org.h2.util.HasSQL: java.lang.String getTraceSQL()>();
+
+        $i4 = (int) 50004;
+
+        $r7 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException get(int,java.lang.String)>($i4, $r6);
+
+        return $r7;
+
+     label3:
+        $r2 = newarray (java.lang.String)[2];
+
+        $r3 = virtualinvoke r1.<org.h2.value.TypeInfo: java.lang.String getTraceSQL()>();
+
+        $r2[0] = $r3;
+
+        $r2[1] = r4;
+
+        $r5 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException get(int,java.lang.String[])>(90008, $r2);
+
+        return $r5;
+    }
+
+    public org.h2.mvstore.MVStore getMvStore()
+    {
+        org.h2.mvstore.MVStore $r1;
+        org.h2.mvstore.db.Store r0;
+
+        r0 := @this: org.h2.mvstore.db.Store;
+
+        $r1 = r0.<org.h2.mvstore.db.Store: org.h2.mvstore.MVStore mvStore>;
+
+        return $r1;
+    }
+
+    public org.h2.mvstore.tx.TransactionStore getTransactionStore()
+    {
+        org.h2.mvstore.db.Store r0;
+        org.h2.mvstore.tx.TransactionStore $r1;
+
+        r0 := @this: org.h2.mvstore.db.Store;
+
+        $r1 = r0.<org.h2.mvstore.db.Store: org.h2.mvstore.tx.TransactionStore transactionStore>;
+
+        return $r1;
+    }
+
+    public org.h2.mvstore.db.MVTable getTable(java.lang.String)
+    {
+        org.h2.mvstore.db.MVTable $r4;
+        java.util.concurrent.ConcurrentHashMap $r2;
+        org.h2.mvstore.db.Store r0;
+        java.lang.Object $r3;
+        java.lang.String r1;
+
+        r0 := @this: org.h2.mvstore.db.Store;
+
+        r1 := @parameter0: java.lang.String;
+
+        $r2 = r0.<org.h2.mvstore.db.Store: java.util.concurrent.ConcurrentHashMap tableMap>;
+
+        $r3 = virtualinvoke $r2.<java.util.concurrent.ConcurrentHashMap: java.lang.Object get(java.lang.Object)>(r1);
+
+        $r4 = (org.h2.mvstore.db.MVTable) $r3;
+
+        return $r4;
+    }
+
+    public org.h2.mvstore.db.MVTable createTable(org.h2.command.ddl.CreateTableData)
+    {
+        org.h2.mvstore.MVStoreException $r5;
+        org.h2.mvstore.db.MVTable $r0;
+        java.util.concurrent.ConcurrentHashMap $r3;
+        org.h2.command.ddl.CreateTableData r1;
+        org.h2.mvstore.db.Store r2;
+        org.h2.message.DbException $r6;
+        java.lang.String $r4;
+
+        r2 := @this: org.h2.mvstore.db.Store;
+
+        r1 := @parameter0: org.h2.command.ddl.CreateTableData;
+
+     label1:
+        $r0 = new org.h2.mvstore.db.MVTable;
+
+        specialinvoke $r0.<org.h2.mvstore.db.MVTable: void <init>(org.h2.command.ddl.CreateTableData,org.h2.mvstore.db.Store)>(r1, r2);
+
+        $r3 = r2.<org.h2.mvstore.db.Store: java.util.concurrent.ConcurrentHashMap tableMap>;
+
+        $r4 = virtualinvoke $r0.<org.h2.mvstore.db.MVTable: java.lang.String getMapName()>();
+
+        virtualinvoke $r3.<java.util.concurrent.ConcurrentHashMap: java.lang.Object put(java.lang.Object,java.lang.Object)>($r4, $r0);
+
+     label2:
+        return $r0;
+
+     label3:
+        $r5 := @caughtexception;
+
+        $r6 = virtualinvoke r2.<org.h2.mvstore.db.Store: org.h2.message.DbException convertMVStoreException(org.h2.mvstore.MVStoreException)>($r5);
+
+        throw $r6;
+
+        catch org.h2.mvstore.MVStoreException from label1 to label2 with label3;
+    }
+
+    public void removeTable(org.h2.mvstore.db.MVTable)
+    {
+        org.h2.mvstore.MVStoreException $r4;
+        org.h2.mvstore.db.MVTable r1;
+        java.util.concurrent.ConcurrentHashMap $r2;
+        org.h2.mvstore.db.Store r0;
+        org.h2.message.DbException $r5;
+        java.lang.String $r3;
+
+        r0 := @this: org.h2.mvstore.db.Store;
+
+        r1 := @parameter0: org.h2.mvstore.db.MVTable;
+
+     label1:
+        $r2 = r0.<org.h2.mvstore.db.Store: java.util.concurrent.ConcurrentHashMap tableMap>;
+
+        $r3 = virtualinvoke r1.<org.h2.mvstore.db.MVTable: java.lang.String getMapName()>();
+
+        virtualinvoke $r2.<java.util.concurrent.ConcurrentHashMap: java.lang.Object remove(java.lang.Object)>($r3);
+
+     label2:
+        goto label4;
+
+     label3:
+        $r4 := @caughtexception;
+
+        $r5 = virtualinvoke r0.<org.h2.mvstore.db.Store: org.h2.message.DbException convertMVStoreException(org.h2.mvstore.MVStoreException)>($r4);
+
+        throw $r5;
+
+     label4:
+        return;
+
+        catch org.h2.mvstore.MVStoreException from label1 to label2 with label3;
+    }
+
+    public void flush()
+    {
+        org.h2.mvstore.MVStore $r1, $r3, $r4;
+        org.h2.mvstore.FileStore r2;
+        org.h2.mvstore.db.Store r0;
+        boolean $z0, $z1;
+
+        r0 := @this: org.h2.mvstore.db.Store;
+
+        $r1 = r0.<org.h2.mvstore.db.Store: org.h2.mvstore.MVStore mvStore>;
+
+        r2 = virtualinvoke $r1.<org.h2.mvstore.MVStore: org.h2.mvstore.FileStore getFileStore()>();
+
+        if r2 == null goto label1;
+
+        $z0 = virtualinvoke r2.<org.h2.mvstore.FileStore: boolean isReadOnly()>();
+
+        if $z0 == false goto label2;
+
+     label1:
+        return;
+
+     label2:
+        $r3 = r0.<org.h2.mvstore.db.Store: org.h2.mvstore.MVStore mvStore>;
+
+        $z1 = virtualinvoke $r3.<org.h2.mvstore.MVStore: boolean compact(int,int)>(50, 4194304);
+
+        if $z1 != 0 goto label3;
+
+        $r4 = r0.<org.h2.mvstore.db.Store: org.h2.mvstore.MVStore mvStore>;
+
+        virtualinvoke $r4.<org.h2.mvstore.MVStore: long commit()>();
+
+     label3:
+        return;
+    }
+
+    public void closeImmediately()
+    {
+        org.h2.mvstore.MVStore $r1, $r2;
+        org.h2.mvstore.db.Store r0;
+        boolean $z0;
+
+        r0 := @this: org.h2.mvstore.db.Store;
+
+        $r1 = r0.<org.h2.mvstore.db.Store: org.h2.mvstore.MVStore mvStore>;
+
+        $z0 = virtualinvoke $r1.<org.h2.mvstore.MVStore: boolean isClosed()>();
+
+        if $z0 != 0 goto label1;
+
+        $r2 = r0.<org.h2.mvstore.db.Store: org.h2.mvstore.MVStore mvStore>;
+
+        virtualinvoke $r2.<org.h2.mvstore.MVStore: void closeImmediately()>();
+
+     label1:
+        return;
+    }
+
+    public void removeTemporaryMaps(java.util.BitSet)
+    {
+        org.h2.mvstore.MVStore $r1, $r7, $r8;
+        int $i0, $i1, $i2, $i3;
+        java.lang.String r5;
+        boolean $z0, $z1, $z2, $z3, $z4;
+        java.util.Iterator r3;
+        java.util.Set $r2;
+        org.h2.mvstore.db.Store r0;
+        java.lang.Object $r4;
+        java.util.BitSet r6;
+
+        r0 := @this: org.h2.mvstore.db.Store;
+
+        r6 := @parameter0: java.util.BitSet;
+
+        $r1 = r0.<org.h2.mvstore.db.Store: org.h2.mvstore.MVStore mvStore>;
+
+        $r2 = virtualinvoke $r1.<org.h2.mvstore.MVStore: java.util.Set getMapNames()>();
+
+        r3 = interfaceinvoke $r2.<java.util.Set: java.util.Iterator iterator()>();
+
+     label1:
+        $z0 = interfaceinvoke r3.<java.util.Iterator: boolean hasNext()>();
+
+        if $z0 == false goto label5;
+
+        $r4 = interfaceinvoke r3.<java.util.Iterator: java.lang.Object next()>();
+
+        r5 = (java.lang.String) $r4;
+
+        $z1 = virtualinvoke r5.<java.lang.String: boolean startsWith(java.lang.String)>("temp.");
+
+        if $z1 == false goto label2;
+
+        $r8 = r0.<org.h2.mvstore.db.Store: org.h2.mvstore.MVStore mvStore>;
+
+        virtualinvoke $r8.<org.h2.mvstore.MVStore: void removeMap(java.lang.String)>(r5);
+
+        goto label4;
+
+     label2:
+        $z2 = virtualinvoke r5.<java.lang.String: boolean startsWith(java.lang.String)>("table.");
+
+        if $z2 != 0 goto label3;
+
+        $z4 = virtualinvoke r5.<java.lang.String: boolean startsWith(java.lang.String)>("index.");
+
+        if $z4 == false goto label4;
+
+     label3:
+        $i0 = virtualinvoke r5.<java.lang.String: int indexOf(int)>(46);
+
+        $i2 = $i0 + 1;
+
+        $i1 = virtualinvoke r5.<java.lang.String: int length()>();
+
+        $i3 = staticinvoke <org.h2.util.StringUtils: int parseUInt31(java.lang.String,int,int)>(r5, $i2, $i1);
+
+        $z3 = virtualinvoke r6.<java.util.BitSet: boolean get(int)>($i3);
+
+        if $z3 != 0 goto label4;
+
+        $r7 = r0.<org.h2.mvstore.db.Store: org.h2.mvstore.MVStore mvStore>;
+
+        virtualinvoke $r7.<org.h2.mvstore.MVStore: void removeMap(java.lang.String)>(r5);
+
+     label4:
+        goto label1;
+
+     label5:
+        return;
+    }
+
+    public synchronized java.lang.String nextTemporaryMapName()
+    {
+        int $i0, $i1;
+        java.lang.StringBuilder $r0, $r2, $r3;
+        org.h2.mvstore.db.Store r1;
+        java.lang.String $r4;
+
+        r1 := @this: org.h2.mvstore.db.Store;
+
+        $r0 = new java.lang.StringBuilder;
+
+        specialinvoke $r0.<java.lang.StringBuilder: void <init>()>();
+
+        $r2 = virtualinvoke $r0.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("temp.");
+
+        $i0 = r1.<org.h2.mvstore.db.Store: int temporaryMapId>;
+
+        $i1 = $i0 + 1;
+
+        r1.<org.h2.mvstore.db.Store: int temporaryMapId> = $i1;
+
+        $r3 = virtualinvoke $r2.<java.lang.StringBuilder: java.lang.StringBuilder append(int)>($i0);
+
+        $r4 = virtualinvoke $r3.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        return $r4;
+    }
+
+    public void prepareCommit(org.h2.engine.SessionLocal, java.lang.String)
+    {
+        org.h2.mvstore.tx.Transaction r1;
+        org.h2.mvstore.MVStore $r4;
+        org.h2.mvstore.db.Store r3;
+        org.h2.engine.SessionLocal r0;
+        java.lang.String r2;
+
+        r3 := @this: org.h2.mvstore.db.Store;
+
+        r0 := @parameter0: org.h2.engine.SessionLocal;
+
+        r2 := @parameter1: java.lang.String;
+
+        r1 = virtualinvoke r0.<org.h2.engine.SessionLocal: org.h2.mvstore.tx.Transaction getTransaction()>();
+
+        virtualinvoke r1.<org.h2.mvstore.tx.Transaction: void setName(java.lang.String)>(r2);
+
+        virtualinvoke r1.<org.h2.mvstore.tx.Transaction: void prepare()>();
+
+        $r4 = r3.<org.h2.mvstore.db.Store: org.h2.mvstore.MVStore mvStore>;
+
+        virtualinvoke $r4.<org.h2.mvstore.MVStore: long commit()>();
+
+        return;
+    }
+
+    public java.util.ArrayList getInDoubtTransactions()
+    {
+        java.util.Iterator r4;
+        org.h2.mvstore.db.MVInDoubtTransaction $r7;
+        org.h2.mvstore.db.Store r0;
+        java.util.ArrayList r3;
+        org.h2.mvstore.tx.Transaction r6;
+        org.h2.mvstore.MVStore $r8;
+        java.util.List r2;
+        int $i0;
+        org.h2.mvstore.tx.TransactionStore $r1;
+        java.lang.Object $r5;
+        boolean $z0;
+
+        r0 := @this: org.h2.mvstore.db.Store;
+
+        $r1 = r0.<org.h2.mvstore.db.Store: org.h2.mvstore.tx.TransactionStore transactionStore>;
+
+        r2 = virtualinvoke $r1.<org.h2.mvstore.tx.TransactionStore: java.util.List getOpenTransactions()>();
+
+        r3 = staticinvoke <org.h2.util.Utils: java.util.ArrayList newSmallArrayList()>();
+
+        r4 = interfaceinvoke r2.<java.util.List: java.util.Iterator iterator()>();
+
+     label1:
+        $z0 = interfaceinvoke r4.<java.util.Iterator: boolean hasNext()>();
+
+        if $z0 == false goto label3;
+
+        $r5 = interfaceinvoke r4.<java.util.Iterator: java.lang.Object next()>();
+
+        r6 = (org.h2.mvstore.tx.Transaction) $r5;
+
+        $i0 = virtualinvoke r6.<org.h2.mvstore.tx.Transaction: int getStatus()>();
+
+        if $i0 != 2 goto label2;
+
+        $r7 = new org.h2.mvstore.db.MVInDoubtTransaction;
+
+        $r8 = r0.<org.h2.mvstore.db.Store: org.h2.mvstore.MVStore mvStore>;
+
+        specialinvoke $r7.<org.h2.mvstore.db.MVInDoubtTransaction: void <init>(org.h2.mvstore.MVStore,org.h2.mvstore.tx.Transaction)>($r8, r6);
+
+        virtualinvoke r3.<java.util.ArrayList: boolean add(java.lang.Object)>($r7);
+
+     label2:
+        goto label1;
+
+     label3:
+        return r3;
+    }
+
+    public void setCacheSize(int)
+    {
+        org.h2.mvstore.MVStore $r1;
+        int i0, $i1, $i2;
+        org.h2.mvstore.db.Store r0;
+
+        r0 := @this: org.h2.mvstore.db.Store;
+
+        i0 := @parameter0: int;
+
+        $r1 = r0.<org.h2.mvstore.db.Store: org.h2.mvstore.MVStore mvStore>;
+
+        $i1 = i0 / 1024;
+
+        $i2 = staticinvoke <java.lang.Math: int max(int,int)>(1, $i1);
+
+        virtualinvoke $r1.<org.h2.mvstore.MVStore: void setCacheSize(int)>($i2);
+
+        return;
+    }
+
+    public java.io.InputStream getInputStream()
+    {
+        org.h2.mvstore.MVStore $r1, $r4;
+        org.h2.mvstore.FileStore $r2, $r5;
+        org.h2.store.fs.FileChannelInputStream $r3;
+        org.h2.mvstore.db.Store r0;
+        java.nio.channels.FileChannel r6;
+
+        r0 := @this: org.h2.mvstore.db.Store;
+
+        $r1 = r0.<org.h2.mvstore.db.Store: org.h2.mvstore.MVStore mvStore>;
+
+        $r2 = virtualinvoke $r1.<org.h2.mvstore.MVStore: org.h2.mvstore.FileStore getFileStore()>();
+
+        r6 = virtualinvoke $r2.<org.h2.mvstore.FileStore: java.nio.channels.FileChannel getEncryptedFile()>();
+
+        if r6 != null goto label1;
+
+        $r4 = r0.<org.h2.mvstore.db.Store: org.h2.mvstore.MVStore mvStore>;
+
+        $r5 = virtualinvoke $r4.<org.h2.mvstore.MVStore: org.h2.mvstore.FileStore getFileStore()>();
+
+        r6 = virtualinvoke $r5.<org.h2.mvstore.FileStore: java.nio.channels.FileChannel getFile()>();
+
+     label1:
+        $r3 = new org.h2.store.fs.FileChannelInputStream;
+
+        specialinvoke $r3.<org.h2.store.fs.FileChannelInputStream: void <init>(java.nio.channels.FileChannel,boolean)>(r6, 0);
+
+        return $r3;
+    }
+
+    public void sync()
+    {
+        org.h2.mvstore.MVStore $r1;
+        org.h2.mvstore.db.Store r0;
+
+        r0 := @this: org.h2.mvstore.db.Store;
+
+        virtualinvoke r0.<org.h2.mvstore.db.Store: void flush()>();
+
+        $r1 = r0.<org.h2.mvstore.db.Store: org.h2.mvstore.MVStore mvStore>;
+
+        virtualinvoke $r1.<org.h2.mvstore.MVStore: void sync()>();
+
+        return;
+    }
+
+    public void compactFile(int)
+    {
+        int i0;
+        org.h2.mvstore.MVStore $r1;
+        org.h2.mvstore.db.Store r0;
+
+        r0 := @this: org.h2.mvstore.db.Store;
+
+        i0 := @parameter0: int;
+
+        $r1 = r0.<org.h2.mvstore.db.Store: org.h2.mvstore.MVStore mvStore>;
+
+        virtualinvoke $r1.<org.h2.mvstore.MVStore: void compactFile(int)>(i0);
+
+        return;
+    }
+
+    public void close(int)
+    {
+        java.lang.String[] $r11;
+        org.h2.message.DbException $r12;
+        org.h2.mvstore.MVStore $r1, $r2, $r4, $r10;
+        int i0, i1, $i3;
+        java.lang.String r8, r14;
+        boolean $z0, $z1, $z2, $z3, z4;
+        org.h2.mvstore.FileStore r13, r15;
+        org.h2.mvstore.db.Store r0;
+        org.h2.mvstore.MVStoreException $r9;
+        org.h2.mvstore.tx.TransactionStore $r3;
+        java.lang.StringBuilder $r6, $r7, $r16;
+
+        r0 := @this: org.h2.mvstore.db.Store;
+
+        i0 := @parameter0: int;
+
+     label01:
+        $r1 = r0.<org.h2.mvstore.db.Store: org.h2.mvstore.MVStore mvStore>;
+
+        r13 = virtualinvoke $r1.<org.h2.mvstore.MVStore: org.h2.mvstore.FileStore getFileStore()>();
+
+        $r2 = r0.<org.h2.mvstore.db.Store: org.h2.mvstore.MVStore mvStore>;
+
+        $z0 = virtualinvoke $r2.<org.h2.mvstore.MVStore: boolean isClosed()>();
+
+        if $z0 != 0 goto label08;
+
+        if r13 == null goto label08;
+
+        $i3 = (int) -1;
+
+        if i0 != $i3 goto label02;
+
+        $z3 = 1;
+
+        goto label03;
+
+     label02:
+        $z3 = 0;
+
+     label03:
+        z4 = $z3;
+
+        $z1 = virtualinvoke r13.<org.h2.mvstore.FileStore: boolean isReadOnly()>();
+
+        if $z1 == false goto label04;
+
+        z4 = 0;
+
+        goto label05;
+
+     label04:
+        $r3 = r0.<org.h2.mvstore.db.Store: org.h2.mvstore.tx.TransactionStore transactionStore>;
+
+        virtualinvoke $r3.<org.h2.mvstore.tx.TransactionStore: void close()>();
+
+     label05:
+        if z4 == false goto label06;
+
+        i0 = 0;
+
+     label06:
+        r14 = null;
+
+        r15 = null;
+
+        if z4 == false goto label07;
+
+        r14 = virtualinvoke r13.<org.h2.mvstore.FileStore: java.lang.String getFileName()>();
+
+        $r16 = new java.lang.StringBuilder;
+
+        specialinvoke $r16.<java.lang.StringBuilder: void <init>()>();
+
+        $r6 = virtualinvoke $r16.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r14);
+
+        $r7 = virtualinvoke $r6.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(".tempFile");
+
+        r8 = virtualinvoke $r7.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        staticinvoke <org.h2.store.fs.FileUtils: void delete(java.lang.String)>(r8);
+
+        r15 = virtualinvoke r13.<org.h2.mvstore.FileStore: org.h2.mvstore.FileStore open(java.lang.String,boolean)>(r8, 0);
+
+     label07:
+        $r4 = r0.<org.h2.mvstore.db.Store: org.h2.mvstore.MVStore mvStore>;
+
+        virtualinvoke $r4.<org.h2.mvstore.MVStore: void close(int)>(i0);
+
+        if z4 == false goto label08;
+
+        $z2 = staticinvoke <org.h2.store.fs.FileUtils: boolean exists(java.lang.String)>(r14);
+
+        if $z2 == false goto label08;
+
+        staticinvoke <org.h2.mvstore.db.Store: void compact(java.lang.String,org.h2.mvstore.FileStore)>(r14, r15);
+
+     label08:
+        goto label12;
+
+     label09:
+        $r9 := @caughtexception;
+
+        i1 = virtualinvoke $r9.<org.h2.mvstore.MVStoreException: int getErrorCode()>();
+
+        if i1 != 2 goto label10;
+
+        goto label11;
+
+     label10:
+        if i1 != 6 goto label11;
+
+     label11:
+        $r10 = r0.<org.h2.mvstore.db.Store: org.h2.mvstore.MVStore mvStore>;
+
+        virtualinvoke $r10.<org.h2.mvstore.MVStore: void closeImmediately()>();
+
+        $r11 = newarray (java.lang.String)[1];
+
+        $r11[0] = "Closing";
+
+        $r12 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException get(int,java.lang.Throwable,java.lang.String[])>(90028, $r9, $r11);
+
+        throw $r12;
+
+     label12:
+        return;
+
+        catch org.h2.mvstore.MVStoreException from label01 to label08 with label09;
+    }
+
+    private static void compact(java.lang.String, org.h2.mvstore.FileStore)
+    {
+        java.lang.Throwable $r9, $r10, $r11, $r13, $r14, $r15, r17, r19;
+        org.h2.mvstore.MVStore r4, r8;
+        java.lang.String r5, $r20;
+        org.h2.mvstore.MVStore$Builder $r0, $r2, r3, $r6, $r7;
+        org.h2.mvstore.FileStore r1, r18;
+
+        r5 := @parameter0: java.lang.String;
+
+        r1 := @parameter1: org.h2.mvstore.FileStore;
+
+        $r0 = new org.h2.mvstore.MVStore$Builder;
+
+        specialinvoke $r0.<org.h2.mvstore.MVStore$Builder: void <init>()>();
+
+        $r2 = virtualinvoke $r0.<org.h2.mvstore.MVStore$Builder: org.h2.mvstore.MVStore$Builder compress()>();
+
+        r3 = virtualinvoke $r2.<org.h2.mvstore.MVStore$Builder: org.h2.mvstore.MVStore$Builder adoptFileStore(org.h2.mvstore.FileStore)>(r1);
+
+        r4 = virtualinvoke r3.<org.h2.mvstore.MVStore$Builder: org.h2.mvstore.MVStore open()>();
+
+        r17 = null;
+
+     label01:
+        r18 = virtualinvoke r1.<org.h2.mvstore.FileStore: org.h2.mvstore.FileStore open(java.lang.String,boolean)>(r5, 1);
+
+        $r6 = new org.h2.mvstore.MVStore$Builder;
+
+        specialinvoke $r6.<org.h2.mvstore.MVStore$Builder: void <init>()>();
+
+        $r7 = virtualinvoke $r6.<org.h2.mvstore.MVStore$Builder: org.h2.mvstore.MVStore$Builder readOnly()>();
+
+        virtualinvoke $r7.<org.h2.mvstore.MVStore$Builder: org.h2.mvstore.MVStore$Builder adoptFileStore(org.h2.mvstore.FileStore)>(r18);
+
+        r8 = virtualinvoke $r6.<org.h2.mvstore.MVStore$Builder: org.h2.mvstore.MVStore open()>();
+
+        r19 = null;
+
+     label02:
+        staticinvoke <org.h2.mvstore.MVStoreTool: void compact(org.h2.mvstore.MVStore,org.h2.mvstore.MVStore)>(r8, r4);
+
+     label03:
+        if r8 == null goto label13;
+
+        goto label04;
+
+     label04:
+        virtualinvoke r8.<org.h2.mvstore.MVStore: void close()>();
+
+        goto label13;
+
+     label05:
+        $r15 := @caughtexception;
+
+        r19 = $r15;
+
+        throw $r15;
+
+     label06:
+        $r14 := @caughtexception;
+
+     label07:
+        if r8 == null goto label12;
+
+        if r19 == null goto label11;
+
+     label08:
+        virtualinvoke r8.<org.h2.mvstore.MVStore: void close()>();
+
+     label09:
+        goto label12;
+
+     label10:
+        $r13 := @caughtexception;
+
+        virtualinvoke r19.<java.lang.Throwable: void addSuppressed(java.lang.Throwable)>($r13);
+
+        goto label12;
+
+     label11:
+        virtualinvoke r8.<org.h2.mvstore.MVStore: void close()>();
+
+     label12:
+        throw $r14;
+
+     label13:
+        if r4 == null goto label23;
+
+        goto label14;
+
+     label14:
+        virtualinvoke r4.<org.h2.mvstore.MVStore: void close()>();
+
+        goto label23;
+
+     label15:
+        $r11 := @caughtexception;
+
+        r17 = $r11;
+
+        throw $r11;
+
+     label16:
+        $r10 := @caughtexception;
+
+     label17:
+        if r4 == null goto label22;
+
+        if r17 == null goto label21;
+
+     label18:
+        virtualinvoke r4.<org.h2.mvstore.MVStore: void close()>();
+
+     label19:
+        goto label22;
+
+     label20:
+        $r9 := @caughtexception;
+
+        virtualinvoke r17.<java.lang.Throwable: void addSuppressed(java.lang.Throwable)>($r9);
+
+        goto label22;
+
+     label21:
+        virtualinvoke r4.<org.h2.mvstore.MVStore: void close()>();
+
+     label22:
+        throw $r10;
+
+     label23:
+        $r20 = virtualinvoke r1.<org.h2.mvstore.FileStore: java.lang.String getFileName()>();
+
+        staticinvoke <org.h2.mvstore.MVStoreTool: void moveAtomicReplace(java.lang.String,java.lang.String)>($r20, r5);
+
+        return;
+
+        catch java.lang.Throwable from label02 to label03 with label05;
+        catch java.lang.Throwable from label08 to label09 with label10;
+        catch java.lang.Throwable from label05 to label07 with label06;
+        catch java.lang.Throwable from label01 to label13 with label15;
+        catch java.lang.Throwable from label18 to label19 with label20;
+        catch java.lang.Throwable from label15 to label17 with label16;
+    }
+
+    public void statisticsStart()
+    {
+        org.h2.mvstore.MVStore $r1;
+        org.h2.mvstore.FileStore r2;
+        org.h2.mvstore.db.Store r0;
+        long $l0;
+
+        r0 := @this: org.h2.mvstore.db.Store;
+
+        $r1 = r0.<org.h2.mvstore.db.Store: org.h2.mvstore.MVStore mvStore>;
+
+        r2 = virtualinvoke $r1.<org.h2.mvstore.MVStore: org.h2.mvstore.FileStore getFileStore()>();
+
+        if r2 != null goto label1;
+
+        $l0 = 0L;
+
+        goto label2;
+
+     label1:
+        $l0 = virtualinvoke r2.<org.h2.mvstore.FileStore: long getReadCount()>();
+
+     label2:
+        r0.<org.h2.mvstore.db.Store: long statisticsStart> = $l0;
+
+        return;
+    }
+
+    public java.util.Map statisticsEnd()
+    {
+        org.h2.mvstore.FileStore r3;
+        java.util.HashMap $r0;
+        org.h2.mvstore.db.Store r1;
+        long $l0, $l1, $l2;
+        java.lang.Integer $r4;
+        org.h2.mvstore.MVStore $r2;
+        int $i3;
+
+        r1 := @this: org.h2.mvstore.db.Store;
+
+        $r0 = new java.util.HashMap;
+
+        specialinvoke $r0.<java.util.HashMap: void <init>()>();
+
+        $r2 = r1.<org.h2.mvstore.db.Store: org.h2.mvstore.MVStore mvStore>;
+
+        r3 = virtualinvoke $r2.<org.h2.mvstore.MVStore: org.h2.mvstore.FileStore getFileStore()>();
+
+        if r3 != null goto label1;
+
+        $i3 = 0;
+
+        goto label2;
+
+     label1:
+        $l1 = virtualinvoke r3.<org.h2.mvstore.FileStore: long getReadCount()>();
+
+        $l0 = r1.<org.h2.mvstore.db.Store: long statisticsStart>;
+
+        $l2 = $l1 - $l0;
+
+        $i3 = (int) $l2;
+
+     label2:
+        $r4 = staticinvoke <java.lang.Integer: java.lang.Integer valueOf(int)>($i3);
+
+        virtualinvoke $r0.<java.util.HashMap: java.lang.Object put(java.lang.Object,java.lang.Object)>("reads", $r4);
+
+        return $r0;
+    }
+
+    public static void lambda$new$0(org.h2.engine.Database, java.lang.Thread, java.lang.Throwable)
+    {
+        java.lang.Throwable r1;
+        org.h2.engine.Database r0;
+        java.lang.Thread r3;
+        org.h2.message.DbException $r2;
+
+        r0 := @parameter0: org.h2.engine.Database;
+
+        r3 := @parameter1: java.lang.Thread;
+
+        r1 := @parameter2: java.lang.Throwable;
+
+        $r2 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException convert(java.lang.Throwable)>(r1);
+
+        virtualinvoke r0.<org.h2.engine.Database: void setBackgroundException(org.h2.message.DbException)>($r2);
+
+        return;
+    }
+}

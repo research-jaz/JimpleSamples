@@ -1,0 +1,1000 @@
+public final class okhttp3.internal.ws.WebSocketReader extends java.lang.Object implements java.io.Closeable
+{
+    private boolean closed;
+    private int opcode;
+    private long frameLength;
+    private boolean isFinalFrame;
+    private boolean isControlFrame;
+    private boolean readingCompressedMessage;
+    private final okio.Buffer controlFrameBuffer;
+    private final okio.Buffer messageFrameBuffer;
+    private okhttp3.internal.ws.MessageInflater messageInflater;
+    private final byte[] maskKey;
+    private final okio.Buffer$UnsafeCursor maskCursor;
+    private final boolean isClient;
+    private final okio.BufferedSource source;
+    private final okhttp3.internal.ws.WebSocketReader$FrameCallback frameCallback;
+    private final boolean perMessageDeflate;
+    private final boolean noContextTakeover;
+
+    public final void processNextFrame() throws java.io.IOException
+    {
+        okhttp3.internal.ws.WebSocketReader r0;
+        boolean $z0;
+
+        r0 := @this: okhttp3.internal.ws.WebSocketReader;
+
+        specialinvoke r0.<okhttp3.internal.ws.WebSocketReader: void readHeader()>();
+
+        $z0 = r0.<okhttp3.internal.ws.WebSocketReader: boolean isControlFrame>;
+
+        if $z0 == false goto label1;
+
+        specialinvoke r0.<okhttp3.internal.ws.WebSocketReader: void readControlFrame()>();
+
+        goto label2;
+
+     label1:
+        specialinvoke r0.<okhttp3.internal.ws.WebSocketReader: void readMessageFrame()>();
+
+     label2:
+        return;
+    }
+
+    private final void readHeader() throws java.io.IOException, java.net.ProtocolException
+    {
+        byte[] $r10;
+        byte $b1, $b9, $b16, $b19, $b21, $b24;
+        okio.BufferedSource $r1, $r3, $r5, $r6, $r9, $r11, $r14, $r23, $r39;
+        java.lang.StringBuilder $r18, $r19, $r20, $r50;
+        java.lang.Throwable $r13, $r22, $r25, $r27, $r29, $r31, $r33, $r35, $r37, $r38;
+        long l0, $l13, $l14, $l15, $l17, $l18, $l20, $l22, $l23, $l25, $l28;
+        short $s26;
+        java.lang.String $r17, $r21, $r42;
+        java.io.IOException $r43;
+        java.net.ProtocolException $r44, $r45, $r46, $r47, $r48, $r49, $r51, $r52;
+        okio.Timeout $r2, $r4, $r8, $r41;
+        boolean $z0, $z1, z2, $z3, $z4, $z5, $z6, $z7, $z8, $z10, $z11, $z12, $z14, $z15, $z16, $z17, $z18;
+        int $i2, $i3, $i4, $i5, $i6, $i7, $i8, i10, $i11, $i12, $i27, i29, $i31, $i32, $i33;
+        java.util.concurrent.TimeUnit $r7, $r40;
+        okhttp3.internal.ws.WebSocketReader r0;
+
+        r0 := @this: okhttp3.internal.ws.WebSocketReader;
+
+        $z0 = r0.<okhttp3.internal.ws.WebSocketReader: boolean closed>;
+
+        if $z0 == false goto label01;
+
+        $r43 = new java.io.IOException;
+
+        specialinvoke $r43.<java.io.IOException: void <init>(java.lang.String)>("closed");
+
+        $r37 = (java.lang.Throwable) $r43;
+
+        throw $r37;
+
+     label01:
+        $r1 = r0.<okhttp3.internal.ws.WebSocketReader: okio.BufferedSource source>;
+
+        $r2 = interfaceinvoke $r1.<okio.BufferedSource: okio.Timeout timeout()>();
+
+        l0 = virtualinvoke $r2.<okio.Timeout: long timeoutNanos()>();
+
+        $r3 = r0.<okhttp3.internal.ws.WebSocketReader: okio.BufferedSource source>;
+
+        $r4 = interfaceinvoke $r3.<okio.BufferedSource: okio.Timeout timeout()>();
+
+        virtualinvoke $r4.<okio.Timeout: okio.Timeout clearTimeout()>();
+
+     label02:
+        $r5 = r0.<okhttp3.internal.ws.WebSocketReader: okio.BufferedSource source>;
+
+        $b1 = interfaceinvoke $r5.<okio.BufferedSource: byte readByte()>();
+
+        i29 = staticinvoke <okhttp3.internal.Util: int and(byte,int)>($b1, 255);
+
+     label03:
+        $r6 = r0.<okhttp3.internal.ws.WebSocketReader: okio.BufferedSource source>;
+
+        $r8 = interfaceinvoke $r6.<okio.BufferedSource: okio.Timeout timeout()>();
+
+        $r7 = <java.util.concurrent.TimeUnit: java.util.concurrent.TimeUnit NANOSECONDS>;
+
+        virtualinvoke $r8.<okio.Timeout: okio.Timeout timeout(long,java.util.concurrent.TimeUnit)>(l0, $r7);
+
+        goto label06;
+
+     label04:
+        $r38 := @caughtexception;
+
+     label05:
+        $r39 = r0.<okhttp3.internal.ws.WebSocketReader: okio.BufferedSource source>;
+
+        $r41 = interfaceinvoke $r39.<okio.BufferedSource: okio.Timeout timeout()>();
+
+        $r40 = <java.util.concurrent.TimeUnit: java.util.concurrent.TimeUnit NANOSECONDS>;
+
+        virtualinvoke $r41.<okio.Timeout: okio.Timeout timeout(long,java.util.concurrent.TimeUnit)>(l0, $r40);
+
+        throw $r38;
+
+     label06:
+        $i2 = i29 & 15;
+
+        r0.<okhttp3.internal.ws.WebSocketReader: int opcode> = $i2;
+
+        $i3 = i29 & 128;
+
+        if $i3 == false goto label07;
+
+        $z7 = 1;
+
+        goto label08;
+
+     label07:
+        $z7 = 0;
+
+     label08:
+        r0.<okhttp3.internal.ws.WebSocketReader: boolean isFinalFrame> = $z7;
+
+        $i4 = i29 & 8;
+
+        if $i4 == false goto label09;
+
+        $z8 = 1;
+
+        goto label10;
+
+     label09:
+        $z8 = 0;
+
+     label10:
+        r0.<okhttp3.internal.ws.WebSocketReader: boolean isControlFrame> = $z8;
+
+        $z1 = r0.<okhttp3.internal.ws.WebSocketReader: boolean isControlFrame>;
+
+        if $z1 == false goto label11;
+
+        $z6 = r0.<okhttp3.internal.ws.WebSocketReader: boolean isFinalFrame>;
+
+        if $z6 != 0 goto label11;
+
+        $r44 = new java.net.ProtocolException;
+
+        specialinvoke $r44.<java.net.ProtocolException: void <init>(java.lang.String)>("Control frames must be final.");
+
+        $r35 = (java.lang.Throwable) $r44;
+
+        throw $r35;
+
+     label11:
+        $i5 = i29 & 64;
+
+        if $i5 == false goto label12;
+
+        $z16 = 1;
+
+        $z15 = 1;
+
+        goto label13;
+
+     label12:
+        $z16 = 0;
+
+        $z15 = 0;
+
+     label13:
+        $i6 = r0.<okhttp3.internal.ws.WebSocketReader: int opcode>;
+
+        tableswitch($i6)
+        {
+            case 1: goto label14;
+            case 2: goto label14;
+            default: goto label18;
+        };
+
+     label14:
+        if $z15 == false goto label16;
+
+        $z5 = r0.<okhttp3.internal.ws.WebSocketReader: boolean perMessageDeflate>;
+
+        if $z5 != 0 goto label15;
+
+        $r45 = new java.net.ProtocolException;
+
+        specialinvoke $r45.<java.net.ProtocolException: void <init>(java.lang.String)>("Unexpected rsv1 flag");
+
+        $r31 = (java.lang.Throwable) $r45;
+
+        throw $r31;
+
+     label15:
+        $z10 = 1;
+
+        goto label17;
+
+     label16:
+        $z10 = 0;
+
+     label17:
+        r0.<okhttp3.internal.ws.WebSocketReader: boolean readingCompressedMessage> = $z10;
+
+        goto label19;
+
+     label18:
+        if $z16 == false goto label19;
+
+        $r46 = new java.net.ProtocolException;
+
+        specialinvoke $r46.<java.net.ProtocolException: void <init>(java.lang.String)>("Unexpected rsv1 flag");
+
+        $r33 = (java.lang.Throwable) $r46;
+
+        throw $r33;
+
+     label19:
+        $i7 = i29 & 32;
+
+        if $i7 == false goto label20;
+
+        $z11 = 1;
+
+        goto label21;
+
+     label20:
+        $z11 = 0;
+
+     label21:
+        if $z11 == false goto label22;
+
+        $r47 = new java.net.ProtocolException;
+
+        specialinvoke $r47.<java.net.ProtocolException: void <init>(java.lang.String)>("Unexpected rsv2 flag");
+
+        $r29 = (java.lang.Throwable) $r47;
+
+        throw $r29;
+
+     label22:
+        $i8 = i29 & 16;
+
+        if $i8 == false goto label23;
+
+        $z12 = 1;
+
+        goto label24;
+
+     label23:
+        $z12 = 0;
+
+     label24:
+        if $z12 == false goto label25;
+
+        $r48 = new java.net.ProtocolException;
+
+        specialinvoke $r48.<java.net.ProtocolException: void <init>(java.lang.String)>("Unexpected rsv3 flag");
+
+        $r27 = (java.lang.Throwable) $r48;
+
+        throw $r27;
+
+     label25:
+        $r9 = r0.<okhttp3.internal.ws.WebSocketReader: okio.BufferedSource source>;
+
+        $b9 = interfaceinvoke $r9.<okio.BufferedSource: byte readByte()>();
+
+        i10 = staticinvoke <okhttp3.internal.Util: int and(byte,int)>($b9, 255);
+
+        $i11 = i10 & 128;
+
+        if $i11 == false goto label26;
+
+        $z18 = 1;
+
+        $z17 = 1;
+
+        goto label27;
+
+     label26:
+        $z18 = 0;
+
+        $z17 = 0;
+
+     label27:
+        z2 = $z17;
+
+        $z3 = r0.<okhttp3.internal.ws.WebSocketReader: boolean isClient>;
+
+        if $z18 != $z3 goto label30;
+
+        $r49 = new java.net.ProtocolException;
+
+        $z4 = r0.<okhttp3.internal.ws.WebSocketReader: boolean isClient>;
+
+        if $z4 == false goto label28;
+
+        $r42 = "Server-sent frames must not be masked.";
+
+        goto label29;
+
+     label28:
+        $r42 = "Client-sent frames must be masked.";
+
+     label29:
+        specialinvoke $r49.<java.net.ProtocolException: void <init>(java.lang.String)>($r42);
+
+        $r25 = (java.lang.Throwable) $r49;
+
+        throw $r25;
+
+     label30:
+        $i12 = i10 & 127;
+
+        $l13 = (long) $i12;
+
+        r0.<okhttp3.internal.ws.WebSocketReader: long frameLength> = $l13;
+
+        $l15 = r0.<okhttp3.internal.ws.WebSocketReader: long frameLength>;
+
+        $l14 = (long) 126;
+
+        $b16 = $l15 cmp $l14;
+
+        if $b16 != 0 goto label31;
+
+        $r23 = r0.<okhttp3.internal.ws.WebSocketReader: okio.BufferedSource source>;
+
+        $s26 = interfaceinvoke $r23.<okio.BufferedSource: short readShort()>();
+
+        $i31 = (int) 65535;
+
+        $i27 = staticinvoke <okhttp3.internal.Util: int and(short,int)>($s26, $i31);
+
+        $l28 = (long) $i27;
+
+        r0.<okhttp3.internal.ws.WebSocketReader: long frameLength> = $l28;
+
+        goto label32;
+
+     label31:
+        $l18 = r0.<okhttp3.internal.ws.WebSocketReader: long frameLength>;
+
+        $l17 = (long) 127;
+
+        $b19 = $l18 cmp $l17;
+
+        if $b19 != 0 goto label32;
+
+        $r14 = r0.<okhttp3.internal.ws.WebSocketReader: okio.BufferedSource source>;
+
+        $l22 = interfaceinvoke $r14.<okio.BufferedSource: long readLong()>();
+
+        r0.<okhttp3.internal.ws.WebSocketReader: long frameLength> = $l22;
+
+        $l23 = r0.<okhttp3.internal.ws.WebSocketReader: long frameLength>;
+
+        $b24 = $l23 cmp 0L;
+
+        $i32 = (int) $b24;
+
+        if $i32 >= 0 goto label32;
+
+        $r51 = new java.net.ProtocolException;
+
+        $r50 = new java.lang.StringBuilder;
+
+        specialinvoke $r50.<java.lang.StringBuilder: void <init>()>();
+
+        $r18 = virtualinvoke $r50.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("Frame length 0x");
+
+        $l25 = r0.<okhttp3.internal.ws.WebSocketReader: long frameLength>;
+
+        $r17 = staticinvoke <okhttp3.internal.Util: java.lang.String toHexString(long)>($l25);
+
+        $r19 = virtualinvoke $r18.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r17);
+
+        $r20 = virtualinvoke $r19.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(" > 0x7FFFFFFFFFFFFFFF");
+
+        $r21 = virtualinvoke $r20.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        specialinvoke $r51.<java.net.ProtocolException: void <init>(java.lang.String)>($r21);
+
+        $r22 = (java.lang.Throwable) $r51;
+
+        throw $r22;
+
+     label32:
+        $z14 = r0.<okhttp3.internal.ws.WebSocketReader: boolean isControlFrame>;
+
+        if $z14 == false goto label33;
+
+        $l20 = r0.<okhttp3.internal.ws.WebSocketReader: long frameLength>;
+
+        $b21 = $l20 cmp 125L;
+
+        $i33 = (int) $b21;
+
+        if $i33 <= 0 goto label33;
+
+        $r52 = new java.net.ProtocolException;
+
+        specialinvoke $r52.<java.net.ProtocolException: void <init>(java.lang.String)>("Control frame must be less than 125B.");
+
+        $r13 = (java.lang.Throwable) $r52;
+
+        throw $r13;
+
+     label33:
+        if z2 == false goto label34;
+
+        $r11 = r0.<okhttp3.internal.ws.WebSocketReader: okio.BufferedSource source>;
+
+        $r10 = r0.<okhttp3.internal.ws.WebSocketReader: byte[] maskKey>;
+
+        staticinvoke <kotlin.jvm.internal.Intrinsics: void checkNotNull(java.lang.Object)>($r10);
+
+        interfaceinvoke $r11.<okio.BufferedSource: void readFully(byte[])>($r10);
+
+     label34:
+        return;
+
+        catch java.lang.Throwable from label02 to label03 with label04;
+        catch java.lang.Throwable from label04 to label05 with label04;
+    }
+
+    private final void readControlFrame() throws java.io.IOException
+    {
+        byte[] $r29;
+        okio.Buffer$UnsafeCursor $r26, $r28, $r31, $r32;
+        byte $b1, $b3, $b4;
+        boolean $z0;
+        okio.BufferedSource $r25;
+        java.lang.StringBuilder $r20, $r21, $r36;
+        java.lang.Throwable $r14, $r16, $r23;
+        long $l0, l2, $l6;
+        short s8;
+        okio.ByteString $r3, $r6;
+        int $i5, $i7, $i9;
+        java.lang.String r12, $r19, $r22, r33;
+        okio.Buffer $r1, $r4, $r7, $r9, $r10, $r24, $r27;
+        okhttp3.internal.ws.WebSocketProtocol $r11, $r30;
+        okhttp3.internal.ws.WebSocketReader$FrameCallback $r2, $r5, $r8;
+        java.net.ProtocolException $r34, $r35, $r37;
+        okhttp3.internal.ws.WebSocketReader r0;
+
+        r0 := @this: okhttp3.internal.ws.WebSocketReader;
+
+        $l0 = r0.<okhttp3.internal.ws.WebSocketReader: long frameLength>;
+
+        $b1 = $l0 cmp 0L;
+
+        $i9 = (int) $b1;
+
+        if $i9 <= 0 goto label1;
+
+        $r25 = r0.<okhttp3.internal.ws.WebSocketReader: okio.BufferedSource source>;
+
+        $r24 = r0.<okhttp3.internal.ws.WebSocketReader: okio.Buffer controlFrameBuffer>;
+
+        $l6 = r0.<okhttp3.internal.ws.WebSocketReader: long frameLength>;
+
+        interfaceinvoke $r25.<okio.BufferedSource: void readFully(okio.Buffer,long)>($r24, $l6);
+
+        $z0 = r0.<okhttp3.internal.ws.WebSocketReader: boolean isClient>;
+
+        if $z0 != 0 goto label1;
+
+        $r27 = r0.<okhttp3.internal.ws.WebSocketReader: okio.Buffer controlFrameBuffer>;
+
+        $r26 = r0.<okhttp3.internal.ws.WebSocketReader: okio.Buffer$UnsafeCursor maskCursor>;
+
+        staticinvoke <kotlin.jvm.internal.Intrinsics: void checkNotNull(java.lang.Object)>($r26);
+
+        virtualinvoke $r27.<okio.Buffer: okio.Buffer$UnsafeCursor readAndWriteUnsafe(okio.Buffer$UnsafeCursor)>($r26);
+
+        $r28 = r0.<okhttp3.internal.ws.WebSocketReader: okio.Buffer$UnsafeCursor maskCursor>;
+
+        virtualinvoke $r28.<okio.Buffer$UnsafeCursor: int seek(long)>(0L);
+
+        $r30 = <okhttp3.internal.ws.WebSocketProtocol: okhttp3.internal.ws.WebSocketProtocol INSTANCE>;
+
+        $r31 = r0.<okhttp3.internal.ws.WebSocketReader: okio.Buffer$UnsafeCursor maskCursor>;
+
+        $r29 = r0.<okhttp3.internal.ws.WebSocketReader: byte[] maskKey>;
+
+        staticinvoke <kotlin.jvm.internal.Intrinsics: void checkNotNull(java.lang.Object)>($r29);
+
+        virtualinvoke $r30.<okhttp3.internal.ws.WebSocketProtocol: void toggleMask(okio.Buffer$UnsafeCursor,byte[])>($r31, $r29);
+
+        $r32 = r0.<okhttp3.internal.ws.WebSocketReader: okio.Buffer$UnsafeCursor maskCursor>;
+
+        virtualinvoke $r32.<okio.Buffer$UnsafeCursor: void close()>();
+
+     label1:
+        $i7 = r0.<okhttp3.internal.ws.WebSocketReader: int opcode>;
+
+        tableswitch($i7)
+        {
+            case 8: goto label4;
+            case 9: goto label2;
+            case 10: goto label3;
+            default: goto label7;
+        };
+
+     label2:
+        $r5 = r0.<okhttp3.internal.ws.WebSocketReader: okhttp3.internal.ws.WebSocketReader$FrameCallback frameCallback>;
+
+        $r4 = r0.<okhttp3.internal.ws.WebSocketReader: okio.Buffer controlFrameBuffer>;
+
+        $r6 = virtualinvoke $r4.<okio.Buffer: okio.ByteString readByteString()>();
+
+        interfaceinvoke $r5.<okhttp3.internal.ws.WebSocketReader$FrameCallback: void onReadPing(okio.ByteString)>($r6);
+
+        goto label8;
+
+     label3:
+        $r2 = r0.<okhttp3.internal.ws.WebSocketReader: okhttp3.internal.ws.WebSocketReader$FrameCallback frameCallback>;
+
+        $r1 = r0.<okhttp3.internal.ws.WebSocketReader: okio.Buffer controlFrameBuffer>;
+
+        $r3 = virtualinvoke $r1.<okio.Buffer: okio.ByteString readByteString()>();
+
+        interfaceinvoke $r2.<okhttp3.internal.ws.WebSocketReader$FrameCallback: void onReadPong(okio.ByteString)>($r3);
+
+        goto label8;
+
+     label4:
+        s8 = 1005;
+
+        r33 = "";
+
+        $r7 = r0.<okhttp3.internal.ws.WebSocketReader: okio.Buffer controlFrameBuffer>;
+
+        l2 = virtualinvoke $r7.<okio.Buffer: long size()>();
+
+        $b3 = l2 cmp 1L;
+
+        if $b3 != 0 goto label5;
+
+        $r34 = new java.net.ProtocolException;
+
+        specialinvoke $r34.<java.net.ProtocolException: void <init>(java.lang.String)>("Malformed close payload length of 1.");
+
+        $r16 = (java.lang.Throwable) $r34;
+
+        throw $r16;
+
+     label5:
+        $b4 = l2 cmp 0L;
+
+        if $b4 == false goto label6;
+
+        $r9 = r0.<okhttp3.internal.ws.WebSocketReader: okio.Buffer controlFrameBuffer>;
+
+        s8 = virtualinvoke $r9.<okio.Buffer: short readShort()>();
+
+        $r10 = r0.<okhttp3.internal.ws.WebSocketReader: okio.Buffer controlFrameBuffer>;
+
+        r33 = virtualinvoke $r10.<okio.Buffer: java.lang.String readUtf8()>();
+
+        $r11 = <okhttp3.internal.ws.WebSocketProtocol: okhttp3.internal.ws.WebSocketProtocol INSTANCE>;
+
+        r12 = virtualinvoke $r11.<okhttp3.internal.ws.WebSocketProtocol: java.lang.String closeCodeExceptionMessage(int)>(s8);
+
+        if r12 == null goto label6;
+
+        $r35 = new java.net.ProtocolException;
+
+        specialinvoke $r35.<java.net.ProtocolException: void <init>(java.lang.String)>(r12);
+
+        $r14 = (java.lang.Throwable) $r35;
+
+        throw $r14;
+
+     label6:
+        $r8 = r0.<okhttp3.internal.ws.WebSocketReader: okhttp3.internal.ws.WebSocketReader$FrameCallback frameCallback>;
+
+        interfaceinvoke $r8.<okhttp3.internal.ws.WebSocketReader$FrameCallback: void onReadClose(int,java.lang.String)>(s8, r33);
+
+        r0.<okhttp3.internal.ws.WebSocketReader: boolean closed> = 1;
+
+        goto label8;
+
+     label7:
+        $r37 = new java.net.ProtocolException;
+
+        $r36 = new java.lang.StringBuilder;
+
+        specialinvoke $r36.<java.lang.StringBuilder: void <init>()>();
+
+        $r20 = virtualinvoke $r36.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("Unknown control opcode: ");
+
+        $i5 = r0.<okhttp3.internal.ws.WebSocketReader: int opcode>;
+
+        $r19 = staticinvoke <okhttp3.internal.Util: java.lang.String toHexString(int)>($i5);
+
+        $r21 = virtualinvoke $r20.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r19);
+
+        $r22 = virtualinvoke $r21.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        specialinvoke $r37.<java.net.ProtocolException: void <init>(java.lang.String)>($r22);
+
+        $r23 = (java.lang.Throwable) $r37;
+
+        throw $r23;
+
+     label8:
+        return;
+    }
+
+    private final void readMessageFrame() throws java.io.IOException
+    {
+        java.lang.Throwable $r15;
+        okio.ByteString $r3;
+        int i0;
+        java.lang.String $r6, $r11, $r14;
+        boolean $z0, $z1;
+        okio.Buffer $r1, $r4, $r8;
+        okhttp3.internal.ws.WebSocketReader$FrameCallback $r2, $r5;
+        java.net.ProtocolException $r9;
+        okhttp3.internal.ws.WebSocketReader r0;
+        java.lang.StringBuilder $r10, $r12, $r13;
+        okhttp3.internal.ws.MessageInflater $r7, $r16;
+
+        r0 := @this: okhttp3.internal.ws.WebSocketReader;
+
+        i0 = r0.<okhttp3.internal.ws.WebSocketReader: int opcode>;
+
+        if i0 == 1 goto label1;
+
+        if i0 == 2 goto label1;
+
+        $r9 = new java.net.ProtocolException;
+
+        $r10 = new java.lang.StringBuilder;
+
+        specialinvoke $r10.<java.lang.StringBuilder: void <init>()>();
+
+        $r12 = virtualinvoke $r10.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("Unknown opcode: ");
+
+        $r11 = staticinvoke <okhttp3.internal.Util: java.lang.String toHexString(int)>(i0);
+
+        $r13 = virtualinvoke $r12.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r11);
+
+        $r14 = virtualinvoke $r13.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        specialinvoke $r9.<java.net.ProtocolException: void <init>(java.lang.String)>($r14);
+
+        $r15 = (java.lang.Throwable) $r9;
+
+        throw $r15;
+
+     label1:
+        specialinvoke r0.<okhttp3.internal.ws.WebSocketReader: void readMessage()>();
+
+        $z0 = r0.<okhttp3.internal.ws.WebSocketReader: boolean readingCompressedMessage>;
+
+        if $z0 == false goto label4;
+
+        $r16 = r0.<okhttp3.internal.ws.WebSocketReader: okhttp3.internal.ws.MessageInflater messageInflater>;
+
+        if $r16 == null goto label2;
+
+        goto label3;
+
+     label2:
+        $r7 = new okhttp3.internal.ws.MessageInflater;
+
+        $z1 = r0.<okhttp3.internal.ws.WebSocketReader: boolean noContextTakeover>;
+
+        specialinvoke $r7.<okhttp3.internal.ws.MessageInflater: void <init>(boolean)>($z1);
+
+        r0.<okhttp3.internal.ws.WebSocketReader: okhttp3.internal.ws.MessageInflater messageInflater> = $r7;
+
+        $r16 = $r7;
+
+     label3:
+        $r8 = r0.<okhttp3.internal.ws.WebSocketReader: okio.Buffer messageFrameBuffer>;
+
+        virtualinvoke $r16.<okhttp3.internal.ws.MessageInflater: void inflate(okio.Buffer)>($r8);
+
+     label4:
+        if i0 != 1 goto label5;
+
+        $r5 = r0.<okhttp3.internal.ws.WebSocketReader: okhttp3.internal.ws.WebSocketReader$FrameCallback frameCallback>;
+
+        $r4 = r0.<okhttp3.internal.ws.WebSocketReader: okio.Buffer messageFrameBuffer>;
+
+        $r6 = virtualinvoke $r4.<okio.Buffer: java.lang.String readUtf8()>();
+
+        interfaceinvoke $r5.<okhttp3.internal.ws.WebSocketReader$FrameCallback: void onReadMessage(java.lang.String)>($r6);
+
+        goto label6;
+
+     label5:
+        $r2 = r0.<okhttp3.internal.ws.WebSocketReader: okhttp3.internal.ws.WebSocketReader$FrameCallback frameCallback>;
+
+        $r1 = r0.<okhttp3.internal.ws.WebSocketReader: okio.Buffer messageFrameBuffer>;
+
+        $r3 = virtualinvoke $r1.<okio.Buffer: okio.ByteString readByteString()>();
+
+        interfaceinvoke $r2.<okhttp3.internal.ws.WebSocketReader$FrameCallback: void onReadMessage(okio.ByteString)>($r3);
+
+     label6:
+        return;
+    }
+
+    private final void readUntilNonControlFrame() throws java.io.IOException
+    {
+        okhttp3.internal.ws.WebSocketReader r0;
+        boolean $z0, $z1;
+
+        r0 := @this: okhttp3.internal.ws.WebSocketReader;
+
+     label1:
+        $z0 = r0.<okhttp3.internal.ws.WebSocketReader: boolean closed>;
+
+        if $z0 != 0 goto label3;
+
+        specialinvoke r0.<okhttp3.internal.ws.WebSocketReader: void readHeader()>();
+
+        $z1 = r0.<okhttp3.internal.ws.WebSocketReader: boolean isControlFrame>;
+
+        if $z1 != 0 goto label2;
+
+        goto label3;
+
+     label2:
+        specialinvoke r0.<okhttp3.internal.ws.WebSocketReader: void readControlFrame()>();
+
+        goto label1;
+
+     label3:
+        return;
+    }
+
+    private final void readMessage() throws java.io.IOException
+    {
+        byte[] $r14;
+        okio.Buffer$UnsafeCursor $r10, $r13, $r16, $r17;
+        byte $b1;
+        boolean $z0, $z1, $z2;
+        okio.BufferedSource $r9;
+        java.lang.StringBuilder $r4, $r5, $r21;
+        java.lang.Throwable $r7, $r19;
+        long $l0, $l4, $l5, $l6, $l7;
+        int $i2, $i3, $i8;
+        java.lang.String $r3, $r6;
+        okio.Buffer $r8, $r11, $r12;
+        okhttp3.internal.ws.WebSocketProtocol $r15;
+        java.io.IOException $r20;
+        java.net.ProtocolException $r22;
+        okhttp3.internal.ws.WebSocketReader r0;
+
+        r0 := @this: okhttp3.internal.ws.WebSocketReader;
+
+     label1:
+        $z0 = r0.<okhttp3.internal.ws.WebSocketReader: boolean closed>;
+
+        if $z0 == false goto label2;
+
+        $r20 = new java.io.IOException;
+
+        specialinvoke $r20.<java.io.IOException: void <init>(java.lang.String)>("closed");
+
+        $r19 = (java.lang.Throwable) $r20;
+
+        throw $r19;
+
+     label2:
+        $l0 = r0.<okhttp3.internal.ws.WebSocketReader: long frameLength>;
+
+        $b1 = $l0 cmp 0L;
+
+        $i8 = (int) $b1;
+
+        if $i8 <= 0 goto label3;
+
+        $r9 = r0.<okhttp3.internal.ws.WebSocketReader: okio.BufferedSource source>;
+
+        $r8 = r0.<okhttp3.internal.ws.WebSocketReader: okio.Buffer messageFrameBuffer>;
+
+        $l4 = r0.<okhttp3.internal.ws.WebSocketReader: long frameLength>;
+
+        interfaceinvoke $r9.<okio.BufferedSource: void readFully(okio.Buffer,long)>($r8, $l4);
+
+        $z1 = r0.<okhttp3.internal.ws.WebSocketReader: boolean isClient>;
+
+        if $z1 != 0 goto label3;
+
+        $r11 = r0.<okhttp3.internal.ws.WebSocketReader: okio.Buffer messageFrameBuffer>;
+
+        $r10 = r0.<okhttp3.internal.ws.WebSocketReader: okio.Buffer$UnsafeCursor maskCursor>;
+
+        staticinvoke <kotlin.jvm.internal.Intrinsics: void checkNotNull(java.lang.Object)>($r10);
+
+        virtualinvoke $r11.<okio.Buffer: okio.Buffer$UnsafeCursor readAndWriteUnsafe(okio.Buffer$UnsafeCursor)>($r10);
+
+        $r13 = r0.<okhttp3.internal.ws.WebSocketReader: okio.Buffer$UnsafeCursor maskCursor>;
+
+        $r12 = r0.<okhttp3.internal.ws.WebSocketReader: okio.Buffer messageFrameBuffer>;
+
+        $l6 = virtualinvoke $r12.<okio.Buffer: long size()>();
+
+        $l5 = r0.<okhttp3.internal.ws.WebSocketReader: long frameLength>;
+
+        $l7 = $l6 - $l5;
+
+        virtualinvoke $r13.<okio.Buffer$UnsafeCursor: int seek(long)>($l7);
+
+        $r15 = <okhttp3.internal.ws.WebSocketProtocol: okhttp3.internal.ws.WebSocketProtocol INSTANCE>;
+
+        $r16 = r0.<okhttp3.internal.ws.WebSocketReader: okio.Buffer$UnsafeCursor maskCursor>;
+
+        $r14 = r0.<okhttp3.internal.ws.WebSocketReader: byte[] maskKey>;
+
+        staticinvoke <kotlin.jvm.internal.Intrinsics: void checkNotNull(java.lang.Object)>($r14);
+
+        virtualinvoke $r15.<okhttp3.internal.ws.WebSocketProtocol: void toggleMask(okio.Buffer$UnsafeCursor,byte[])>($r16, $r14);
+
+        $r17 = r0.<okhttp3.internal.ws.WebSocketReader: okio.Buffer$UnsafeCursor maskCursor>;
+
+        virtualinvoke $r17.<okio.Buffer$UnsafeCursor: void close()>();
+
+     label3:
+        $z2 = r0.<okhttp3.internal.ws.WebSocketReader: boolean isFinalFrame>;
+
+        if $z2 == false goto label4;
+
+        goto label6;
+
+     label4:
+        specialinvoke r0.<okhttp3.internal.ws.WebSocketReader: void readUntilNonControlFrame()>();
+
+        $i2 = r0.<okhttp3.internal.ws.WebSocketReader: int opcode>;
+
+        if $i2 == false goto label5;
+
+        $r22 = new java.net.ProtocolException;
+
+        $r21 = new java.lang.StringBuilder;
+
+        specialinvoke $r21.<java.lang.StringBuilder: void <init>()>();
+
+        $r4 = virtualinvoke $r21.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("Expected continuation opcode. Got: ");
+
+        $i3 = r0.<okhttp3.internal.ws.WebSocketReader: int opcode>;
+
+        $r3 = staticinvoke <okhttp3.internal.Util: java.lang.String toHexString(int)>($i3);
+
+        $r5 = virtualinvoke $r4.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r3);
+
+        $r6 = virtualinvoke $r5.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        specialinvoke $r22.<java.net.ProtocolException: void <init>(java.lang.String)>($r6);
+
+        $r7 = (java.lang.Throwable) $r22;
+
+        throw $r7;
+
+     label5:
+        goto label1;
+
+     label6:
+        return;
+    }
+
+    public void close() throws java.io.IOException
+    {
+        okhttp3.internal.ws.WebSocketReader r0;
+        okhttp3.internal.ws.MessageInflater $r1;
+
+        r0 := @this: okhttp3.internal.ws.WebSocketReader;
+
+        $r1 = r0.<okhttp3.internal.ws.WebSocketReader: okhttp3.internal.ws.MessageInflater messageInflater>;
+
+        if $r1 == null goto label1;
+
+        virtualinvoke $r1.<okhttp3.internal.ws.MessageInflater: void close()>();
+
+        goto label1;
+
+     label1:
+        return;
+    }
+
+    public final okio.BufferedSource getSource()
+    {
+        okio.BufferedSource $r1;
+        okhttp3.internal.ws.WebSocketReader r0;
+
+        r0 := @this: okhttp3.internal.ws.WebSocketReader;
+
+        $r1 = r0.<okhttp3.internal.ws.WebSocketReader: okio.BufferedSource source>;
+
+        return $r1;
+    }
+
+    public void <init>(boolean, okio.BufferedSource, okhttp3.internal.ws.WebSocketReader$FrameCallback, boolean, boolean)
+    {
+        byte[] $r5;
+        okio.Buffer $r3, $r4;
+        okhttp3.internal.ws.WebSocketReader$FrameCallback r1;
+        okio.BufferedSource r0;
+        okio.Buffer$UnsafeCursor $r6;
+        okhttp3.internal.ws.WebSocketReader r2;
+        boolean z0, z1, z2, $z3, $z4;
+
+        r2 := @this: okhttp3.internal.ws.WebSocketReader;
+
+        z0 := @parameter0: boolean;
+
+        r0 := @parameter1: okio.BufferedSource;
+
+        r1 := @parameter2: okhttp3.internal.ws.WebSocketReader$FrameCallback;
+
+        z1 := @parameter3: boolean;
+
+        z2 := @parameter4: boolean;
+
+        staticinvoke <kotlin.jvm.internal.Intrinsics: void checkNotNullParameter(java.lang.Object,java.lang.String)>(r0, "source");
+
+        staticinvoke <kotlin.jvm.internal.Intrinsics: void checkNotNullParameter(java.lang.Object,java.lang.String)>(r1, "frameCallback");
+
+        specialinvoke r2.<java.lang.Object: void <init>()>();
+
+        r2.<okhttp3.internal.ws.WebSocketReader: boolean isClient> = z0;
+
+        r2.<okhttp3.internal.ws.WebSocketReader: okio.BufferedSource source> = r0;
+
+        r2.<okhttp3.internal.ws.WebSocketReader: okhttp3.internal.ws.WebSocketReader$FrameCallback frameCallback> = r1;
+
+        r2.<okhttp3.internal.ws.WebSocketReader: boolean perMessageDeflate> = z1;
+
+        r2.<okhttp3.internal.ws.WebSocketReader: boolean noContextTakeover> = z2;
+
+        $r3 = new okio.Buffer;
+
+        specialinvoke $r3.<okio.Buffer: void <init>()>();
+
+        r2.<okhttp3.internal.ws.WebSocketReader: okio.Buffer controlFrameBuffer> = $r3;
+
+        $r4 = new okio.Buffer;
+
+        specialinvoke $r4.<okio.Buffer: void <init>()>();
+
+        r2.<okhttp3.internal.ws.WebSocketReader: okio.Buffer messageFrameBuffer> = $r4;
+
+        $z3 = r2.<okhttp3.internal.ws.WebSocketReader: boolean isClient>;
+
+        if $z3 == false goto label1;
+
+        $r5 = null;
+
+        goto label2;
+
+     label1:
+        $r5 = newarray (byte)[4];
+
+     label2:
+        r2.<okhttp3.internal.ws.WebSocketReader: byte[] maskKey> = $r5;
+
+        $z4 = r2.<okhttp3.internal.ws.WebSocketReader: boolean isClient>;
+
+        if $z4 == false goto label3;
+
+        $r6 = null;
+
+        goto label4;
+
+     label3:
+        $r6 = new okio.Buffer$UnsafeCursor;
+
+        specialinvoke $r6.<okio.Buffer$UnsafeCursor: void <init>()>();
+
+     label4:
+        r2.<okhttp3.internal.ws.WebSocketReader: okio.Buffer$UnsafeCursor maskCursor> = $r6;
+
+        return;
+    }
+}

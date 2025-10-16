@@ -1,0 +1,787 @@
+public class org.hibernate.loader.custom.sql.SQLQueryParser extends java.lang.Object
+{
+    private static final java.util.regex.Pattern PREPARED_STATEMENT_PATTERN;
+    private static final java.lang.String HIBERNATE_PLACEHOLDER_PREFIX;
+    private static final java.lang.String DOMAIN_PLACEHOLDER;
+    private static final java.lang.String CATALOG_PLACEHOLDER;
+    private static final java.lang.String SCHEMA_PLACEHOLDER;
+    private final org.hibernate.engine.spi.SessionFactoryImplementor factory;
+    private final java.lang.String originalQueryString;
+    private final org.hibernate.loader.custom.sql.SQLQueryParser$ParserContext context;
+    private long aliasesFound;
+    private java.util.List paramValueBinders;
+
+    public void <init>(java.lang.String, org.hibernate.loader.custom.sql.SQLQueryParser$ParserContext, org.hibernate.engine.spi.SessionFactoryImplementor)
+    {
+        org.hibernate.loader.custom.sql.SQLQueryParser r0;
+        org.hibernate.loader.custom.sql.SQLQueryParser$ParserContext r2;
+        java.lang.String r1;
+        org.hibernate.engine.spi.SessionFactoryImplementor r3;
+
+        r0 := @this: org.hibernate.loader.custom.sql.SQLQueryParser;
+
+        r1 := @parameter0: java.lang.String;
+
+        r2 := @parameter1: org.hibernate.loader.custom.sql.SQLQueryParser$ParserContext;
+
+        r3 := @parameter2: org.hibernate.engine.spi.SessionFactoryImplementor;
+
+        specialinvoke r0.<java.lang.Object: void <init>()>();
+
+        r0.<org.hibernate.loader.custom.sql.SQLQueryParser: java.lang.String originalQueryString> = r1;
+
+        r0.<org.hibernate.loader.custom.sql.SQLQueryParser: org.hibernate.loader.custom.sql.SQLQueryParser$ParserContext context> = r2;
+
+        r0.<org.hibernate.loader.custom.sql.SQLQueryParser: org.hibernate.engine.spi.SessionFactoryImplementor factory> = r3;
+
+        return;
+    }
+
+    public java.util.List getParameterValueBinders()
+    {
+        org.hibernate.loader.custom.sql.SQLQueryParser r0;
+        java.util.List $r1, $r2;
+
+        r0 := @this: org.hibernate.loader.custom.sql.SQLQueryParser;
+
+        $r1 = r0.<org.hibernate.loader.custom.sql.SQLQueryParser: java.util.List paramValueBinders>;
+
+        if $r1 != null goto label1;
+
+        $r2 = staticinvoke <java.util.Collections: java.util.List emptyList()>();
+
+        goto label2;
+
+     label1:
+        $r2 = r0.<org.hibernate.loader.custom.sql.SQLQueryParser: java.util.List paramValueBinders>;
+
+     label2:
+        return $r2;
+    }
+
+    public boolean queryHasAliases()
+    {
+        org.hibernate.loader.custom.sql.SQLQueryParser r0;
+        byte $b1;
+        int $i2;
+        long $l0;
+        boolean $z0;
+
+        r0 := @this: org.hibernate.loader.custom.sql.SQLQueryParser;
+
+        $l0 = r0.<org.hibernate.loader.custom.sql.SQLQueryParser: long aliasesFound>;
+
+        $b1 = $l0 cmp 0L;
+
+        $i2 = (int) $b1;
+
+        if $i2 <= 0 goto label1;
+
+        $z0 = 1;
+
+        goto label2;
+
+     label1:
+        $z0 = 0;
+
+     label2:
+        return $z0;
+    }
+
+    protected java.lang.String getOriginalQueryString()
+    {
+        org.hibernate.loader.custom.sql.SQLQueryParser r0;
+        java.lang.String $r1;
+
+        r0 := @this: org.hibernate.loader.custom.sql.SQLQueryParser;
+
+        $r1 = r0.<org.hibernate.loader.custom.sql.SQLQueryParser: java.lang.String originalQueryString>;
+
+        return $r1;
+    }
+
+    public java.lang.String process()
+    {
+        org.hibernate.loader.custom.sql.SQLQueryParser r0;
+        java.lang.String $r1, r2, r3;
+
+        r0 := @this: org.hibernate.loader.custom.sql.SQLQueryParser;
+
+        $r1 = r0.<org.hibernate.loader.custom.sql.SQLQueryParser: java.lang.String originalQueryString>;
+
+        r2 = virtualinvoke r0.<org.hibernate.loader.custom.sql.SQLQueryParser: java.lang.String substituteBrackets(java.lang.String)>($r1);
+
+        r3 = specialinvoke r0.<org.hibernate.loader.custom.sql.SQLQueryParser: java.lang.String substituteParams(java.lang.String)>(r2);
+
+        return r3;
+    }
+
+    protected java.lang.String substituteBrackets(java.lang.String) throws org.hibernate.QueryException
+    {
+        org.hibernate.boot.model.naming.Identifier $r35, r38, r39, r40;
+        java.util.regex.Matcher $r3;
+        org.hibernate.loader.custom.sql.SQLQueryParser r5;
+        org.hibernate.dialect.Dialect $r27, $r29, $r31, $r33;
+        java.lang.StringBuilder $r12, $r13, $r16, $r17, $r21, $r22, $r44;
+        org.hibernate.QueryException $r45, $r46;
+        java.lang.Throwable $r47, $r48;
+        long $l8, $l9, $l11, $l12, $l13, $l14;
+        java.lang.String r0, $r2, $r8, $r9, r10, $r18, $r19, $r23, $r24, $r25, $r28, $r30, $r32, $r34, $r37, r41, r42, r43;
+        org.hibernate.engine.spi.SessionFactoryImplementor $r6;
+        boolean $z0, z1, $z2, $z3, $z4, $z5, $z6, $z7;
+        org.hibernate.loader.custom.sql.SQLQueryParser$ParserContext $r11, $r14, $r15, $r20;
+        java.util.regex.Pattern $r1;
+        org.hibernate.boot.model.relational.SqlStringGenerationContext r7;
+        int $i0, $i1, $i2, $i3, $i4, $i5, $i6, $i7, $i10, i15, i16, $i18;
+
+        r5 := @this: org.hibernate.loader.custom.sql.SQLQueryParser;
+
+        r0 := @parameter0: java.lang.String;
+
+        $r1 = <org.hibernate.loader.custom.sql.SQLQueryParser: java.util.regex.Pattern PREPARED_STATEMENT_PATTERN>;
+
+        $r2 = virtualinvoke r0.<java.lang.String: java.lang.String trim()>();
+
+        $r3 = virtualinvoke $r1.<java.util.regex.Pattern: java.util.regex.Matcher matcher(java.lang.CharSequence)>($r2);
+
+        $z0 = virtualinvoke $r3.<java.util.regex.Matcher: boolean matches()>();
+
+        if $z0 == false goto label01;
+
+        return r0;
+
+     label01:
+        $r44 = new java.lang.StringBuilder;
+
+        $i0 = virtualinvoke r0.<java.lang.String: int length()>();
+
+        $i1 = $i0 + 20;
+
+        specialinvoke $r44.<java.lang.StringBuilder: void <init>(int)>($i1);
+
+        $r6 = r5.<org.hibernate.loader.custom.sql.SQLQueryParser: org.hibernate.engine.spi.SessionFactoryImplementor factory>;
+
+        r7 = interfaceinvoke $r6.<org.hibernate.engine.spi.SessionFactoryImplementor: org.hibernate.boot.model.relational.SqlStringGenerationContext getSqlStringGenerationContext()>();
+
+        i15 = 0;
+
+     label02:
+        $i2 = virtualinvoke r0.<java.lang.String: int length()>();
+
+        if i15 >= $i2 goto label20;
+
+        $i3 = virtualinvoke r0.<java.lang.String: int indexOf(int,int)>(123, i15);
+
+        if $i3 >= 0 goto label03;
+
+        $r37 = virtualinvoke r0.<java.lang.String: java.lang.String substring(int)>(i15);
+
+        virtualinvoke $r44.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r37);
+
+        goto label20;
+
+     label03:
+        $r9 = virtualinvoke r0.<java.lang.String: java.lang.String substring(int,int)>(i15, $i3);
+
+        virtualinvoke $r44.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r9);
+
+        $i4 = $i3 + 1;
+
+        $i5 = virtualinvoke r0.<java.lang.String: int indexOf(int,int)>(125, $i4);
+
+        if $i5 >= 0 goto label04;
+
+        $r45 = new org.hibernate.QueryException;
+
+        specialinvoke $r45.<org.hibernate.QueryException: void <init>(java.lang.String,java.lang.String)>("Unmatched braces for alias path", r0);
+
+        $r47 = (java.lang.Throwable) $r45;
+
+        throw $r47;
+
+     label04:
+        $i6 = $i3 + 1;
+
+        r10 = virtualinvoke r0.<java.lang.String: java.lang.String substring(int,int)>($i6, $i5);
+
+        z1 = virtualinvoke r10.<java.lang.String: boolean startsWith(java.lang.String)>("h-");
+
+        if z1 == false goto label12;
+
+        $r23 = "h-domain";
+
+        $z5 = virtualinvoke $r23.<java.lang.String: boolean equals(java.lang.Object)>(r10);
+
+        if $z5 == false goto label07;
+
+        r38 = interfaceinvoke r7.<org.hibernate.boot.model.relational.SqlStringGenerationContext: org.hibernate.boot.model.naming.Identifier getDefaultCatalog()>();
+
+        if r38 == null goto label05;
+
+        $r33 = interfaceinvoke r7.<org.hibernate.boot.model.relational.SqlStringGenerationContext: org.hibernate.dialect.Dialect getDialect()>();
+
+        $r34 = virtualinvoke r38.<org.hibernate.boot.model.naming.Identifier: java.lang.String render(org.hibernate.dialect.Dialect)>($r33);
+
+        virtualinvoke $r44.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r34);
+
+        virtualinvoke $r44.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(".");
+
+     label05:
+        $r35 = interfaceinvoke r7.<org.hibernate.boot.model.relational.SqlStringGenerationContext: org.hibernate.boot.model.naming.Identifier getDefaultSchema()>();
+
+        if $r35 == null goto label06;
+
+        $r31 = interfaceinvoke r7.<org.hibernate.boot.model.relational.SqlStringGenerationContext: org.hibernate.dialect.Dialect getDialect()>();
+
+        $r32 = virtualinvoke $r35.<org.hibernate.boot.model.naming.Identifier: java.lang.String render(org.hibernate.dialect.Dialect)>($r31);
+
+        virtualinvoke $r44.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r32);
+
+        virtualinvoke $r44.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(".");
+
+     label06:
+        goto label19;
+
+     label07:
+        $r24 = "h-schema";
+
+        $z6 = virtualinvoke $r24.<java.lang.String: boolean equals(java.lang.Object)>(r10);
+
+        if $z6 == false goto label09;
+
+        r39 = interfaceinvoke r7.<org.hibernate.boot.model.relational.SqlStringGenerationContext: org.hibernate.boot.model.naming.Identifier getDefaultSchema()>();
+
+        if r39 == null goto label08;
+
+        $r29 = interfaceinvoke r7.<org.hibernate.boot.model.relational.SqlStringGenerationContext: org.hibernate.dialect.Dialect getDialect()>();
+
+        $r30 = virtualinvoke r39.<org.hibernate.boot.model.naming.Identifier: java.lang.String render(org.hibernate.dialect.Dialect)>($r29);
+
+        virtualinvoke $r44.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r30);
+
+        virtualinvoke $r44.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(".");
+
+     label08:
+        goto label19;
+
+     label09:
+        $r25 = "h-catalog";
+
+        $z7 = virtualinvoke $r25.<java.lang.String: boolean equals(java.lang.Object)>(r10);
+
+        if $z7 == false goto label11;
+
+        r40 = interfaceinvoke r7.<org.hibernate.boot.model.relational.SqlStringGenerationContext: org.hibernate.boot.model.naming.Identifier getDefaultCatalog()>();
+
+        if r40 == null goto label10;
+
+        $r27 = interfaceinvoke r7.<org.hibernate.boot.model.relational.SqlStringGenerationContext: org.hibernate.dialect.Dialect getDialect()>();
+
+        $r28 = virtualinvoke r40.<org.hibernate.boot.model.naming.Identifier: java.lang.String render(org.hibernate.dialect.Dialect)>($r27);
+
+        virtualinvoke $r44.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r28);
+
+        virtualinvoke $r44.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(".");
+
+     label10:
+        goto label19;
+
+     label11:
+        $r46 = new org.hibernate.QueryException;
+
+        specialinvoke $r46.<org.hibernate.QueryException: void <init>(java.lang.String,java.lang.String)>("Unknown placeholder ", r10);
+
+        $r48 = (java.lang.Throwable) $r46;
+
+        throw $r48;
+
+     label12:
+        $r11 = r5.<org.hibernate.loader.custom.sql.SQLQueryParser: org.hibernate.loader.custom.sql.SQLQueryParser$ParserContext context>;
+
+        if $r11 == null goto label18;
+
+        i16 = virtualinvoke r10.<java.lang.String: int indexOf(int)>(46);
+
+        $i18 = (int) -1;
+
+        if i16 != $i18 goto label14;
+
+        $r20 = r5.<org.hibernate.loader.custom.sql.SQLQueryParser: org.hibernate.loader.custom.sql.SQLQueryParser$ParserContext context>;
+
+        $z4 = interfaceinvoke $r20.<org.hibernate.loader.custom.sql.SQLQueryParser$ParserContext: boolean isEntityAlias(java.lang.String)>(r10);
+
+        if $z4 == false goto label13;
+
+        virtualinvoke $r44.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r10);
+
+        $l13 = r5.<org.hibernate.loader.custom.sql.SQLQueryParser: long aliasesFound>;
+
+        $l14 = $l13 + 1L;
+
+        r5.<org.hibernate.loader.custom.sql.SQLQueryParser: long aliasesFound> = $l14;
+
+        goto label17;
+
+     label13:
+        $r21 = virtualinvoke $r44.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(123);
+
+        $r22 = virtualinvoke $r21.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r10);
+
+        virtualinvoke $r22.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(125);
+
+        goto label17;
+
+     label14:
+        r41 = virtualinvoke r10.<java.lang.String: java.lang.String substring(int,int)>(0, i16);
+
+        $r14 = r5.<org.hibernate.loader.custom.sql.SQLQueryParser: org.hibernate.loader.custom.sql.SQLQueryParser$ParserContext context>;
+
+        $z2 = interfaceinvoke $r14.<org.hibernate.loader.custom.sql.SQLQueryParser$ParserContext: boolean isCollectionAlias(java.lang.String)>(r41);
+
+        if $z2 == false goto label15;
+
+        $i10 = i16 + 1;
+
+        r42 = virtualinvoke r10.<java.lang.String: java.lang.String substring(int)>($i10);
+
+        $r19 = specialinvoke r5.<org.hibernate.loader.custom.sql.SQLQueryParser: java.lang.String resolveCollectionProperties(java.lang.String,java.lang.String)>(r41, r42);
+
+        virtualinvoke $r44.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r19);
+
+        $l11 = r5.<org.hibernate.loader.custom.sql.SQLQueryParser: long aliasesFound>;
+
+        $l12 = $l11 + 1L;
+
+        r5.<org.hibernate.loader.custom.sql.SQLQueryParser: long aliasesFound> = $l12;
+
+        goto label17;
+
+     label15:
+        $r15 = r5.<org.hibernate.loader.custom.sql.SQLQueryParser: org.hibernate.loader.custom.sql.SQLQueryParser$ParserContext context>;
+
+        $z3 = interfaceinvoke $r15.<org.hibernate.loader.custom.sql.SQLQueryParser$ParserContext: boolean isEntityAlias(java.lang.String)>(r41);
+
+        if $z3 == false goto label16;
+
+        $i7 = i16 + 1;
+
+        r43 = virtualinvoke r10.<java.lang.String: java.lang.String substring(int)>($i7);
+
+        $r18 = specialinvoke r5.<org.hibernate.loader.custom.sql.SQLQueryParser: java.lang.String resolveProperties(java.lang.String,java.lang.String)>(r41, r43);
+
+        virtualinvoke $r44.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r18);
+
+        $l8 = r5.<org.hibernate.loader.custom.sql.SQLQueryParser: long aliasesFound>;
+
+        $l9 = $l8 + 1L;
+
+        r5.<org.hibernate.loader.custom.sql.SQLQueryParser: long aliasesFound> = $l9;
+
+        goto label17;
+
+     label16:
+        $r16 = virtualinvoke $r44.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(123);
+
+        $r17 = virtualinvoke $r16.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r10);
+
+        virtualinvoke $r17.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(125);
+
+     label17:
+        goto label19;
+
+     label18:
+        $r12 = virtualinvoke $r44.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(123);
+
+        $r13 = virtualinvoke $r12.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r10);
+
+        virtualinvoke $r13.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(125);
+
+     label19:
+        i15 = $i5 + 1;
+
+        goto label02;
+
+     label20:
+        $r8 = virtualinvoke $r44.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        return $r8;
+    }
+
+    private java.lang.String resolveCollectionProperties(java.lang.String, java.lang.String)
+    {
+        java.util.Map r3;
+        boolean $z0, $z1, $z2;
+        org.hibernate.loader.custom.sql.SQLQueryParser r0;
+        org.hibernate.loader.custom.sql.SQLQueryParser$ParserContext $r2, $r4, $r6;
+        java.lang.StringBuilder $r14, $r15, $r16, $r17, $r18, $r24, $r25, $r26, $r27, $r28, $r33, $r35, $r36, $r42, $r43, $r45;
+        org.hibernate.QueryException $r41, $r44, $r46;
+        java.lang.Throwable $r47, $r48, $r49;
+        long $l2, $l3, $l5, $l6;
+        java.lang.String[] r40;
+        int $i0, $i1, $i4;
+        org.hibernate.persister.collection.SQLLoadableCollection r5;
+        java.lang.String r1, r7, r8, $r9, $r10, $r19, $r20, $r21, $r29, $r30, $r31, $r34, $r37, r39;
+        java.lang.Object $r11;
+
+        r0 := @this: org.hibernate.loader.custom.sql.SQLQueryParser;
+
+        r1 := @parameter0: java.lang.String;
+
+        r8 := @parameter1: java.lang.String;
+
+        $r2 = r0.<org.hibernate.loader.custom.sql.SQLQueryParser: org.hibernate.loader.custom.sql.SQLQueryParser$ParserContext context>;
+
+        r3 = interfaceinvoke $r2.<org.hibernate.loader.custom.sql.SQLQueryParser$ParserContext: java.util.Map getPropertyResultsMapByAlias(java.lang.String)>(r1);
+
+        $r4 = r0.<org.hibernate.loader.custom.sql.SQLQueryParser: org.hibernate.loader.custom.sql.SQLQueryParser$ParserContext context>;
+
+        r5 = interfaceinvoke $r4.<org.hibernate.loader.custom.sql.SQLQueryParser$ParserContext: org.hibernate.persister.collection.SQLLoadableCollection getCollectionPersisterByAlias(java.lang.String)>(r1);
+
+        $r6 = r0.<org.hibernate.loader.custom.sql.SQLQueryParser: org.hibernate.loader.custom.sql.SQLQueryParser$ParserContext context>;
+
+        r7 = interfaceinvoke $r6.<org.hibernate.loader.custom.sql.SQLQueryParser$ParserContext: java.lang.String getCollectionSuffixByAlias(java.lang.String)>(r1);
+
+        $r9 = "*";
+
+        $z0 = virtualinvoke $r9.<java.lang.String: boolean equals(java.lang.Object)>(r8);
+
+        if $z0 == false goto label2;
+
+        $z2 = interfaceinvoke r3.<java.util.Map: boolean isEmpty()>();
+
+        if $z2 != 0 goto label1;
+
+        $r41 = new org.hibernate.QueryException;
+
+        specialinvoke $r41.<org.hibernate.QueryException: void <init>(java.lang.String)>("Using return-propertys together with * syntax is not supported.");
+
+        $r47 = (java.lang.Throwable) $r41;
+
+        throw $r47;
+
+     label1:
+        r39 = interfaceinvoke r5.<org.hibernate.persister.collection.SQLLoadableCollection: java.lang.String selectFragment(java.lang.String,java.lang.String)>(r1, r7);
+
+        $l5 = r0.<org.hibernate.loader.custom.sql.SQLQueryParser: long aliasesFound>;
+
+        $l6 = $l5 + 1L;
+
+        r0.<org.hibernate.loader.custom.sql.SQLQueryParser: long aliasesFound> = $l6;
+
+        $r42 = new java.lang.StringBuilder;
+
+        specialinvoke $r42.<java.lang.StringBuilder: void <init>()>();
+
+        $r33 = virtualinvoke $r42.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r39);
+
+        $r35 = virtualinvoke $r33.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(", ");
+
+        $r34 = specialinvoke r0.<org.hibernate.loader.custom.sql.SQLQueryParser: java.lang.String resolveProperties(java.lang.String,java.lang.String)>(r1, r8);
+
+        $r36 = virtualinvoke $r35.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r34);
+
+        $r37 = virtualinvoke $r36.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        return $r37;
+
+     label2:
+        $r10 = "element.*";
+
+        $z1 = virtualinvoke $r10.<java.lang.String: boolean equals(java.lang.Object)>(r8);
+
+        if $z1 == false goto label3;
+
+        $r31 = specialinvoke r0.<org.hibernate.loader.custom.sql.SQLQueryParser: java.lang.String resolveProperties(java.lang.String,java.lang.String)>(r1, "*");
+
+        return $r31;
+
+     label3:
+        $r11 = interfaceinvoke r3.<java.util.Map: java.lang.Object get(java.lang.Object)>(r8);
+
+        r40 = (java.lang.String[]) $r11;
+
+        if r40 != null goto label4;
+
+        r40 = interfaceinvoke r5.<org.hibernate.persister.collection.SQLLoadableCollection: java.lang.String[] getCollectionPropertyColumnAliases(java.lang.String,java.lang.String)>(r8, r7);
+
+     label4:
+        if r40 == null goto label5;
+
+        $i0 = lengthof r40;
+
+        if $i0 != 0 goto label6;
+
+     label5:
+        $r44 = new org.hibernate.QueryException;
+
+        $r43 = new java.lang.StringBuilder;
+
+        specialinvoke $r43.<java.lang.StringBuilder: void <init>()>();
+
+        $r14 = virtualinvoke $r43.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("No column name found for property [");
+
+        $r15 = virtualinvoke $r14.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r8);
+
+        $r16 = virtualinvoke $r15.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("] for alias [");
+
+        $r17 = virtualinvoke $r16.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r1);
+
+        $r18 = virtualinvoke $r17.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("]");
+
+        $r20 = virtualinvoke $r18.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        $r19 = r0.<org.hibernate.loader.custom.sql.SQLQueryParser: java.lang.String originalQueryString>;
+
+        specialinvoke $r44.<org.hibernate.QueryException: void <init>(java.lang.String,java.lang.String)>($r20, $r19);
+
+        $r48 = (java.lang.Throwable) $r44;
+
+        throw $r48;
+
+     label6:
+        $i1 = lengthof r40;
+
+        if $i1 == 1 goto label7;
+
+        $r46 = new org.hibernate.QueryException;
+
+        $r45 = new java.lang.StringBuilder;
+
+        specialinvoke $r45.<java.lang.StringBuilder: void <init>()>();
+
+        $r24 = virtualinvoke $r45.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("SQL queries only support properties mapped to a single column - property [");
+
+        $r25 = virtualinvoke $r24.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r8);
+
+        $r26 = virtualinvoke $r25.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("] is mapped to ");
+
+        $i4 = lengthof r40;
+
+        $r27 = virtualinvoke $r26.<java.lang.StringBuilder: java.lang.StringBuilder append(int)>($i4);
+
+        $r28 = virtualinvoke $r27.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(" columns.");
+
+        $r30 = virtualinvoke $r28.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        $r29 = r0.<org.hibernate.loader.custom.sql.SQLQueryParser: java.lang.String originalQueryString>;
+
+        specialinvoke $r46.<org.hibernate.QueryException: void <init>(java.lang.String,java.lang.String)>($r30, $r29);
+
+        $r49 = (java.lang.Throwable) $r46;
+
+        throw $r49;
+
+     label7:
+        $l2 = r0.<org.hibernate.loader.custom.sql.SQLQueryParser: long aliasesFound>;
+
+        $l3 = $l2 + 1L;
+
+        r0.<org.hibernate.loader.custom.sql.SQLQueryParser: long aliasesFound> = $l3;
+
+        $r21 = r40[0];
+
+        return $r21;
+    }
+
+    private java.lang.String resolveProperties(java.lang.String, java.lang.String)
+    {
+        java.util.Map r3;
+        boolean $z0, $z1;
+        org.hibernate.loader.custom.sql.SQLQueryParser r0;
+        org.hibernate.loader.custom.sql.SQLQueryParser$ParserContext $r2, $r4, $r6;
+        java.lang.StringBuilder $r13, $r14, $r15, $r16, $r17, $r23, $r24, $r25, $r26, $r27, $r34, $r36;
+        org.hibernate.QueryException $r33, $r35, $r37;
+        java.lang.Throwable $r38, $r39, $r40;
+        long $l2, $l3, $l5, $l6;
+        java.lang.String[] r32;
+        org.hibernate.persister.entity.SQLLoadable r5;
+        int $i0, $i1, $i4;
+        java.lang.String r1, r7, r8, $r9, $r18, $r19, $r20, $r28, $r29, $r30;
+        java.lang.Object $r10;
+
+        r0 := @this: org.hibernate.loader.custom.sql.SQLQueryParser;
+
+        r1 := @parameter0: java.lang.String;
+
+        r8 := @parameter1: java.lang.String;
+
+        $r2 = r0.<org.hibernate.loader.custom.sql.SQLQueryParser: org.hibernate.loader.custom.sql.SQLQueryParser$ParserContext context>;
+
+        r3 = interfaceinvoke $r2.<org.hibernate.loader.custom.sql.SQLQueryParser$ParserContext: java.util.Map getPropertyResultsMapByAlias(java.lang.String)>(r1);
+
+        $r4 = r0.<org.hibernate.loader.custom.sql.SQLQueryParser: org.hibernate.loader.custom.sql.SQLQueryParser$ParserContext context>;
+
+        r5 = interfaceinvoke $r4.<org.hibernate.loader.custom.sql.SQLQueryParser$ParserContext: org.hibernate.persister.entity.SQLLoadable getEntityPersisterByAlias(java.lang.String)>(r1);
+
+        $r6 = r0.<org.hibernate.loader.custom.sql.SQLQueryParser: org.hibernate.loader.custom.sql.SQLQueryParser$ParserContext context>;
+
+        r7 = interfaceinvoke $r6.<org.hibernate.loader.custom.sql.SQLQueryParser$ParserContext: java.lang.String getEntitySuffixByAlias(java.lang.String)>(r1);
+
+        $r9 = "*";
+
+        $z0 = virtualinvoke $r9.<java.lang.String: boolean equals(java.lang.Object)>(r8);
+
+        if $z0 == false goto label2;
+
+        $z1 = interfaceinvoke r3.<java.util.Map: boolean isEmpty()>();
+
+        if $z1 != 0 goto label1;
+
+        $r33 = new org.hibernate.QueryException;
+
+        specialinvoke $r33.<org.hibernate.QueryException: void <init>(java.lang.String)>("Using return-propertys together with * syntax is not supported.");
+
+        $r38 = (java.lang.Throwable) $r33;
+
+        throw $r38;
+
+     label1:
+        $l5 = r0.<org.hibernate.loader.custom.sql.SQLQueryParser: long aliasesFound>;
+
+        $l6 = $l5 + 1L;
+
+        r0.<org.hibernate.loader.custom.sql.SQLQueryParser: long aliasesFound> = $l6;
+
+        $r30 = interfaceinvoke r5.<org.hibernate.persister.entity.SQLLoadable: java.lang.String selectFragment(java.lang.String,java.lang.String)>(r1, r7);
+
+        return $r30;
+
+     label2:
+        $r10 = interfaceinvoke r3.<java.util.Map: java.lang.Object get(java.lang.Object)>(r8);
+
+        r32 = (java.lang.String[]) $r10;
+
+        if r32 != null goto label3;
+
+        r32 = interfaceinvoke r5.<org.hibernate.persister.entity.SQLLoadable: java.lang.String[] getSubclassPropertyColumnAliases(java.lang.String,java.lang.String)>(r8, r7);
+
+     label3:
+        if r32 == null goto label4;
+
+        $i0 = lengthof r32;
+
+        if $i0 != 0 goto label5;
+
+     label4:
+        $r35 = new org.hibernate.QueryException;
+
+        $r34 = new java.lang.StringBuilder;
+
+        specialinvoke $r34.<java.lang.StringBuilder: void <init>()>();
+
+        $r13 = virtualinvoke $r34.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("No column name found for property [");
+
+        $r14 = virtualinvoke $r13.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r8);
+
+        $r15 = virtualinvoke $r14.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("] for alias [");
+
+        $r16 = virtualinvoke $r15.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r1);
+
+        $r17 = virtualinvoke $r16.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("]");
+
+        $r19 = virtualinvoke $r17.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        $r18 = r0.<org.hibernate.loader.custom.sql.SQLQueryParser: java.lang.String originalQueryString>;
+
+        specialinvoke $r35.<org.hibernate.QueryException: void <init>(java.lang.String,java.lang.String)>($r19, $r18);
+
+        $r39 = (java.lang.Throwable) $r35;
+
+        throw $r39;
+
+     label5:
+        $i1 = lengthof r32;
+
+        if $i1 == 1 goto label6;
+
+        $r37 = new org.hibernate.QueryException;
+
+        $r36 = new java.lang.StringBuilder;
+
+        specialinvoke $r36.<java.lang.StringBuilder: void <init>()>();
+
+        $r23 = virtualinvoke $r36.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("SQL queries only support properties mapped to a single column - property [");
+
+        $r24 = virtualinvoke $r23.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r8);
+
+        $r25 = virtualinvoke $r24.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("] is mapped to ");
+
+        $i4 = lengthof r32;
+
+        $r26 = virtualinvoke $r25.<java.lang.StringBuilder: java.lang.StringBuilder append(int)>($i4);
+
+        $r27 = virtualinvoke $r26.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(" columns.");
+
+        $r29 = virtualinvoke $r27.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        $r28 = r0.<org.hibernate.loader.custom.sql.SQLQueryParser: java.lang.String originalQueryString>;
+
+        specialinvoke $r37.<org.hibernate.QueryException: void <init>(java.lang.String,java.lang.String)>($r29, $r28);
+
+        $r40 = (java.lang.Throwable) $r37;
+
+        throw $r40;
+
+     label6:
+        $l2 = r0.<org.hibernate.loader.custom.sql.SQLQueryParser: long aliasesFound>;
+
+        $l3 = $l2 + 1L;
+
+        r0.<org.hibernate.loader.custom.sql.SQLQueryParser: long aliasesFound> = $l3;
+
+        $r20 = r32[0];
+
+        return $r20;
+    }
+
+    private java.lang.String substituteParams(java.lang.String)
+    {
+        org.hibernate.loader.custom.sql.SQLQueryParser r1;
+        java.util.List $r4;
+        org.hibernate.loader.custom.sql.SQLQueryParser$ParameterSubstitutionRecognizer $r0;
+        java.lang.StringBuilder $r5;
+        java.lang.String r3, $r6;
+        org.hibernate.engine.spi.SessionFactoryImplementor $r2;
+
+        r1 := @this: org.hibernate.loader.custom.sql.SQLQueryParser;
+
+        r3 := @parameter0: java.lang.String;
+
+        $r0 = new org.hibernate.loader.custom.sql.SQLQueryParser$ParameterSubstitutionRecognizer;
+
+        $r2 = r1.<org.hibernate.loader.custom.sql.SQLQueryParser: org.hibernate.engine.spi.SessionFactoryImplementor factory>;
+
+        specialinvoke $r0.<org.hibernate.loader.custom.sql.SQLQueryParser$ParameterSubstitutionRecognizer: void <init>(org.hibernate.engine.spi.SessionFactoryImplementor)>($r2);
+
+        staticinvoke <org.hibernate.engine.query.spi.ParameterParser: void parse(java.lang.String,org.hibernate.engine.query.spi.ParameterParser$Recognizer)>(r3, $r0);
+
+        $r4 = virtualinvoke $r0.<org.hibernate.loader.custom.sql.SQLQueryParser$ParameterSubstitutionRecognizer: java.util.List getParameterValueBinders()>();
+
+        r1.<org.hibernate.loader.custom.sql.SQLQueryParser: java.util.List paramValueBinders> = $r4;
+
+        $r5 = $r0.<org.hibernate.loader.custom.sql.SQLQueryParser$ParameterSubstitutionRecognizer: java.lang.StringBuilder result>;
+
+        $r6 = virtualinvoke $r5.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        return $r6;
+    }
+
+    static void <clinit>()
+    {
+        java.util.regex.Pattern $r0;
+
+        <org.hibernate.loader.custom.sql.SQLQueryParser: java.lang.String SCHEMA_PLACEHOLDER> = "h-schema";
+
+        <org.hibernate.loader.custom.sql.SQLQueryParser: java.lang.String CATALOG_PLACEHOLDER> = "h-catalog";
+
+        <org.hibernate.loader.custom.sql.SQLQueryParser: java.lang.String DOMAIN_PLACEHOLDER> = "h-domain";
+
+        <org.hibernate.loader.custom.sql.SQLQueryParser: java.lang.String HIBERNATE_PLACEHOLDER_PREFIX> = "h-";
+
+        $r0 = staticinvoke <java.util.regex.Pattern: java.util.regex.Pattern compile(java.lang.String)>("^\\{.*?\\}$");
+
+        <org.hibernate.loader.custom.sql.SQLQueryParser: java.util.regex.Pattern PREPARED_STATEMENT_PATTERN> = $r0;
+
+        return;
+    }
+}

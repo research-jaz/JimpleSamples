@@ -1,0 +1,1676 @@
+public class org.hibernate.hql.internal.classic.WhereParser extends java.lang.Object implements org.hibernate.hql.internal.classic.Parser
+{
+    private final org.hibernate.hql.internal.classic.PathExpressionParser pathExpressionParser;
+    private static final java.util.Set EXPRESSION_TERMINATORS;
+    private static final java.util.Set EXPRESSION_OPENERS;
+    private static final java.util.Set BOOLEAN_OPERATORS;
+    private static final java.util.Map NEGATIONS;
+    private boolean betweenSpecialCase;
+    private boolean negated;
+    private boolean inSubselect;
+    private int bracketsSinceSelect;
+    private java.lang.StringBuilder subselect;
+    private boolean expectingPathContinuation;
+    private int expectingIndex;
+    private java.util.LinkedList nots;
+    private java.util.LinkedList joins;
+    private java.util.LinkedList booleanTests;
+
+    public void <init>()
+    {
+        org.hibernate.hql.internal.classic.PathExpressionParser $r1, $r2;
+        org.hibernate.hql.internal.classic.WhereParser r0;
+        java.util.LinkedList $r3, $r4, $r5;
+
+        r0 := @this: org.hibernate.hql.internal.classic.WhereParser;
+
+        specialinvoke r0.<java.lang.Object: void <init>()>();
+
+        $r1 = new org.hibernate.hql.internal.classic.PathExpressionParser;
+
+        specialinvoke $r1.<org.hibernate.hql.internal.classic.PathExpressionParser: void <init>()>();
+
+        r0.<org.hibernate.hql.internal.classic.WhereParser: org.hibernate.hql.internal.classic.PathExpressionParser pathExpressionParser> = $r1;
+
+        $r2 = r0.<org.hibernate.hql.internal.classic.WhereParser: org.hibernate.hql.internal.classic.PathExpressionParser pathExpressionParser>;
+
+        virtualinvoke $r2.<org.hibernate.hql.internal.classic.PathExpressionParser: void setUseThetaStyleJoin(boolean)>(1);
+
+        $r3 = new java.util.LinkedList;
+
+        specialinvoke $r3.<java.util.LinkedList: void <init>()>();
+
+        r0.<org.hibernate.hql.internal.classic.WhereParser: java.util.LinkedList nots> = $r3;
+
+        $r4 = new java.util.LinkedList;
+
+        specialinvoke $r4.<java.util.LinkedList: void <init>()>();
+
+        r0.<org.hibernate.hql.internal.classic.WhereParser: java.util.LinkedList joins> = $r4;
+
+        $r5 = new java.util.LinkedList;
+
+        specialinvoke $r5.<java.util.LinkedList: void <init>()>();
+
+        r0.<org.hibernate.hql.internal.classic.WhereParser: java.util.LinkedList booleanTests> = $r5;
+
+        return;
+    }
+
+    private java.lang.String getElementName(org.hibernate.hql.internal.classic.PathExpressionParser$CollectionElement, org.hibernate.hql.internal.classic.QueryTranslatorImpl) throws org.hibernate.QueryException
+    {
+        java.lang.Throwable $r11;
+        org.hibernate.hql.internal.classic.PathExpressionParser $r8;
+        org.hibernate.hql.internal.classic.QueryTranslatorImpl r6;
+        org.hibernate.hql.internal.classic.WhereParser r5;
+        java.lang.String[] $r7;
+        org.hibernate.type.EntityType $r3;
+        org.hibernate.hql.internal.classic.PathExpressionParser$CollectionElement r0;
+        java.lang.String r4, r9;
+        org.hibernate.type.Type r1;
+        org.hibernate.QueryException $r10;
+        boolean $z0, $z1;
+
+        r5 := @this: org.hibernate.hql.internal.classic.WhereParser;
+
+        r0 := @parameter0: org.hibernate.hql.internal.classic.PathExpressionParser$CollectionElement;
+
+        r6 := @parameter1: org.hibernate.hql.internal.classic.QueryTranslatorImpl;
+
+        $z0 = r0.<org.hibernate.hql.internal.classic.PathExpressionParser$CollectionElement: boolean isOneToMany>;
+
+        if $z0 == false goto label1;
+
+        r9 = r0.<org.hibernate.hql.internal.classic.PathExpressionParser$CollectionElement: java.lang.String alias>;
+
+        goto label3;
+
+     label1:
+        r1 = r0.<org.hibernate.hql.internal.classic.PathExpressionParser$CollectionElement: org.hibernate.type.Type elementType>;
+
+        $z1 = interfaceinvoke r1.<org.hibernate.type.Type: boolean isEntityType()>();
+
+        if $z1 == false goto label2;
+
+        $r3 = (org.hibernate.type.EntityType) r1;
+
+        r4 = virtualinvoke $r3.<org.hibernate.type.EntityType: java.lang.String getAssociatedEntityName()>();
+
+        $r8 = r5.<org.hibernate.hql.internal.classic.WhereParser: org.hibernate.hql.internal.classic.PathExpressionParser pathExpressionParser>;
+
+        $r7 = r0.<org.hibernate.hql.internal.classic.PathExpressionParser$CollectionElement: java.lang.String[] elementColumns>;
+
+        r9 = virtualinvoke $r8.<org.hibernate.hql.internal.classic.PathExpressionParser: java.lang.String continueFromManyToMany(java.lang.String,java.lang.String[],org.hibernate.hql.internal.classic.QueryTranslatorImpl)>(r4, $r7, r6);
+
+        goto label3;
+
+     label2:
+        $r10 = new org.hibernate.QueryException;
+
+        specialinvoke $r10.<org.hibernate.QueryException: void <init>(java.lang.String)>("illegally dereferenced collection element");
+
+        $r11 = (java.lang.Throwable) $r10;
+
+        throw $r11;
+
+     label3:
+        return r9;
+    }
+
+    public void token(java.lang.String, org.hibernate.hql.internal.classic.QueryTranslatorImpl) throws org.hibernate.QueryException
+    {
+        java.util.Locale $r1;
+        java.util.Map $r20;
+        org.hibernate.engine.spi.SessionFactoryImplementor $r19;
+        boolean $z0, $z1, $z2, $z3, $z4, $z5, $z6, $z7, $z8, $z9, $z10, $z11, $z12, $z13, $z14, $z15, z16, $z17, $z18, $z19, $z20, $z21;
+        org.hibernate.hql.internal.classic.QueryTranslatorImpl r4, $r28;
+        java.util.Set $r5, $r14, $r25;
+        java.lang.StringBuilder $r15, $r16, $r18, $r27;
+        org.hibernate.QueryException $r26;
+        java.lang.Throwable $r29;
+        org.hibernate.hql.internal.classic.WhereParser r3;
+        int $i0, $i1, $i2, $i3, $i4, $i5, $i6, $i7, $i9;
+        java.lang.Boolean $r9, $r10, $r12;
+        java.lang.String r0, r2, $r21, $r22;
+        java.util.LinkedList $r6, $r7, $r11, $r13;
+        java.lang.Object $r8;
+
+        r3 := @this: org.hibernate.hql.internal.classic.WhereParser;
+
+        r0 := @parameter0: java.lang.String;
+
+        r4 := @parameter1: org.hibernate.hql.internal.classic.QueryTranslatorImpl;
+
+        $r1 = <java.util.Locale: java.util.Locale ROOT>;
+
+        r2 = virtualinvoke r0.<java.lang.String: java.lang.String toLowerCase(java.util.Locale)>($r1);
+
+        $z0 = virtualinvoke r0.<java.lang.String: boolean equals(java.lang.Object)>("[");
+
+        if $z0 == false goto label02;
+
+        $z15 = r3.<org.hibernate.hql.internal.classic.WhereParser: boolean expectingPathContinuation>;
+
+        if $z15 != 0 goto label02;
+
+        r3.<org.hibernate.hql.internal.classic.WhereParser: boolean expectingPathContinuation> = 0;
+
+        $i7 = r3.<org.hibernate.hql.internal.classic.WhereParser: int expectingIndex>;
+
+        if $i7 != 0 goto label01;
+
+        $r26 = new org.hibernate.QueryException;
+
+        specialinvoke $r26.<org.hibernate.QueryException: void <init>(java.lang.String)>("unexpected [");
+
+        $r29 = (java.lang.Throwable) $r26;
+
+        throw $r29;
+
+     label01:
+        return;
+
+     label02:
+        $z1 = virtualinvoke r0.<java.lang.String: boolean equals(java.lang.Object)>("]");
+
+        if $z1 == false goto label03;
+
+        $i5 = r3.<org.hibernate.hql.internal.classic.WhereParser: int expectingIndex>;
+
+        $i6 = $i5 - 1;
+
+        r3.<org.hibernate.hql.internal.classic.WhereParser: int expectingIndex> = $i6;
+
+        r3.<org.hibernate.hql.internal.classic.WhereParser: boolean expectingPathContinuation> = 1;
+
+        return;
+
+     label03:
+        $z2 = r3.<org.hibernate.hql.internal.classic.WhereParser: boolean expectingPathContinuation>;
+
+        if $z2 == false goto label04;
+
+        z16 = specialinvoke r3.<org.hibernate.hql.internal.classic.WhereParser: boolean continuePathExpression(java.lang.String,org.hibernate.hql.internal.classic.QueryTranslatorImpl)>(r0, r4);
+
+        if z16 == false goto label04;
+
+        return;
+
+     label04:
+        $z3 = r3.<org.hibernate.hql.internal.classic.WhereParser: boolean inSubselect>;
+
+        if $z3 != 0 goto label06;
+
+        $z13 = virtualinvoke r2.<java.lang.String: boolean equals(java.lang.Object)>("select");
+
+        if $z13 != 0 goto label05;
+
+        $z14 = virtualinvoke r2.<java.lang.String: boolean equals(java.lang.Object)>("from");
+
+        if $z14 == false goto label06;
+
+     label05:
+        r3.<org.hibernate.hql.internal.classic.WhereParser: boolean inSubselect> = 1;
+
+        $r27 = new java.lang.StringBuilder;
+
+        specialinvoke $r27.<java.lang.StringBuilder: void <init>(int)>(20);
+
+        r3.<org.hibernate.hql.internal.classic.WhereParser: java.lang.StringBuilder subselect> = $r27;
+
+     label06:
+        $z17 = r3.<org.hibernate.hql.internal.classic.WhereParser: boolean inSubselect>;
+
+        if $z17 == false goto label08;
+
+        $z12 = virtualinvoke r0.<java.lang.String: boolean equals(java.lang.Object)>(")");
+
+        if $z12 == false goto label08;
+
+        $i2 = r3.<org.hibernate.hql.internal.classic.WhereParser: int bracketsSinceSelect>;
+
+        $i3 = $i2 - 1;
+
+        r3.<org.hibernate.hql.internal.classic.WhereParser: int bracketsSinceSelect> = $i3;
+
+        $i4 = r3.<org.hibernate.hql.internal.classic.WhereParser: int bracketsSinceSelect>;
+
+        $i9 = (int) -1;
+
+        if $i4 != $i9 goto label08;
+
+        $r28 = new org.hibernate.hql.internal.classic.QueryTranslatorImpl;
+
+        $r18 = r3.<org.hibernate.hql.internal.classic.WhereParser: java.lang.StringBuilder subselect>;
+
+        $r21 = virtualinvoke $r18.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        $r20 = virtualinvoke r4.<org.hibernate.hql.internal.classic.QueryTranslatorImpl: java.util.Map getEnabledFilters()>();
+
+        $r19 = virtualinvoke r4.<org.hibernate.hql.internal.classic.QueryTranslatorImpl: org.hibernate.engine.spi.SessionFactoryImplementor getFactory()>();
+
+        specialinvoke $r28.<org.hibernate.hql.internal.classic.QueryTranslatorImpl: void <init>(java.lang.String,java.util.Map,org.hibernate.engine.spi.SessionFactoryImplementor)>($r21, $r20, $r19);
+
+        virtualinvoke $r28.<org.hibernate.hql.internal.classic.QueryTranslatorImpl: void compile(org.hibernate.hql.internal.classic.QueryTranslatorImpl)>(r4);
+
+        goto label07;
+
+     label07:
+        $r22 = virtualinvoke $r28.<org.hibernate.hql.internal.classic.QueryTranslatorImpl: java.lang.String getSQLString()>();
+
+        virtualinvoke r3.<org.hibernate.hql.internal.classic.WhereParser: void appendToken(org.hibernate.hql.internal.classic.QueryTranslatorImpl,java.lang.String)>(r4, $r22);
+
+        r3.<org.hibernate.hql.internal.classic.WhereParser: boolean inSubselect> = 0;
+
+        r3.<org.hibernate.hql.internal.classic.WhereParser: int bracketsSinceSelect> = 0;
+
+     label08:
+        $z18 = r3.<org.hibernate.hql.internal.classic.WhereParser: boolean inSubselect>;
+
+        if $z18 == false goto label10;
+
+        $z11 = virtualinvoke r0.<java.lang.String: boolean equals(java.lang.Object)>("(");
+
+        if $z11 == false goto label09;
+
+        $i0 = r3.<org.hibernate.hql.internal.classic.WhereParser: int bracketsSinceSelect>;
+
+        $i1 = $i0 + 1;
+
+        r3.<org.hibernate.hql.internal.classic.WhereParser: int bracketsSinceSelect> = $i1;
+
+     label09:
+        $r15 = r3.<org.hibernate.hql.internal.classic.WhereParser: java.lang.StringBuilder subselect>;
+
+        $r16 = virtualinvoke $r15.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r0);
+
+        virtualinvoke $r16.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(32);
+
+        return;
+
+     label10:
+        specialinvoke r3.<org.hibernate.hql.internal.classic.WhereParser: void specialCasesBefore(java.lang.String)>(r2);
+
+        $z4 = r3.<org.hibernate.hql.internal.classic.WhereParser: boolean betweenSpecialCase>;
+
+        if $z4 != 0 goto label11;
+
+        $r14 = <org.hibernate.hql.internal.classic.WhereParser: java.util.Set EXPRESSION_TERMINATORS>;
+
+        $z10 = interfaceinvoke $r14.<java.util.Set: boolean contains(java.lang.Object)>(r2);
+
+        if $z10 == false goto label11;
+
+        specialinvoke r3.<org.hibernate.hql.internal.classic.WhereParser: void closeExpression(org.hibernate.hql.internal.classic.QueryTranslatorImpl,java.lang.String)>(r4, r2);
+
+     label11:
+        $r25 = <org.hibernate.hql.internal.classic.WhereParser: java.util.Set BOOLEAN_OPERATORS>;
+
+        $z19 = interfaceinvoke $r25.<java.util.Set: boolean contains(java.lang.Object)>(r2);
+
+        if $z19 == false goto label12;
+
+        $r11 = r3.<org.hibernate.hql.internal.classic.WhereParser: java.util.LinkedList booleanTests>;
+
+        virtualinvoke $r11.<java.util.LinkedList: java.lang.Object removeLast()>();
+
+        $r13 = r3.<org.hibernate.hql.internal.classic.WhereParser: java.util.LinkedList booleanTests>;
+
+        $r12 = <java.lang.Boolean: java.lang.Boolean TRUE>;
+
+        virtualinvoke $r13.<java.util.LinkedList: void addLast(java.lang.Object)>($r12);
+
+     label12:
+        $z5 = virtualinvoke r2.<java.lang.String: boolean equals(java.lang.Object)>("not");
+
+        if $z5 == false goto label17;
+
+        $r7 = r3.<org.hibernate.hql.internal.classic.WhereParser: java.util.LinkedList nots>;
+
+        $r6 = r3.<org.hibernate.hql.internal.classic.WhereParser: java.util.LinkedList nots>;
+
+        $r8 = virtualinvoke $r6.<java.util.LinkedList: java.lang.Object removeLast()>();
+
+        $r9 = (java.lang.Boolean) $r8;
+
+        $z8 = virtualinvoke $r9.<java.lang.Boolean: boolean booleanValue()>();
+
+        if $z8 != 0 goto label13;
+
+        $z20 = 1;
+
+        goto label14;
+
+     label13:
+        $z20 = 0;
+
+     label14:
+        $r10 = staticinvoke <java.lang.Boolean: java.lang.Boolean valueOf(boolean)>($z20);
+
+        virtualinvoke $r7.<java.util.LinkedList: void addLast(java.lang.Object)>($r10);
+
+        $z9 = r3.<org.hibernate.hql.internal.classic.WhereParser: boolean negated>;
+
+        if $z9 != 0 goto label15;
+
+        $z21 = 1;
+
+        goto label16;
+
+     label15:
+        $z21 = 0;
+
+     label16:
+        r3.<org.hibernate.hql.internal.classic.WhereParser: boolean negated> = $z21;
+
+        return;
+
+     label17:
+        specialinvoke r3.<org.hibernate.hql.internal.classic.WhereParser: void doToken(java.lang.String,org.hibernate.hql.internal.classic.QueryTranslatorImpl)>(r0, r4);
+
+        $z6 = r3.<org.hibernate.hql.internal.classic.WhereParser: boolean betweenSpecialCase>;
+
+        if $z6 != 0 goto label18;
+
+        $r5 = <org.hibernate.hql.internal.classic.WhereParser: java.util.Set EXPRESSION_OPENERS>;
+
+        $z7 = interfaceinvoke $r5.<java.util.Set: boolean contains(java.lang.Object)>(r2);
+
+        if $z7 == false goto label18;
+
+        specialinvoke r3.<org.hibernate.hql.internal.classic.WhereParser: void openExpression(org.hibernate.hql.internal.classic.QueryTranslatorImpl,java.lang.String)>(r4, r2);
+
+     label18:
+        specialinvoke r3.<org.hibernate.hql.internal.classic.WhereParser: void specialCasesAfter(java.lang.String)>(r2);
+
+        return;
+    }
+
+    public void start(org.hibernate.hql.internal.classic.QueryTranslatorImpl) throws org.hibernate.QueryException
+    {
+        org.hibernate.hql.internal.classic.QueryTranslatorImpl r1;
+        org.hibernate.hql.internal.classic.WhereParser r0;
+
+        r0 := @this: org.hibernate.hql.internal.classic.WhereParser;
+
+        r1 := @parameter0: org.hibernate.hql.internal.classic.QueryTranslatorImpl;
+
+        virtualinvoke r0.<org.hibernate.hql.internal.classic.WhereParser: void token(java.lang.String,org.hibernate.hql.internal.classic.QueryTranslatorImpl)>("(", r1);
+
+        return;
+    }
+
+    public void end(org.hibernate.hql.internal.classic.QueryTranslatorImpl) throws org.hibernate.QueryException
+    {
+        java.lang.Throwable $r9;
+        org.hibernate.hql.internal.classic.PathExpressionParser $r2;
+        org.hibernate.hql.internal.classic.QueryTranslatorImpl r1;
+        org.hibernate.hql.internal.classic.WhereParser r0;
+        java.lang.String[] $r4, $r5;
+        org.hibernate.hql.internal.classic.PathExpressionParser$CollectionElement r3;
+        int $i0;
+        java.lang.String $r6;
+        org.hibernate.QueryException $r8;
+        boolean $z0;
+
+        r0 := @this: org.hibernate.hql.internal.classic.WhereParser;
+
+        r1 := @parameter0: org.hibernate.hql.internal.classic.QueryTranslatorImpl;
+
+        $z0 = r0.<org.hibernate.hql.internal.classic.WhereParser: boolean expectingPathContinuation>;
+
+        if $z0 == false goto label2;
+
+        r0.<org.hibernate.hql.internal.classic.WhereParser: boolean expectingPathContinuation> = 0;
+
+        $r2 = r0.<org.hibernate.hql.internal.classic.WhereParser: org.hibernate.hql.internal.classic.PathExpressionParser pathExpressionParser>;
+
+        r3 = virtualinvoke $r2.<org.hibernate.hql.internal.classic.PathExpressionParser: org.hibernate.hql.internal.classic.PathExpressionParser$CollectionElement lastCollectionElement()>();
+
+        $r4 = r3.<org.hibernate.hql.internal.classic.PathExpressionParser$CollectionElement: java.lang.String[] elementColumns>;
+
+        $i0 = lengthof $r4;
+
+        if $i0 == 1 goto label1;
+
+        $r8 = new org.hibernate.QueryException;
+
+        specialinvoke $r8.<org.hibernate.QueryException: void <init>(java.lang.String)>("path expression ended in composite collection element");
+
+        $r9 = (java.lang.Throwable) $r8;
+
+        throw $r9;
+
+     label1:
+        $r5 = r3.<org.hibernate.hql.internal.classic.PathExpressionParser$CollectionElement: java.lang.String[] elementColumns>;
+
+        $r6 = $r5[0];
+
+        virtualinvoke r0.<org.hibernate.hql.internal.classic.WhereParser: void appendToken(org.hibernate.hql.internal.classic.QueryTranslatorImpl,java.lang.String)>(r1, $r6);
+
+        specialinvoke r0.<org.hibernate.hql.internal.classic.WhereParser: void addToCurrentJoin(org.hibernate.hql.internal.classic.PathExpressionParser$CollectionElement)>(r3);
+
+     label2:
+        virtualinvoke r0.<org.hibernate.hql.internal.classic.WhereParser: void token(java.lang.String,org.hibernate.hql.internal.classic.QueryTranslatorImpl)>(")", r1);
+
+        return;
+    }
+
+    private void closeExpression(org.hibernate.hql.internal.classic.QueryTranslatorImpl, java.lang.String)
+    {
+        org.hibernate.hql.internal.classic.WhereParser r0;
+        int $i0;
+        java.lang.Boolean $r3, $r13, $r22;
+        java.lang.String $r9, r14, $r20, $r24;
+        java.util.LinkedList $r1, $r4, $r7, $r11, $r16, $r17, $r21, $r23;
+        boolean $z0, $z1, $z2, $z3, $z4;
+        org.hibernate.hql.internal.classic.QueryTranslatorImpl r15;
+        java.lang.Object $r2, $r5, $r8, $r12, $r18;
+        java.lang.StringBuilder r6, $r10, $r19;
+
+        r0 := @this: org.hibernate.hql.internal.classic.WhereParser;
+
+        r15 := @parameter0: org.hibernate.hql.internal.classic.QueryTranslatorImpl;
+
+        r14 := @parameter1: java.lang.String;
+
+        $r1 = r0.<org.hibernate.hql.internal.classic.WhereParser: java.util.LinkedList booleanTests>;
+
+        $r2 = virtualinvoke $r1.<java.util.LinkedList: java.lang.Object removeLast()>();
+
+        $r3 = (java.lang.Boolean) $r2;
+
+        $z0 = virtualinvoke $r3.<java.lang.Boolean: boolean booleanValue()>();
+
+        if $z0 == false goto label2;
+
+        $r16 = r0.<org.hibernate.hql.internal.classic.WhereParser: java.util.LinkedList booleanTests>;
+
+        $i0 = virtualinvoke $r16.<java.util.LinkedList: int size()>();
+
+        if $i0 <= 0 goto label1;
+
+        $r21 = r0.<org.hibernate.hql.internal.classic.WhereParser: java.util.LinkedList booleanTests>;
+
+        virtualinvoke $r21.<java.util.LinkedList: java.lang.Object removeLast()>();
+
+        $r23 = r0.<org.hibernate.hql.internal.classic.WhereParser: java.util.LinkedList booleanTests>;
+
+        $r22 = <java.lang.Boolean: java.lang.Boolean TRUE>;
+
+        virtualinvoke $r23.<java.util.LinkedList: void addLast(java.lang.Object)>($r22);
+
+     label1:
+        $r17 = r0.<org.hibernate.hql.internal.classic.WhereParser: java.util.LinkedList joins>;
+
+        $r18 = virtualinvoke $r17.<java.util.LinkedList: java.lang.Object removeLast()>();
+
+        $r19 = (java.lang.StringBuilder) $r18;
+
+        $r20 = virtualinvoke $r19.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        virtualinvoke r0.<org.hibernate.hql.internal.classic.WhereParser: void appendToken(org.hibernate.hql.internal.classic.QueryTranslatorImpl,java.lang.String)>(r15, $r20);
+
+        goto label3;
+
+     label2:
+        $r4 = r0.<org.hibernate.hql.internal.classic.WhereParser: java.util.LinkedList joins>;
+
+        $r5 = virtualinvoke $r4.<java.util.LinkedList: java.lang.Object removeLast()>();
+
+        r6 = (java.lang.StringBuilder) $r5;
+
+        $r7 = r0.<org.hibernate.hql.internal.classic.WhereParser: java.util.LinkedList joins>;
+
+        $r8 = virtualinvoke $r7.<java.util.LinkedList: java.lang.Object getLast()>();
+
+        $r10 = (java.lang.StringBuilder) $r8;
+
+        $r9 = virtualinvoke r6.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        virtualinvoke $r10.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r9);
+
+     label3:
+        $r11 = r0.<org.hibernate.hql.internal.classic.WhereParser: java.util.LinkedList nots>;
+
+        $r12 = virtualinvoke $r11.<java.util.LinkedList: java.lang.Object removeLast()>();
+
+        $r13 = (java.lang.Boolean) $r12;
+
+        $z1 = virtualinvoke $r13.<java.lang.Boolean: boolean booleanValue()>();
+
+        if $z1 == false goto label6;
+
+        $z2 = r0.<org.hibernate.hql.internal.classic.WhereParser: boolean negated>;
+
+        if $z2 != 0 goto label4;
+
+        $z3 = 1;
+
+        goto label5;
+
+     label4:
+        $z3 = 0;
+
+     label5:
+        r0.<org.hibernate.hql.internal.classic.WhereParser: boolean negated> = $z3;
+
+     label6:
+        $r24 = ")";
+
+        $z4 = virtualinvoke $r24.<java.lang.String: boolean equals(java.lang.Object)>(r14);
+
+        if $z4 != 0 goto label7;
+
+        virtualinvoke r0.<org.hibernate.hql.internal.classic.WhereParser: void appendToken(org.hibernate.hql.internal.classic.QueryTranslatorImpl,java.lang.String)>(r15, ")");
+
+     label7:
+        return;
+    }
+
+    private void openExpression(org.hibernate.hql.internal.classic.QueryTranslatorImpl, java.lang.String)
+    {
+        org.hibernate.hql.internal.classic.QueryTranslatorImpl r9;
+        org.hibernate.hql.internal.classic.WhereParser r0;
+        java.lang.Boolean $r1, $r3;
+        java.lang.StringBuilder $r5;
+        java.lang.String r7, $r8;
+        java.util.LinkedList $r2, $r4, $r6;
+        boolean $z0;
+
+        r0 := @this: org.hibernate.hql.internal.classic.WhereParser;
+
+        r9 := @parameter0: org.hibernate.hql.internal.classic.QueryTranslatorImpl;
+
+        r7 := @parameter1: java.lang.String;
+
+        $r2 = r0.<org.hibernate.hql.internal.classic.WhereParser: java.util.LinkedList nots>;
+
+        $r1 = <java.lang.Boolean: java.lang.Boolean FALSE>;
+
+        virtualinvoke $r2.<java.util.LinkedList: void addLast(java.lang.Object)>($r1);
+
+        $r4 = r0.<org.hibernate.hql.internal.classic.WhereParser: java.util.LinkedList booleanTests>;
+
+        $r3 = <java.lang.Boolean: java.lang.Boolean FALSE>;
+
+        virtualinvoke $r4.<java.util.LinkedList: void addLast(java.lang.Object)>($r3);
+
+        $r6 = r0.<org.hibernate.hql.internal.classic.WhereParser: java.util.LinkedList joins>;
+
+        $r5 = new java.lang.StringBuilder;
+
+        specialinvoke $r5.<java.lang.StringBuilder: void <init>()>();
+
+        virtualinvoke $r6.<java.util.LinkedList: void addLast(java.lang.Object)>($r5);
+
+        $r8 = "(";
+
+        $z0 = virtualinvoke $r8.<java.lang.String: boolean equals(java.lang.Object)>(r7);
+
+        if $z0 != 0 goto label1;
+
+        virtualinvoke r0.<org.hibernate.hql.internal.classic.WhereParser: void appendToken(org.hibernate.hql.internal.classic.QueryTranslatorImpl,java.lang.String)>(r9, "(");
+
+     label1:
+        return;
+    }
+
+    private void preprocess(java.lang.String, org.hibernate.hql.internal.classic.QueryTranslatorImpl) throws org.hibernate.QueryException
+    {
+        org.hibernate.hql.internal.classic.WhereParser r4;
+        java.lang.String[] r1;
+        org.hibernate.engine.internal.JoinSequence $r10;
+        int $i0, $i1, $i2, $i3, $i4, i5, $i6, $i7;
+        java.lang.String r0, $r2, $r3, $r12, $r14, $r15;
+        boolean $z0, $z1;
+        org.hibernate.hql.internal.classic.PathExpressionParser $r6, $r7, $r8, $r9, $r11, $r13;
+        org.hibernate.hql.internal.classic.QueryTranslatorImpl r5;
+
+        r4 := @this: org.hibernate.hql.internal.classic.WhereParser;
+
+        r0 := @parameter0: java.lang.String;
+
+        r5 := @parameter1: org.hibernate.hql.internal.classic.QueryTranslatorImpl;
+
+        r1 = staticinvoke <org.hibernate.internal.util.StringHelper: java.lang.String[] split(java.lang.String,java.lang.String,boolean)>(".", r0, 1);
+
+        $i0 = lengthof r1;
+
+        if $i0 <= 5 goto label4;
+
+        $r3 = "elements";
+
+        $i1 = lengthof r1;
+
+        $i2 = $i1 - 1;
+
+        $r2 = r1[$i2];
+
+        $z0 = virtualinvoke $r3.<java.lang.String: boolean equals(java.lang.Object)>($r2);
+
+        if $z0 != 0 goto label1;
+
+        $r15 = "indices";
+
+        $i3 = lengthof r1;
+
+        $i4 = $i3 - 1;
+
+        $r14 = r1[$i4];
+
+        $z1 = virtualinvoke $r15.<java.lang.String: boolean equals(java.lang.Object)>($r14);
+
+        if $z1 == false goto label4;
+
+     label1:
+        $r6 = r4.<org.hibernate.hql.internal.classic.WhereParser: org.hibernate.hql.internal.classic.PathExpressionParser pathExpressionParser>;
+
+        virtualinvoke $r6.<org.hibernate.hql.internal.classic.PathExpressionParser: void start(org.hibernate.hql.internal.classic.QueryTranslatorImpl)>(r5);
+
+        i5 = 0;
+
+     label2:
+        $i6 = lengthof r1;
+
+        $i7 = $i6 - 3;
+
+        if i5 >= $i7 goto label3;
+
+        $r13 = r4.<org.hibernate.hql.internal.classic.WhereParser: org.hibernate.hql.internal.classic.PathExpressionParser pathExpressionParser>;
+
+        $r12 = r1[i5];
+
+        virtualinvoke $r13.<org.hibernate.hql.internal.classic.PathExpressionParser: void token(java.lang.String,org.hibernate.hql.internal.classic.QueryTranslatorImpl)>($r12, r5);
+
+        i5 = i5 + 1;
+
+        goto label2;
+
+     label3:
+        $r7 = r4.<org.hibernate.hql.internal.classic.WhereParser: org.hibernate.hql.internal.classic.PathExpressionParser pathExpressionParser>;
+
+        virtualinvoke $r7.<org.hibernate.hql.internal.classic.PathExpressionParser: void token(java.lang.String,org.hibernate.hql.internal.classic.QueryTranslatorImpl)>(null, r5);
+
+        $r8 = r4.<org.hibernate.hql.internal.classic.WhereParser: org.hibernate.hql.internal.classic.PathExpressionParser pathExpressionParser>;
+
+        virtualinvoke $r8.<org.hibernate.hql.internal.classic.PathExpressionParser: void end(org.hibernate.hql.internal.classic.QueryTranslatorImpl)>(r5);
+
+        $r9 = r4.<org.hibernate.hql.internal.classic.WhereParser: org.hibernate.hql.internal.classic.PathExpressionParser pathExpressionParser>;
+
+        $r10 = virtualinvoke $r9.<org.hibernate.hql.internal.classic.PathExpressionParser: org.hibernate.engine.internal.JoinSequence getWhereJoin()>();
+
+        specialinvoke r4.<org.hibernate.hql.internal.classic.WhereParser: void addJoin(org.hibernate.engine.internal.JoinSequence,org.hibernate.hql.internal.classic.QueryTranslatorImpl)>($r10, r5);
+
+        $r11 = r4.<org.hibernate.hql.internal.classic.WhereParser: org.hibernate.hql.internal.classic.PathExpressionParser pathExpressionParser>;
+
+        virtualinvoke $r11.<org.hibernate.hql.internal.classic.PathExpressionParser: void ignoreInitialJoin()>();
+
+     label4:
+        return;
+    }
+
+    private void doPathExpression(java.lang.String, org.hibernate.hql.internal.classic.QueryTranslatorImpl) throws org.hibernate.QueryException
+    {
+        org.hibernate.hql.internal.classic.WhereParser r0;
+        java.util.StringTokenizer $r3;
+        org.hibernate.engine.internal.JoinSequence $r9;
+        java.util.Map $r13;
+        int $i0, $i1;
+        java.lang.String r1, $r11, $r14, $r16, $r20;
+        boolean $z0, $z1, $z2;
+        org.hibernate.hql.internal.classic.PathExpressionParser $r4, $r5, $r6, $r7, $r8, $r10, $r12, $r15, $r19;
+        org.hibernate.hql.internal.classic.QueryTranslatorImpl r2;
+        org.hibernate.persister.collection.QueryableCollection $r17;
+        java.io.Serializable[] $r18;
+
+        r0 := @this: org.hibernate.hql.internal.classic.WhereParser;
+
+        r1 := @parameter0: java.lang.String;
+
+        r2 := @parameter1: org.hibernate.hql.internal.classic.QueryTranslatorImpl;
+
+        specialinvoke r0.<org.hibernate.hql.internal.classic.WhereParser: void preprocess(java.lang.String,org.hibernate.hql.internal.classic.QueryTranslatorImpl)>(r1, r2);
+
+        $r3 = new java.util.StringTokenizer;
+
+        specialinvoke $r3.<java.util.StringTokenizer: void <init>(java.lang.String,java.lang.String,boolean)>(r1, ".", 1);
+
+        $r4 = r0.<org.hibernate.hql.internal.classic.WhereParser: org.hibernate.hql.internal.classic.PathExpressionParser pathExpressionParser>;
+
+        virtualinvoke $r4.<org.hibernate.hql.internal.classic.PathExpressionParser: void start(org.hibernate.hql.internal.classic.QueryTranslatorImpl)>(r2);
+
+     label1:
+        $z0 = virtualinvoke $r3.<java.util.StringTokenizer: boolean hasMoreTokens()>();
+
+        if $z0 == false goto label2;
+
+        $r19 = r0.<org.hibernate.hql.internal.classic.WhereParser: org.hibernate.hql.internal.classic.PathExpressionParser pathExpressionParser>;
+
+        $r20 = virtualinvoke $r3.<java.util.StringTokenizer: java.lang.String nextToken()>();
+
+        virtualinvoke $r19.<org.hibernate.hql.internal.classic.PathExpressionParser: void token(java.lang.String,org.hibernate.hql.internal.classic.QueryTranslatorImpl)>($r20, r2);
+
+        goto label1;
+
+     label2:
+        $r5 = r0.<org.hibernate.hql.internal.classic.WhereParser: org.hibernate.hql.internal.classic.PathExpressionParser pathExpressionParser>;
+
+        virtualinvoke $r5.<org.hibernate.hql.internal.classic.PathExpressionParser: void end(org.hibernate.hql.internal.classic.QueryTranslatorImpl)>(r2);
+
+        $r6 = r0.<org.hibernate.hql.internal.classic.WhereParser: org.hibernate.hql.internal.classic.PathExpressionParser pathExpressionParser>;
+
+        $z1 = virtualinvoke $r6.<org.hibernate.hql.internal.classic.PathExpressionParser: boolean isCollectionValued()>();
+
+        if $z1 == false goto label3;
+
+        specialinvoke r0.<org.hibernate.hql.internal.classic.WhereParser: void openExpression(org.hibernate.hql.internal.classic.QueryTranslatorImpl,java.lang.String)>(r2, "");
+
+        $r12 = r0.<org.hibernate.hql.internal.classic.WhereParser: org.hibernate.hql.internal.classic.PathExpressionParser pathExpressionParser>;
+
+        $r13 = virtualinvoke r2.<org.hibernate.hql.internal.classic.QueryTranslatorImpl: java.util.Map getEnabledFilters()>();
+
+        $r14 = virtualinvoke $r12.<org.hibernate.hql.internal.classic.PathExpressionParser: java.lang.String getCollectionSubquery(java.util.Map)>($r13);
+
+        virtualinvoke r0.<org.hibernate.hql.internal.classic.WhereParser: void appendToken(org.hibernate.hql.internal.classic.QueryTranslatorImpl,java.lang.String)>(r2, $r14);
+
+        specialinvoke r0.<org.hibernate.hql.internal.classic.WhereParser: void closeExpression(org.hibernate.hql.internal.classic.QueryTranslatorImpl,java.lang.String)>(r2, "");
+
+        $r15 = r0.<org.hibernate.hql.internal.classic.WhereParser: org.hibernate.hql.internal.classic.PathExpressionParser pathExpressionParser>;
+
+        $r16 = virtualinvoke $r15.<org.hibernate.hql.internal.classic.PathExpressionParser: java.lang.String getCollectionRole()>();
+
+        $r17 = virtualinvoke r2.<org.hibernate.hql.internal.classic.QueryTranslatorImpl: org.hibernate.persister.collection.QueryableCollection getCollectionPersister(java.lang.String)>($r16);
+
+        $r18 = interfaceinvoke $r17.<org.hibernate.persister.collection.QueryableCollection: java.io.Serializable[] getCollectionSpaces()>();
+
+        virtualinvoke r2.<org.hibernate.hql.internal.classic.QueryTranslatorImpl: void addQuerySpaces(java.io.Serializable[])>($r18);
+
+        goto label5;
+
+     label3:
+        $r7 = r0.<org.hibernate.hql.internal.classic.WhereParser: org.hibernate.hql.internal.classic.PathExpressionParser pathExpressionParser>;
+
+        $z2 = virtualinvoke $r7.<org.hibernate.hql.internal.classic.PathExpressionParser: boolean isExpectingCollectionIndex()>();
+
+        if $z2 == false goto label4;
+
+        $i0 = r0.<org.hibernate.hql.internal.classic.WhereParser: int expectingIndex>;
+
+        $i1 = $i0 + 1;
+
+        r0.<org.hibernate.hql.internal.classic.WhereParser: int expectingIndex> = $i1;
+
+        goto label5;
+
+     label4:
+        $r8 = r0.<org.hibernate.hql.internal.classic.WhereParser: org.hibernate.hql.internal.classic.PathExpressionParser pathExpressionParser>;
+
+        $r9 = virtualinvoke $r8.<org.hibernate.hql.internal.classic.PathExpressionParser: org.hibernate.engine.internal.JoinSequence getWhereJoin()>();
+
+        specialinvoke r0.<org.hibernate.hql.internal.classic.WhereParser: void addJoin(org.hibernate.engine.internal.JoinSequence,org.hibernate.hql.internal.classic.QueryTranslatorImpl)>($r9, r2);
+
+        $r10 = r0.<org.hibernate.hql.internal.classic.WhereParser: org.hibernate.hql.internal.classic.PathExpressionParser pathExpressionParser>;
+
+        $r11 = virtualinvoke $r10.<org.hibernate.hql.internal.classic.PathExpressionParser: java.lang.String getWhereColumn()>();
+
+        virtualinvoke r0.<org.hibernate.hql.internal.classic.WhereParser: void appendToken(org.hibernate.hql.internal.classic.QueryTranslatorImpl,java.lang.String)>(r2, $r11);
+
+     label5:
+        return;
+    }
+
+    private void addJoin(org.hibernate.engine.internal.JoinSequence, org.hibernate.hql.internal.classic.QueryTranslatorImpl) throws org.hibernate.QueryException
+    {
+        org.hibernate.hql.internal.classic.PathExpressionParser $r2;
+        org.hibernate.hql.internal.classic.QueryTranslatorImpl r0;
+        org.hibernate.hql.internal.classic.WhereParser r1;
+        org.hibernate.sql.JoinFragment $r6;
+        org.hibernate.engine.internal.JoinSequence r3;
+        java.util.Map $r5;
+        java.lang.String $r4, $r7;
+
+        r1 := @this: org.hibernate.hql.internal.classic.WhereParser;
+
+        r3 := @parameter0: org.hibernate.engine.internal.JoinSequence;
+
+        r0 := @parameter1: org.hibernate.hql.internal.classic.QueryTranslatorImpl;
+
+        $r2 = r1.<org.hibernate.hql.internal.classic.WhereParser: org.hibernate.hql.internal.classic.PathExpressionParser pathExpressionParser>;
+
+        $r4 = virtualinvoke $r2.<org.hibernate.hql.internal.classic.PathExpressionParser: java.lang.String getName()>();
+
+        virtualinvoke r0.<org.hibernate.hql.internal.classic.QueryTranslatorImpl: void addFromJoinOnly(java.lang.String,org.hibernate.engine.internal.JoinSequence)>($r4, r3);
+
+        $r5 = virtualinvoke r0.<org.hibernate.hql.internal.classic.QueryTranslatorImpl: java.util.Map getEnabledFilters()>();
+
+        $r6 = virtualinvoke r3.<org.hibernate.engine.internal.JoinSequence: org.hibernate.sql.JoinFragment toJoinFragment(java.util.Map,boolean)>($r5, 1);
+
+        $r7 = virtualinvoke $r6.<org.hibernate.sql.JoinFragment: java.lang.String toWhereFragmentString()>();
+
+        specialinvoke r1.<org.hibernate.hql.internal.classic.WhereParser: void addToCurrentJoin(java.lang.String)>($r7);
+
+        goto label1;
+
+     label1:
+        return;
+    }
+
+    private void doToken(java.lang.String, org.hibernate.hql.internal.classic.QueryTranslatorImpl) throws org.hibernate.QueryException
+    {
+        java.util.Locale $r5;
+        java.util.Map $r6;
+        org.hibernate.engine.spi.SessionFactoryImplementor $r9, $r11, $r15;
+        boolean $z0, $z1, $z2, $z3, $z4, $z5, $z6, $z7;
+        org.hibernate.hql.internal.classic.QueryTranslatorImpl r0;
+        org.hibernate.type.LiteralType $r17;
+        java.lang.Exception $r29;
+        org.hibernate.dialect.Dialect $r16;
+        java.lang.StringBuilder $r21, $r22, $r32, $r33, $r38, $r39, $r47, $r50, $r52;
+        org.hibernate.QueryException $r48, $r49, $r51, $r53;
+        java.lang.Throwable $r54, $r55, $r56, $r57;
+        org.hibernate.hql.internal.classic.WhereParser r3;
+        org.hibernate.persister.entity.Queryable r42;
+        int $i0, $i1, i2, $i4;
+        java.lang.String r1, $r2, $r4, $r7, $r13, $r18, $r23, $r24, $r26, $r27, $r28, $r34, $r40, r41, r43, $r45, r46;
+        java.lang.NumberFormatException $r35;
+        java.lang.Object $r8, $r10;
+        java.lang.Class $r12;
+        org.hibernate.type.TypeResolver $r14;
+        org.hibernate.type.Type r44;
+
+        r3 := @this: org.hibernate.hql.internal.classic.WhereParser;
+
+        r1 := @parameter0: java.lang.String;
+
+        r0 := @parameter1: org.hibernate.hql.internal.classic.QueryTranslatorImpl;
+
+        $r2 = staticinvoke <org.hibernate.internal.util.StringHelper: java.lang.String root(java.lang.String)>(r1);
+
+        $z0 = virtualinvoke r0.<org.hibernate.hql.internal.classic.QueryTranslatorImpl: boolean isName(java.lang.String)>($r2);
+
+        if $z0 == false goto label01;
+
+        $r28 = virtualinvoke r0.<org.hibernate.hql.internal.classic.QueryTranslatorImpl: java.lang.String unalias(java.lang.String)>(r1);
+
+        specialinvoke r3.<org.hibernate.hql.internal.classic.WhereParser: void doPathExpression(java.lang.String,org.hibernate.hql.internal.classic.QueryTranslatorImpl)>($r28, r0);
+
+        goto label22;
+
+     label01:
+        $z1 = virtualinvoke r1.<java.lang.String: boolean startsWith(java.lang.String)>(":");
+
+        if $z1 == false goto label02;
+
+        $r27 = virtualinvoke r1.<java.lang.String: java.lang.String substring(int)>(1);
+
+        virtualinvoke r0.<org.hibernate.hql.internal.classic.QueryTranslatorImpl: void addNamedParameter(java.lang.String)>($r27);
+
+        virtualinvoke r3.<org.hibernate.hql.internal.classic.WhereParser: void appendToken(org.hibernate.hql.internal.classic.QueryTranslatorImpl,java.lang.String)>(r0, "?");
+
+        goto label22;
+
+     label02:
+        $z2 = virtualinvoke r1.<java.lang.String: boolean startsWith(java.lang.String)>("?");
+
+        if $z2 == false goto label08;
+
+        $i1 = virtualinvoke r1.<java.lang.String: int length()>();
+
+        if $i1 != 1 goto label03;
+
+        virtualinvoke r0.<org.hibernate.hql.internal.classic.QueryTranslatorImpl: void addLegacyPositionalParameter()>();
+
+        virtualinvoke r3.<org.hibernate.hql.internal.classic.WhereParser: void appendToken(org.hibernate.hql.internal.classic.QueryTranslatorImpl,java.lang.String)>(r0, "?");
+
+        goto label22;
+
+     label03:
+        r41 = virtualinvoke r1.<java.lang.String: java.lang.String substring(int)>(1);
+
+     label04:
+        i2 = staticinvoke <java.lang.Integer: int parseInt(java.lang.String)>(r41);
+
+        virtualinvoke r0.<org.hibernate.hql.internal.classic.QueryTranslatorImpl: void addOrdinalParameter(int)>(i2);
+
+        virtualinvoke r3.<org.hibernate.hql.internal.classic.WhereParser: void appendToken(org.hibernate.hql.internal.classic.QueryTranslatorImpl,java.lang.String)>(r0, "?");
+
+     label05:
+        goto label07;
+
+     label06:
+        $r35 := @caughtexception;
+
+        $r48 = new org.hibernate.QueryException;
+
+        $r47 = new java.lang.StringBuilder;
+
+        specialinvoke $r47.<java.lang.StringBuilder: void <init>()>();
+
+        $r38 = virtualinvoke $r47.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("Ordinal parameter label must be numeric : ");
+
+        $r39 = virtualinvoke $r38.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r41);
+
+        $r40 = virtualinvoke $r39.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        specialinvoke $r48.<org.hibernate.QueryException: void <init>(java.lang.String,java.lang.Exception)>($r40, $r35);
+
+        $r54 = (java.lang.Throwable) $r48;
+
+        throw $r54;
+
+     label07:
+        goto label22;
+
+     label08:
+        r42 = virtualinvoke r0.<org.hibernate.hql.internal.classic.QueryTranslatorImpl: org.hibernate.persister.entity.Queryable getEntityPersisterUsingImports(java.lang.String)>(r1);
+
+        if r42 == null goto label11;
+
+        r43 = interfaceinvoke r42.<org.hibernate.persister.entity.Queryable: java.lang.String getDiscriminatorSQLValue()>();
+
+        $r24 = "null";
+
+        $z6 = virtualinvoke $r24.<java.lang.String: boolean equals(java.lang.Object)>(r43);
+
+        if $z6 != 0 goto label09;
+
+        $r26 = "not null";
+
+        $z7 = virtualinvoke $r26.<java.lang.String: boolean equals(java.lang.Object)>(r43);
+
+        if $z7 == false goto label10;
+
+     label09:
+        $r49 = new org.hibernate.QueryException;
+
+        specialinvoke $r49.<org.hibernate.QueryException: void <init>(java.lang.String)>("subclass test not allowed for null or not null discriminator");
+
+        $r55 = (java.lang.Throwable) $r49;
+
+        throw $r55;
+
+     label10:
+        virtualinvoke r3.<org.hibernate.hql.internal.classic.WhereParser: void appendToken(org.hibernate.hql.internal.classic.QueryTranslatorImpl,java.lang.String)>(r0, r43);
+
+        goto label22;
+
+     label11:
+        $i0 = virtualinvoke r1.<java.lang.String: int indexOf(int)>(46);
+
+        $i4 = (int) -1;
+
+        if $i0 <= $i4 goto label17;
+
+        $r9 = virtualinvoke r0.<org.hibernate.hql.internal.classic.QueryTranslatorImpl: org.hibernate.engine.spi.SessionFactoryImplementor getFactory()>();
+
+        $r10 = staticinvoke <org.hibernate.internal.util.ReflectHelper: java.lang.Object getConstantValue(java.lang.String,org.hibernate.engine.spi.SessionFactoryImplementor)>(r1, $r9);
+
+        if $r10 == null goto label17;
+
+        $r11 = virtualinvoke r0.<org.hibernate.hql.internal.classic.QueryTranslatorImpl: org.hibernate.engine.spi.SessionFactoryImplementor getFactory()>();
+
+        $r14 = interfaceinvoke $r11.<org.hibernate.engine.spi.SessionFactoryImplementor: org.hibernate.type.TypeResolver getTypeResolver()>();
+
+        $r12 = virtualinvoke $r10.<java.lang.Object: java.lang.Class getClass()>();
+
+        $r13 = virtualinvoke $r12.<java.lang.Class: java.lang.String getName()>();
+
+        r44 = virtualinvoke $r14.<org.hibernate.type.TypeResolver: org.hibernate.type.Type heuristicType(java.lang.String)>($r13);
+
+        goto label12;
+
+     label12:
+        if r44 != null goto label13;
+
+        $r51 = new org.hibernate.QueryException;
+
+        $r50 = new java.lang.StringBuilder;
+
+        specialinvoke $r50.<java.lang.StringBuilder: void <init>()>();
+
+        $r21 = virtualinvoke $r50.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("Could not determine type of: ");
+
+        $r22 = virtualinvoke $r21.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r1);
+
+        $r23 = virtualinvoke $r22.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        specialinvoke $r51.<org.hibernate.QueryException: void <init>(java.lang.String)>($r23);
+
+        $r56 = (java.lang.Throwable) $r51;
+
+        throw $r56;
+
+     label13:
+        $r17 = (org.hibernate.type.LiteralType) r44;
+
+        $r15 = virtualinvoke r0.<org.hibernate.hql.internal.classic.QueryTranslatorImpl: org.hibernate.engine.spi.SessionFactoryImplementor getFactory()>();
+
+        $r16 = interfaceinvoke $r15.<org.hibernate.engine.spi.SessionFactoryImplementor: org.hibernate.dialect.Dialect getDialect()>();
+
+        $r18 = interfaceinvoke $r17.<org.hibernate.type.LiteralType: java.lang.String objectToSQLString(java.lang.Object,org.hibernate.dialect.Dialect)>($r10, $r16);
+
+        virtualinvoke r3.<org.hibernate.hql.internal.classic.WhereParser: void appendToken(org.hibernate.hql.internal.classic.QueryTranslatorImpl,java.lang.String)>(r0, $r18);
+
+     label14:
+        goto label16;
+
+     label15:
+        $r29 := @caughtexception;
+
+        $r53 = new org.hibernate.QueryException;
+
+        $r52 = new java.lang.StringBuilder;
+
+        specialinvoke $r52.<java.lang.StringBuilder: void <init>()>();
+
+        $r32 = virtualinvoke $r52.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("Could not format constant value to SQL literal: ");
+
+        $r33 = virtualinvoke $r32.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r1);
+
+        $r34 = virtualinvoke $r33.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        specialinvoke $r53.<org.hibernate.QueryException: void <init>(java.lang.String,java.lang.Exception)>($r34, $r29);
+
+        $r57 = (java.lang.Throwable) $r53;
+
+        throw $r57;
+
+     label16:
+        goto label22;
+
+     label17:
+        $z3 = r3.<org.hibernate.hql.internal.classic.WhereParser: boolean negated>;
+
+        if $z3 == false goto label18;
+
+        $r6 = <org.hibernate.hql.internal.classic.WhereParser: java.util.Map NEGATIONS>;
+
+        $r5 = <java.util.Locale: java.util.Locale ROOT>;
+
+        $r7 = virtualinvoke r1.<java.lang.String: java.lang.String toLowerCase(java.util.Locale)>($r5);
+
+        $r8 = interfaceinvoke $r6.<java.util.Map: java.lang.Object get(java.lang.Object)>($r7);
+
+        $r45 = (java.lang.String) $r8;
+
+        goto label19;
+
+     label18:
+        $r45 = null;
+
+     label19:
+        r46 = $r45;
+
+        if $r45 == null goto label21;
+
+        $z4 = r3.<org.hibernate.hql.internal.classic.WhereParser: boolean betweenSpecialCase>;
+
+        if $z4 == false goto label20;
+
+        $r4 = "or";
+
+        $z5 = virtualinvoke $r4.<java.lang.String: boolean equals(java.lang.Object)>($r45);
+
+        if $z5 != 0 goto label21;
+
+     label20:
+        virtualinvoke r3.<org.hibernate.hql.internal.classic.WhereParser: void appendToken(org.hibernate.hql.internal.classic.QueryTranslatorImpl,java.lang.String)>(r0, r46);
+
+        goto label22;
+
+     label21:
+        virtualinvoke r3.<org.hibernate.hql.internal.classic.WhereParser: void appendToken(org.hibernate.hql.internal.classic.QueryTranslatorImpl,java.lang.String)>(r0, r1);
+
+     label22:
+        return;
+
+        catch java.lang.NumberFormatException from label04 to label05 with label06;
+        catch java.lang.Exception from label13 to label14 with label15;
+    }
+
+    private void addToCurrentJoin(java.lang.String)
+    {
+        org.hibernate.hql.internal.classic.WhereParser r0;
+        java.lang.Object $r2;
+        java.lang.StringBuilder $r4;
+        java.lang.String r3;
+        java.util.LinkedList $r1;
+
+        r0 := @this: org.hibernate.hql.internal.classic.WhereParser;
+
+        r3 := @parameter0: java.lang.String;
+
+        $r1 = r0.<org.hibernate.hql.internal.classic.WhereParser: java.util.LinkedList joins>;
+
+        $r2 = virtualinvoke $r1.<java.util.LinkedList: java.lang.Object getLast()>();
+
+        $r4 = (java.lang.StringBuilder) $r2;
+
+        virtualinvoke $r4.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r3);
+
+        return;
+    }
+
+    private void addToCurrentJoin(org.hibernate.hql.internal.classic.PathExpressionParser$CollectionElement) throws org.hibernate.QueryException
+    {
+        org.hibernate.hql.internal.classic.WhereParser r0;
+        org.hibernate.sql.JoinFragment $r4;
+        org.hibernate.hql.internal.classic.PathExpressionParser$CollectionElement r2;
+        org.hibernate.engine.internal.JoinSequence $r3;
+        java.lang.StringBuilder $r1, $r6, $r8, $r9;
+        java.lang.String $r5, $r7, $r10;
+
+        r0 := @this: org.hibernate.hql.internal.classic.WhereParser;
+
+        r2 := @parameter0: org.hibernate.hql.internal.classic.PathExpressionParser$CollectionElement;
+
+        $r1 = new java.lang.StringBuilder;
+
+        specialinvoke $r1.<java.lang.StringBuilder: void <init>()>();
+
+        $r3 = r2.<org.hibernate.hql.internal.classic.PathExpressionParser$CollectionElement: org.hibernate.engine.internal.JoinSequence joinSequence>;
+
+        $r4 = virtualinvoke $r3.<org.hibernate.engine.internal.JoinSequence: org.hibernate.sql.JoinFragment toJoinFragment()>();
+
+        $r5 = virtualinvoke $r4.<org.hibernate.sql.JoinFragment: java.lang.String toWhereFragmentString()>();
+
+        $r8 = virtualinvoke $r1.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r5);
+
+        $r6 = r2.<org.hibernate.hql.internal.classic.PathExpressionParser$CollectionElement: java.lang.StringBuilder indexValue>;
+
+        $r7 = virtualinvoke $r6.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        $r9 = virtualinvoke $r8.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r7);
+
+        $r10 = virtualinvoke $r9.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        specialinvoke r0.<org.hibernate.hql.internal.classic.WhereParser: void addToCurrentJoin(java.lang.String)>($r10);
+
+        goto label1;
+
+     label1:
+        return;
+    }
+
+    private void specialCasesBefore(java.lang.String)
+    {
+        org.hibernate.hql.internal.classic.WhereParser r1;
+        java.lang.String r0;
+        boolean $z0, $z1;
+
+        r1 := @this: org.hibernate.hql.internal.classic.WhereParser;
+
+        r0 := @parameter0: java.lang.String;
+
+        $z0 = virtualinvoke r0.<java.lang.String: boolean equals(java.lang.Object)>("between");
+
+        if $z0 != 0 goto label1;
+
+        $z1 = virtualinvoke r0.<java.lang.String: boolean equals(java.lang.Object)>("not between");
+
+        if $z1 == false goto label2;
+
+     label1:
+        r1.<org.hibernate.hql.internal.classic.WhereParser: boolean betweenSpecialCase> = 1;
+
+     label2:
+        return;
+    }
+
+    private void specialCasesAfter(java.lang.String)
+    {
+        org.hibernate.hql.internal.classic.WhereParser r0;
+        java.lang.String r1;
+        boolean $z0, $z1;
+
+        r0 := @this: org.hibernate.hql.internal.classic.WhereParser;
+
+        r1 := @parameter0: java.lang.String;
+
+        $z0 = r0.<org.hibernate.hql.internal.classic.WhereParser: boolean betweenSpecialCase>;
+
+        if $z0 == false goto label1;
+
+        $z1 = virtualinvoke r1.<java.lang.String: boolean equals(java.lang.Object)>("and");
+
+        if $z1 == false goto label1;
+
+        r0.<org.hibernate.hql.internal.classic.WhereParser: boolean betweenSpecialCase> = 0;
+
+     label1:
+        return;
+    }
+
+    void appendToken(org.hibernate.hql.internal.classic.QueryTranslatorImpl, java.lang.String)
+    {
+        org.hibernate.hql.internal.classic.PathExpressionParser $r3;
+        org.hibernate.hql.internal.classic.QueryTranslatorImpl r1;
+        org.hibernate.hql.internal.classic.WhereParser r0;
+        int $i0;
+        java.lang.String r2;
+
+        r0 := @this: org.hibernate.hql.internal.classic.WhereParser;
+
+        r1 := @parameter0: org.hibernate.hql.internal.classic.QueryTranslatorImpl;
+
+        r2 := @parameter1: java.lang.String;
+
+        $i0 = r0.<org.hibernate.hql.internal.classic.WhereParser: int expectingIndex>;
+
+        if $i0 <= 0 goto label1;
+
+        $r3 = r0.<org.hibernate.hql.internal.classic.WhereParser: org.hibernate.hql.internal.classic.PathExpressionParser pathExpressionParser>;
+
+        virtualinvoke $r3.<org.hibernate.hql.internal.classic.PathExpressionParser: void setLastCollectionElementIndexValue(java.lang.String)>(r2);
+
+        goto label2;
+
+     label1:
+        virtualinvoke r1.<org.hibernate.hql.internal.classic.QueryTranslatorImpl: void appendWhereToken(java.lang.String)>(r2);
+
+     label2:
+        return;
+    }
+
+    private boolean continuePathExpression(java.lang.String, org.hibernate.hql.internal.classic.QueryTranslatorImpl) throws org.hibernate.QueryException
+    {
+        java.lang.Throwable $r16;
+        org.hibernate.hql.internal.classic.WhereParser r0;
+        java.lang.String[] $r4, $r6;
+        int $i0;
+        java.lang.String r3, $r7, $r10, $r13;
+        boolean $z0;
+        org.hibernate.hql.internal.classic.PathExpressionParser $r1;
+        org.hibernate.hql.internal.classic.QueryTranslatorImpl r5;
+        org.hibernate.hql.internal.classic.PathExpressionParser$CollectionElement r2;
+        java.lang.StringBuilder $r11, $r12, $r14;
+        org.hibernate.QueryException $r15;
+
+        r0 := @this: org.hibernate.hql.internal.classic.WhereParser;
+
+        r3 := @parameter0: java.lang.String;
+
+        r5 := @parameter1: org.hibernate.hql.internal.classic.QueryTranslatorImpl;
+
+        r0.<org.hibernate.hql.internal.classic.WhereParser: boolean expectingPathContinuation> = 0;
+
+        $r1 = r0.<org.hibernate.hql.internal.classic.WhereParser: org.hibernate.hql.internal.classic.PathExpressionParser pathExpressionParser>;
+
+        r2 = virtualinvoke $r1.<org.hibernate.hql.internal.classic.PathExpressionParser: org.hibernate.hql.internal.classic.PathExpressionParser$CollectionElement lastCollectionElement()>();
+
+        $z0 = virtualinvoke r3.<java.lang.String: boolean startsWith(java.lang.String)>(".");
+
+        if $z0 == false goto label1;
+
+        $r14 = new java.lang.StringBuilder;
+
+        specialinvoke $r14.<java.lang.StringBuilder: void <init>()>();
+
+        $r10 = specialinvoke r0.<org.hibernate.hql.internal.classic.WhereParser: java.lang.String getElementName(org.hibernate.hql.internal.classic.PathExpressionParser$CollectionElement,org.hibernate.hql.internal.classic.QueryTranslatorImpl)>(r2, r5);
+
+        $r11 = virtualinvoke $r14.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r10);
+
+        $r12 = virtualinvoke $r11.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r3);
+
+        $r13 = virtualinvoke $r12.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        specialinvoke r0.<org.hibernate.hql.internal.classic.WhereParser: void doPathExpression(java.lang.String,org.hibernate.hql.internal.classic.QueryTranslatorImpl)>($r13, r5);
+
+        specialinvoke r0.<org.hibernate.hql.internal.classic.WhereParser: void addToCurrentJoin(org.hibernate.hql.internal.classic.PathExpressionParser$CollectionElement)>(r2);
+
+        return 1;
+
+     label1:
+        $r4 = r2.<org.hibernate.hql.internal.classic.PathExpressionParser$CollectionElement: java.lang.String[] elementColumns>;
+
+        $i0 = lengthof $r4;
+
+        if $i0 == 1 goto label2;
+
+        $r15 = new org.hibernate.QueryException;
+
+        specialinvoke $r15.<org.hibernate.QueryException: void <init>(java.lang.String)>("path expression ended in composite collection element");
+
+        $r16 = (java.lang.Throwable) $r15;
+
+        throw $r16;
+
+     label2:
+        $r6 = r2.<org.hibernate.hql.internal.classic.PathExpressionParser$CollectionElement: java.lang.String[] elementColumns>;
+
+        $r7 = $r6[0];
+
+        virtualinvoke r0.<org.hibernate.hql.internal.classic.WhereParser: void appendToken(org.hibernate.hql.internal.classic.QueryTranslatorImpl,java.lang.String)>(r5, $r7);
+
+        specialinvoke r0.<org.hibernate.hql.internal.classic.WhereParser: void addToCurrentJoin(org.hibernate.hql.internal.classic.PathExpressionParser$CollectionElement)>(r2);
+
+        return 0;
+    }
+
+    static void <clinit>()
+    {
+        java.util.Map $r44, $r45, $r46, $r47, $r48, $r49, $r50, $r51, $r52, $r53, $r54, $r55, $r56, $r57, $r58, $r59, $r60, $r61, $r62, $r63, $r64, $r65, $r66, $r67, $r68, $r69, $r70, $r71, $r72, $r73, $r74, $r75, $r76;
+        java.util.Set $r4, $r5, $r6, $r7, $r8, $r9, $r10, $r11, $r12, $r13, $r14, $r15, $r16, $r17, $r18, $r19, $r20, $r21, $r22, $r23, $r24, $r25, $r26, $r27, $r28, $r29, $r30, $r31, $r32, $r33, $r34, $r35, $r36, $r37, $r38, $r39, $r40, $r41, $r42, $r43;
+        java.util.HashMap $r3;
+        java.util.HashSet $r0, $r1, $r2;
+
+        $r0 = new java.util.HashSet;
+
+        specialinvoke $r0.<java.util.HashSet: void <init>()>();
+
+        <org.hibernate.hql.internal.classic.WhereParser: java.util.Set EXPRESSION_TERMINATORS> = $r0;
+
+        $r1 = new java.util.HashSet;
+
+        specialinvoke $r1.<java.util.HashSet: void <init>()>();
+
+        <org.hibernate.hql.internal.classic.WhereParser: java.util.Set EXPRESSION_OPENERS> = $r1;
+
+        $r2 = new java.util.HashSet;
+
+        specialinvoke $r2.<java.util.HashSet: void <init>()>();
+
+        <org.hibernate.hql.internal.classic.WhereParser: java.util.Set BOOLEAN_OPERATORS> = $r2;
+
+        $r3 = new java.util.HashMap;
+
+        specialinvoke $r3.<java.util.HashMap: void <init>()>();
+
+        <org.hibernate.hql.internal.classic.WhereParser: java.util.Map NEGATIONS> = $r3;
+
+        $r4 = <org.hibernate.hql.internal.classic.WhereParser: java.util.Set EXPRESSION_TERMINATORS>;
+
+        interfaceinvoke $r4.<java.util.Set: boolean add(java.lang.Object)>("and");
+
+        $r5 = <org.hibernate.hql.internal.classic.WhereParser: java.util.Set EXPRESSION_TERMINATORS>;
+
+        interfaceinvoke $r5.<java.util.Set: boolean add(java.lang.Object)>("or");
+
+        $r6 = <org.hibernate.hql.internal.classic.WhereParser: java.util.Set EXPRESSION_TERMINATORS>;
+
+        interfaceinvoke $r6.<java.util.Set: boolean add(java.lang.Object)>(")");
+
+        $r7 = <org.hibernate.hql.internal.classic.WhereParser: java.util.Set EXPRESSION_OPENERS>;
+
+        interfaceinvoke $r7.<java.util.Set: boolean add(java.lang.Object)>("and");
+
+        $r8 = <org.hibernate.hql.internal.classic.WhereParser: java.util.Set EXPRESSION_OPENERS>;
+
+        interfaceinvoke $r8.<java.util.Set: boolean add(java.lang.Object)>("or");
+
+        $r9 = <org.hibernate.hql.internal.classic.WhereParser: java.util.Set EXPRESSION_OPENERS>;
+
+        interfaceinvoke $r9.<java.util.Set: boolean add(java.lang.Object)>("(");
+
+        $r10 = <org.hibernate.hql.internal.classic.WhereParser: java.util.Set BOOLEAN_OPERATORS>;
+
+        interfaceinvoke $r10.<java.util.Set: boolean add(java.lang.Object)>("<");
+
+        $r11 = <org.hibernate.hql.internal.classic.WhereParser: java.util.Set BOOLEAN_OPERATORS>;
+
+        interfaceinvoke $r11.<java.util.Set: boolean add(java.lang.Object)>("=");
+
+        $r12 = <org.hibernate.hql.internal.classic.WhereParser: java.util.Set BOOLEAN_OPERATORS>;
+
+        interfaceinvoke $r12.<java.util.Set: boolean add(java.lang.Object)>(">");
+
+        $r13 = <org.hibernate.hql.internal.classic.WhereParser: java.util.Set BOOLEAN_OPERATORS>;
+
+        interfaceinvoke $r13.<java.util.Set: boolean add(java.lang.Object)>("#");
+
+        $r14 = <org.hibernate.hql.internal.classic.WhereParser: java.util.Set BOOLEAN_OPERATORS>;
+
+        interfaceinvoke $r14.<java.util.Set: boolean add(java.lang.Object)>("~");
+
+        $r15 = <org.hibernate.hql.internal.classic.WhereParser: java.util.Set BOOLEAN_OPERATORS>;
+
+        interfaceinvoke $r15.<java.util.Set: boolean add(java.lang.Object)>("like");
+
+        $r16 = <org.hibernate.hql.internal.classic.WhereParser: java.util.Set BOOLEAN_OPERATORS>;
+
+        interfaceinvoke $r16.<java.util.Set: boolean add(java.lang.Object)>("ilike");
+
+        $r17 = <org.hibernate.hql.internal.classic.WhereParser: java.util.Set BOOLEAN_OPERATORS>;
+
+        interfaceinvoke $r17.<java.util.Set: boolean add(java.lang.Object)>("regexp");
+
+        $r18 = <org.hibernate.hql.internal.classic.WhereParser: java.util.Set BOOLEAN_OPERATORS>;
+
+        interfaceinvoke $r18.<java.util.Set: boolean add(java.lang.Object)>("rlike");
+
+        $r19 = <org.hibernate.hql.internal.classic.WhereParser: java.util.Set BOOLEAN_OPERATORS>;
+
+        interfaceinvoke $r19.<java.util.Set: boolean add(java.lang.Object)>("is");
+
+        $r20 = <org.hibernate.hql.internal.classic.WhereParser: java.util.Set BOOLEAN_OPERATORS>;
+
+        interfaceinvoke $r20.<java.util.Set: boolean add(java.lang.Object)>("in");
+
+        $r21 = <org.hibernate.hql.internal.classic.WhereParser: java.util.Set BOOLEAN_OPERATORS>;
+
+        interfaceinvoke $r21.<java.util.Set: boolean add(java.lang.Object)>("any");
+
+        $r22 = <org.hibernate.hql.internal.classic.WhereParser: java.util.Set BOOLEAN_OPERATORS>;
+
+        interfaceinvoke $r22.<java.util.Set: boolean add(java.lang.Object)>("some");
+
+        $r23 = <org.hibernate.hql.internal.classic.WhereParser: java.util.Set BOOLEAN_OPERATORS>;
+
+        interfaceinvoke $r23.<java.util.Set: boolean add(java.lang.Object)>("all");
+
+        $r24 = <org.hibernate.hql.internal.classic.WhereParser: java.util.Set BOOLEAN_OPERATORS>;
+
+        interfaceinvoke $r24.<java.util.Set: boolean add(java.lang.Object)>("exists");
+
+        $r25 = <org.hibernate.hql.internal.classic.WhereParser: java.util.Set BOOLEAN_OPERATORS>;
+
+        interfaceinvoke $r25.<java.util.Set: boolean add(java.lang.Object)>("between");
+
+        $r26 = <org.hibernate.hql.internal.classic.WhereParser: java.util.Set BOOLEAN_OPERATORS>;
+
+        interfaceinvoke $r26.<java.util.Set: boolean add(java.lang.Object)>("<=");
+
+        $r27 = <org.hibernate.hql.internal.classic.WhereParser: java.util.Set BOOLEAN_OPERATORS>;
+
+        interfaceinvoke $r27.<java.util.Set: boolean add(java.lang.Object)>(">=");
+
+        $r28 = <org.hibernate.hql.internal.classic.WhereParser: java.util.Set BOOLEAN_OPERATORS>;
+
+        interfaceinvoke $r28.<java.util.Set: boolean add(java.lang.Object)>("=>");
+
+        $r29 = <org.hibernate.hql.internal.classic.WhereParser: java.util.Set BOOLEAN_OPERATORS>;
+
+        interfaceinvoke $r29.<java.util.Set: boolean add(java.lang.Object)>("=<");
+
+        $r30 = <org.hibernate.hql.internal.classic.WhereParser: java.util.Set BOOLEAN_OPERATORS>;
+
+        interfaceinvoke $r30.<java.util.Set: boolean add(java.lang.Object)>("!=");
+
+        $r31 = <org.hibernate.hql.internal.classic.WhereParser: java.util.Set BOOLEAN_OPERATORS>;
+
+        interfaceinvoke $r31.<java.util.Set: boolean add(java.lang.Object)>("<>");
+
+        $r32 = <org.hibernate.hql.internal.classic.WhereParser: java.util.Set BOOLEAN_OPERATORS>;
+
+        interfaceinvoke $r32.<java.util.Set: boolean add(java.lang.Object)>("!#");
+
+        $r33 = <org.hibernate.hql.internal.classic.WhereParser: java.util.Set BOOLEAN_OPERATORS>;
+
+        interfaceinvoke $r33.<java.util.Set: boolean add(java.lang.Object)>("!~");
+
+        $r34 = <org.hibernate.hql.internal.classic.WhereParser: java.util.Set BOOLEAN_OPERATORS>;
+
+        interfaceinvoke $r34.<java.util.Set: boolean add(java.lang.Object)>("!<");
+
+        $r35 = <org.hibernate.hql.internal.classic.WhereParser: java.util.Set BOOLEAN_OPERATORS>;
+
+        interfaceinvoke $r35.<java.util.Set: boolean add(java.lang.Object)>("!>");
+
+        $r36 = <org.hibernate.hql.internal.classic.WhereParser: java.util.Set BOOLEAN_OPERATORS>;
+
+        interfaceinvoke $r36.<java.util.Set: boolean add(java.lang.Object)>("is not");
+
+        $r37 = <org.hibernate.hql.internal.classic.WhereParser: java.util.Set BOOLEAN_OPERATORS>;
+
+        interfaceinvoke $r37.<java.util.Set: boolean add(java.lang.Object)>("not like");
+
+        $r38 = <org.hibernate.hql.internal.classic.WhereParser: java.util.Set BOOLEAN_OPERATORS>;
+
+        interfaceinvoke $r38.<java.util.Set: boolean add(java.lang.Object)>("not ilike");
+
+        $r39 = <org.hibernate.hql.internal.classic.WhereParser: java.util.Set BOOLEAN_OPERATORS>;
+
+        interfaceinvoke $r39.<java.util.Set: boolean add(java.lang.Object)>("not regexp");
+
+        $r40 = <org.hibernate.hql.internal.classic.WhereParser: java.util.Set BOOLEAN_OPERATORS>;
+
+        interfaceinvoke $r40.<java.util.Set: boolean add(java.lang.Object)>("not rlike");
+
+        $r41 = <org.hibernate.hql.internal.classic.WhereParser: java.util.Set BOOLEAN_OPERATORS>;
+
+        interfaceinvoke $r41.<java.util.Set: boolean add(java.lang.Object)>("not in");
+
+        $r42 = <org.hibernate.hql.internal.classic.WhereParser: java.util.Set BOOLEAN_OPERATORS>;
+
+        interfaceinvoke $r42.<java.util.Set: boolean add(java.lang.Object)>("not between");
+
+        $r43 = <org.hibernate.hql.internal.classic.WhereParser: java.util.Set BOOLEAN_OPERATORS>;
+
+        interfaceinvoke $r43.<java.util.Set: boolean add(java.lang.Object)>("not exists");
+
+        $r44 = <org.hibernate.hql.internal.classic.WhereParser: java.util.Map NEGATIONS>;
+
+        interfaceinvoke $r44.<java.util.Map: java.lang.Object put(java.lang.Object,java.lang.Object)>("and", "or");
+
+        $r45 = <org.hibernate.hql.internal.classic.WhereParser: java.util.Map NEGATIONS>;
+
+        interfaceinvoke $r45.<java.util.Map: java.lang.Object put(java.lang.Object,java.lang.Object)>("or", "and");
+
+        $r46 = <org.hibernate.hql.internal.classic.WhereParser: java.util.Map NEGATIONS>;
+
+        interfaceinvoke $r46.<java.util.Map: java.lang.Object put(java.lang.Object,java.lang.Object)>("<", ">=");
+
+        $r47 = <org.hibernate.hql.internal.classic.WhereParser: java.util.Map NEGATIONS>;
+
+        interfaceinvoke $r47.<java.util.Map: java.lang.Object put(java.lang.Object,java.lang.Object)>("=", "<>");
+
+        $r48 = <org.hibernate.hql.internal.classic.WhereParser: java.util.Map NEGATIONS>;
+
+        interfaceinvoke $r48.<java.util.Map: java.lang.Object put(java.lang.Object,java.lang.Object)>(">", "<=");
+
+        $r49 = <org.hibernate.hql.internal.classic.WhereParser: java.util.Map NEGATIONS>;
+
+        interfaceinvoke $r49.<java.util.Map: java.lang.Object put(java.lang.Object,java.lang.Object)>("#", "!#");
+
+        $r50 = <org.hibernate.hql.internal.classic.WhereParser: java.util.Map NEGATIONS>;
+
+        interfaceinvoke $r50.<java.util.Map: java.lang.Object put(java.lang.Object,java.lang.Object)>("~", "!~");
+
+        $r51 = <org.hibernate.hql.internal.classic.WhereParser: java.util.Map NEGATIONS>;
+
+        interfaceinvoke $r51.<java.util.Map: java.lang.Object put(java.lang.Object,java.lang.Object)>("like", "not like");
+
+        $r52 = <org.hibernate.hql.internal.classic.WhereParser: java.util.Map NEGATIONS>;
+
+        interfaceinvoke $r52.<java.util.Map: java.lang.Object put(java.lang.Object,java.lang.Object)>("ilike", "not ilike");
+
+        $r53 = <org.hibernate.hql.internal.classic.WhereParser: java.util.Map NEGATIONS>;
+
+        interfaceinvoke $r53.<java.util.Map: java.lang.Object put(java.lang.Object,java.lang.Object)>("regexp", "not regexp");
+
+        $r54 = <org.hibernate.hql.internal.classic.WhereParser: java.util.Map NEGATIONS>;
+
+        interfaceinvoke $r54.<java.util.Map: java.lang.Object put(java.lang.Object,java.lang.Object)>("rlike", "not rlike");
+
+        $r55 = <org.hibernate.hql.internal.classic.WhereParser: java.util.Map NEGATIONS>;
+
+        interfaceinvoke $r55.<java.util.Map: java.lang.Object put(java.lang.Object,java.lang.Object)>("is", "is not");
+
+        $r56 = <org.hibernate.hql.internal.classic.WhereParser: java.util.Map NEGATIONS>;
+
+        interfaceinvoke $r56.<java.util.Map: java.lang.Object put(java.lang.Object,java.lang.Object)>("in", "not in");
+
+        $r57 = <org.hibernate.hql.internal.classic.WhereParser: java.util.Map NEGATIONS>;
+
+        interfaceinvoke $r57.<java.util.Map: java.lang.Object put(java.lang.Object,java.lang.Object)>("exists", "not exists");
+
+        $r58 = <org.hibernate.hql.internal.classic.WhereParser: java.util.Map NEGATIONS>;
+
+        interfaceinvoke $r58.<java.util.Map: java.lang.Object put(java.lang.Object,java.lang.Object)>("between", "not between");
+
+        $r59 = <org.hibernate.hql.internal.classic.WhereParser: java.util.Map NEGATIONS>;
+
+        interfaceinvoke $r59.<java.util.Map: java.lang.Object put(java.lang.Object,java.lang.Object)>("<=", ">");
+
+        $r60 = <org.hibernate.hql.internal.classic.WhereParser: java.util.Map NEGATIONS>;
+
+        interfaceinvoke $r60.<java.util.Map: java.lang.Object put(java.lang.Object,java.lang.Object)>(">=", "<");
+
+        $r61 = <org.hibernate.hql.internal.classic.WhereParser: java.util.Map NEGATIONS>;
+
+        interfaceinvoke $r61.<java.util.Map: java.lang.Object put(java.lang.Object,java.lang.Object)>("=>", "<");
+
+        $r62 = <org.hibernate.hql.internal.classic.WhereParser: java.util.Map NEGATIONS>;
+
+        interfaceinvoke $r62.<java.util.Map: java.lang.Object put(java.lang.Object,java.lang.Object)>("=<", ">");
+
+        $r63 = <org.hibernate.hql.internal.classic.WhereParser: java.util.Map NEGATIONS>;
+
+        interfaceinvoke $r63.<java.util.Map: java.lang.Object put(java.lang.Object,java.lang.Object)>("!=", "=");
+
+        $r64 = <org.hibernate.hql.internal.classic.WhereParser: java.util.Map NEGATIONS>;
+
+        interfaceinvoke $r64.<java.util.Map: java.lang.Object put(java.lang.Object,java.lang.Object)>("<>", "=");
+
+        $r65 = <org.hibernate.hql.internal.classic.WhereParser: java.util.Map NEGATIONS>;
+
+        interfaceinvoke $r65.<java.util.Map: java.lang.Object put(java.lang.Object,java.lang.Object)>("!#", "#");
+
+        $r66 = <org.hibernate.hql.internal.classic.WhereParser: java.util.Map NEGATIONS>;
+
+        interfaceinvoke $r66.<java.util.Map: java.lang.Object put(java.lang.Object,java.lang.Object)>("!~", "~");
+
+        $r67 = <org.hibernate.hql.internal.classic.WhereParser: java.util.Map NEGATIONS>;
+
+        interfaceinvoke $r67.<java.util.Map: java.lang.Object put(java.lang.Object,java.lang.Object)>("!<", "<");
+
+        $r68 = <org.hibernate.hql.internal.classic.WhereParser: java.util.Map NEGATIONS>;
+
+        interfaceinvoke $r68.<java.util.Map: java.lang.Object put(java.lang.Object,java.lang.Object)>("!>", ">");
+
+        $r69 = <org.hibernate.hql.internal.classic.WhereParser: java.util.Map NEGATIONS>;
+
+        interfaceinvoke $r69.<java.util.Map: java.lang.Object put(java.lang.Object,java.lang.Object)>("is not", "is");
+
+        $r70 = <org.hibernate.hql.internal.classic.WhereParser: java.util.Map NEGATIONS>;
+
+        interfaceinvoke $r70.<java.util.Map: java.lang.Object put(java.lang.Object,java.lang.Object)>("not like", "like");
+
+        $r71 = <org.hibernate.hql.internal.classic.WhereParser: java.util.Map NEGATIONS>;
+
+        interfaceinvoke $r71.<java.util.Map: java.lang.Object put(java.lang.Object,java.lang.Object)>("not ilike", "ilike");
+
+        $r72 = <org.hibernate.hql.internal.classic.WhereParser: java.util.Map NEGATIONS>;
+
+        interfaceinvoke $r72.<java.util.Map: java.lang.Object put(java.lang.Object,java.lang.Object)>("not regexp", "regexp");
+
+        $r73 = <org.hibernate.hql.internal.classic.WhereParser: java.util.Map NEGATIONS>;
+
+        interfaceinvoke $r73.<java.util.Map: java.lang.Object put(java.lang.Object,java.lang.Object)>("not rlike", "rlike");
+
+        $r74 = <org.hibernate.hql.internal.classic.WhereParser: java.util.Map NEGATIONS>;
+
+        interfaceinvoke $r74.<java.util.Map: java.lang.Object put(java.lang.Object,java.lang.Object)>("not in", "in");
+
+        $r75 = <org.hibernate.hql.internal.classic.WhereParser: java.util.Map NEGATIONS>;
+
+        interfaceinvoke $r75.<java.util.Map: java.lang.Object put(java.lang.Object,java.lang.Object)>("not between", "between");
+
+        $r76 = <org.hibernate.hql.internal.classic.WhereParser: java.util.Map NEGATIONS>;
+
+        interfaceinvoke $r76.<java.util.Map: java.lang.Object put(java.lang.Object,java.lang.Object)>("not exists", "exists");
+
+        return;
+    }
+}

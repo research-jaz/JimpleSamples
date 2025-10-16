@@ -1,0 +1,1751 @@
+public class org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager extends java.lang.Object implements org.apache.hc.client5.http.io.HttpClientConnectionManager, org.apache.hc.core5.pool.ConnPoolControl
+{
+    private static final org.slf4j.Logger LOG;
+    public static final int DEFAULT_MAX_TOTAL_CONNECTIONS;
+    public static final int DEFAULT_MAX_CONNECTIONS_PER_ROUTE;
+    private final org.apache.hc.client5.http.io.HttpClientConnectionOperator connectionOperator;
+    private final org.apache.hc.core5.pool.ManagedConnPool pool;
+    private final org.apache.hc.core5.http.io.HttpConnectionFactory connFactory;
+    private final java.util.concurrent.atomic.AtomicBoolean closed;
+    private volatile org.apache.hc.core5.function.Resolver socketConfigResolver;
+    private volatile org.apache.hc.core5.function.Resolver connectionConfigResolver;
+    private volatile org.apache.hc.core5.function.Resolver tlsConfigResolver;
+    private static final org.apache.hc.client5.http.impl.PrefixedIncrementingId INCREMENTING_ID;
+
+    public void <init>()
+    {
+        org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager r0;
+        org.apache.hc.core5.http.URIScheme $r1, $r5;
+        org.apache.hc.core5.http.config.RegistryBuilder $r4, $r8, $r9;
+        org.apache.hc.core5.http.config.Registry $r10;
+        org.apache.hc.client5.http.ssl.SSLConnectionSocketFactory $r7;
+        org.apache.hc.client5.http.socket.PlainConnectionSocketFactory $r3;
+        java.lang.String $r2, $r6;
+
+        r0 := @this: org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager;
+
+        $r4 = staticinvoke <org.apache.hc.core5.http.config.RegistryBuilder: org.apache.hc.core5.http.config.RegistryBuilder create()>();
+
+        $r1 = <org.apache.hc.core5.http.URIScheme: org.apache.hc.core5.http.URIScheme HTTP>;
+
+        $r2 = $r1.<org.apache.hc.core5.http.URIScheme: java.lang.String id>;
+
+        $r3 = staticinvoke <org.apache.hc.client5.http.socket.PlainConnectionSocketFactory: org.apache.hc.client5.http.socket.PlainConnectionSocketFactory getSocketFactory()>();
+
+        $r8 = virtualinvoke $r4.<org.apache.hc.core5.http.config.RegistryBuilder: org.apache.hc.core5.http.config.RegistryBuilder register(java.lang.String,java.lang.Object)>($r2, $r3);
+
+        $r5 = <org.apache.hc.core5.http.URIScheme: org.apache.hc.core5.http.URIScheme HTTPS>;
+
+        $r6 = $r5.<org.apache.hc.core5.http.URIScheme: java.lang.String id>;
+
+        $r7 = staticinvoke <org.apache.hc.client5.http.ssl.SSLConnectionSocketFactory: org.apache.hc.client5.http.ssl.SSLConnectionSocketFactory getSocketFactory()>();
+
+        $r9 = virtualinvoke $r8.<org.apache.hc.core5.http.config.RegistryBuilder: org.apache.hc.core5.http.config.RegistryBuilder register(java.lang.String,java.lang.Object)>($r6, $r7);
+
+        $r10 = virtualinvoke $r9.<org.apache.hc.core5.http.config.RegistryBuilder: org.apache.hc.core5.http.config.Registry build()>();
+
+        specialinvoke r0.<org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager: void <init>(org.apache.hc.core5.http.config.Registry)>($r10);
+
+        return;
+    }
+
+    public void <init>(org.apache.hc.core5.http.config.Registry)
+    {
+        org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager r0;
+        org.apache.hc.core5.http.config.Registry r1;
+
+        r0 := @this: org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager;
+
+        r1 := @parameter0: org.apache.hc.core5.http.config.Registry;
+
+        specialinvoke r0.<org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager: void <init>(org.apache.hc.core5.http.config.Registry,org.apache.hc.core5.http.io.HttpConnectionFactory)>(r1, null);
+
+        return;
+    }
+
+    public void <init>(org.apache.hc.core5.http.config.Registry, org.apache.hc.core5.http.io.HttpConnectionFactory)
+    {
+        org.apache.hc.core5.http.io.HttpConnectionFactory r2;
+        org.apache.hc.core5.util.TimeValue $r3;
+        org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager r0;
+        org.apache.hc.core5.pool.PoolConcurrencyPolicy $r4;
+        org.apache.hc.core5.http.config.Registry r1;
+
+        r0 := @this: org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager;
+
+        r1 := @parameter0: org.apache.hc.core5.http.config.Registry;
+
+        r2 := @parameter1: org.apache.hc.core5.http.io.HttpConnectionFactory;
+
+        $r4 = <org.apache.hc.core5.pool.PoolConcurrencyPolicy: org.apache.hc.core5.pool.PoolConcurrencyPolicy STRICT>;
+
+        $r3 = <org.apache.hc.core5.util.TimeValue: org.apache.hc.core5.util.TimeValue NEG_ONE_MILLISECOND>;
+
+        specialinvoke r0.<org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager: void <init>(org.apache.hc.core5.http.config.Registry,org.apache.hc.core5.pool.PoolConcurrencyPolicy,org.apache.hc.core5.util.TimeValue,org.apache.hc.core5.http.io.HttpConnectionFactory)>(r1, $r4, $r3, r2);
+
+        return;
+    }
+
+    public void <init>(org.apache.hc.core5.http.config.Registry, org.apache.hc.core5.pool.PoolConcurrencyPolicy, org.apache.hc.core5.util.TimeValue, org.apache.hc.core5.http.io.HttpConnectionFactory)
+    {
+        org.apache.hc.core5.util.TimeValue r3;
+        org.apache.hc.core5.http.io.HttpConnectionFactory r4;
+        org.apache.hc.core5.pool.PoolReusePolicy $r5;
+        org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager r0;
+        org.apache.hc.core5.pool.PoolConcurrencyPolicy r2;
+        org.apache.hc.core5.http.config.Registry r1;
+
+        r0 := @this: org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager;
+
+        r1 := @parameter0: org.apache.hc.core5.http.config.Registry;
+
+        r2 := @parameter1: org.apache.hc.core5.pool.PoolConcurrencyPolicy;
+
+        r3 := @parameter2: org.apache.hc.core5.util.TimeValue;
+
+        r4 := @parameter3: org.apache.hc.core5.http.io.HttpConnectionFactory;
+
+        $r5 = <org.apache.hc.core5.pool.PoolReusePolicy: org.apache.hc.core5.pool.PoolReusePolicy LIFO>;
+
+        specialinvoke r0.<org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager: void <init>(org.apache.hc.core5.http.config.Registry,org.apache.hc.core5.pool.PoolConcurrencyPolicy,org.apache.hc.core5.pool.PoolReusePolicy,org.apache.hc.core5.util.TimeValue,org.apache.hc.core5.http.io.HttpConnectionFactory)>(r1, r2, $r5, r3, r4);
+
+        return;
+    }
+
+    public void <init>(org.apache.hc.core5.http.config.Registry, org.apache.hc.core5.pool.PoolConcurrencyPolicy, org.apache.hc.core5.pool.PoolReusePolicy, org.apache.hc.core5.util.TimeValue)
+    {
+        org.apache.hc.core5.util.TimeValue r4;
+        org.apache.hc.core5.pool.PoolReusePolicy r3;
+        org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager r0;
+        org.apache.hc.core5.pool.PoolConcurrencyPolicy r2;
+        org.apache.hc.core5.http.config.Registry r1;
+
+        r0 := @this: org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager;
+
+        r1 := @parameter0: org.apache.hc.core5.http.config.Registry;
+
+        r2 := @parameter1: org.apache.hc.core5.pool.PoolConcurrencyPolicy;
+
+        r3 := @parameter2: org.apache.hc.core5.pool.PoolReusePolicy;
+
+        r4 := @parameter3: org.apache.hc.core5.util.TimeValue;
+
+        specialinvoke r0.<org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager: void <init>(org.apache.hc.core5.http.config.Registry,org.apache.hc.core5.pool.PoolConcurrencyPolicy,org.apache.hc.core5.pool.PoolReusePolicy,org.apache.hc.core5.util.TimeValue,org.apache.hc.core5.http.io.HttpConnectionFactory)>(r1, r2, r3, r4, null);
+
+        return;
+    }
+
+    public void <init>(org.apache.hc.core5.http.config.Registry, org.apache.hc.core5.pool.PoolConcurrencyPolicy, org.apache.hc.core5.pool.PoolReusePolicy, org.apache.hc.core5.util.TimeValue, org.apache.hc.core5.http.io.HttpConnectionFactory)
+    {
+        org.apache.hc.core5.util.TimeValue r4;
+        org.apache.hc.core5.http.io.HttpConnectionFactory r5;
+        org.apache.hc.core5.pool.PoolReusePolicy r3;
+        org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager r0;
+        org.apache.hc.core5.pool.PoolConcurrencyPolicy r2;
+        org.apache.hc.core5.http.config.Registry r1;
+
+        r0 := @this: org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager;
+
+        r1 := @parameter0: org.apache.hc.core5.http.config.Registry;
+
+        r2 := @parameter1: org.apache.hc.core5.pool.PoolConcurrencyPolicy;
+
+        r3 := @parameter2: org.apache.hc.core5.pool.PoolReusePolicy;
+
+        r4 := @parameter3: org.apache.hc.core5.util.TimeValue;
+
+        r5 := @parameter4: org.apache.hc.core5.http.io.HttpConnectionFactory;
+
+        specialinvoke r0.<org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager: void <init>(org.apache.hc.core5.http.config.Registry,org.apache.hc.core5.pool.PoolConcurrencyPolicy,org.apache.hc.core5.pool.PoolReusePolicy,org.apache.hc.core5.util.TimeValue,org.apache.hc.client5.http.SchemePortResolver,org.apache.hc.client5.http.DnsResolver,org.apache.hc.core5.http.io.HttpConnectionFactory)>(r1, r2, r3, r4, null, null, r5);
+
+        return;
+    }
+
+    public void <init>(org.apache.hc.core5.http.config.Registry, org.apache.hc.core5.pool.PoolConcurrencyPolicy, org.apache.hc.core5.pool.PoolReusePolicy, org.apache.hc.core5.util.TimeValue, org.apache.hc.client5.http.SchemePortResolver, org.apache.hc.client5.http.DnsResolver, org.apache.hc.core5.http.io.HttpConnectionFactory)
+    {
+        org.apache.hc.core5.util.TimeValue r7;
+        org.apache.hc.core5.http.io.HttpConnectionFactory r8;
+        org.apache.hc.core5.pool.PoolReusePolicy r6;
+        org.apache.hc.core5.http.config.Lookup $r10;
+        org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager r0;
+        org.apache.hc.core5.pool.PoolConcurrencyPolicy r5;
+        org.apache.hc.core5.http.config.Registry r2;
+        org.apache.hc.client5.http.SchemePortResolver r3;
+        org.apache.hc.client5.http.impl.io.DefaultHttpClientConnectionOperator $r9;
+        org.apache.hc.client5.http.DnsResolver r4;
+
+        r0 := @this: org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager;
+
+        r2 := @parameter0: org.apache.hc.core5.http.config.Registry;
+
+        r5 := @parameter1: org.apache.hc.core5.pool.PoolConcurrencyPolicy;
+
+        r6 := @parameter2: org.apache.hc.core5.pool.PoolReusePolicy;
+
+        r7 := @parameter3: org.apache.hc.core5.util.TimeValue;
+
+        r3 := @parameter4: org.apache.hc.client5.http.SchemePortResolver;
+
+        r4 := @parameter5: org.apache.hc.client5.http.DnsResolver;
+
+        r8 := @parameter6: org.apache.hc.core5.http.io.HttpConnectionFactory;
+
+        $r9 = new org.apache.hc.client5.http.impl.io.DefaultHttpClientConnectionOperator;
+
+        $r10 = (org.apache.hc.core5.http.config.Lookup) r2;
+
+        specialinvoke $r9.<org.apache.hc.client5.http.impl.io.DefaultHttpClientConnectionOperator: void <init>(org.apache.hc.core5.http.config.Lookup,org.apache.hc.client5.http.SchemePortResolver,org.apache.hc.client5.http.DnsResolver)>($r10, r3, r4);
+
+        specialinvoke r0.<org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager: void <init>(org.apache.hc.client5.http.io.HttpClientConnectionOperator,org.apache.hc.core5.pool.PoolConcurrencyPolicy,org.apache.hc.core5.pool.PoolReusePolicy,org.apache.hc.core5.util.TimeValue,org.apache.hc.core5.http.io.HttpConnectionFactory)>($r9, r5, r6, r7, r8);
+
+        return;
+    }
+
+    protected void <init>(org.apache.hc.client5.http.io.HttpClientConnectionOperator, org.apache.hc.core5.pool.PoolConcurrencyPolicy, org.apache.hc.core5.pool.PoolReusePolicy, org.apache.hc.core5.util.TimeValue, org.apache.hc.core5.http.io.HttpConnectionFactory)
+    {
+        org.apache.hc.core5.http.io.HttpConnectionFactory r9, $r26;
+        java.util.concurrent.atomic.AtomicBoolean $r23;
+        org.apache.hc.client5.http.io.HttpClientConnectionOperator r1, $r3;
+        org.apache.hc.core5.pool.ManagedConnPool $r24, $r25;
+        int[] $r5;
+        int $i0, $i1;
+        java.lang.String $r16;
+        org.apache.hc.core5.util.TimeValue r7;
+        org.apache.hc.core5.pool.PoolReusePolicy r8;
+        org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager r0;
+        java.lang.IllegalArgumentException $r22;
+        org.apache.hc.core5.pool.PoolConcurrencyPolicy r4, $r17;
+        java.lang.Object $r2, $r18;
+        java.lang.StringBuilder $r14, $r15, $r21;
+        org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager$1 $r19;
+        org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager$2 $r20;
+
+        r0 := @this: org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager;
+
+        r1 := @parameter0: org.apache.hc.client5.http.io.HttpClientConnectionOperator;
+
+        r4 := @parameter1: org.apache.hc.core5.pool.PoolConcurrencyPolicy;
+
+        r8 := @parameter2: org.apache.hc.core5.pool.PoolReusePolicy;
+
+        r7 := @parameter3: org.apache.hc.core5.util.TimeValue;
+
+        r9 := @parameter4: org.apache.hc.core5.http.io.HttpConnectionFactory;
+
+        specialinvoke r0.<java.lang.Object: void <init>()>();
+
+        $r2 = staticinvoke <org.apache.hc.core5.util.Args: java.lang.Object notNull(java.lang.Object,java.lang.String)>(r1, "Connection operator");
+
+        $r3 = (org.apache.hc.client5.http.io.HttpClientConnectionOperator) $r2;
+
+        r0.<org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager: org.apache.hc.client5.http.io.HttpClientConnectionOperator connectionOperator> = $r3;
+
+        $r5 = <org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager$4: int[] $SwitchMap$org$apache$hc$core5$pool$PoolConcurrencyPolicy>;
+
+        if r4 == null goto label1;
+
+        $r17 = r4;
+
+        goto label2;
+
+     label1:
+        $r17 = <org.apache.hc.core5.pool.PoolConcurrencyPolicy: org.apache.hc.core5.pool.PoolConcurrencyPolicy STRICT>;
+
+     label2:
+        $i0 = virtualinvoke $r17.<org.apache.hc.core5.pool.PoolConcurrencyPolicy: int ordinal()>();
+
+        $i1 = $r5[$i0];
+
+        lookupswitch($i1)
+        {
+            case 1: goto label3;
+            case 2: goto label4;
+            default: goto label5;
+        };
+
+     label3:
+        $r19 = new org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager$1;
+
+        specialinvoke $r19.<org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager$1: void <init>(org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager,int,int,org.apache.hc.core5.util.TimeValue,org.apache.hc.core5.pool.PoolReusePolicy,org.apache.hc.core5.pool.ConnPoolListener)>(r0, 5, 25, r7, r8, null);
+
+        $r24 = (org.apache.hc.core5.pool.ManagedConnPool) $r19;
+
+        r0.<org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager: org.apache.hc.core5.pool.ManagedConnPool pool> = $r24;
+
+        goto label6;
+
+     label4:
+        $r20 = new org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager$2;
+
+        specialinvoke $r20.<org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager$2: void <init>(org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager,int,org.apache.hc.core5.util.TimeValue,org.apache.hc.core5.pool.PoolReusePolicy,org.apache.hc.core5.pool.ConnPoolListener)>(r0, 5, r7, r8, null);
+
+        $r25 = (org.apache.hc.core5.pool.ManagedConnPool) $r20;
+
+        r0.<org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager: org.apache.hc.core5.pool.ManagedConnPool pool> = $r25;
+
+        goto label6;
+
+     label5:
+        $r22 = new java.lang.IllegalArgumentException;
+
+        $r21 = new java.lang.StringBuilder;
+
+        specialinvoke $r21.<java.lang.StringBuilder: void <init>()>();
+
+        $r14 = virtualinvoke $r21.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("Unexpected PoolConcurrencyPolicy value: ");
+
+        $r15 = virtualinvoke $r14.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.Object)>(r4);
+
+        $r16 = virtualinvoke $r15.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        specialinvoke $r22.<java.lang.IllegalArgumentException: void <init>(java.lang.String)>($r16);
+
+        throw $r22;
+
+     label6:
+        if r9 == null goto label7;
+
+        $r18 = r9;
+
+        goto label8;
+
+     label7:
+        $r18 = <org.apache.hc.client5.http.impl.io.ManagedHttpClientConnectionFactory: org.apache.hc.client5.http.impl.io.ManagedHttpClientConnectionFactory INSTANCE>;
+
+     label8:
+        $r26 = (org.apache.hc.core5.http.io.HttpConnectionFactory) $r18;
+
+        r0.<org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager: org.apache.hc.core5.http.io.HttpConnectionFactory connFactory> = $r26;
+
+        $r23 = new java.util.concurrent.atomic.AtomicBoolean;
+
+        specialinvoke $r23.<java.util.concurrent.atomic.AtomicBoolean: void <init>(boolean)>(0);
+
+        r0.<org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager: java.util.concurrent.atomic.AtomicBoolean closed> = $r23;
+
+        return;
+    }
+
+    protected void <init>(org.apache.hc.client5.http.io.HttpClientConnectionOperator, org.apache.hc.core5.pool.ManagedConnPool, org.apache.hc.core5.http.io.HttpConnectionFactory)
+    {
+        org.apache.hc.core5.http.io.HttpConnectionFactory r7, $r11;
+        java.util.concurrent.atomic.AtomicBoolean $r10;
+        org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager r0;
+        org.apache.hc.client5.http.io.HttpClientConnectionOperator r1, $r3;
+        org.apache.hc.core5.pool.ManagedConnPool r4, $r6;
+        java.lang.Object $r2, $r5, $r9;
+
+        r0 := @this: org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager;
+
+        r1 := @parameter0: org.apache.hc.client5.http.io.HttpClientConnectionOperator;
+
+        r4 := @parameter1: org.apache.hc.core5.pool.ManagedConnPool;
+
+        r7 := @parameter2: org.apache.hc.core5.http.io.HttpConnectionFactory;
+
+        specialinvoke r0.<java.lang.Object: void <init>()>();
+
+        $r2 = staticinvoke <org.apache.hc.core5.util.Args: java.lang.Object notNull(java.lang.Object,java.lang.String)>(r1, "Connection operator");
+
+        $r3 = (org.apache.hc.client5.http.io.HttpClientConnectionOperator) $r2;
+
+        r0.<org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager: org.apache.hc.client5.http.io.HttpClientConnectionOperator connectionOperator> = $r3;
+
+        $r5 = staticinvoke <org.apache.hc.core5.util.Args: java.lang.Object notNull(java.lang.Object,java.lang.String)>(r4, "Connection pool");
+
+        $r6 = (org.apache.hc.core5.pool.ManagedConnPool) $r5;
+
+        r0.<org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager: org.apache.hc.core5.pool.ManagedConnPool pool> = $r6;
+
+        if r7 == null goto label1;
+
+        $r9 = r7;
+
+        goto label2;
+
+     label1:
+        $r9 = <org.apache.hc.client5.http.impl.io.ManagedHttpClientConnectionFactory: org.apache.hc.client5.http.impl.io.ManagedHttpClientConnectionFactory INSTANCE>;
+
+     label2:
+        $r11 = (org.apache.hc.core5.http.io.HttpConnectionFactory) $r9;
+
+        r0.<org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager: org.apache.hc.core5.http.io.HttpConnectionFactory connFactory> = $r11;
+
+        $r10 = new java.util.concurrent.atomic.AtomicBoolean;
+
+        specialinvoke $r10.<java.util.concurrent.atomic.AtomicBoolean: void <init>(boolean)>(0);
+
+        r0.<org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager: java.util.concurrent.atomic.AtomicBoolean closed> = $r10;
+
+        return;
+    }
+
+    public void close()
+    {
+        org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager r0;
+        org.apache.hc.core5.io.CloseMode $r1;
+
+        r0 := @this: org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager;
+
+        $r1 = <org.apache.hc.core5.io.CloseMode: org.apache.hc.core5.io.CloseMode GRACEFUL>;
+
+        virtualinvoke r0.<org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager: void close(org.apache.hc.core5.io.CloseMode)>($r1);
+
+        return;
+    }
+
+    public void close(org.apache.hc.core5.io.CloseMode)
+    {
+        org.slf4j.Logger $r2, $r5, $r6;
+        java.util.concurrent.atomic.AtomicBoolean $r1;
+        org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager r0;
+        org.apache.hc.core5.pool.ManagedConnPool $r4;
+        org.apache.hc.core5.io.CloseMode r3;
+        boolean $z0, $z1;
+
+        r0 := @this: org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager;
+
+        r3 := @parameter0: org.apache.hc.core5.io.CloseMode;
+
+        $r1 = r0.<org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager: java.util.concurrent.atomic.AtomicBoolean closed>;
+
+        $z0 = virtualinvoke $r1.<java.util.concurrent.atomic.AtomicBoolean: boolean compareAndSet(boolean,boolean)>(0, 1);
+
+        if $z0 == false goto label2;
+
+        $r2 = <org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager: org.slf4j.Logger LOG>;
+
+        $z1 = interfaceinvoke $r2.<org.slf4j.Logger: boolean isDebugEnabled()>();
+
+        if $z1 == false goto label1;
+
+        $r6 = <org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager: org.slf4j.Logger LOG>;
+
+        interfaceinvoke $r6.<org.slf4j.Logger: void debug(java.lang.String,java.lang.Object)>("Shutdown connection pool {}", r3);
+
+     label1:
+        $r4 = r0.<org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager: org.apache.hc.core5.pool.ManagedConnPool pool>;
+
+        interfaceinvoke $r4.<org.apache.hc.core5.pool.ManagedConnPool: void close(org.apache.hc.core5.io.CloseMode)>(r3);
+
+        $r5 = <org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager: org.slf4j.Logger LOG>;
+
+        interfaceinvoke $r5.<org.slf4j.Logger: void debug(java.lang.String)>("Connection pool shut down");
+
+     label2:
+        return;
+    }
+
+    private org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager$InternalConnectionEndpoint cast(org.apache.hc.client5.http.io.ConnectionEndpoint)
+    {
+        java.lang.IllegalStateException $r1;
+        org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager$InternalConnectionEndpoint $r7;
+        org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager r8;
+        org.apache.hc.client5.http.io.ConnectionEndpoint r0;
+        java.lang.StringBuilder $r2, $r4, $r5;
+        java.lang.Class $r3;
+        java.lang.String $r6;
+        boolean $z0;
+
+        r8 := @this: org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager;
+
+        r0 := @parameter0: org.apache.hc.client5.http.io.ConnectionEndpoint;
+
+        $z0 = r0 instanceof org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager$InternalConnectionEndpoint;
+
+        if $z0 == false goto label1;
+
+        $r7 = (org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager$InternalConnectionEndpoint) r0;
+
+        return $r7;
+
+     label1:
+        $r1 = new java.lang.IllegalStateException;
+
+        $r2 = new java.lang.StringBuilder;
+
+        specialinvoke $r2.<java.lang.StringBuilder: void <init>()>();
+
+        $r4 = virtualinvoke $r2.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("Unexpected endpoint class: ");
+
+        $r3 = virtualinvoke r0.<java.lang.Object: java.lang.Class getClass()>();
+
+        $r5 = virtualinvoke $r4.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.Object)>($r3);
+
+        $r6 = virtualinvoke $r5.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        specialinvoke $r1.<java.lang.IllegalStateException: void <init>(java.lang.String)>($r6);
+
+        throw $r1;
+    }
+
+    private org.apache.hc.core5.http.io.SocketConfig resolveSocketConfig(org.apache.hc.client5.http.HttpRoute)
+    {
+        org.apache.hc.client5.http.HttpRoute r2;
+        java.lang.Object $r3;
+        org.apache.hc.core5.http.io.SocketConfig $r4, $r5;
+        org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager r0;
+        org.apache.hc.core5.function.Resolver r1;
+
+        r0 := @this: org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager;
+
+        r2 := @parameter0: org.apache.hc.client5.http.HttpRoute;
+
+        r1 = r0.<org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager: org.apache.hc.core5.function.Resolver socketConfigResolver>;
+
+        if r1 == null goto label1;
+
+        $r3 = interfaceinvoke r1.<org.apache.hc.core5.function.Resolver: java.lang.Object resolve(java.lang.Object)>(r2);
+
+        $r4 = (org.apache.hc.core5.http.io.SocketConfig) $r3;
+
+        goto label2;
+
+     label1:
+        $r4 = null;
+
+     label2:
+        if $r4 == null goto label3;
+
+        $r5 = $r4;
+
+        goto label4;
+
+     label3:
+        $r5 = <org.apache.hc.core5.http.io.SocketConfig: org.apache.hc.core5.http.io.SocketConfig DEFAULT>;
+
+     label4:
+        return $r5;
+    }
+
+    private org.apache.hc.client5.http.config.ConnectionConfig resolveConnectionConfig(org.apache.hc.client5.http.HttpRoute)
+    {
+        org.apache.hc.client5.http.HttpRoute r2;
+        java.lang.Object $r3;
+        org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager r0;
+        org.apache.hc.core5.function.Resolver r1;
+        org.apache.hc.client5.http.config.ConnectionConfig $r4, $r5;
+
+        r0 := @this: org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager;
+
+        r2 := @parameter0: org.apache.hc.client5.http.HttpRoute;
+
+        r1 = r0.<org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager: org.apache.hc.core5.function.Resolver connectionConfigResolver>;
+
+        if r1 == null goto label1;
+
+        $r3 = interfaceinvoke r1.<org.apache.hc.core5.function.Resolver: java.lang.Object resolve(java.lang.Object)>(r2);
+
+        $r4 = (org.apache.hc.client5.http.config.ConnectionConfig) $r3;
+
+        goto label2;
+
+     label1:
+        $r4 = null;
+
+     label2:
+        if $r4 == null goto label3;
+
+        $r5 = $r4;
+
+        goto label4;
+
+     label3:
+        $r5 = <org.apache.hc.client5.http.config.ConnectionConfig: org.apache.hc.client5.http.config.ConnectionConfig DEFAULT>;
+
+     label4:
+        return $r5;
+    }
+
+    private org.apache.hc.client5.http.config.TlsConfig resolveTlsConfig(org.apache.hc.core5.http.HttpHost)
+    {
+        org.apache.hc.core5.http.HttpHost r2;
+        org.apache.hc.client5.http.config.TlsConfig $r4, $r5;
+        java.lang.Object $r3;
+        org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager r0;
+        org.apache.hc.core5.function.Resolver r1;
+
+        r0 := @this: org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager;
+
+        r2 := @parameter0: org.apache.hc.core5.http.HttpHost;
+
+        r1 = r0.<org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager: org.apache.hc.core5.function.Resolver tlsConfigResolver>;
+
+        if r1 == null goto label1;
+
+        $r3 = interfaceinvoke r1.<org.apache.hc.core5.function.Resolver: java.lang.Object resolve(java.lang.Object)>(r2);
+
+        $r4 = (org.apache.hc.client5.http.config.TlsConfig) $r3;
+
+        goto label2;
+
+     label1:
+        $r4 = null;
+
+     label2:
+        if $r4 == null goto label3;
+
+        $r5 = $r4;
+
+        goto label4;
+
+     label3:
+        $r5 = <org.apache.hc.client5.http.config.TlsConfig: org.apache.hc.client5.http.config.TlsConfig DEFAULT>;
+
+     label4:
+        return $r5;
+    }
+
+    private org.apache.hc.core5.util.TimeValue resolveValidateAfterInactivity(org.apache.hc.client5.http.config.ConnectionConfig)
+    {
+        org.apache.hc.core5.util.TimeValue r1, $r3;
+        org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager r2;
+        org.apache.hc.client5.http.config.ConnectionConfig r0;
+
+        r2 := @this: org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager;
+
+        r0 := @parameter0: org.apache.hc.client5.http.config.ConnectionConfig;
+
+        r1 = virtualinvoke r0.<org.apache.hc.client5.http.config.ConnectionConfig: org.apache.hc.core5.util.TimeValue getValidateAfterInactivity()>();
+
+        if r1 == null goto label1;
+
+        $r3 = r1;
+
+        goto label2;
+
+     label1:
+        $r3 = staticinvoke <org.apache.hc.core5.util.TimeValue: org.apache.hc.core5.util.TimeValue ofSeconds(long)>(2L);
+
+     label2:
+        return $r3;
+    }
+
+    public org.apache.hc.client5.http.io.LeaseRequest lease(java.lang.String, org.apache.hc.client5.http.HttpRoute, java.lang.Object)
+    {
+        org.apache.hc.client5.http.HttpRoute r2;
+        org.apache.hc.client5.http.io.LeaseRequest $r5;
+        java.lang.Object r3;
+        org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager r0;
+        java.lang.String r1;
+        org.apache.hc.core5.util.Timeout $r4;
+
+        r0 := @this: org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager;
+
+        r1 := @parameter0: java.lang.String;
+
+        r2 := @parameter1: org.apache.hc.client5.http.HttpRoute;
+
+        r3 := @parameter2: java.lang.Object;
+
+        $r4 = <org.apache.hc.core5.util.Timeout: org.apache.hc.core5.util.Timeout DISABLED>;
+
+        $r5 = virtualinvoke r0.<org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager: org.apache.hc.client5.http.io.LeaseRequest lease(java.lang.String,org.apache.hc.client5.http.HttpRoute,org.apache.hc.core5.util.Timeout,java.lang.Object)>(r1, r2, $r4, r3);
+
+        return $r5;
+    }
+
+    public org.apache.hc.client5.http.io.LeaseRequest lease(java.lang.String, org.apache.hc.client5.http.HttpRoute, org.apache.hc.core5.util.Timeout, java.lang.Object)
+    {
+        org.slf4j.Logger $r1, $r10;
+        java.lang.Object[] $r8;
+        org.apache.hc.core5.pool.ConnPoolControl $r14;
+        org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager r2;
+        org.apache.hc.core5.util.Timeout r4;
+        org.apache.hc.core5.pool.ManagedConnPool $r5, $r9;
+        org.apache.hc.client5.http.HttpRoute r0;
+        java.util.concurrent.Future $r12;
+        org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager$3 $r13;
+        java.lang.Object r3;
+        java.lang.String r7, $r11;
+        boolean $z0;
+
+        r2 := @this: org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager;
+
+        r7 := @parameter0: java.lang.String;
+
+        r0 := @parameter1: org.apache.hc.client5.http.HttpRoute;
+
+        r4 := @parameter2: org.apache.hc.core5.util.Timeout;
+
+        r3 := @parameter3: java.lang.Object;
+
+        staticinvoke <org.apache.hc.core5.util.Args: java.lang.Object notNull(java.lang.Object,java.lang.String)>(r0, "HTTP route");
+
+        $r1 = <org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager: org.slf4j.Logger LOG>;
+
+        $z0 = interfaceinvoke $r1.<org.slf4j.Logger: boolean isDebugEnabled()>();
+
+        if $z0 == false goto label1;
+
+        $r10 = <org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager: org.slf4j.Logger LOG>;
+
+        $r8 = newarray (java.lang.Object)[3];
+
+        $r8[0] = r7;
+
+        $r8[1] = r4;
+
+        $r9 = r2.<org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager: org.apache.hc.core5.pool.ManagedConnPool pool>;
+
+        $r14 = (org.apache.hc.core5.pool.ConnPoolControl) $r9;
+
+        $r11 = staticinvoke <org.apache.hc.client5.http.impl.ConnPoolSupport: java.lang.String formatStats(org.apache.hc.client5.http.HttpRoute,java.lang.Object,org.apache.hc.core5.pool.ConnPoolControl)>(r0, r3, $r14);
+
+        $r8[2] = $r11;
+
+        interfaceinvoke $r10.<org.slf4j.Logger: void debug(java.lang.String,java.lang.Object[])>("{} endpoint lease request ({}) {}", $r8);
+
+     label1:
+        $r5 = r2.<org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager: org.apache.hc.core5.pool.ManagedConnPool pool>;
+
+        $r12 = interfaceinvoke $r5.<org.apache.hc.core5.pool.ManagedConnPool: java.util.concurrent.Future lease(java.lang.Object,java.lang.Object,org.apache.hc.core5.util.Timeout,org.apache.hc.core5.concurrent.FutureCallback)>(r0, r3, r4, null);
+
+        $r13 = new org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager$3;
+
+        specialinvoke $r13.<org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager$3: void <init>(org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager,java.util.concurrent.Future,java.lang.String,org.apache.hc.client5.http.HttpRoute,java.lang.Object)>(r2, $r12, r7, r0, r3);
+
+        return $r13;
+    }
+
+    public void release(org.apache.hc.client5.http.io.ConnectionEndpoint, java.lang.Object, org.apache.hc.core5.util.TimeValue)
+    {
+        org.apache.hc.core5.pool.ManagedConnPool $r9, $r31, $r35, $r42;
+        org.apache.hc.client5.http.io.ConnectionEndpoint r0;
+        org.apache.hc.core5.io.ModalCloseable $r5;
+        boolean $z0, $z1, $z2, $z3, $z4, $z5, $z6, z8, $z9, $z10, $z11;
+        org.apache.hc.core5.util.TimeValue r17;
+        java.lang.StringBuilder $r24, $r25, $r44;
+        java.lang.Throwable $r30;
+        java.lang.Object[] $r19;
+        org.apache.hc.core5.pool.PoolEntry r3;
+        org.apache.hc.core5.io.CloseMode $r26;
+        java.lang.String $r12, $r13, $r15, $r21, $r22, $r28, $r38, $r39, r41;
+        org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager$InternalConnectionEndpoint $r2;
+        org.slf4j.Logger $r4, $r6, $r7, $r14, $r18, $r20, $r27, $r32, $r33, $r43;
+        org.apache.hc.core5.pool.ConnPoolControl $r45, $r46;
+        org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager r1;
+        java.lang.RuntimeException $r40;
+        org.apache.hc.client5.http.HttpRoute $r11, $r37;
+        java.lang.Object $r8, $r10, r16, $r34, $r36;
+        org.apache.hc.client5.http.io.ManagedHttpClientConnection $r29;
+
+        r1 := @this: org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager;
+
+        r0 := @parameter0: org.apache.hc.client5.http.io.ConnectionEndpoint;
+
+        r16 := @parameter1: java.lang.Object;
+
+        r17 := @parameter2: org.apache.hc.core5.util.TimeValue;
+
+        staticinvoke <org.apache.hc.core5.util.Args: java.lang.Object notNull(java.lang.Object,java.lang.String)>(r0, "Managed endpoint");
+
+        $r2 = specialinvoke r1.<org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager: org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager$InternalConnectionEndpoint cast(org.apache.hc.client5.http.io.ConnectionEndpoint)>(r0);
+
+        r3 = virtualinvoke $r2.<org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager$InternalConnectionEndpoint: org.apache.hc.core5.pool.PoolEntry detach()>();
+
+        if r3 != null goto label01;
+
+        return;
+
+     label01:
+        $r4 = <org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager: org.slf4j.Logger LOG>;
+
+        $z0 = interfaceinvoke $r4.<org.slf4j.Logger: boolean isDebugEnabled()>();
+
+        if $z0 == false goto label02;
+
+        $r27 = <org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager: org.slf4j.Logger LOG>;
+
+        $r28 = staticinvoke <org.apache.hc.client5.http.impl.ConnPoolSupport: java.lang.String getId(java.lang.Object)>(r0);
+
+        interfaceinvoke $r27.<org.slf4j.Logger: void debug(java.lang.String,java.lang.Object)>("{} releasing endpoint", $r28);
+
+     label02:
+        $r5 = virtualinvoke r3.<org.apache.hc.core5.pool.PoolEntry: org.apache.hc.core5.io.ModalCloseable getConnection()>();
+
+        $r29 = (org.apache.hc.client5.http.io.ManagedHttpClientConnection) $r5;
+
+        if $r29 == null goto label03;
+
+        if r17 != null goto label03;
+
+        $r26 = <org.apache.hc.core5.io.CloseMode: org.apache.hc.core5.io.CloseMode GRACEFUL>;
+
+        interfaceinvoke $r29.<org.apache.hc.client5.http.io.ManagedHttpClientConnection: void close(org.apache.hc.core5.io.CloseMode)>($r26);
+
+     label03:
+        if $r29 == null goto label04;
+
+        $z4 = interfaceinvoke $r29.<org.apache.hc.client5.http.io.ManagedHttpClientConnection: boolean isOpen()>();
+
+        if $z4 == false goto label04;
+
+        $z5 = interfaceinvoke $r29.<org.apache.hc.client5.http.io.ManagedHttpClientConnection: boolean isConsistent()>();
+
+        if $z5 == false goto label04;
+
+        $z11 = 1;
+
+        $z10 = 1;
+
+        goto label05;
+
+     label04:
+        $z11 = 0;
+
+        $z10 = 0;
+
+     label05:
+        z8 = $z10;
+
+     label06:
+        if $z11 == false goto label09;
+
+        virtualinvoke r3.<org.apache.hc.core5.pool.PoolEntry: void updateState(java.lang.Object)>(r16);
+
+        virtualinvoke r3.<org.apache.hc.core5.pool.PoolEntry: void updateExpiry(org.apache.hc.core5.util.TimeValue)>(r17);
+
+        interfaceinvoke $r29.<org.apache.hc.client5.http.io.ManagedHttpClientConnection: void passivate()>();
+
+        $r18 = <org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager: org.slf4j.Logger LOG>;
+
+        $z2 = interfaceinvoke $r18.<org.slf4j.Logger: boolean isDebugEnabled()>();
+
+        if $z2 == false goto label10;
+
+        $z3 = staticinvoke <org.apache.hc.core5.util.TimeValue: boolean isPositive(org.apache.hc.core5.util.TimeValue)>(r17);
+
+        if $z3 == false goto label07;
+
+        $r44 = new java.lang.StringBuilder;
+
+        specialinvoke $r44.<java.lang.StringBuilder: void <init>()>();
+
+        $r24 = virtualinvoke $r44.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("for ");
+
+        $r25 = virtualinvoke $r24.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.Object)>(r17);
+
+        r41 = virtualinvoke $r25.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        goto label08;
+
+     label07:
+        r41 = "indefinitely";
+
+     label08:
+        $r20 = <org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager: org.slf4j.Logger LOG>;
+
+        $r19 = newarray (java.lang.Object)[3];
+
+        $r21 = staticinvoke <org.apache.hc.client5.http.impl.ConnPoolSupport: java.lang.String getId(java.lang.Object)>(r0);
+
+        $r19[0] = $r21;
+
+        $r22 = staticinvoke <org.apache.hc.client5.http.impl.ConnPoolSupport: java.lang.String getId(java.lang.Object)>($r29);
+
+        $r19[1] = $r22;
+
+        $r19[2] = r41;
+
+        interfaceinvoke $r20.<org.slf4j.Logger: void debug(java.lang.String,java.lang.Object[])>("{} connection {} can be kept alive {}", $r19);
+
+        goto label10;
+
+     label09:
+        $r6 = <org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager: org.slf4j.Logger LOG>;
+
+        $z1 = interfaceinvoke $r6.<org.slf4j.Logger: boolean isDebugEnabled()>();
+
+        if $z1 == false goto label10;
+
+        $r14 = <org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager: org.slf4j.Logger LOG>;
+
+        $r15 = staticinvoke <org.apache.hc.client5.http.impl.ConnPoolSupport: java.lang.String getId(java.lang.Object)>(r0);
+
+        interfaceinvoke $r14.<org.slf4j.Logger: void debug(java.lang.String,java.lang.Object)>("{} connection is not kept alive", $r15);
+
+     label10:
+        $r42 = r1.<org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager: org.apache.hc.core5.pool.ManagedConnPool pool>;
+
+        interfaceinvoke $r42.<org.apache.hc.core5.pool.ManagedConnPool: void release(org.apache.hc.core5.pool.PoolEntry,boolean)>(r3, z8);
+
+        $r43 = <org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager: org.slf4j.Logger LOG>;
+
+        $z9 = interfaceinvoke $r43.<org.slf4j.Logger: boolean isDebugEnabled()>();
+
+        if $z9 == false goto label15;
+
+        $r7 = <org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager: org.slf4j.Logger LOG>;
+
+        $r13 = staticinvoke <org.apache.hc.client5.http.impl.ConnPoolSupport: java.lang.String getId(java.lang.Object)>(r0);
+
+        $r8 = virtualinvoke r3.<org.apache.hc.core5.pool.PoolEntry: java.lang.Object getRoute()>();
+
+        $r11 = (org.apache.hc.client5.http.HttpRoute) $r8;
+
+        $r10 = virtualinvoke r3.<org.apache.hc.core5.pool.PoolEntry: java.lang.Object getState()>();
+
+        $r9 = r1.<org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager: org.apache.hc.core5.pool.ManagedConnPool pool>;
+
+        $r45 = (org.apache.hc.core5.pool.ConnPoolControl) $r9;
+
+        $r12 = staticinvoke <org.apache.hc.client5.http.impl.ConnPoolSupport: java.lang.String formatStats(org.apache.hc.client5.http.HttpRoute,java.lang.Object,org.apache.hc.core5.pool.ConnPoolControl)>($r11, $r10, $r45);
+
+        interfaceinvoke $r7.<org.slf4j.Logger: void debug(java.lang.String,java.lang.Object,java.lang.Object)>("{} connection released {}", $r13, $r12);
+
+        goto label15;
+
+     label11:
+        $r40 := @caughtexception;
+
+        z8 = 0;
+
+        throw $r40;
+
+     label12:
+        $r30 := @caughtexception;
+
+     label13:
+        $r31 = r1.<org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager: org.apache.hc.core5.pool.ManagedConnPool pool>;
+
+        interfaceinvoke $r31.<org.apache.hc.core5.pool.ManagedConnPool: void release(org.apache.hc.core5.pool.PoolEntry,boolean)>(r3, z8);
+
+        $r32 = <org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager: org.slf4j.Logger LOG>;
+
+        $z6 = interfaceinvoke $r32.<org.slf4j.Logger: boolean isDebugEnabled()>();
+
+        if $z6 == false goto label14;
+
+        $r33 = <org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager: org.slf4j.Logger LOG>;
+
+        $r39 = staticinvoke <org.apache.hc.client5.http.impl.ConnPoolSupport: java.lang.String getId(java.lang.Object)>(r0);
+
+        $r34 = virtualinvoke r3.<org.apache.hc.core5.pool.PoolEntry: java.lang.Object getRoute()>();
+
+        $r37 = (org.apache.hc.client5.http.HttpRoute) $r34;
+
+        $r36 = virtualinvoke r3.<org.apache.hc.core5.pool.PoolEntry: java.lang.Object getState()>();
+
+        $r35 = r1.<org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager: org.apache.hc.core5.pool.ManagedConnPool pool>;
+
+        $r46 = (org.apache.hc.core5.pool.ConnPoolControl) $r35;
+
+        $r38 = staticinvoke <org.apache.hc.client5.http.impl.ConnPoolSupport: java.lang.String formatStats(org.apache.hc.client5.http.HttpRoute,java.lang.Object,org.apache.hc.core5.pool.ConnPoolControl)>($r37, $r36, $r46);
+
+        interfaceinvoke $r33.<org.slf4j.Logger: void debug(java.lang.String,java.lang.Object,java.lang.Object)>("{} connection released {}", $r39, $r38);
+
+     label14:
+        throw $r30;
+
+     label15:
+        return;
+
+        catch java.lang.RuntimeException from label06 to label10 with label11;
+        catch java.lang.Throwable from label06 to label10 with label12;
+        catch java.lang.Throwable from label11 to label13 with label12;
+    }
+
+    public void connect(org.apache.hc.client5.http.io.ConnectionEndpoint, org.apache.hc.core5.util.TimeValue, org.apache.hc.core5.http.protocol.HttpContext) throws java.io.IOException
+    {
+        org.apache.hc.client5.http.io.HttpClientConnectionOperator $r11;
+        org.apache.hc.client5.http.io.ConnectionEndpoint r0;
+        org.apache.hc.core5.io.ModalCloseable $r10, $r32;
+        boolean $z0, $z1, $z2, $z3;
+        org.apache.hc.core5.util.TimeValue r7;
+        org.apache.hc.core5.http.io.SocketConfig $r24;
+        org.apache.hc.core5.util.Timeout r8, $r18, $r31;
+        java.net.InetSocketAddress $r13;
+        org.apache.hc.core5.http.io.HttpConnectionFactory $r27;
+        java.lang.Object[] $r19;
+        org.apache.hc.core5.http.protocol.HttpContext r12;
+        org.apache.hc.core5.pool.PoolEntry r3;
+        long $l0;
+        java.lang.String $r16, $r17, $r21;
+        org.apache.hc.client5.http.config.ConnectionConfig $r25;
+        org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager$InternalConnectionEndpoint r2;
+        org.slf4j.Logger $r9, $r14, $r15, $r20;
+        org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager r1;
+        java.util.concurrent.TimeUnit $r23;
+        org.apache.hc.client5.http.HttpRoute $r29;
+        org.apache.hc.core5.http.HttpHost $r5, r6, $r30;
+        org.apache.hc.core5.http.HttpConnection $r28;
+        org.apache.hc.client5.http.config.TlsConfig $r26;
+        java.lang.Object $r4;
+        org.apache.hc.client5.http.io.ManagedHttpClientConnection $r22;
+
+        r1 := @this: org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager;
+
+        r0 := @parameter0: org.apache.hc.client5.http.io.ConnectionEndpoint;
+
+        r7 := @parameter1: org.apache.hc.core5.util.TimeValue;
+
+        r12 := @parameter2: org.apache.hc.core5.http.protocol.HttpContext;
+
+        staticinvoke <org.apache.hc.core5.util.Args: java.lang.Object notNull(java.lang.Object,java.lang.String)>(r0, "Managed endpoint");
+
+        r2 = specialinvoke r1.<org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager: org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager$InternalConnectionEndpoint cast(org.apache.hc.client5.http.io.ConnectionEndpoint)>(r0);
+
+        $z0 = virtualinvoke r2.<org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager$InternalConnectionEndpoint: boolean isConnected()>();
+
+        if $z0 == false goto label1;
+
+        return;
+
+     label1:
+        r3 = virtualinvoke r2.<org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager$InternalConnectionEndpoint: org.apache.hc.core5.pool.PoolEntry getPoolEntry()>();
+
+        $z1 = virtualinvoke r3.<org.apache.hc.core5.pool.PoolEntry: boolean hasConnection()>();
+
+        if $z1 != 0 goto label2;
+
+        $r27 = r1.<org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager: org.apache.hc.core5.http.io.HttpConnectionFactory connFactory>;
+
+        $r28 = interfaceinvoke $r27.<org.apache.hc.core5.http.io.HttpConnectionFactory: org.apache.hc.core5.http.HttpConnection createConnection(java.net.Socket)>(null);
+
+        $r32 = (org.apache.hc.core5.io.ModalCloseable) $r28;
+
+        virtualinvoke r3.<org.apache.hc.core5.pool.PoolEntry: void assignConnection(org.apache.hc.core5.io.ModalCloseable)>($r32);
+
+     label2:
+        $r4 = virtualinvoke r3.<org.apache.hc.core5.pool.PoolEntry: java.lang.Object getRoute()>();
+
+        $r29 = (org.apache.hc.client5.http.HttpRoute) $r4;
+
+        $r5 = virtualinvoke $r29.<org.apache.hc.client5.http.HttpRoute: org.apache.hc.core5.http.HttpHost getProxyHost()>();
+
+        if $r5 == null goto label3;
+
+        $r30 = virtualinvoke $r29.<org.apache.hc.client5.http.HttpRoute: org.apache.hc.core5.http.HttpHost getProxyHost()>();
+
+        goto label4;
+
+     label3:
+        $r30 = virtualinvoke $r29.<org.apache.hc.client5.http.HttpRoute: org.apache.hc.core5.http.HttpHost getTargetHost()>();
+
+     label4:
+        r6 = $r30;
+
+        $r24 = specialinvoke r1.<org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager: org.apache.hc.core5.http.io.SocketConfig resolveSocketConfig(org.apache.hc.client5.http.HttpRoute)>($r29);
+
+        $r25 = specialinvoke r1.<org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager: org.apache.hc.client5.http.config.ConnectionConfig resolveConnectionConfig(org.apache.hc.client5.http.HttpRoute)>($r29);
+
+        $r26 = specialinvoke r1.<org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager: org.apache.hc.client5.http.config.TlsConfig resolveTlsConfig(org.apache.hc.core5.http.HttpHost)>($r30);
+
+        if r7 == null goto label5;
+
+        $l0 = virtualinvoke r7.<org.apache.hc.core5.util.TimeValue: long getDuration()>();
+
+        $r23 = virtualinvoke r7.<org.apache.hc.core5.util.TimeValue: java.util.concurrent.TimeUnit getTimeUnit()>();
+
+        $r31 = staticinvoke <org.apache.hc.core5.util.Timeout: org.apache.hc.core5.util.Timeout of(long,java.util.concurrent.TimeUnit)>($l0, $r23);
+
+        goto label6;
+
+     label5:
+        $r31 = virtualinvoke $r25.<org.apache.hc.client5.http.config.ConnectionConfig: org.apache.hc.core5.util.Timeout getConnectTimeout()>();
+
+     label6:
+        r8 = $r31;
+
+        $r9 = <org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager: org.slf4j.Logger LOG>;
+
+        $z2 = interfaceinvoke $r9.<org.slf4j.Logger: boolean isDebugEnabled()>();
+
+        if $z2 == false goto label7;
+
+        $r20 = <org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager: org.slf4j.Logger LOG>;
+
+        $r19 = newarray (java.lang.Object)[3];
+
+        $r21 = staticinvoke <org.apache.hc.client5.http.impl.ConnPoolSupport: java.lang.String getId(java.lang.Object)>(r0);
+
+        $r19[0] = $r21;
+
+        $r19[1] = r6;
+
+        $r19[2] = $r31;
+
+        interfaceinvoke $r20.<org.slf4j.Logger: void debug(java.lang.String,java.lang.Object[])>("{} connecting endpoint to {} ({})", $r19);
+
+     label7:
+        $r10 = virtualinvoke r3.<org.apache.hc.core5.pool.PoolEntry: org.apache.hc.core5.io.ModalCloseable getConnection()>();
+
+        $r22 = (org.apache.hc.client5.http.io.ManagedHttpClientConnection) $r10;
+
+        $r11 = r1.<org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager: org.apache.hc.client5.http.io.HttpClientConnectionOperator connectionOperator>;
+
+        $r13 = virtualinvoke $r29.<org.apache.hc.client5.http.HttpRoute: java.net.InetSocketAddress getLocalSocketAddress()>();
+
+        interfaceinvoke $r11.<org.apache.hc.client5.http.io.HttpClientConnectionOperator: void connect(org.apache.hc.client5.http.io.ManagedHttpClientConnection,org.apache.hc.core5.http.HttpHost,java.net.InetSocketAddress,org.apache.hc.core5.util.Timeout,org.apache.hc.core5.http.io.SocketConfig,java.lang.Object,org.apache.hc.core5.http.protocol.HttpContext)>($r22, r6, $r13, r8, $r24, $r26, r12);
+
+        $r14 = <org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager: org.slf4j.Logger LOG>;
+
+        $z3 = interfaceinvoke $r14.<org.slf4j.Logger: boolean isDebugEnabled()>();
+
+        if $z3 == false goto label8;
+
+        $r15 = <org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager: org.slf4j.Logger LOG>;
+
+        $r17 = staticinvoke <org.apache.hc.client5.http.impl.ConnPoolSupport: java.lang.String getId(java.lang.Object)>(r0);
+
+        $r16 = staticinvoke <org.apache.hc.client5.http.impl.ConnPoolSupport: java.lang.String getId(java.lang.Object)>($r22);
+
+        interfaceinvoke $r15.<org.slf4j.Logger: void debug(java.lang.String,java.lang.Object,java.lang.Object)>("{} connected {}", $r17, $r16);
+
+     label8:
+        $r18 = virtualinvoke $r25.<org.apache.hc.client5.http.config.ConnectionConfig: org.apache.hc.core5.util.Timeout getSocketTimeout()>();
+
+        if $r18 == null goto label9;
+
+        interfaceinvoke $r22.<org.apache.hc.client5.http.io.ManagedHttpClientConnection: void setSocketTimeout(org.apache.hc.core5.util.Timeout)>($r18);
+
+     label9:
+        return;
+    }
+
+    public void upgrade(org.apache.hc.client5.http.io.ConnectionEndpoint, org.apache.hc.core5.http.protocol.HttpContext) throws java.io.IOException
+    {
+        org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager$InternalConnectionEndpoint r2;
+        org.apache.hc.core5.http.protocol.HttpContext r9;
+        org.apache.hc.core5.pool.PoolEntry r3;
+        org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager r1;
+        org.apache.hc.client5.http.io.HttpClientConnectionOperator $r7;
+        org.apache.hc.client5.http.HttpRoute r5;
+        org.apache.hc.core5.http.HttpHost $r6, $r10, $r13;
+        org.apache.hc.client5.http.io.ConnectionEndpoint r0;
+        org.apache.hc.client5.http.config.TlsConfig $r12;
+        org.apache.hc.core5.io.ModalCloseable $r8;
+        java.lang.Object $r4;
+        org.apache.hc.client5.http.io.ManagedHttpClientConnection $r11;
+
+        r1 := @this: org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager;
+
+        r0 := @parameter0: org.apache.hc.client5.http.io.ConnectionEndpoint;
+
+        r9 := @parameter1: org.apache.hc.core5.http.protocol.HttpContext;
+
+        staticinvoke <org.apache.hc.core5.util.Args: java.lang.Object notNull(java.lang.Object,java.lang.String)>(r0, "Managed endpoint");
+
+        r2 = specialinvoke r1.<org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager: org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager$InternalConnectionEndpoint cast(org.apache.hc.client5.http.io.ConnectionEndpoint)>(r0);
+
+        r3 = virtualinvoke r2.<org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager$InternalConnectionEndpoint: org.apache.hc.core5.pool.PoolEntry getValidatedPoolEntry()>();
+
+        $r4 = virtualinvoke r3.<org.apache.hc.core5.pool.PoolEntry: java.lang.Object getRoute()>();
+
+        r5 = (org.apache.hc.client5.http.HttpRoute) $r4;
+
+        $r6 = virtualinvoke r5.<org.apache.hc.client5.http.HttpRoute: org.apache.hc.core5.http.HttpHost getProxyHost()>();
+
+        if $r6 == null goto label1;
+
+        $r13 = virtualinvoke r5.<org.apache.hc.client5.http.HttpRoute: org.apache.hc.core5.http.HttpHost getProxyHost()>();
+
+        goto label2;
+
+     label1:
+        $r13 = virtualinvoke r5.<org.apache.hc.client5.http.HttpRoute: org.apache.hc.core5.http.HttpHost getTargetHost()>();
+
+     label2:
+        $r12 = specialinvoke r1.<org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager: org.apache.hc.client5.http.config.TlsConfig resolveTlsConfig(org.apache.hc.core5.http.HttpHost)>($r13);
+
+        $r7 = r1.<org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager: org.apache.hc.client5.http.io.HttpClientConnectionOperator connectionOperator>;
+
+        $r8 = virtualinvoke r3.<org.apache.hc.core5.pool.PoolEntry: org.apache.hc.core5.io.ModalCloseable getConnection()>();
+
+        $r11 = (org.apache.hc.client5.http.io.ManagedHttpClientConnection) $r8;
+
+        $r10 = virtualinvoke r5.<org.apache.hc.client5.http.HttpRoute: org.apache.hc.core5.http.HttpHost getTargetHost()>();
+
+        interfaceinvoke $r7.<org.apache.hc.client5.http.io.HttpClientConnectionOperator: void upgrade(org.apache.hc.client5.http.io.ManagedHttpClientConnection,org.apache.hc.core5.http.HttpHost,java.lang.Object,org.apache.hc.core5.http.protocol.HttpContext)>($r11, $r10, $r12, r9);
+
+        return;
+    }
+
+    public void closeIdle(org.apache.hc.core5.util.TimeValue)
+    {
+        org.apache.hc.core5.util.TimeValue r0;
+        org.slf4j.Logger $r1, $r4;
+        org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager r2;
+        org.apache.hc.core5.pool.ManagedConnPool $r3;
+        boolean $z0;
+
+        r2 := @this: org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager;
+
+        r0 := @parameter0: org.apache.hc.core5.util.TimeValue;
+
+        staticinvoke <org.apache.hc.core5.util.Args: java.lang.Object notNull(java.lang.Object,java.lang.String)>(r0, "Idle time");
+
+        $r1 = <org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager: org.slf4j.Logger LOG>;
+
+        $z0 = interfaceinvoke $r1.<org.slf4j.Logger: boolean isDebugEnabled()>();
+
+        if $z0 == false goto label1;
+
+        $r4 = <org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager: org.slf4j.Logger LOG>;
+
+        interfaceinvoke $r4.<org.slf4j.Logger: void debug(java.lang.String,java.lang.Object)>("Closing connections idle longer than {}", r0);
+
+     label1:
+        $r3 = r2.<org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager: org.apache.hc.core5.pool.ManagedConnPool pool>;
+
+        interfaceinvoke $r3.<org.apache.hc.core5.pool.ManagedConnPool: void closeIdle(org.apache.hc.core5.util.TimeValue)>(r0);
+
+        return;
+    }
+
+    public void closeExpired()
+    {
+        org.slf4j.Logger $r0;
+        org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager r1;
+        org.apache.hc.core5.pool.ManagedConnPool $r2;
+
+        r1 := @this: org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager;
+
+        $r0 = <org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager: org.slf4j.Logger LOG>;
+
+        interfaceinvoke $r0.<org.slf4j.Logger: void debug(java.lang.String)>("Closing expired connections");
+
+        $r2 = r1.<org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager: org.apache.hc.core5.pool.ManagedConnPool pool>;
+
+        interfaceinvoke $r2.<org.apache.hc.core5.pool.ManagedConnPool: void closeExpired()>();
+
+        return;
+    }
+
+    public java.util.Set getRoutes()
+    {
+        java.util.Set $r2;
+        org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager r0;
+        org.apache.hc.core5.pool.ManagedConnPool $r1;
+
+        r0 := @this: org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager;
+
+        $r1 = r0.<org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager: org.apache.hc.core5.pool.ManagedConnPool pool>;
+
+        $r2 = interfaceinvoke $r1.<org.apache.hc.core5.pool.ManagedConnPool: java.util.Set getRoutes()>();
+
+        return $r2;
+    }
+
+    public int getMaxTotal()
+    {
+        int $i0;
+        org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager r0;
+        org.apache.hc.core5.pool.ManagedConnPool $r1;
+
+        r0 := @this: org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager;
+
+        $r1 = r0.<org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager: org.apache.hc.core5.pool.ManagedConnPool pool>;
+
+        $i0 = interfaceinvoke $r1.<org.apache.hc.core5.pool.ManagedConnPool: int getMaxTotal()>();
+
+        return $i0;
+    }
+
+    public void setMaxTotal(int)
+    {
+        int i0;
+        org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager r0;
+        org.apache.hc.core5.pool.ManagedConnPool $r1;
+
+        r0 := @this: org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager;
+
+        i0 := @parameter0: int;
+
+        $r1 = r0.<org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager: org.apache.hc.core5.pool.ManagedConnPool pool>;
+
+        interfaceinvoke $r1.<org.apache.hc.core5.pool.ManagedConnPool: void setMaxTotal(int)>(i0);
+
+        return;
+    }
+
+    public int getDefaultMaxPerRoute()
+    {
+        int $i0;
+        org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager r0;
+        org.apache.hc.core5.pool.ManagedConnPool $r1;
+
+        r0 := @this: org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager;
+
+        $r1 = r0.<org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager: org.apache.hc.core5.pool.ManagedConnPool pool>;
+
+        $i0 = interfaceinvoke $r1.<org.apache.hc.core5.pool.ManagedConnPool: int getDefaultMaxPerRoute()>();
+
+        return $i0;
+    }
+
+    public void setDefaultMaxPerRoute(int)
+    {
+        int i0;
+        org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager r0;
+        org.apache.hc.core5.pool.ManagedConnPool $r1;
+
+        r0 := @this: org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager;
+
+        i0 := @parameter0: int;
+
+        $r1 = r0.<org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager: org.apache.hc.core5.pool.ManagedConnPool pool>;
+
+        interfaceinvoke $r1.<org.apache.hc.core5.pool.ManagedConnPool: void setDefaultMaxPerRoute(int)>(i0);
+
+        return;
+    }
+
+    public int getMaxPerRoute(org.apache.hc.client5.http.HttpRoute)
+    {
+        org.apache.hc.client5.http.HttpRoute r1;
+        int $i0;
+        org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager r0;
+        org.apache.hc.core5.pool.ManagedConnPool $r2;
+
+        r0 := @this: org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager;
+
+        r1 := @parameter0: org.apache.hc.client5.http.HttpRoute;
+
+        $r2 = r0.<org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager: org.apache.hc.core5.pool.ManagedConnPool pool>;
+
+        $i0 = interfaceinvoke $r2.<org.apache.hc.core5.pool.ManagedConnPool: int getMaxPerRoute(java.lang.Object)>(r1);
+
+        return $i0;
+    }
+
+    public void setMaxPerRoute(org.apache.hc.client5.http.HttpRoute, int)
+    {
+        org.apache.hc.client5.http.HttpRoute r1;
+        int i0;
+        org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager r0;
+        org.apache.hc.core5.pool.ManagedConnPool $r2;
+
+        r0 := @this: org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager;
+
+        r1 := @parameter0: org.apache.hc.client5.http.HttpRoute;
+
+        i0 := @parameter1: int;
+
+        $r2 = r0.<org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager: org.apache.hc.core5.pool.ManagedConnPool pool>;
+
+        interfaceinvoke $r2.<org.apache.hc.core5.pool.ManagedConnPool: void setMaxPerRoute(java.lang.Object,int)>(r1, i0);
+
+        return;
+    }
+
+    public org.apache.hc.core5.pool.PoolStats getTotalStats()
+    {
+        org.apache.hc.core5.pool.PoolStats $r2;
+        org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager r0;
+        org.apache.hc.core5.pool.ManagedConnPool $r1;
+
+        r0 := @this: org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager;
+
+        $r1 = r0.<org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager: org.apache.hc.core5.pool.ManagedConnPool pool>;
+
+        $r2 = interfaceinvoke $r1.<org.apache.hc.core5.pool.ManagedConnPool: org.apache.hc.core5.pool.PoolStats getTotalStats()>();
+
+        return $r2;
+    }
+
+    public org.apache.hc.core5.pool.PoolStats getStats(org.apache.hc.client5.http.HttpRoute)
+    {
+        org.apache.hc.client5.http.HttpRoute r1;
+        org.apache.hc.core5.pool.PoolStats $r3;
+        org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager r0;
+        org.apache.hc.core5.pool.ManagedConnPool $r2;
+
+        r0 := @this: org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager;
+
+        r1 := @parameter0: org.apache.hc.client5.http.HttpRoute;
+
+        $r2 = r0.<org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager: org.apache.hc.core5.pool.ManagedConnPool pool>;
+
+        $r3 = interfaceinvoke $r2.<org.apache.hc.core5.pool.ManagedConnPool: org.apache.hc.core5.pool.PoolStats getStats(java.lang.Object)>(r1);
+
+        return $r3;
+    }
+
+    public void setDefaultSocketConfig(org.apache.hc.core5.http.io.SocketConfig)
+    {
+        org.apache.hc.core5.http.io.SocketConfig r1;
+        org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager r0;
+        org.apache.hc.core5.function.Resolver $r2;
+
+        r0 := @this: org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager;
+
+        r1 := @parameter0: org.apache.hc.core5.http.io.SocketConfig;
+
+        $r2 = staticinvoke <org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager$lambda_setDefaultSocketConfig_0__41: org.apache.hc.core5.function.Resolver bootstrap$(org.apache.hc.core5.http.io.SocketConfig)>(r1);
+
+        r0.<org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager: org.apache.hc.core5.function.Resolver socketConfigResolver> = $r2;
+
+        return;
+    }
+
+    public void setSocketConfigResolver(org.apache.hc.core5.function.Resolver)
+    {
+        org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager r0;
+        org.apache.hc.core5.function.Resolver r1;
+
+        r0 := @this: org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager;
+
+        r1 := @parameter0: org.apache.hc.core5.function.Resolver;
+
+        r0.<org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager: org.apache.hc.core5.function.Resolver socketConfigResolver> = r1;
+
+        return;
+    }
+
+    public void setDefaultConnectionConfig(org.apache.hc.client5.http.config.ConnectionConfig)
+    {
+        org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager r0;
+        org.apache.hc.core5.function.Resolver $r2;
+        org.apache.hc.client5.http.config.ConnectionConfig r1;
+
+        r0 := @this: org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager;
+
+        r1 := @parameter0: org.apache.hc.client5.http.config.ConnectionConfig;
+
+        $r2 = staticinvoke <org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager$lambda_setDefaultConnectionConfig_1__42: org.apache.hc.core5.function.Resolver bootstrap$(org.apache.hc.client5.http.config.ConnectionConfig)>(r1);
+
+        r0.<org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager: org.apache.hc.core5.function.Resolver connectionConfigResolver> = $r2;
+
+        return;
+    }
+
+    public void setConnectionConfigResolver(org.apache.hc.core5.function.Resolver)
+    {
+        org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager r0;
+        org.apache.hc.core5.function.Resolver r1;
+
+        r0 := @this: org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager;
+
+        r1 := @parameter0: org.apache.hc.core5.function.Resolver;
+
+        r0.<org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager: org.apache.hc.core5.function.Resolver connectionConfigResolver> = r1;
+
+        return;
+    }
+
+    public void setDefaultTlsConfig(org.apache.hc.client5.http.config.TlsConfig)
+    {
+        org.apache.hc.client5.http.config.TlsConfig r1;
+        org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager r0;
+        org.apache.hc.core5.function.Resolver $r2;
+
+        r0 := @this: org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager;
+
+        r1 := @parameter0: org.apache.hc.client5.http.config.TlsConfig;
+
+        $r2 = staticinvoke <org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager$lambda_setDefaultTlsConfig_2__43: org.apache.hc.core5.function.Resolver bootstrap$(org.apache.hc.client5.http.config.TlsConfig)>(r1);
+
+        r0.<org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager: org.apache.hc.core5.function.Resolver tlsConfigResolver> = $r2;
+
+        return;
+    }
+
+    public void setTlsConfigResolver(org.apache.hc.core5.function.Resolver)
+    {
+        org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager r0;
+        org.apache.hc.core5.function.Resolver r1;
+
+        r0 := @this: org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager;
+
+        r1 := @parameter0: org.apache.hc.core5.function.Resolver;
+
+        r0.<org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager: org.apache.hc.core5.function.Resolver tlsConfigResolver> = r1;
+
+        return;
+    }
+
+    void closeIfExpired(org.apache.hc.core5.pool.PoolEntry)
+    {
+        org.apache.hc.core5.util.TimeValue r6;
+        org.apache.hc.core5.pool.PoolEntry r0;
+        long l0, $l1;
+        org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager r2;
+        org.apache.hc.client5.http.HttpRoute $r4;
+        org.apache.hc.core5.util.Deadline $r1, $r7;
+        org.apache.hc.core5.io.CloseMode $r8, $r9;
+        java.lang.Object $r3;
+        org.apache.hc.client5.http.config.ConnectionConfig r5;
+        boolean $z0, $z1;
+
+        r2 := @this: org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager;
+
+        r0 := @parameter0: org.apache.hc.core5.pool.PoolEntry;
+
+        l0 = staticinvoke <java.lang.System: long currentTimeMillis()>();
+
+        $r1 = virtualinvoke r0.<org.apache.hc.core5.pool.PoolEntry: org.apache.hc.core5.util.Deadline getExpiryDeadline()>();
+
+        $z0 = virtualinvoke $r1.<org.apache.hc.core5.util.Deadline: boolean isBefore(long)>(l0);
+
+        if $z0 == false goto label1;
+
+        $r9 = <org.apache.hc.core5.io.CloseMode: org.apache.hc.core5.io.CloseMode GRACEFUL>;
+
+        virtualinvoke r0.<org.apache.hc.core5.pool.PoolEntry: void discardConnection(org.apache.hc.core5.io.CloseMode)>($r9);
+
+        goto label2;
+
+     label1:
+        $r3 = virtualinvoke r0.<org.apache.hc.core5.pool.PoolEntry: java.lang.Object getRoute()>();
+
+        $r4 = (org.apache.hc.client5.http.HttpRoute) $r3;
+
+        r5 = specialinvoke r2.<org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager: org.apache.hc.client5.http.config.ConnectionConfig resolveConnectionConfig(org.apache.hc.client5.http.HttpRoute)>($r4);
+
+        r6 = virtualinvoke r5.<org.apache.hc.client5.http.config.ConnectionConfig: org.apache.hc.core5.util.TimeValue getTimeToLive()>();
+
+        if r6 == null goto label2;
+
+        $l1 = virtualinvoke r0.<org.apache.hc.core5.pool.PoolEntry: long getCreated()>();
+
+        $r7 = staticinvoke <org.apache.hc.core5.util.Deadline: org.apache.hc.core5.util.Deadline calculate(long,org.apache.hc.core5.util.TimeValue)>($l1, r6);
+
+        $z1 = virtualinvoke $r7.<org.apache.hc.core5.util.Deadline: boolean isBefore(long)>(l0);
+
+        if $z1 == false goto label2;
+
+        $r8 = <org.apache.hc.core5.io.CloseMode: org.apache.hc.core5.io.CloseMode GRACEFUL>;
+
+        virtualinvoke r0.<org.apache.hc.core5.pool.PoolEntry: void discardConnection(org.apache.hc.core5.io.CloseMode)>($r8);
+
+     label2:
+        return;
+    }
+
+    public org.apache.hc.core5.http.io.SocketConfig getDefaultSocketConfig()
+    {
+        org.apache.hc.core5.http.io.SocketConfig $r0;
+        org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager r1;
+
+        r1 := @this: org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager;
+
+        $r0 = <org.apache.hc.core5.http.io.SocketConfig: org.apache.hc.core5.http.io.SocketConfig DEFAULT>;
+
+        return $r0;
+    }
+
+    public org.apache.hc.core5.util.TimeValue getValidateAfterInactivity()
+    {
+        org.apache.hc.core5.util.TimeValue $r1;
+        org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager r2;
+        org.apache.hc.client5.http.config.ConnectionConfig $r0;
+
+        r2 := @this: org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager;
+
+        $r0 = <org.apache.hc.client5.http.config.ConnectionConfig: org.apache.hc.client5.http.config.ConnectionConfig DEFAULT>;
+
+        $r1 = virtualinvoke $r0.<org.apache.hc.client5.http.config.ConnectionConfig: org.apache.hc.core5.util.TimeValue getValidateAfterInactivity()>();
+
+        return $r1;
+    }
+
+    public void setValidateAfterInactivity(org.apache.hc.core5.util.TimeValue)
+    {
+        org.apache.hc.core5.util.TimeValue r1;
+        org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager r0;
+        org.apache.hc.client5.http.config.ConnectionConfig$Builder $r2, $r3;
+        org.apache.hc.client5.http.config.ConnectionConfig $r4;
+
+        r0 := @this: org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager;
+
+        r1 := @parameter0: org.apache.hc.core5.util.TimeValue;
+
+        $r2 = staticinvoke <org.apache.hc.client5.http.config.ConnectionConfig: org.apache.hc.client5.http.config.ConnectionConfig$Builder custom()>();
+
+        $r3 = virtualinvoke $r2.<org.apache.hc.client5.http.config.ConnectionConfig$Builder: org.apache.hc.client5.http.config.ConnectionConfig$Builder setValidateAfterInactivity(org.apache.hc.core5.util.TimeValue)>(r1);
+
+        $r4 = virtualinvoke $r3.<org.apache.hc.client5.http.config.ConnectionConfig$Builder: org.apache.hc.client5.http.config.ConnectionConfig build()>();
+
+        virtualinvoke r0.<org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager: void setDefaultConnectionConfig(org.apache.hc.client5.http.config.ConnectionConfig)>($r4);
+
+        return;
+    }
+
+    public volatile int getMaxPerRoute(java.lang.Object)
+    {
+        org.apache.hc.client5.http.HttpRoute $r2;
+        int $i0;
+        java.lang.Object r1;
+        org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager r0;
+
+        r0 := @this: org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager;
+
+        r1 := @parameter0: java.lang.Object;
+
+        $r2 = (org.apache.hc.client5.http.HttpRoute) r1;
+
+        $i0 = virtualinvoke r0.<org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager: int getMaxPerRoute(org.apache.hc.client5.http.HttpRoute)>($r2);
+
+        return $i0;
+    }
+
+    public volatile void setMaxPerRoute(java.lang.Object, int)
+    {
+        org.apache.hc.client5.http.HttpRoute $r2;
+        int i0;
+        java.lang.Object r1;
+        org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager r0;
+
+        r0 := @this: org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager;
+
+        r1 := @parameter0: java.lang.Object;
+
+        i0 := @parameter1: int;
+
+        $r2 = (org.apache.hc.client5.http.HttpRoute) r1;
+
+        virtualinvoke r0.<org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager: void setMaxPerRoute(org.apache.hc.client5.http.HttpRoute,int)>($r2, i0);
+
+        return;
+    }
+
+    public volatile org.apache.hc.core5.pool.PoolStats getStats(java.lang.Object)
+    {
+        org.apache.hc.client5.http.HttpRoute $r2;
+        org.apache.hc.core5.pool.PoolStats $r3;
+        java.lang.Object r1;
+        org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager r0;
+
+        r0 := @this: org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager;
+
+        r1 := @parameter0: java.lang.Object;
+
+        $r2 = (org.apache.hc.client5.http.HttpRoute) r1;
+
+        $r3 = virtualinvoke r0.<org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager: org.apache.hc.core5.pool.PoolStats getStats(org.apache.hc.client5.http.HttpRoute)>($r2);
+
+        return $r3;
+    }
+
+    public static org.apache.hc.client5.http.config.TlsConfig lambda$setDefaultTlsConfig$2(org.apache.hc.client5.http.config.TlsConfig, org.apache.hc.core5.http.HttpHost)
+    {
+        org.apache.hc.client5.http.config.TlsConfig r0;
+        org.apache.hc.core5.http.HttpHost r1;
+
+        r0 := @parameter0: org.apache.hc.client5.http.config.TlsConfig;
+
+        r1 := @parameter1: org.apache.hc.core5.http.HttpHost;
+
+        return r0;
+    }
+
+    public static org.apache.hc.client5.http.config.ConnectionConfig lambda$setDefaultConnectionConfig$1(org.apache.hc.client5.http.config.ConnectionConfig, org.apache.hc.client5.http.HttpRoute)
+    {
+        org.apache.hc.client5.http.HttpRoute r1;
+        org.apache.hc.client5.http.config.ConnectionConfig r0;
+
+        r0 := @parameter0: org.apache.hc.client5.http.config.ConnectionConfig;
+
+        r1 := @parameter1: org.apache.hc.client5.http.HttpRoute;
+
+        return r0;
+    }
+
+    public static org.apache.hc.core5.http.io.SocketConfig lambda$setDefaultSocketConfig$0(org.apache.hc.core5.http.io.SocketConfig, org.apache.hc.client5.http.HttpRoute)
+    {
+        org.apache.hc.client5.http.HttpRoute r1;
+        org.apache.hc.core5.http.io.SocketConfig r0;
+
+        r0 := @parameter0: org.apache.hc.core5.http.io.SocketConfig;
+
+        r1 := @parameter1: org.apache.hc.client5.http.HttpRoute;
+
+        return r0;
+    }
+
+    static org.slf4j.Logger access$000()
+    {
+        org.slf4j.Logger $r0;
+
+        $r0 = <org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager: org.slf4j.Logger LOG>;
+
+        return $r0;
+    }
+
+    static org.apache.hc.core5.pool.ManagedConnPool access$100(org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager)
+    {
+        org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager r0;
+        org.apache.hc.core5.pool.ManagedConnPool $r1;
+
+        r0 := @parameter0: org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager;
+
+        $r1 = r0.<org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager: org.apache.hc.core5.pool.ManagedConnPool pool>;
+
+        return $r1;
+    }
+
+    static org.apache.hc.client5.http.config.ConnectionConfig access$200(org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager, org.apache.hc.client5.http.HttpRoute)
+    {
+        org.apache.hc.client5.http.HttpRoute r1;
+        org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager r0;
+        org.apache.hc.client5.http.config.ConnectionConfig $r2;
+
+        r0 := @parameter0: org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager;
+
+        r1 := @parameter1: org.apache.hc.client5.http.HttpRoute;
+
+        $r2 = specialinvoke r0.<org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager: org.apache.hc.client5.http.config.ConnectionConfig resolveConnectionConfig(org.apache.hc.client5.http.HttpRoute)>(r1);
+
+        return $r2;
+    }
+
+    static org.apache.hc.core5.util.TimeValue access$300(org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager, org.apache.hc.client5.http.config.ConnectionConfig)
+    {
+        org.apache.hc.core5.util.TimeValue $r2;
+        org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager r0;
+        org.apache.hc.client5.http.config.ConnectionConfig r1;
+
+        r0 := @parameter0: org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager;
+
+        r1 := @parameter1: org.apache.hc.client5.http.config.ConnectionConfig;
+
+        $r2 = specialinvoke r0.<org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager: org.apache.hc.core5.util.TimeValue resolveValidateAfterInactivity(org.apache.hc.client5.http.config.ConnectionConfig)>(r1);
+
+        return $r2;
+    }
+
+    static org.apache.hc.core5.http.io.HttpConnectionFactory access$400(org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager)
+    {
+        org.apache.hc.core5.http.io.HttpConnectionFactory $r1;
+        org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager r0;
+
+        r0 := @parameter0: org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager;
+
+        $r1 = r0.<org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager: org.apache.hc.core5.http.io.HttpConnectionFactory connFactory>;
+
+        return $r1;
+    }
+
+    static org.apache.hc.client5.http.impl.PrefixedIncrementingId access$500()
+    {
+        org.apache.hc.client5.http.impl.PrefixedIncrementingId $r0;
+
+        $r0 = <org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager: org.apache.hc.client5.http.impl.PrefixedIncrementingId INCREMENTING_ID>;
+
+        return $r0;
+    }
+
+    static void <clinit>()
+    {
+        org.slf4j.Logger $r0;
+        org.apache.hc.client5.http.impl.PrefixedIncrementingId $r1;
+
+        <org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager: int DEFAULT_MAX_CONNECTIONS_PER_ROUTE> = 5;
+
+        <org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager: int DEFAULT_MAX_TOTAL_CONNECTIONS> = 25;
+
+        $r0 = staticinvoke <org.slf4j.LoggerFactory: org.slf4j.Logger getLogger(java.lang.Class)>(class "Lorg/apache/hc/client5/http/impl/io/PoolingHttpClientConnectionManager;");
+
+        <org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager: org.slf4j.Logger LOG> = $r0;
+
+        $r1 = new org.apache.hc.client5.http.impl.PrefixedIncrementingId;
+
+        specialinvoke $r1.<org.apache.hc.client5.http.impl.PrefixedIncrementingId: void <init>(java.lang.String)>("ep-");
+
+        <org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager: org.apache.hc.client5.http.impl.PrefixedIncrementingId INCREMENTING_ID> = $r1;
+
+        return;
+    }
+}

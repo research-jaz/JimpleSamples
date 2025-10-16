@@ -1,0 +1,2773 @@
+public final class okhttp3.internal.cache.DiskLruCache extends java.lang.Object implements java.io.Closeable, java.io.Flushable
+{
+    private long maxSize;
+    private final java.io.File journalFile;
+    private final java.io.File journalFileTmp;
+    private final java.io.File journalFileBackup;
+    private long size;
+    private okio.BufferedSink journalWriter;
+    private final java.util.LinkedHashMap lruEntries;
+    private int redundantOpCount;
+    private boolean hasJournalErrors;
+    private boolean civilizedFileSystem;
+    private boolean initialized;
+    private boolean closed;
+    private boolean mostRecentTrimFailed;
+    private boolean mostRecentRebuildFailed;
+    private long nextSequenceNumber;
+    private final okhttp3.internal.concurrent.TaskQueue cleanupQueue;
+    private final okhttp3.internal.cache.DiskLruCache$cleanupTask$1 cleanupTask;
+    private final okhttp3.internal.io.FileSystem fileSystem;
+    private final java.io.File directory;
+    private final int appVersion;
+    private final int valueCount;
+    public static final java.lang.String JOURNAL_FILE;
+    public static final java.lang.String JOURNAL_FILE_TEMP;
+    public static final java.lang.String JOURNAL_FILE_BACKUP;
+    public static final java.lang.String MAGIC;
+    public static final java.lang.String VERSION_1;
+    public static final long ANY_SEQUENCE_NUMBER;
+    public static final kotlin.text.Regex LEGAL_KEY_PATTERN;
+    public static final java.lang.String CLEAN;
+    public static final java.lang.String DIRTY;
+    public static final java.lang.String REMOVE;
+    public static final java.lang.String READ;
+    public static final okhttp3.internal.cache.DiskLruCache$Companion Companion;
+
+    public final synchronized long getMaxSize()
+    {
+        long $l0;
+        okhttp3.internal.cache.DiskLruCache r0;
+
+        r0 := @this: okhttp3.internal.cache.DiskLruCache;
+
+        $l0 = r0.<okhttp3.internal.cache.DiskLruCache: long maxSize>;
+
+        return $l0;
+    }
+
+    public final synchronized void setMaxSize(long)
+    {
+        okhttp3.internal.concurrent.Task $r2;
+        okhttp3.internal.concurrent.TaskQueue $r3;
+        long l0;
+        okhttp3.internal.cache.DiskLruCache$cleanupTask$1 $r1;
+        okhttp3.internal.cache.DiskLruCache r0;
+        boolean $z0;
+
+        r0 := @this: okhttp3.internal.cache.DiskLruCache;
+
+        l0 := @parameter0: long;
+
+        r0.<okhttp3.internal.cache.DiskLruCache: long maxSize> = l0;
+
+        $z0 = r0.<okhttp3.internal.cache.DiskLruCache: boolean initialized>;
+
+        if $z0 == false goto label1;
+
+        $r3 = r0.<okhttp3.internal.cache.DiskLruCache: okhttp3.internal.concurrent.TaskQueue cleanupQueue>;
+
+        $r1 = r0.<okhttp3.internal.cache.DiskLruCache: okhttp3.internal.cache.DiskLruCache$cleanupTask$1 cleanupTask>;
+
+        $r2 = (okhttp3.internal.concurrent.Task) $r1;
+
+        staticinvoke <okhttp3.internal.concurrent.TaskQueue: void schedule$default(okhttp3.internal.concurrent.TaskQueue,okhttp3.internal.concurrent.Task,long,int,java.lang.Object)>($r3, $r2, 0L, 2, null);
+
+     label1:
+        return;
+    }
+
+    public final java.util.LinkedHashMap getLruEntries$okhttp()
+    {
+        java.util.LinkedHashMap $r1;
+        okhttp3.internal.cache.DiskLruCache r0;
+
+        r0 := @this: okhttp3.internal.cache.DiskLruCache;
+
+        $r1 = r0.<okhttp3.internal.cache.DiskLruCache: java.util.LinkedHashMap lruEntries>;
+
+        return $r1;
+    }
+
+    public final boolean getClosed$okhttp()
+    {
+        okhttp3.internal.cache.DiskLruCache r0;
+        boolean $z0;
+
+        r0 := @this: okhttp3.internal.cache.DiskLruCache;
+
+        $z0 = r0.<okhttp3.internal.cache.DiskLruCache: boolean closed>;
+
+        return $z0;
+    }
+
+    public final void setClosed$okhttp(boolean)
+    {
+        okhttp3.internal.cache.DiskLruCache r0;
+        boolean z0;
+
+        r0 := @this: okhttp3.internal.cache.DiskLruCache;
+
+        z0 := @parameter0: boolean;
+
+        r0.<okhttp3.internal.cache.DiskLruCache: boolean closed> = z0;
+
+        return;
+    }
+
+    public final synchronized void initialize() throws java.io.IOException
+    {
+        java.lang.Thread $r12;
+        okhttp3.internal.io.FileSystem $r2, $r4, $r7, $r9, $r34, $r36;
+        boolean $z0, $z1, $z2, $z3, $z4, $z5, $z6;
+        okhttp3.internal.platform.Platform$Companion $r22;
+        okhttp3.internal.cache.DiskLruCache r0;
+        java.lang.StringBuilder $r11, $r14, $r15, $r16, $r17, $r23, $r25, $r26, $r28, $r29, $r30;
+        okhttp3.internal.platform.Platform $r33;
+        java.lang.Throwable $r19, $r20, $r31;
+        java.lang.AssertionError $r10;
+        java.lang.String $r13, $r18, $r27, $r32;
+        java.io.IOException $r21;
+        java.io.File $r1, $r3, $r5, $r6, $r8, $r24, $r35, $r37;
+
+        r0 := @this: okhttp3.internal.cache.DiskLruCache;
+
+        $z0 = <okhttp3.internal.Util: boolean assertionsEnabled>;
+
+        if $z0 == false goto label01;
+
+        $z4 = staticinvoke <java.lang.Thread: boolean holdsLock(java.lang.Object)>(r0);
+
+        if $z4 != 0 goto label01;
+
+        $r10 = new java.lang.AssertionError;
+
+        $r11 = new java.lang.StringBuilder;
+
+        specialinvoke $r11.<java.lang.StringBuilder: void <init>()>();
+
+        $r14 = virtualinvoke $r11.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("Thread ");
+
+        $r12 = staticinvoke <java.lang.Thread: java.lang.Thread currentThread()>();
+
+        staticinvoke <kotlin.jvm.internal.Intrinsics: void checkNotNullExpressionValue(java.lang.Object,java.lang.String)>($r12, "Thread.currentThread()");
+
+        $r13 = virtualinvoke $r12.<java.lang.Thread: java.lang.String getName()>();
+
+        $r15 = virtualinvoke $r14.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r13);
+
+        $r16 = virtualinvoke $r15.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(" MUST hold lock on ");
+
+        $r17 = virtualinvoke $r16.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.Object)>(r0);
+
+        $r18 = virtualinvoke $r17.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        specialinvoke $r10.<java.lang.AssertionError: void <init>(java.lang.Object)>($r18);
+
+        $r19 = (java.lang.Throwable) $r10;
+
+        throw $r19;
+
+     label01:
+        $z1 = r0.<okhttp3.internal.cache.DiskLruCache: boolean initialized>;
+
+        if $z1 == false goto label02;
+
+        return;
+
+     label02:
+        $r2 = r0.<okhttp3.internal.cache.DiskLruCache: okhttp3.internal.io.FileSystem fileSystem>;
+
+        $r1 = r0.<okhttp3.internal.cache.DiskLruCache: java.io.File journalFileBackup>;
+
+        $z2 = interfaceinvoke $r2.<okhttp3.internal.io.FileSystem: boolean exists(java.io.File)>($r1);
+
+        if $z2 == false goto label04;
+
+        $r4 = r0.<okhttp3.internal.cache.DiskLruCache: okhttp3.internal.io.FileSystem fileSystem>;
+
+        $r3 = r0.<okhttp3.internal.cache.DiskLruCache: java.io.File journalFile>;
+
+        $z3 = interfaceinvoke $r4.<okhttp3.internal.io.FileSystem: boolean exists(java.io.File)>($r3);
+
+        if $z3 == false goto label03;
+
+        $r9 = r0.<okhttp3.internal.cache.DiskLruCache: okhttp3.internal.io.FileSystem fileSystem>;
+
+        $r8 = r0.<okhttp3.internal.cache.DiskLruCache: java.io.File journalFileBackup>;
+
+        interfaceinvoke $r9.<okhttp3.internal.io.FileSystem: void delete(java.io.File)>($r8);
+
+        goto label04;
+
+     label03:
+        $r7 = r0.<okhttp3.internal.cache.DiskLruCache: okhttp3.internal.io.FileSystem fileSystem>;
+
+        $r6 = r0.<okhttp3.internal.cache.DiskLruCache: java.io.File journalFileBackup>;
+
+        $r5 = r0.<okhttp3.internal.cache.DiskLruCache: java.io.File journalFile>;
+
+        interfaceinvoke $r7.<okhttp3.internal.io.FileSystem: void rename(java.io.File,java.io.File)>($r6, $r5);
+
+     label04:
+        $r34 = r0.<okhttp3.internal.cache.DiskLruCache: okhttp3.internal.io.FileSystem fileSystem>;
+
+        $r35 = r0.<okhttp3.internal.cache.DiskLruCache: java.io.File journalFileBackup>;
+
+        $z5 = staticinvoke <okhttp3.internal.Util: boolean isCivilized(okhttp3.internal.io.FileSystem,java.io.File)>($r34, $r35);
+
+        r0.<okhttp3.internal.cache.DiskLruCache: boolean civilizedFileSystem> = $z5;
+
+        $r36 = r0.<okhttp3.internal.cache.DiskLruCache: okhttp3.internal.io.FileSystem fileSystem>;
+
+        $r37 = r0.<okhttp3.internal.cache.DiskLruCache: java.io.File journalFile>;
+
+        $z6 = interfaceinvoke $r36.<okhttp3.internal.io.FileSystem: boolean exists(java.io.File)>($r37);
+
+        if $z6 == false goto label11;
+
+     label05:
+        specialinvoke r0.<okhttp3.internal.cache.DiskLruCache: void readJournal()>();
+
+        specialinvoke r0.<okhttp3.internal.cache.DiskLruCache: void processJournal()>();
+
+        r0.<okhttp3.internal.cache.DiskLruCache: boolean initialized> = 1;
+
+        return;
+
+     label06:
+        $r21 := @caughtexception;
+
+        $r22 = <okhttp3.internal.platform.Platform: okhttp3.internal.platform.Platform$Companion Companion>;
+
+        $r33 = virtualinvoke $r22.<okhttp3.internal.platform.Platform$Companion: okhttp3.internal.platform.Platform get()>();
+
+        $r23 = new java.lang.StringBuilder;
+
+        specialinvoke $r23.<java.lang.StringBuilder: void <init>()>();
+
+        $r25 = virtualinvoke $r23.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("DiskLruCache ");
+
+        $r24 = r0.<okhttp3.internal.cache.DiskLruCache: java.io.File directory>;
+
+        $r26 = virtualinvoke $r25.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.Object)>($r24);
+
+        $r28 = virtualinvoke $r26.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(" is corrupt: ");
+
+        $r27 = virtualinvoke $r21.<java.io.IOException: java.lang.String getMessage()>();
+
+        $r29 = virtualinvoke $r28.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r27);
+
+        $r30 = virtualinvoke $r29.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(", removing");
+
+        $r32 = virtualinvoke $r30.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        $r31 = (java.lang.Throwable) $r21;
+
+        virtualinvoke $r33.<okhttp3.internal.platform.Platform: void log(java.lang.String,int,java.lang.Throwable)>($r32, 5, $r31);
+
+     label07:
+        virtualinvoke r0.<okhttp3.internal.cache.DiskLruCache: void delete()>();
+
+     label08:
+        r0.<okhttp3.internal.cache.DiskLruCache: boolean closed> = 0;
+
+        goto label11;
+
+     label09:
+        $r20 := @caughtexception;
+
+     label10:
+        r0.<okhttp3.internal.cache.DiskLruCache: boolean closed> = 0;
+
+        throw $r20;
+
+     label11:
+        virtualinvoke r0.<okhttp3.internal.cache.DiskLruCache: void rebuildJournal$okhttp()>();
+
+        r0.<okhttp3.internal.cache.DiskLruCache: boolean initialized> = 1;
+
+        return;
+
+        catch java.io.IOException from label05 to label06 with label06;
+        catch java.lang.Throwable from label07 to label08 with label09;
+        catch java.lang.Throwable from label09 to label10 with label09;
+    }
+
+    private final void readJournal() throws java.io.IOException
+    {
+        okio.BufferedSink $r20;
+        okhttp3.internal.io.FileSystem $r2;
+        boolean $z0, $z1, $z2, $z3, $z4, $z5, $z6, $z7, $z8, $z9;
+        java.lang.CharSequence r24;
+        okhttp3.internal.cache.DiskLruCache r0;
+        java.io.EOFException $r18;
+        okio.BufferedSource $r4, r23;
+        kotlin.Unit $r21;
+        java.lang.StringBuilder $r26, $r27, $r28, $r29, $r30, $r31, $r32, $r33, $r34, $r35;
+        java.lang.Throwable $r16, $r17, r22, $r37;
+        okio.Source $r3;
+        java.util.LinkedHashMap $r19;
+        int $i0, $i1, $i2, $i3, $i4, i5;
+        java.lang.String r6, r7, r8, r9, r10, $r11, $r12, $r13, $r14, $r15, $r36;
+        java.io.IOException $r25;
+        java.io.File $r1;
+        java.io.Closeable r5;
+
+        r0 := @this: okhttp3.internal.cache.DiskLruCache;
+
+        $r2 = r0.<okhttp3.internal.cache.DiskLruCache: okhttp3.internal.io.FileSystem fileSystem>;
+
+        $r1 = r0.<okhttp3.internal.cache.DiskLruCache: java.io.File journalFile>;
+
+        $r3 = interfaceinvoke $r2.<okhttp3.internal.io.FileSystem: okio.Source source(java.io.File)>($r1);
+
+        $r4 = staticinvoke <okio.Okio: okio.BufferedSource buffer(okio.Source)>($r3);
+
+        r5 = (java.io.Closeable) $r4;
+
+        r22 = null;
+
+     label01:
+        r23 = (okio.BufferedSource) r5;
+
+        r6 = interfaceinvoke r23.<okio.BufferedSource: java.lang.String readUtf8LineStrict()>();
+
+        r7 = interfaceinvoke r23.<okio.BufferedSource: java.lang.String readUtf8LineStrict()>();
+
+        r8 = interfaceinvoke r23.<okio.BufferedSource: java.lang.String readUtf8LineStrict()>();
+
+        r9 = interfaceinvoke r23.<okio.BufferedSource: java.lang.String readUtf8LineStrict()>();
+
+        r10 = interfaceinvoke r23.<okio.BufferedSource: java.lang.String readUtf8LineStrict()>();
+
+        $r11 = <okhttp3.internal.cache.DiskLruCache: java.lang.String MAGIC>;
+
+        $z0 = staticinvoke <kotlin.jvm.internal.Intrinsics: boolean areEqual(java.lang.Object,java.lang.Object)>($r11, r6);
+
+        $z1 = $z0 ^ 1;
+
+        if $z1 != 0 goto label04;
+
+        $r12 = <okhttp3.internal.cache.DiskLruCache: java.lang.String VERSION_1>;
+
+        $z2 = staticinvoke <kotlin.jvm.internal.Intrinsics: boolean areEqual(java.lang.Object,java.lang.Object)>($r12, r7);
+
+        $z3 = $z2 ^ 1;
+
+        if $z3 != 0 goto label04;
+
+        $i0 = r0.<okhttp3.internal.cache.DiskLruCache: int appVersion>;
+
+        $r13 = staticinvoke <java.lang.String: java.lang.String valueOf(int)>($i0);
+
+        $z4 = staticinvoke <kotlin.jvm.internal.Intrinsics: boolean areEqual(java.lang.Object,java.lang.Object)>($r13, r8);
+
+        $z5 = $z4 ^ 1;
+
+        if $z5 != 0 goto label04;
+
+        $i1 = r0.<okhttp3.internal.cache.DiskLruCache: int valueCount>;
+
+        $r14 = staticinvoke <java.lang.String: java.lang.String valueOf(int)>($i1);
+
+        $z6 = staticinvoke <kotlin.jvm.internal.Intrinsics: boolean areEqual(java.lang.Object,java.lang.Object)>($r14, r9);
+
+        $z7 = $z6 ^ 1;
+
+        if $z7 != 0 goto label04;
+
+        r24 = (java.lang.CharSequence) r10;
+
+        $i2 = interfaceinvoke r24.<java.lang.CharSequence: int length()>();
+
+        if $i2 <= 0 goto label02;
+
+        $z9 = 1;
+
+        goto label03;
+
+     label02:
+        $z9 = 0;
+
+     label03:
+        if $z9 == false goto label05;
+
+     label04:
+        $r25 = new java.io.IOException;
+
+        $r26 = new java.lang.StringBuilder;
+
+        specialinvoke $r26.<java.lang.StringBuilder: void <init>()>();
+
+        $r27 = virtualinvoke $r26.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("unexpected journal header: [");
+
+        $r28 = virtualinvoke $r27.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r6);
+
+        $r29 = virtualinvoke $r28.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(", ");
+
+        $r30 = virtualinvoke $r29.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r7);
+
+        $r31 = virtualinvoke $r30.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(", ");
+
+        $r32 = virtualinvoke $r31.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r9);
+
+        $r33 = virtualinvoke $r32.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(", ");
+
+        $r34 = virtualinvoke $r33.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r10);
+
+        $r35 = virtualinvoke $r34.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(93);
+
+        $r36 = virtualinvoke $r35.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        specialinvoke $r25.<java.io.IOException: void <init>(java.lang.String)>($r36);
+
+        $r37 = (java.lang.Throwable) $r25;
+
+        throw $r37;
+
+     label05:
+        i5 = 0;
+
+     label06:
+        $r15 = interfaceinvoke r23.<okio.BufferedSource: java.lang.String readUtf8LineStrict()>();
+
+        specialinvoke r0.<okhttp3.internal.cache.DiskLruCache: void readJournalLine(java.lang.String)>($r15);
+
+        i5 = i5 + 1;
+
+     label07:
+        goto label09;
+
+     label08:
+        $r18 := @caughtexception;
+
+        goto label10;
+
+     label09:
+        goto label06;
+
+     label10:
+        $r19 = r0.<okhttp3.internal.cache.DiskLruCache: java.util.LinkedHashMap lruEntries>;
+
+        $i3 = virtualinvoke $r19.<java.util.LinkedHashMap: int size()>();
+
+        $i4 = i5 - $i3;
+
+        r0.<okhttp3.internal.cache.DiskLruCache: int redundantOpCount> = $i4;
+
+        $z8 = interfaceinvoke r23.<okio.BufferedSource: boolean exhausted()>();
+
+        if $z8 != 0 goto label11;
+
+        virtualinvoke r0.<okhttp3.internal.cache.DiskLruCache: void rebuildJournal$okhttp()>();
+
+        goto label12;
+
+     label11:
+        $r20 = specialinvoke r0.<okhttp3.internal.cache.DiskLruCache: okio.BufferedSink newJournalWriter()>();
+
+        r0.<okhttp3.internal.cache.DiskLruCache: okio.BufferedSink journalWriter> = $r20;
+
+     label12:
+        $r21 = <kotlin.Unit: kotlin.Unit INSTANCE>;
+
+     label13:
+        staticinvoke <kotlin.io.CloseableKt: void closeFinally(java.io.Closeable,java.lang.Throwable)>(r5, null);
+
+        goto label17;
+
+     label14:
+        $r17 := @caughtexception;
+
+        r22 = $r17;
+
+        throw $r17;
+
+     label15:
+        $r16 := @caughtexception;
+
+     label16:
+        staticinvoke <kotlin.io.CloseableKt: void closeFinally(java.io.Closeable,java.lang.Throwable)>(r5, r22);
+
+        throw $r16;
+
+     label17:
+        return;
+
+        catch java.io.EOFException from label06 to label07 with label08;
+        catch java.lang.Throwable from label01 to label13 with label14;
+        catch java.lang.Throwable from label14 to label15 with label15;
+        catch java.lang.Throwable from label15 to label16 with label15;
+    }
+
+    private final okio.BufferedSink newJournalWriter() throws java.io.FileNotFoundException
+    {
+        okhttp3.internal.cache.FaultHidingSink $r4;
+        kotlin.jvm.functions.Function1 $r6;
+        okhttp3.internal.cache.DiskLruCache r0;
+        java.io.File $r1;
+        okio.Sink r3, $r7;
+        okio.BufferedSink $r8;
+        okhttp3.internal.cache.DiskLruCache$newJournalWriter$faultHidingSink$1 $r5;
+        okhttp3.internal.io.FileSystem $r2;
+
+        r0 := @this: okhttp3.internal.cache.DiskLruCache;
+
+        $r2 = r0.<okhttp3.internal.cache.DiskLruCache: okhttp3.internal.io.FileSystem fileSystem>;
+
+        $r1 = r0.<okhttp3.internal.cache.DiskLruCache: java.io.File journalFile>;
+
+        r3 = interfaceinvoke $r2.<okhttp3.internal.io.FileSystem: okio.Sink appendingSink(java.io.File)>($r1);
+
+        $r4 = new okhttp3.internal.cache.FaultHidingSink;
+
+        $r5 = new okhttp3.internal.cache.DiskLruCache$newJournalWriter$faultHidingSink$1;
+
+        specialinvoke $r5.<okhttp3.internal.cache.DiskLruCache$newJournalWriter$faultHidingSink$1: void <init>(okhttp3.internal.cache.DiskLruCache)>(r0);
+
+        $r6 = (kotlin.jvm.functions.Function1) $r5;
+
+        specialinvoke $r4.<okhttp3.internal.cache.FaultHidingSink: void <init>(okio.Sink,kotlin.jvm.functions.Function1)>(r3, $r6);
+
+        $r7 = (okio.Sink) $r4;
+
+        $r8 = staticinvoke <okio.Okio: okio.BufferedSink buffer(okio.Sink)>($r7);
+
+        return $r8;
+    }
+
+    private final void readJournalLine(java.lang.String) throws java.io.IOException
+    {
+        java.lang.NullPointerException $r45, $r46, $r48;
+        java.util.Map $r18;
+        boolean $z0, $z1, $z2, $z3;
+        java.lang.CharSequence $r1, $r2, $r14;
+        okhttp3.internal.cache.DiskLruCache r4;
+        okhttp3.internal.cache.DiskLruCache$Editor $r49;
+        java.util.List r36;
+        java.lang.StringBuilder $r27, $r28, $r39, $r40, $r43, $r50;
+        java.lang.Throwable $r30, $r42;
+        java.util.LinkedHashMap $r17, $r23, $r32;
+        int i0, i1, i2, $i3, $i4, $i5, i6, $i7, $i9, $i11, $i13, $i15, $i17;
+        java.lang.String r0, $r3, $r5, $r6, $r7, $r8, $r10, $r11, $r12, $r20, $r21, $r22, $r29, r31, $r41;
+        java.io.IOException $r44, $r51;
+        okhttp3.internal.cache.DiskLruCache$Entry $r34, r35, $r47;
+        char[] $r13;
+        java.lang.Object $r33;
+
+        r4 := @this: okhttp3.internal.cache.DiskLruCache;
+
+        r0 := @parameter0: java.lang.String;
+
+        $r1 = (java.lang.CharSequence) r0;
+
+        i0 = staticinvoke <kotlin.text.StringsKt: int indexOf$default(java.lang.CharSequence,char,int,boolean,int,java.lang.Object)>($r1, 32, 0, 0, 6, null);
+
+        $i9 = (int) -1;
+
+        if i0 != $i9 goto label01;
+
+        $r44 = new java.io.IOException;
+
+        $r43 = new java.lang.StringBuilder;
+
+        specialinvoke $r43.<java.lang.StringBuilder: void <init>()>();
+
+        $r27 = virtualinvoke $r43.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("unexpected journal line: ");
+
+        $r28 = virtualinvoke $r27.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r0);
+
+        $r29 = virtualinvoke $r28.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        specialinvoke $r44.<java.io.IOException: void <init>(java.lang.String)>($r29);
+
+        $r30 = (java.lang.Throwable) $r44;
+
+        throw $r30;
+
+     label01:
+        i1 = i0 + 1;
+
+        $r2 = (java.lang.CharSequence) r0;
+
+        i2 = staticinvoke <kotlin.text.StringsKt: int indexOf$default(java.lang.CharSequence,char,int,boolean,int,java.lang.Object)>($r2, 32, i1, 0, 4, null);
+
+        $i11 = (int) -1;
+
+        if i2 != $i11 goto label03;
+
+        if r0 != null goto label02;
+
+        $r45 = new java.lang.NullPointerException;
+
+        specialinvoke $r45.<java.lang.NullPointerException: void <init>(java.lang.String)>("null cannot be cast to non-null type java.lang.String");
+
+        throw $r45;
+
+     label02:
+        $r20 = virtualinvoke r0.<java.lang.String: java.lang.String substring(int)>(i1);
+
+        staticinvoke <kotlin.jvm.internal.Intrinsics: void checkNotNullExpressionValue(java.lang.Object,java.lang.String)>($r20, "(this as java.lang.String).substring(startIndex)");
+
+        r31 = $r20;
+
+        $r21 = <okhttp3.internal.cache.DiskLruCache: java.lang.String REMOVE>;
+
+        $i7 = virtualinvoke $r21.<java.lang.String: int length()>();
+
+        if i0 != $i7 goto label05;
+
+        $r22 = <okhttp3.internal.cache.DiskLruCache: java.lang.String REMOVE>;
+
+        $z3 = staticinvoke <kotlin.text.StringsKt: boolean startsWith$default(java.lang.String,java.lang.String,boolean,int,java.lang.Object)>(r0, $r22, 0, 2, null);
+
+        if $z3 == false goto label05;
+
+        $r23 = r4.<okhttp3.internal.cache.DiskLruCache: java.util.LinkedHashMap lruEntries>;
+
+        virtualinvoke $r23.<java.util.LinkedHashMap: java.lang.Object remove(java.lang.Object)>($r20);
+
+        return;
+
+     label03:
+        if r0 != null goto label04;
+
+        $r46 = new java.lang.NullPointerException;
+
+        specialinvoke $r46.<java.lang.NullPointerException: void <init>(java.lang.String)>("null cannot be cast to non-null type java.lang.String");
+
+        throw $r46;
+
+     label04:
+        $r3 = virtualinvoke r0.<java.lang.String: java.lang.String substring(int,int)>(i1, i2);
+
+        staticinvoke <kotlin.jvm.internal.Intrinsics: void checkNotNullExpressionValue(java.lang.Object,java.lang.String)>($r3, "(this as java.lang.Strin\u2026ing(startIndex, endIndex)");
+
+        r31 = $r3;
+
+     label05:
+        $r32 = r4.<okhttp3.internal.cache.DiskLruCache: java.util.LinkedHashMap lruEntries>;
+
+        $r33 = virtualinvoke $r32.<java.util.LinkedHashMap: java.lang.Object get(java.lang.Object)>(r31);
+
+        $r34 = (okhttp3.internal.cache.DiskLruCache$Entry) $r33;
+
+        r35 = $r34;
+
+        if $r34 != null goto label06;
+
+        $r47 = new okhttp3.internal.cache.DiskLruCache$Entry;
+
+        specialinvoke $r47.<okhttp3.internal.cache.DiskLruCache$Entry: void <init>(okhttp3.internal.cache.DiskLruCache,java.lang.String)>(r4, r31);
+
+        r35 = $r47;
+
+        $r17 = r4.<okhttp3.internal.cache.DiskLruCache: java.util.LinkedHashMap lruEntries>;
+
+        $r18 = (java.util.Map) $r17;
+
+        interfaceinvoke $r18.<java.util.Map: java.lang.Object put(java.lang.Object,java.lang.Object)>(r31, $r47);
+
+     label06:
+        $i13 = (int) -1;
+
+        if i2 == $i13 goto label08;
+
+        $r10 = <okhttp3.internal.cache.DiskLruCache: java.lang.String CLEAN>;
+
+        $i5 = virtualinvoke $r10.<java.lang.String: int length()>();
+
+        if i0 != $i5 goto label08;
+
+        $r11 = <okhttp3.internal.cache.DiskLruCache: java.lang.String CLEAN>;
+
+        $z2 = staticinvoke <kotlin.text.StringsKt: boolean startsWith$default(java.lang.String,java.lang.String,boolean,int,java.lang.Object)>(r0, $r11, 0, 2, null);
+
+        if $z2 == false goto label08;
+
+        i6 = i2 + 1;
+
+        if r0 != null goto label07;
+
+        $r48 = new java.lang.NullPointerException;
+
+        specialinvoke $r48.<java.lang.NullPointerException: void <init>(java.lang.String)>("null cannot be cast to non-null type java.lang.String");
+
+        throw $r48;
+
+     label07:
+        $r12 = virtualinvoke r0.<java.lang.String: java.lang.String substring(int)>(i6);
+
+        staticinvoke <kotlin.jvm.internal.Intrinsics: void checkNotNullExpressionValue(java.lang.Object,java.lang.String)>($r12, "(this as java.lang.String).substring(startIndex)");
+
+        $r14 = (java.lang.CharSequence) $r12;
+
+        $r13 = newarray (char)[1];
+
+        $r13[0] = 32;
+
+        r36 = staticinvoke <kotlin.text.StringsKt: java.util.List split$default(java.lang.CharSequence,char[],boolean,int,int,java.lang.Object)>($r14, $r13, 0, 0, 6, null);
+
+        virtualinvoke r35.<okhttp3.internal.cache.DiskLruCache$Entry: void setReadable$okhttp(boolean)>(1);
+
+        virtualinvoke r35.<okhttp3.internal.cache.DiskLruCache$Entry: void setCurrentEditor$okhttp(okhttp3.internal.cache.DiskLruCache$Editor)>(null);
+
+        virtualinvoke r35.<okhttp3.internal.cache.DiskLruCache$Entry: void setLengths$okhttp(java.util.List)>(r36);
+
+        goto label11;
+
+     label08:
+        $i15 = (int) -1;
+
+        if i2 != $i15 goto label09;
+
+        $r7 = <okhttp3.internal.cache.DiskLruCache: java.lang.String DIRTY>;
+
+        $i4 = virtualinvoke $r7.<java.lang.String: int length()>();
+
+        if i0 != $i4 goto label09;
+
+        $r8 = <okhttp3.internal.cache.DiskLruCache: java.lang.String DIRTY>;
+
+        $z1 = staticinvoke <kotlin.text.StringsKt: boolean startsWith$default(java.lang.String,java.lang.String,boolean,int,java.lang.Object)>(r0, $r8, 0, 2, null);
+
+        if $z1 == false goto label09;
+
+        $r49 = new okhttp3.internal.cache.DiskLruCache$Editor;
+
+        specialinvoke $r49.<okhttp3.internal.cache.DiskLruCache$Editor: void <init>(okhttp3.internal.cache.DiskLruCache,okhttp3.internal.cache.DiskLruCache$Entry)>(r4, r35);
+
+        virtualinvoke r35.<okhttp3.internal.cache.DiskLruCache$Entry: void setCurrentEditor$okhttp(okhttp3.internal.cache.DiskLruCache$Editor)>($r49);
+
+        goto label11;
+
+     label09:
+        $i17 = (int) -1;
+
+        if i2 != $i17 goto label10;
+
+        $r5 = <okhttp3.internal.cache.DiskLruCache: java.lang.String READ>;
+
+        $i3 = virtualinvoke $r5.<java.lang.String: int length()>();
+
+        if i0 != $i3 goto label10;
+
+        $r6 = <okhttp3.internal.cache.DiskLruCache: java.lang.String READ>;
+
+        $z0 = staticinvoke <kotlin.text.StringsKt: boolean startsWith$default(java.lang.String,java.lang.String,boolean,int,java.lang.Object)>(r0, $r6, 0, 2, null);
+
+        if $z0 == false goto label10;
+
+        goto label11;
+
+     label10:
+        $r51 = new java.io.IOException;
+
+        $r50 = new java.lang.StringBuilder;
+
+        specialinvoke $r50.<java.lang.StringBuilder: void <init>()>();
+
+        $r39 = virtualinvoke $r50.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("unexpected journal line: ");
+
+        $r40 = virtualinvoke $r39.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r0);
+
+        $r41 = virtualinvoke $r40.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        specialinvoke $r51.<java.io.IOException: void <init>(java.lang.String)>($r41);
+
+        $r42 = (java.lang.Throwable) $r51;
+
+        throw $r42;
+
+     label11:
+        return;
+    }
+
+    private final void processJournal() throws java.io.IOException
+    {
+        long $l0, $l1, $l2;
+        java.util.LinkedHashMap $r3;
+        long[] $r17;
+        int i3, i4, i5, i6;
+        okhttp3.internal.io.FileSystem $r2, $r9, $r13;
+        boolean $z0;
+        java.util.Iterator r5;
+        java.util.Collection $r4;
+        okhttp3.internal.cache.DiskLruCache r0;
+        okhttp3.internal.cache.DiskLruCache$Entry r7;
+        java.io.File $r1, $r12, $r16;
+        okhttp3.internal.cache.DiskLruCache$Editor $r8;
+        java.util.List $r10, $r14;
+        java.lang.Object $r6, $r11, $r15;
+
+        r0 := @this: okhttp3.internal.cache.DiskLruCache;
+
+        $r2 = r0.<okhttp3.internal.cache.DiskLruCache: okhttp3.internal.io.FileSystem fileSystem>;
+
+        $r1 = r0.<okhttp3.internal.cache.DiskLruCache: java.io.File journalFileTmp>;
+
+        interfaceinvoke $r2.<okhttp3.internal.io.FileSystem: void delete(java.io.File)>($r1);
+
+        $r3 = r0.<okhttp3.internal.cache.DiskLruCache: java.util.LinkedHashMap lruEntries>;
+
+        $r4 = virtualinvoke $r3.<java.util.LinkedHashMap: java.util.Collection values()>();
+
+        r5 = interfaceinvoke $r4.<java.util.Collection: java.util.Iterator iterator()>();
+
+     label1:
+        $z0 = interfaceinvoke r5.<java.util.Iterator: boolean hasNext()>();
+
+        if $z0 == false goto label7;
+
+        $r6 = interfaceinvoke r5.<java.util.Iterator: java.lang.Object next()>();
+
+        staticinvoke <kotlin.jvm.internal.Intrinsics: void checkNotNullExpressionValue(java.lang.Object,java.lang.String)>($r6, "i.next()");
+
+        r7 = (okhttp3.internal.cache.DiskLruCache$Entry) $r6;
+
+        $r8 = virtualinvoke r7.<okhttp3.internal.cache.DiskLruCache$Entry: okhttp3.internal.cache.DiskLruCache$Editor getCurrentEditor$okhttp()>();
+
+        if $r8 != null goto label3;
+
+        i3 = 0;
+
+        i4 = r0.<okhttp3.internal.cache.DiskLruCache: int valueCount>;
+
+     label2:
+        if i3 >= i4 goto label6;
+
+        $l0 = r0.<okhttp3.internal.cache.DiskLruCache: long size>;
+
+        $r17 = virtualinvoke r7.<okhttp3.internal.cache.DiskLruCache$Entry: long[] getLengths$okhttp()>();
+
+        $l1 = $r17[i3];
+
+        $l2 = $l0 + $l1;
+
+        r0.<okhttp3.internal.cache.DiskLruCache: long size> = $l2;
+
+        i3 = i3 + 1;
+
+        goto label2;
+
+     label3:
+        virtualinvoke r7.<okhttp3.internal.cache.DiskLruCache$Entry: void setCurrentEditor$okhttp(okhttp3.internal.cache.DiskLruCache$Editor)>(null);
+
+        i5 = 0;
+
+        i6 = r0.<okhttp3.internal.cache.DiskLruCache: int valueCount>;
+
+     label4:
+        if i5 >= i6 goto label5;
+
+        $r9 = r0.<okhttp3.internal.cache.DiskLruCache: okhttp3.internal.io.FileSystem fileSystem>;
+
+        $r10 = virtualinvoke r7.<okhttp3.internal.cache.DiskLruCache$Entry: java.util.List getCleanFiles$okhttp()>();
+
+        $r11 = interfaceinvoke $r10.<java.util.List: java.lang.Object get(int)>(i5);
+
+        $r12 = (java.io.File) $r11;
+
+        interfaceinvoke $r9.<okhttp3.internal.io.FileSystem: void delete(java.io.File)>($r12);
+
+        $r13 = r0.<okhttp3.internal.cache.DiskLruCache: okhttp3.internal.io.FileSystem fileSystem>;
+
+        $r14 = virtualinvoke r7.<okhttp3.internal.cache.DiskLruCache$Entry: java.util.List getDirtyFiles$okhttp()>();
+
+        $r15 = interfaceinvoke $r14.<java.util.List: java.lang.Object get(int)>(i5);
+
+        $r16 = (java.io.File) $r15;
+
+        interfaceinvoke $r13.<okhttp3.internal.io.FileSystem: void delete(java.io.File)>($r16);
+
+        i5 = i5 + 1;
+
+        goto label4;
+
+     label5:
+        interfaceinvoke r5.<java.util.Iterator: void remove()>();
+
+     label6:
+        goto label1;
+
+     label7:
+        return;
+    }
+
+    public final synchronized void rebuildJournal$okhttp() throws java.io.IOException
+    {
+        okio.BufferedSink $r1, $r5, $r7, $r9, $r10, $r11, $r21, $r29, $r32, $r35;
+        okhttp3.internal.io.FileSystem $r3, $r15, $r18, $r20, $r24;
+        boolean $z0, $z1;
+        java.util.Collection $r13;
+        okhttp3.internal.cache.DiskLruCache r0;
+        okhttp3.internal.cache.DiskLruCache$Editor $r27;
+        kotlin.Unit r40;
+        java.lang.Throwable $r37, $r38, r39;
+        long $l1, $l3;
+        okio.Sink $r4;
+        java.util.LinkedHashMap $r12;
+        int $i0, $i2;
+        java.lang.String $r6, $r8, $r28, $r30, $r31, $r33;
+        java.util.Iterator $r36;
+        okhttp3.internal.cache.DiskLruCache$Entry r26;
+        java.io.File $r2, $r14, $r16, $r17, $r19, $r22, $r23;
+        java.io.Closeable $r34;
+        java.lang.Object $r25;
+
+        r0 := @this: okhttp3.internal.cache.DiskLruCache;
+
+        $r1 = r0.<okhttp3.internal.cache.DiskLruCache: okio.BufferedSink journalWriter>;
+
+        if $r1 == null goto label01;
+
+        interfaceinvoke $r1.<okio.BufferedSink: void close()>();
+
+        goto label01;
+
+     label01:
+        $r3 = r0.<okhttp3.internal.cache.DiskLruCache: okhttp3.internal.io.FileSystem fileSystem>;
+
+        $r2 = r0.<okhttp3.internal.cache.DiskLruCache: java.io.File journalFileTmp>;
+
+        $r4 = interfaceinvoke $r3.<okhttp3.internal.io.FileSystem: okio.Sink sink(java.io.File)>($r2);
+
+        $r5 = staticinvoke <okio.Okio: okio.BufferedSink buffer(okio.Sink)>($r4);
+
+        $r34 = (java.io.Closeable) $r5;
+
+        r39 = null;
+
+     label02:
+        $r35 = (okio.BufferedSink) $r34;
+
+        $r6 = <okhttp3.internal.cache.DiskLruCache: java.lang.String MAGIC>;
+
+        $r7 = interfaceinvoke $r35.<okio.BufferedSink: okio.BufferedSink writeUtf8(java.lang.String)>($r6);
+
+        interfaceinvoke $r7.<okio.BufferedSink: okio.BufferedSink writeByte(int)>(10);
+
+        $r8 = <okhttp3.internal.cache.DiskLruCache: java.lang.String VERSION_1>;
+
+        $r9 = interfaceinvoke $r35.<okio.BufferedSink: okio.BufferedSink writeUtf8(java.lang.String)>($r8);
+
+        interfaceinvoke $r9.<okio.BufferedSink: okio.BufferedSink writeByte(int)>(10);
+
+        $i0 = r0.<okhttp3.internal.cache.DiskLruCache: int appVersion>;
+
+        $l1 = (long) $i0;
+
+        $r10 = interfaceinvoke $r35.<okio.BufferedSink: okio.BufferedSink writeDecimalLong(long)>($l1);
+
+        interfaceinvoke $r10.<okio.BufferedSink: okio.BufferedSink writeByte(int)>(10);
+
+        $i2 = r0.<okhttp3.internal.cache.DiskLruCache: int valueCount>;
+
+        $l3 = (long) $i2;
+
+        $r11 = interfaceinvoke $r35.<okio.BufferedSink: okio.BufferedSink writeDecimalLong(long)>($l3);
+
+        interfaceinvoke $r11.<okio.BufferedSink: okio.BufferedSink writeByte(int)>(10);
+
+        interfaceinvoke $r35.<okio.BufferedSink: okio.BufferedSink writeByte(int)>(10);
+
+        $r12 = r0.<okhttp3.internal.cache.DiskLruCache: java.util.LinkedHashMap lruEntries>;
+
+        $r13 = virtualinvoke $r12.<java.util.LinkedHashMap: java.util.Collection values()>();
+
+        $r36 = interfaceinvoke $r13.<java.util.Collection: java.util.Iterator iterator()>();
+
+     label03:
+        $z1 = interfaceinvoke $r36.<java.util.Iterator: boolean hasNext()>();
+
+        if $z1 == false goto label06;
+
+        $r25 = interfaceinvoke $r36.<java.util.Iterator: java.lang.Object next()>();
+
+        r26 = (okhttp3.internal.cache.DiskLruCache$Entry) $r25;
+
+        $r27 = virtualinvoke r26.<okhttp3.internal.cache.DiskLruCache$Entry: okhttp3.internal.cache.DiskLruCache$Editor getCurrentEditor$okhttp()>();
+
+        if $r27 == null goto label04;
+
+        $r31 = <okhttp3.internal.cache.DiskLruCache: java.lang.String DIRTY>;
+
+        $r32 = interfaceinvoke $r35.<okio.BufferedSink: okio.BufferedSink writeUtf8(java.lang.String)>($r31);
+
+        interfaceinvoke $r32.<okio.BufferedSink: okio.BufferedSink writeByte(int)>(32);
+
+        $r33 = virtualinvoke r26.<okhttp3.internal.cache.DiskLruCache$Entry: java.lang.String getKey$okhttp()>();
+
+        interfaceinvoke $r35.<okio.BufferedSink: okio.BufferedSink writeUtf8(java.lang.String)>($r33);
+
+        interfaceinvoke $r35.<okio.BufferedSink: okio.BufferedSink writeByte(int)>(10);
+
+        goto label05;
+
+     label04:
+        $r28 = <okhttp3.internal.cache.DiskLruCache: java.lang.String CLEAN>;
+
+        $r29 = interfaceinvoke $r35.<okio.BufferedSink: okio.BufferedSink writeUtf8(java.lang.String)>($r28);
+
+        interfaceinvoke $r29.<okio.BufferedSink: okio.BufferedSink writeByte(int)>(32);
+
+        $r30 = virtualinvoke r26.<okhttp3.internal.cache.DiskLruCache$Entry: java.lang.String getKey$okhttp()>();
+
+        interfaceinvoke $r35.<okio.BufferedSink: okio.BufferedSink writeUtf8(java.lang.String)>($r30);
+
+        virtualinvoke r26.<okhttp3.internal.cache.DiskLruCache$Entry: void writeLengths$okhttp(okio.BufferedSink)>($r35);
+
+        interfaceinvoke $r35.<okio.BufferedSink: okio.BufferedSink writeByte(int)>(10);
+
+     label05:
+        goto label03;
+
+     label06:
+        r40 = <kotlin.Unit: kotlin.Unit INSTANCE>;
+
+     label07:
+        staticinvoke <kotlin.io.CloseableKt: void closeFinally(java.io.Closeable,java.lang.Throwable)>($r34, null);
+
+        goto label11;
+
+     label08:
+        $r38 := @caughtexception;
+
+        r39 = $r38;
+
+        throw $r38;
+
+     label09:
+        $r37 := @caughtexception;
+
+     label10:
+        staticinvoke <kotlin.io.CloseableKt: void closeFinally(java.io.Closeable,java.lang.Throwable)>($r34, r39);
+
+        throw $r37;
+
+     label11:
+        $r15 = r0.<okhttp3.internal.cache.DiskLruCache: okhttp3.internal.io.FileSystem fileSystem>;
+
+        $r14 = r0.<okhttp3.internal.cache.DiskLruCache: java.io.File journalFile>;
+
+        $z0 = interfaceinvoke $r15.<okhttp3.internal.io.FileSystem: boolean exists(java.io.File)>($r14);
+
+        if $z0 == false goto label12;
+
+        $r24 = r0.<okhttp3.internal.cache.DiskLruCache: okhttp3.internal.io.FileSystem fileSystem>;
+
+        $r23 = r0.<okhttp3.internal.cache.DiskLruCache: java.io.File journalFile>;
+
+        $r22 = r0.<okhttp3.internal.cache.DiskLruCache: java.io.File journalFileBackup>;
+
+        interfaceinvoke $r24.<okhttp3.internal.io.FileSystem: void rename(java.io.File,java.io.File)>($r23, $r22);
+
+     label12:
+        $r18 = r0.<okhttp3.internal.cache.DiskLruCache: okhttp3.internal.io.FileSystem fileSystem>;
+
+        $r17 = r0.<okhttp3.internal.cache.DiskLruCache: java.io.File journalFileTmp>;
+
+        $r16 = r0.<okhttp3.internal.cache.DiskLruCache: java.io.File journalFile>;
+
+        interfaceinvoke $r18.<okhttp3.internal.io.FileSystem: void rename(java.io.File,java.io.File)>($r17, $r16);
+
+        $r20 = r0.<okhttp3.internal.cache.DiskLruCache: okhttp3.internal.io.FileSystem fileSystem>;
+
+        $r19 = r0.<okhttp3.internal.cache.DiskLruCache: java.io.File journalFileBackup>;
+
+        interfaceinvoke $r20.<okhttp3.internal.io.FileSystem: void delete(java.io.File)>($r19);
+
+        $r21 = specialinvoke r0.<okhttp3.internal.cache.DiskLruCache: okio.BufferedSink newJournalWriter()>();
+
+        r0.<okhttp3.internal.cache.DiskLruCache: okio.BufferedSink journalWriter> = $r21;
+
+        r0.<okhttp3.internal.cache.DiskLruCache: boolean hasJournalErrors> = 0;
+
+        r0.<okhttp3.internal.cache.DiskLruCache: boolean mostRecentRebuildFailed> = 0;
+
+        return;
+
+        catch java.lang.Throwable from label02 to label07 with label08;
+        catch java.lang.Throwable from label08 to label09 with label09;
+        catch java.lang.Throwable from label09 to label10 with label09;
+    }
+
+    public final synchronized okhttp3.internal.cache.DiskLruCache$Snapshot get(java.lang.String) throws java.io.IOException
+    {
+        okhttp3.internal.concurrent.TaskQueue $r13;
+        okhttp3.internal.cache.DiskLruCache$Snapshot $r5;
+        java.util.LinkedHashMap $r2;
+        okio.BufferedSink $r6, $r8, $r9, $r10;
+        int $i0, $i1;
+        java.lang.String r0, $r7;
+        boolean $z0;
+        okhttp3.internal.concurrent.Task $r12;
+        okhttp3.internal.cache.DiskLruCache r1;
+        okhttp3.internal.cache.DiskLruCache$Entry $r4;
+        java.lang.Object $r3;
+        okhttp3.internal.cache.DiskLruCache$cleanupTask$1 $r11;
+
+        r1 := @this: okhttp3.internal.cache.DiskLruCache;
+
+        r0 := @parameter0: java.lang.String;
+
+        staticinvoke <kotlin.jvm.internal.Intrinsics: void checkNotNullParameter(java.lang.Object,java.lang.String)>(r0, "key");
+
+        virtualinvoke r1.<okhttp3.internal.cache.DiskLruCache: void initialize()>();
+
+        specialinvoke r1.<okhttp3.internal.cache.DiskLruCache: void checkNotClosed()>();
+
+        specialinvoke r1.<okhttp3.internal.cache.DiskLruCache: void validateKey(java.lang.String)>(r0);
+
+        $r2 = r1.<okhttp3.internal.cache.DiskLruCache: java.util.LinkedHashMap lruEntries>;
+
+        $r3 = virtualinvoke $r2.<java.util.LinkedHashMap: java.lang.Object get(java.lang.Object)>(r0);
+
+        $r4 = (okhttp3.internal.cache.DiskLruCache$Entry) $r3;
+
+        if $r4 == null goto label1;
+
+        goto label2;
+
+     label1:
+        return null;
+
+     label2:
+        staticinvoke <kotlin.jvm.internal.Intrinsics: void checkNotNullExpressionValue(java.lang.Object,java.lang.String)>($r4, "lruEntries[key] ?: return null");
+
+        $r5 = virtualinvoke $r4.<okhttp3.internal.cache.DiskLruCache$Entry: okhttp3.internal.cache.DiskLruCache$Snapshot snapshot$okhttp()>();
+
+        if $r5 == null goto label3;
+
+        goto label4;
+
+     label3:
+        return null;
+
+     label4:
+        $i0 = r1.<okhttp3.internal.cache.DiskLruCache: int redundantOpCount>;
+
+        $i1 = $i0 + 1;
+
+        r1.<okhttp3.internal.cache.DiskLruCache: int redundantOpCount> = $i1;
+
+        $r6 = r1.<okhttp3.internal.cache.DiskLruCache: okio.BufferedSink journalWriter>;
+
+        staticinvoke <kotlin.jvm.internal.Intrinsics: void checkNotNull(java.lang.Object)>($r6);
+
+        $r7 = <okhttp3.internal.cache.DiskLruCache: java.lang.String READ>;
+
+        $r8 = interfaceinvoke $r6.<okio.BufferedSink: okio.BufferedSink writeUtf8(java.lang.String)>($r7);
+
+        $r9 = interfaceinvoke $r8.<okio.BufferedSink: okio.BufferedSink writeByte(int)>(32);
+
+        $r10 = interfaceinvoke $r9.<okio.BufferedSink: okio.BufferedSink writeUtf8(java.lang.String)>(r0);
+
+        interfaceinvoke $r10.<okio.BufferedSink: okio.BufferedSink writeByte(int)>(10);
+
+        $z0 = specialinvoke r1.<okhttp3.internal.cache.DiskLruCache: boolean journalRebuildRequired()>();
+
+        if $z0 == false goto label5;
+
+        $r13 = r1.<okhttp3.internal.cache.DiskLruCache: okhttp3.internal.concurrent.TaskQueue cleanupQueue>;
+
+        $r11 = r1.<okhttp3.internal.cache.DiskLruCache: okhttp3.internal.cache.DiskLruCache$cleanupTask$1 cleanupTask>;
+
+        $r12 = (okhttp3.internal.concurrent.Task) $r11;
+
+        staticinvoke <okhttp3.internal.concurrent.TaskQueue: void schedule$default(okhttp3.internal.concurrent.TaskQueue,okhttp3.internal.concurrent.Task,long,int,java.lang.Object)>($r13, $r12, 0L, 2, null);
+
+     label5:
+        return $r5;
+    }
+
+    public final synchronized okhttp3.internal.cache.DiskLruCache$Editor edit(java.lang.String, long) throws java.io.IOException
+    {
+        okhttp3.internal.concurrent.TaskQueue $r6;
+        long l0, $l1, $l4;
+        java.util.LinkedHashMap $r2, $r14;
+        byte $b2, $b5;
+        okio.BufferedSink $r7, $r9, $r10, $r11;
+        java.util.Map $r15;
+        int $i3;
+        java.lang.String r0, $r8;
+        boolean $z0, $z1, $z2;
+        okhttp3.internal.concurrent.Task $r5;
+        okhttp3.internal.cache.DiskLruCache r1;
+        okhttp3.internal.cache.DiskLruCache$Entry $r13, r16;
+        okhttp3.internal.cache.DiskLruCache$Editor $r12, $r17;
+        java.lang.Object $r3;
+        okhttp3.internal.cache.DiskLruCache$cleanupTask$1 $r4;
+
+        r1 := @this: okhttp3.internal.cache.DiskLruCache;
+
+        r0 := @parameter0: java.lang.String;
+
+        l0 := @parameter1: long;
+
+        staticinvoke <kotlin.jvm.internal.Intrinsics: void checkNotNullParameter(java.lang.Object,java.lang.String)>(r0, "key");
+
+        virtualinvoke r1.<okhttp3.internal.cache.DiskLruCache: void initialize()>();
+
+        specialinvoke r1.<okhttp3.internal.cache.DiskLruCache: void checkNotClosed()>();
+
+        specialinvoke r1.<okhttp3.internal.cache.DiskLruCache: void validateKey(java.lang.String)>(r0);
+
+        $r2 = r1.<okhttp3.internal.cache.DiskLruCache: java.util.LinkedHashMap lruEntries>;
+
+        $r3 = virtualinvoke $r2.<java.util.LinkedHashMap: java.lang.Object get(java.lang.Object)>(r0);
+
+        r16 = (okhttp3.internal.cache.DiskLruCache$Entry) $r3;
+
+        $l1 = <okhttp3.internal.cache.DiskLruCache: long ANY_SEQUENCE_NUMBER>;
+
+        $b2 = l0 cmp $l1;
+
+        if $b2 == false goto label02;
+
+        if r16 == null goto label01;
+
+        $l4 = virtualinvoke r16.<okhttp3.internal.cache.DiskLruCache$Entry: long getSequenceNumber$okhttp()>();
+
+        $b5 = $l4 cmp l0;
+
+        if $b5 == false goto label02;
+
+     label01:
+        return null;
+
+     label02:
+        if r16 == null goto label03;
+
+        $r17 = virtualinvoke r16.<okhttp3.internal.cache.DiskLruCache$Entry: okhttp3.internal.cache.DiskLruCache$Editor getCurrentEditor$okhttp()>();
+
+        goto label04;
+
+     label03:
+        $r17 = null;
+
+     label04:
+        if $r17 == null goto label05;
+
+        return null;
+
+     label05:
+        if r16 == null goto label06;
+
+        $i3 = virtualinvoke r16.<okhttp3.internal.cache.DiskLruCache$Entry: int getLockingSourceCount$okhttp()>();
+
+        if $i3 == false goto label06;
+
+        return null;
+
+     label06:
+        $z0 = r1.<okhttp3.internal.cache.DiskLruCache: boolean mostRecentTrimFailed>;
+
+        if $z0 != 0 goto label07;
+
+        $z1 = r1.<okhttp3.internal.cache.DiskLruCache: boolean mostRecentRebuildFailed>;
+
+        if $z1 == false goto label08;
+
+     label07:
+        $r6 = r1.<okhttp3.internal.cache.DiskLruCache: okhttp3.internal.concurrent.TaskQueue cleanupQueue>;
+
+        $r4 = r1.<okhttp3.internal.cache.DiskLruCache: okhttp3.internal.cache.DiskLruCache$cleanupTask$1 cleanupTask>;
+
+        $r5 = (okhttp3.internal.concurrent.Task) $r4;
+
+        staticinvoke <okhttp3.internal.concurrent.TaskQueue: void schedule$default(okhttp3.internal.concurrent.TaskQueue,okhttp3.internal.concurrent.Task,long,int,java.lang.Object)>($r6, $r5, 0L, 2, null);
+
+        return null;
+
+     label08:
+        $r7 = r1.<okhttp3.internal.cache.DiskLruCache: okio.BufferedSink journalWriter>;
+
+        staticinvoke <kotlin.jvm.internal.Intrinsics: void checkNotNull(java.lang.Object)>($r7);
+
+        $r8 = <okhttp3.internal.cache.DiskLruCache: java.lang.String DIRTY>;
+
+        $r9 = interfaceinvoke $r7.<okio.BufferedSink: okio.BufferedSink writeUtf8(java.lang.String)>($r8);
+
+        $r10 = interfaceinvoke $r9.<okio.BufferedSink: okio.BufferedSink writeByte(int)>(32);
+
+        $r11 = interfaceinvoke $r10.<okio.BufferedSink: okio.BufferedSink writeUtf8(java.lang.String)>(r0);
+
+        interfaceinvoke $r11.<okio.BufferedSink: okio.BufferedSink writeByte(int)>(10);
+
+        interfaceinvoke $r7.<okio.BufferedSink: void flush()>();
+
+        $z2 = r1.<okhttp3.internal.cache.DiskLruCache: boolean hasJournalErrors>;
+
+        if $z2 == false goto label09;
+
+        return null;
+
+     label09:
+        if r16 != null goto label10;
+
+        $r13 = new okhttp3.internal.cache.DiskLruCache$Entry;
+
+        specialinvoke $r13.<okhttp3.internal.cache.DiskLruCache$Entry: void <init>(okhttp3.internal.cache.DiskLruCache,java.lang.String)>(r1, r0);
+
+        r16 = $r13;
+
+        $r14 = r1.<okhttp3.internal.cache.DiskLruCache: java.util.LinkedHashMap lruEntries>;
+
+        $r15 = (java.util.Map) $r14;
+
+        interfaceinvoke $r15.<java.util.Map: java.lang.Object put(java.lang.Object,java.lang.Object)>(r0, $r13);
+
+     label10:
+        $r12 = new okhttp3.internal.cache.DiskLruCache$Editor;
+
+        specialinvoke $r12.<okhttp3.internal.cache.DiskLruCache$Editor: void <init>(okhttp3.internal.cache.DiskLruCache,okhttp3.internal.cache.DiskLruCache$Entry)>(r1, r16);
+
+        virtualinvoke r16.<okhttp3.internal.cache.DiskLruCache$Entry: void setCurrentEditor$okhttp(okhttp3.internal.cache.DiskLruCache$Editor)>($r12);
+
+        return $r12;
+    }
+
+    public static okhttp3.internal.cache.DiskLruCache$Editor edit$default(okhttp3.internal.cache.DiskLruCache, java.lang.String, long, int, java.lang.Object) throws java.io.IOException
+    {
+        int i0, $i1;
+        java.lang.Object r3;
+        long l2;
+        java.lang.String r1;
+        okhttp3.internal.cache.DiskLruCache r0;
+        okhttp3.internal.cache.DiskLruCache$Editor $r2;
+
+        r0 := @parameter0: okhttp3.internal.cache.DiskLruCache;
+
+        r1 := @parameter1: java.lang.String;
+
+        l2 := @parameter2: long;
+
+        i0 := @parameter3: int;
+
+        r3 := @parameter4: java.lang.Object;
+
+        $i1 = i0 & 2;
+
+        if $i1 == false goto label1;
+
+        l2 = <okhttp3.internal.cache.DiskLruCache: long ANY_SEQUENCE_NUMBER>;
+
+     label1:
+        $r2 = virtualinvoke r0.<okhttp3.internal.cache.DiskLruCache: okhttp3.internal.cache.DiskLruCache$Editor edit(java.lang.String,long)>(r1, l2);
+
+        return $r2;
+    }
+
+    public final okhttp3.internal.cache.DiskLruCache$Editor edit(java.lang.String) throws java.io.IOException
+    {
+        java.lang.String r1;
+        okhttp3.internal.cache.DiskLruCache r0;
+        okhttp3.internal.cache.DiskLruCache$Editor $r2;
+
+        r0 := @this: okhttp3.internal.cache.DiskLruCache;
+
+        r1 := @parameter0: java.lang.String;
+
+        $r2 = staticinvoke <okhttp3.internal.cache.DiskLruCache: okhttp3.internal.cache.DiskLruCache$Editor edit$default(okhttp3.internal.cache.DiskLruCache,java.lang.String,long,int,java.lang.Object)>(r0, r1, 0L, 2, null);
+
+        return $r2;
+    }
+
+    public final synchronized long size() throws java.io.IOException
+    {
+        long $l0;
+        okhttp3.internal.cache.DiskLruCache r0;
+
+        r0 := @this: okhttp3.internal.cache.DiskLruCache;
+
+        virtualinvoke r0.<okhttp3.internal.cache.DiskLruCache: void initialize()>();
+
+        $l0 = r0.<okhttp3.internal.cache.DiskLruCache: long size>;
+
+        return $l0;
+    }
+
+    public final synchronized void completeEdit$okhttp(okhttp3.internal.cache.DiskLruCache$Editor, boolean) throws java.io.IOException
+    {
+        okhttp3.internal.concurrent.TaskQueue $r10;
+        byte $b15;
+        okio.BufferedSink $r4, $r6, $r14;
+        okhttp3.internal.io.FileSystem $r18, $r19, $r22, $r24, $r27;
+        okhttp3.internal.concurrent.Task $r9;
+        okhttp3.internal.cache.DiskLruCache r3;
+        okhttp3.internal.cache.DiskLruCache$Editor r0, $r2;
+        java.lang.StringBuilder $r33, $r34, $r44;
+        java.lang.Throwable $r36, $r39;
+        long $l2, $l3, l4, $l5, $l6, $l7, l12, $l13, $l14;
+        java.util.LinkedHashMap $r11;
+        java.lang.String $r5, $r7, $r12, $r13, $r15, $r35, $r38, r40;
+        boolean[] $r26;
+        java.io.File $r30, r41, r42;
+        okhttp3.internal.cache.DiskLruCache$cleanupTask$1 $r8;
+        java.lang.IllegalStateException $r43, $r45;
+        boolean z0, $z1, $z2, $z3, $z4, $z5, $z6, $z7, $z8, z9;
+        java.util.List $r16, $r20, $r28;
+        long[] $r23, $r25;
+        int $i0, $i1, i8, i9, i10, $i11, $i16;
+        okhttp3.internal.cache.DiskLruCache$Entry r1;
+        java.lang.Object $r17, $r21, $r29;
+
+        r3 := @this: okhttp3.internal.cache.DiskLruCache;
+
+        r0 := @parameter0: okhttp3.internal.cache.DiskLruCache$Editor;
+
+        z0 := @parameter1: boolean;
+
+        staticinvoke <kotlin.jvm.internal.Intrinsics: void checkNotNullParameter(java.lang.Object,java.lang.String)>(r0, "editor");
+
+        r1 = virtualinvoke r0.<okhttp3.internal.cache.DiskLruCache$Editor: okhttp3.internal.cache.DiskLruCache$Entry getEntry$okhttp()>();
+
+        $r2 = virtualinvoke r1.<okhttp3.internal.cache.DiskLruCache$Entry: okhttp3.internal.cache.DiskLruCache$Editor getCurrentEditor$okhttp()>();
+
+        z9 = staticinvoke <kotlin.jvm.internal.Intrinsics: boolean areEqual(java.lang.Object,java.lang.Object)>($r2, r0);
+
+        if z9 != 0 goto label01;
+
+        r40 = "Check failed.";
+
+        $r43 = new java.lang.IllegalStateException;
+
+        $r38 = virtualinvoke r40.<java.lang.Object: java.lang.String toString()>();
+
+        specialinvoke $r43.<java.lang.IllegalStateException: void <init>(java.lang.String)>($r38);
+
+        $r39 = (java.lang.Throwable) $r43;
+
+        throw $r39;
+
+     label01:
+        if z0 == false goto label05;
+
+        $z6 = virtualinvoke r1.<okhttp3.internal.cache.DiskLruCache$Entry: boolean getReadable$okhttp()>();
+
+        if $z6 != 0 goto label05;
+
+        i8 = 0;
+
+        i9 = r3.<okhttp3.internal.cache.DiskLruCache: int valueCount>;
+
+     label02:
+        if i8 >= i9 goto label05;
+
+        $r26 = virtualinvoke r0.<okhttp3.internal.cache.DiskLruCache$Editor: boolean[] getWritten$okhttp()>();
+
+        staticinvoke <kotlin.jvm.internal.Intrinsics: void checkNotNull(java.lang.Object)>($r26);
+
+        $z7 = $r26[i8];
+
+        if $z7 != 0 goto label03;
+
+        virtualinvoke r0.<okhttp3.internal.cache.DiskLruCache$Editor: void abort()>();
+
+        $r45 = new java.lang.IllegalStateException;
+
+        $r44 = new java.lang.StringBuilder;
+
+        specialinvoke $r44.<java.lang.StringBuilder: void <init>()>();
+
+        $r33 = virtualinvoke $r44.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("Newly created entry didn\'t create value for index ");
+
+        $r34 = virtualinvoke $r33.<java.lang.StringBuilder: java.lang.StringBuilder append(int)>(i8);
+
+        $r35 = virtualinvoke $r34.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        specialinvoke $r45.<java.lang.IllegalStateException: void <init>(java.lang.String)>($r35);
+
+        $r36 = (java.lang.Throwable) $r45;
+
+        throw $r36;
+
+     label03:
+        $r27 = r3.<okhttp3.internal.cache.DiskLruCache: okhttp3.internal.io.FileSystem fileSystem>;
+
+        $r28 = virtualinvoke r1.<okhttp3.internal.cache.DiskLruCache$Entry: java.util.List getDirtyFiles$okhttp()>();
+
+        $r29 = interfaceinvoke $r28.<java.util.List: java.lang.Object get(int)>(i8);
+
+        $r30 = (java.io.File) $r29;
+
+        $z8 = interfaceinvoke $r27.<okhttp3.internal.io.FileSystem: boolean exists(java.io.File)>($r30);
+
+        if $z8 != 0 goto label04;
+
+        virtualinvoke r0.<okhttp3.internal.cache.DiskLruCache$Editor: void abort()>();
+
+        return;
+
+     label04:
+        i8 = i8 + 1;
+
+        goto label02;
+
+     label05:
+        i10 = 0;
+
+        $i11 = r3.<okhttp3.internal.cache.DiskLruCache: int valueCount>;
+
+     label06:
+        if i10 >= $i11 goto label09;
+
+        $r16 = virtualinvoke r1.<okhttp3.internal.cache.DiskLruCache$Entry: java.util.List getDirtyFiles$okhttp()>();
+
+        $r17 = interfaceinvoke $r16.<java.util.List: java.lang.Object get(int)>(i10);
+
+        r41 = (java.io.File) $r17;
+
+        if z0 == false goto label07;
+
+        $z4 = virtualinvoke r1.<okhttp3.internal.cache.DiskLruCache$Entry: boolean getZombie$okhttp()>();
+
+        if $z4 != 0 goto label07;
+
+        $r19 = r3.<okhttp3.internal.cache.DiskLruCache: okhttp3.internal.io.FileSystem fileSystem>;
+
+        $z5 = interfaceinvoke $r19.<okhttp3.internal.io.FileSystem: boolean exists(java.io.File)>(r41);
+
+        if $z5 == false goto label08;
+
+        $r20 = virtualinvoke r1.<okhttp3.internal.cache.DiskLruCache$Entry: java.util.List getCleanFiles$okhttp()>();
+
+        $r21 = interfaceinvoke $r20.<java.util.List: java.lang.Object get(int)>(i10);
+
+        r42 = (java.io.File) $r21;
+
+        $r22 = r3.<okhttp3.internal.cache.DiskLruCache: okhttp3.internal.io.FileSystem fileSystem>;
+
+        interfaceinvoke $r22.<okhttp3.internal.io.FileSystem: void rename(java.io.File,java.io.File)>(r41, r42);
+
+        $r23 = virtualinvoke r1.<okhttp3.internal.cache.DiskLruCache$Entry: long[] getLengths$okhttp()>();
+
+        l12 = $r23[i10];
+
+        $r24 = r3.<okhttp3.internal.cache.DiskLruCache: okhttp3.internal.io.FileSystem fileSystem>;
+
+        l4 = interfaceinvoke $r24.<okhttp3.internal.io.FileSystem: long size(java.io.File)>(r42);
+
+        $r25 = virtualinvoke r1.<okhttp3.internal.cache.DiskLruCache$Entry: long[] getLengths$okhttp()>();
+
+        $r25[i10] = l4;
+
+        $l5 = r3.<okhttp3.internal.cache.DiskLruCache: long size>;
+
+        $l6 = $l5 - l12;
+
+        $l7 = $l6 + l4;
+
+        r3.<okhttp3.internal.cache.DiskLruCache: long size> = $l7;
+
+        goto label08;
+
+     label07:
+        $r18 = r3.<okhttp3.internal.cache.DiskLruCache: okhttp3.internal.io.FileSystem fileSystem>;
+
+        interfaceinvoke $r18.<okhttp3.internal.io.FileSystem: void delete(java.io.File)>(r41);
+
+     label08:
+        i10 = i10 + 1;
+
+        goto label06;
+
+     label09:
+        virtualinvoke r1.<okhttp3.internal.cache.DiskLruCache$Entry: void setCurrentEditor$okhttp(okhttp3.internal.cache.DiskLruCache$Editor)>(null);
+
+        $z1 = virtualinvoke r1.<okhttp3.internal.cache.DiskLruCache$Entry: boolean getZombie$okhttp()>();
+
+        if $z1 == false goto label10;
+
+        virtualinvoke r3.<okhttp3.internal.cache.DiskLruCache: boolean removeEntry$okhttp(okhttp3.internal.cache.DiskLruCache$Entry)>(r1);
+
+        return;
+
+     label10:
+        $i0 = r3.<okhttp3.internal.cache.DiskLruCache: int redundantOpCount>;
+
+        $i1 = $i0 + 1;
+
+        r3.<okhttp3.internal.cache.DiskLruCache: int redundantOpCount> = $i1;
+
+        $r4 = r3.<okhttp3.internal.cache.DiskLruCache: okio.BufferedSink journalWriter>;
+
+        staticinvoke <kotlin.jvm.internal.Intrinsics: void checkNotNull(java.lang.Object)>($r4);
+
+        $z2 = virtualinvoke r1.<okhttp3.internal.cache.DiskLruCache$Entry: boolean getReadable$okhttp()>();
+
+        if $z2 != 0 goto label11;
+
+        if z0 == false goto label12;
+
+     label11:
+        virtualinvoke r1.<okhttp3.internal.cache.DiskLruCache$Entry: void setReadable$okhttp(boolean)>(1);
+
+        $r5 = <okhttp3.internal.cache.DiskLruCache: java.lang.String CLEAN>;
+
+        $r6 = interfaceinvoke $r4.<okio.BufferedSink: okio.BufferedSink writeUtf8(java.lang.String)>($r5);
+
+        interfaceinvoke $r6.<okio.BufferedSink: okio.BufferedSink writeByte(int)>(32);
+
+        $r7 = virtualinvoke r1.<okhttp3.internal.cache.DiskLruCache$Entry: java.lang.String getKey$okhttp()>();
+
+        interfaceinvoke $r4.<okio.BufferedSink: okio.BufferedSink writeUtf8(java.lang.String)>($r7);
+
+        virtualinvoke r1.<okhttp3.internal.cache.DiskLruCache$Entry: void writeLengths$okhttp(okio.BufferedSink)>($r4);
+
+        interfaceinvoke $r4.<okio.BufferedSink: okio.BufferedSink writeByte(int)>(10);
+
+        if z0 == false goto label13;
+
+        $l2 = r3.<okhttp3.internal.cache.DiskLruCache: long nextSequenceNumber>;
+
+        $l3 = $l2 + 1L;
+
+        r3.<okhttp3.internal.cache.DiskLruCache: long nextSequenceNumber> = $l3;
+
+        virtualinvoke r1.<okhttp3.internal.cache.DiskLruCache$Entry: void setSequenceNumber$okhttp(long)>($l2);
+
+        goto label13;
+
+     label12:
+        $r11 = r3.<okhttp3.internal.cache.DiskLruCache: java.util.LinkedHashMap lruEntries>;
+
+        $r12 = virtualinvoke r1.<okhttp3.internal.cache.DiskLruCache$Entry: java.lang.String getKey$okhttp()>();
+
+        virtualinvoke $r11.<java.util.LinkedHashMap: java.lang.Object remove(java.lang.Object)>($r12);
+
+        $r13 = <okhttp3.internal.cache.DiskLruCache: java.lang.String REMOVE>;
+
+        $r14 = interfaceinvoke $r4.<okio.BufferedSink: okio.BufferedSink writeUtf8(java.lang.String)>($r13);
+
+        interfaceinvoke $r14.<okio.BufferedSink: okio.BufferedSink writeByte(int)>(32);
+
+        $r15 = virtualinvoke r1.<okhttp3.internal.cache.DiskLruCache$Entry: java.lang.String getKey$okhttp()>();
+
+        interfaceinvoke $r4.<okio.BufferedSink: okio.BufferedSink writeUtf8(java.lang.String)>($r15);
+
+        interfaceinvoke $r4.<okio.BufferedSink: okio.BufferedSink writeByte(int)>(10);
+
+     label13:
+        interfaceinvoke $r4.<okio.BufferedSink: void flush()>();
+
+        $l13 = r3.<okhttp3.internal.cache.DiskLruCache: long size>;
+
+        $l14 = r3.<okhttp3.internal.cache.DiskLruCache: long maxSize>;
+
+        $b15 = $l13 cmp $l14;
+
+        $i16 = (int) $b15;
+
+        if $i16 > 0 goto label14;
+
+        $z3 = specialinvoke r3.<okhttp3.internal.cache.DiskLruCache: boolean journalRebuildRequired()>();
+
+        if $z3 == false goto label15;
+
+     label14:
+        $r10 = r3.<okhttp3.internal.cache.DiskLruCache: okhttp3.internal.concurrent.TaskQueue cleanupQueue>;
+
+        $r8 = r3.<okhttp3.internal.cache.DiskLruCache: okhttp3.internal.cache.DiskLruCache$cleanupTask$1 cleanupTask>;
+
+        $r9 = (okhttp3.internal.concurrent.Task) $r8;
+
+        staticinvoke <okhttp3.internal.concurrent.TaskQueue: void schedule$default(okhttp3.internal.concurrent.TaskQueue,okhttp3.internal.concurrent.Task,long,int,java.lang.Object)>($r10, $r9, 0L, 2, null);
+
+     label15:
+        return;
+    }
+
+    private final boolean journalRebuildRequired()
+    {
+        java.util.LinkedHashMap $r1;
+        int $i0, $i1, $i2;
+        okhttp3.internal.cache.DiskLruCache r0;
+        boolean $z0;
+
+        r0 := @this: okhttp3.internal.cache.DiskLruCache;
+
+        $i0 = r0.<okhttp3.internal.cache.DiskLruCache: int redundantOpCount>;
+
+        if $i0 < 2000 goto label1;
+
+        $i1 = r0.<okhttp3.internal.cache.DiskLruCache: int redundantOpCount>;
+
+        $r1 = r0.<okhttp3.internal.cache.DiskLruCache: java.util.LinkedHashMap lruEntries>;
+
+        $i2 = virtualinvoke $r1.<java.util.LinkedHashMap: int size()>();
+
+        if $i1 < $i2 goto label1;
+
+        $z0 = 1;
+
+        goto label2;
+
+     label1:
+        $z0 = 0;
+
+     label2:
+        return $z0;
+    }
+
+    public final synchronized boolean remove(java.lang.String) throws java.io.IOException
+    {
+        long $l0, $l1;
+        okhttp3.internal.cache.DiskLruCache r1;
+        okhttp3.internal.cache.DiskLruCache$Entry $r4;
+        java.util.LinkedHashMap $r2;
+        byte $b2;
+        int $i3;
+        java.lang.Object $r3;
+        java.lang.String r0;
+        boolean z0;
+
+        r1 := @this: okhttp3.internal.cache.DiskLruCache;
+
+        r0 := @parameter0: java.lang.String;
+
+        staticinvoke <kotlin.jvm.internal.Intrinsics: void checkNotNullParameter(java.lang.Object,java.lang.String)>(r0, "key");
+
+        virtualinvoke r1.<okhttp3.internal.cache.DiskLruCache: void initialize()>();
+
+        specialinvoke r1.<okhttp3.internal.cache.DiskLruCache: void checkNotClosed()>();
+
+        specialinvoke r1.<okhttp3.internal.cache.DiskLruCache: void validateKey(java.lang.String)>(r0);
+
+        $r2 = r1.<okhttp3.internal.cache.DiskLruCache: java.util.LinkedHashMap lruEntries>;
+
+        $r3 = virtualinvoke $r2.<java.util.LinkedHashMap: java.lang.Object get(java.lang.Object)>(r0);
+
+        $r4 = (okhttp3.internal.cache.DiskLruCache$Entry) $r3;
+
+        if $r4 == null goto label1;
+
+        goto label2;
+
+     label1:
+        return 0;
+
+     label2:
+        staticinvoke <kotlin.jvm.internal.Intrinsics: void checkNotNullExpressionValue(java.lang.Object,java.lang.String)>($r4, "lruEntries[key] ?: return false");
+
+        z0 = virtualinvoke r1.<okhttp3.internal.cache.DiskLruCache: boolean removeEntry$okhttp(okhttp3.internal.cache.DiskLruCache$Entry)>($r4);
+
+        if z0 == false goto label3;
+
+        $l1 = r1.<okhttp3.internal.cache.DiskLruCache: long size>;
+
+        $l0 = r1.<okhttp3.internal.cache.DiskLruCache: long maxSize>;
+
+        $b2 = $l1 cmp $l0;
+
+        $i3 = (int) $b2;
+
+        if $i3 > 0 goto label3;
+
+        r1.<okhttp3.internal.cache.DiskLruCache: boolean mostRecentTrimFailed> = 0;
+
+     label3:
+        return z0;
+    }
+
+    public final boolean removeEntry$okhttp(okhttp3.internal.cache.DiskLruCache$Entry) throws java.io.IOException
+    {
+        okhttp3.internal.concurrent.TaskQueue $r8;
+        okio.BufferedSink $r3, $r18;
+        okhttp3.internal.io.FileSystem $r11;
+        boolean $z0, $z1;
+        okhttp3.internal.concurrent.Task $r7;
+        okhttp3.internal.cache.DiskLruCache r1;
+        okhttp3.internal.cache.DiskLruCache$Editor $r2, $r17;
+        java.util.List $r12;
+        long $l2, $l3, $l4;
+        java.util.LinkedHashMap $r4;
+        long[] $r15, $r16;
+        int $i0, $i1, $i5, $i6, $i7, i8;
+        java.lang.String $r5, $r9, $r10, $r19, $r20;
+        okhttp3.internal.cache.DiskLruCache$Entry r0;
+        java.io.File $r14;
+        java.lang.Object $r13;
+        okhttp3.internal.cache.DiskLruCache$cleanupTask$1 $r6;
+
+        r1 := @this: okhttp3.internal.cache.DiskLruCache;
+
+        r0 := @parameter0: okhttp3.internal.cache.DiskLruCache$Entry;
+
+        staticinvoke <kotlin.jvm.internal.Intrinsics: void checkNotNullParameter(java.lang.Object,java.lang.String)>(r0, "entry");
+
+        $z0 = r1.<okhttp3.internal.cache.DiskLruCache: boolean civilizedFileSystem>;
+
+        if $z0 != 0 goto label3;
+
+        $i6 = virtualinvoke r0.<okhttp3.internal.cache.DiskLruCache$Entry: int getLockingSourceCount$okhttp()>();
+
+        if $i6 <= 0 goto label1;
+
+        $r18 = r1.<okhttp3.internal.cache.DiskLruCache: okio.BufferedSink journalWriter>;
+
+        if $r18 == null goto label1;
+
+        $r19 = <okhttp3.internal.cache.DiskLruCache: java.lang.String DIRTY>;
+
+        interfaceinvoke $r18.<okio.BufferedSink: okio.BufferedSink writeUtf8(java.lang.String)>($r19);
+
+        interfaceinvoke $r18.<okio.BufferedSink: okio.BufferedSink writeByte(int)>(32);
+
+        $r20 = virtualinvoke r0.<okhttp3.internal.cache.DiskLruCache$Entry: java.lang.String getKey$okhttp()>();
+
+        interfaceinvoke $r18.<okio.BufferedSink: okio.BufferedSink writeUtf8(java.lang.String)>($r20);
+
+        interfaceinvoke $r18.<okio.BufferedSink: okio.BufferedSink writeByte(int)>(10);
+
+        interfaceinvoke $r18.<okio.BufferedSink: void flush()>();
+
+        goto label1;
+
+     label1:
+        $i7 = virtualinvoke r0.<okhttp3.internal.cache.DiskLruCache$Entry: int getLockingSourceCount$okhttp()>();
+
+        if $i7 > 0 goto label2;
+
+        $r17 = virtualinvoke r0.<okhttp3.internal.cache.DiskLruCache$Entry: okhttp3.internal.cache.DiskLruCache$Editor getCurrentEditor$okhttp()>();
+
+        if $r17 == null goto label3;
+
+     label2:
+        virtualinvoke r0.<okhttp3.internal.cache.DiskLruCache$Entry: void setZombie$okhttp(boolean)>(1);
+
+        return 1;
+
+     label3:
+        $r2 = virtualinvoke r0.<okhttp3.internal.cache.DiskLruCache$Entry: okhttp3.internal.cache.DiskLruCache$Editor getCurrentEditor$okhttp()>();
+
+        if $r2 == null goto label4;
+
+        virtualinvoke $r2.<okhttp3.internal.cache.DiskLruCache$Editor: void detach$okhttp()>();
+
+        goto label4;
+
+     label4:
+        i8 = 0;
+
+        $i5 = r1.<okhttp3.internal.cache.DiskLruCache: int valueCount>;
+
+     label5:
+        if i8 >= $i5 goto label6;
+
+        $r11 = r1.<okhttp3.internal.cache.DiskLruCache: okhttp3.internal.io.FileSystem fileSystem>;
+
+        $r12 = virtualinvoke r0.<okhttp3.internal.cache.DiskLruCache$Entry: java.util.List getCleanFiles$okhttp()>();
+
+        $r13 = interfaceinvoke $r12.<java.util.List: java.lang.Object get(int)>(i8);
+
+        $r14 = (java.io.File) $r13;
+
+        interfaceinvoke $r11.<okhttp3.internal.io.FileSystem: void delete(java.io.File)>($r14);
+
+        $l2 = r1.<okhttp3.internal.cache.DiskLruCache: long size>;
+
+        $r15 = virtualinvoke r0.<okhttp3.internal.cache.DiskLruCache$Entry: long[] getLengths$okhttp()>();
+
+        $l3 = $r15[i8];
+
+        $l4 = $l2 - $l3;
+
+        r1.<okhttp3.internal.cache.DiskLruCache: long size> = $l4;
+
+        $r16 = virtualinvoke r0.<okhttp3.internal.cache.DiskLruCache$Entry: long[] getLengths$okhttp()>();
+
+        $r16[i8] = 0L;
+
+        i8 = i8 + 1;
+
+        goto label5;
+
+     label6:
+        $i0 = r1.<okhttp3.internal.cache.DiskLruCache: int redundantOpCount>;
+
+        $i1 = $i0 + 1;
+
+        r1.<okhttp3.internal.cache.DiskLruCache: int redundantOpCount> = $i1;
+
+        $r3 = r1.<okhttp3.internal.cache.DiskLruCache: okio.BufferedSink journalWriter>;
+
+        if $r3 == null goto label7;
+
+        $r9 = <okhttp3.internal.cache.DiskLruCache: java.lang.String REMOVE>;
+
+        interfaceinvoke $r3.<okio.BufferedSink: okio.BufferedSink writeUtf8(java.lang.String)>($r9);
+
+        interfaceinvoke $r3.<okio.BufferedSink: okio.BufferedSink writeByte(int)>(32);
+
+        $r10 = virtualinvoke r0.<okhttp3.internal.cache.DiskLruCache$Entry: java.lang.String getKey$okhttp()>();
+
+        interfaceinvoke $r3.<okio.BufferedSink: okio.BufferedSink writeUtf8(java.lang.String)>($r10);
+
+        interfaceinvoke $r3.<okio.BufferedSink: okio.BufferedSink writeByte(int)>(10);
+
+        goto label7;
+
+     label7:
+        $r4 = r1.<okhttp3.internal.cache.DiskLruCache: java.util.LinkedHashMap lruEntries>;
+
+        $r5 = virtualinvoke r0.<okhttp3.internal.cache.DiskLruCache$Entry: java.lang.String getKey$okhttp()>();
+
+        virtualinvoke $r4.<java.util.LinkedHashMap: java.lang.Object remove(java.lang.Object)>($r5);
+
+        $z1 = specialinvoke r1.<okhttp3.internal.cache.DiskLruCache: boolean journalRebuildRequired()>();
+
+        if $z1 == false goto label8;
+
+        $r8 = r1.<okhttp3.internal.cache.DiskLruCache: okhttp3.internal.concurrent.TaskQueue cleanupQueue>;
+
+        $r6 = r1.<okhttp3.internal.cache.DiskLruCache: okhttp3.internal.cache.DiskLruCache$cleanupTask$1 cleanupTask>;
+
+        $r7 = (okhttp3.internal.concurrent.Task) $r6;
+
+        staticinvoke <okhttp3.internal.concurrent.TaskQueue: void schedule$default(okhttp3.internal.concurrent.TaskQueue,okhttp3.internal.concurrent.Task,long,int,java.lang.Object)>($r8, $r7, 0L, 2, null);
+
+     label8:
+        return 1;
+    }
+
+    private final synchronized void checkNotClosed()
+    {
+        java.lang.Throwable $r3;
+        java.lang.IllegalStateException $r1;
+        java.lang.String $r2, r4;
+        okhttp3.internal.cache.DiskLruCache r0;
+        boolean $z0, $z1;
+
+        r0 := @this: okhttp3.internal.cache.DiskLruCache;
+
+        $z0 = r0.<okhttp3.internal.cache.DiskLruCache: boolean closed>;
+
+        if $z0 != 0 goto label1;
+
+        $z1 = 1;
+
+        goto label2;
+
+     label1:
+        $z1 = 0;
+
+     label2:
+        if $z1 != 0 goto label3;
+
+        r4 = "cache is closed";
+
+        $r1 = new java.lang.IllegalStateException;
+
+        $r2 = virtualinvoke r4.<java.lang.Object: java.lang.String toString()>();
+
+        specialinvoke $r1.<java.lang.IllegalStateException: void <init>(java.lang.String)>($r2);
+
+        $r3 = (java.lang.Throwable) $r1;
+
+        throw $r3;
+
+     label3:
+        return;
+    }
+
+    public synchronized void flush() throws java.io.IOException
+    {
+        okhttp3.internal.cache.DiskLruCache r0;
+        okio.BufferedSink $r1;
+        boolean $z0;
+
+        r0 := @this: okhttp3.internal.cache.DiskLruCache;
+
+        $z0 = r0.<okhttp3.internal.cache.DiskLruCache: boolean initialized>;
+
+        if $z0 != 0 goto label1;
+
+        return;
+
+     label1:
+        specialinvoke r0.<okhttp3.internal.cache.DiskLruCache: void checkNotClosed()>();
+
+        virtualinvoke r0.<okhttp3.internal.cache.DiskLruCache: void trimToSize()>();
+
+        $r1 = r0.<okhttp3.internal.cache.DiskLruCache: okio.BufferedSink journalWriter>;
+
+        staticinvoke <kotlin.jvm.internal.Intrinsics: void checkNotNull(java.lang.Object)>($r1);
+
+        interfaceinvoke $r1.<okio.BufferedSink: void flush()>();
+
+        return;
+    }
+
+    public final synchronized boolean isClosed()
+    {
+        okhttp3.internal.cache.DiskLruCache r0;
+        boolean $z0;
+
+        r0 := @this: okhttp3.internal.cache.DiskLruCache;
+
+        $z0 = r0.<okhttp3.internal.cache.DiskLruCache: boolean closed>;
+
+        return $z0;
+    }
+
+    public synchronized void close() throws java.io.IOException
+    {
+        okhttp3.internal.cache.DiskLruCache$Entry[] $r3, r5;
+        java.lang.Object[] $r4;
+        java.util.Collection $r2;
+        okhttp3.internal.cache.DiskLruCache r0;
+        okhttp3.internal.cache.DiskLruCache$Entry r7;
+        java.lang.NullPointerException $r10;
+        okhttp3.internal.cache.DiskLruCache$Editor $r8, $r9;
+        java.util.LinkedHashMap $r1;
+        okio.BufferedSink $r6;
+        int $i0, i1;
+        boolean $z0, $z1;
+
+        r0 := @this: okhttp3.internal.cache.DiskLruCache;
+
+        $z0 = r0.<okhttp3.internal.cache.DiskLruCache: boolean initialized>;
+
+        if $z0 == false goto label1;
+
+        $z1 = r0.<okhttp3.internal.cache.DiskLruCache: boolean closed>;
+
+        if $z1 == false goto label2;
+
+     label1:
+        r0.<okhttp3.internal.cache.DiskLruCache: boolean closed> = 1;
+
+        return;
+
+     label2:
+        $r1 = r0.<okhttp3.internal.cache.DiskLruCache: java.util.LinkedHashMap lruEntries>;
+
+        $r2 = virtualinvoke $r1.<java.util.LinkedHashMap: java.util.Collection values()>();
+
+        staticinvoke <kotlin.jvm.internal.Intrinsics: void checkNotNullExpressionValue(java.lang.Object,java.lang.String)>($r2, "lruEntries.values");
+
+        $r3 = newarray (okhttp3.internal.cache.DiskLruCache$Entry)[0];
+
+        $r4 = interfaceinvoke $r2.<java.util.Collection: java.lang.Object[] toArray(java.lang.Object[])>($r3);
+
+        if $r4 != null goto label3;
+
+        $r10 = new java.lang.NullPointerException;
+
+        specialinvoke $r10.<java.lang.NullPointerException: void <init>(java.lang.String)>("null cannot be cast to non-null type kotlin.Array<T>");
+
+        throw $r10;
+
+     label3:
+        r5 = (okhttp3.internal.cache.DiskLruCache$Entry[]) $r4;
+
+        $i0 = lengthof r5;
+
+        i1 = 0;
+
+     label4:
+        if i1 >= $i0 goto label6;
+
+        r7 = r5[i1];
+
+        $r8 = virtualinvoke r7.<okhttp3.internal.cache.DiskLruCache$Entry: okhttp3.internal.cache.DiskLruCache$Editor getCurrentEditor$okhttp()>();
+
+        if $r8 == null goto label5;
+
+        $r9 = virtualinvoke r7.<okhttp3.internal.cache.DiskLruCache$Entry: okhttp3.internal.cache.DiskLruCache$Editor getCurrentEditor$okhttp()>();
+
+        if $r9 == null goto label5;
+
+        virtualinvoke $r9.<okhttp3.internal.cache.DiskLruCache$Editor: void detach$okhttp()>();
+
+        goto label5;
+
+     label5:
+        i1 = i1 + 1;
+
+        goto label4;
+
+     label6:
+        virtualinvoke r0.<okhttp3.internal.cache.DiskLruCache: void trimToSize()>();
+
+        $r6 = r0.<okhttp3.internal.cache.DiskLruCache: okio.BufferedSink journalWriter>;
+
+        staticinvoke <kotlin.jvm.internal.Intrinsics: void checkNotNull(java.lang.Object)>($r6);
+
+        interfaceinvoke $r6.<okio.BufferedSink: void close()>();
+
+        r0.<okhttp3.internal.cache.DiskLruCache: okio.BufferedSink journalWriter> = null;
+
+        r0.<okhttp3.internal.cache.DiskLruCache: boolean closed> = 1;
+
+        return;
+    }
+
+    public final void trimToSize() throws java.io.IOException
+    {
+        byte $b2;
+        int $i3;
+        long $l0, $l1;
+        okhttp3.internal.cache.DiskLruCache r0;
+        boolean $z0;
+
+        r0 := @this: okhttp3.internal.cache.DiskLruCache;
+
+     label1:
+        $l1 = r0.<okhttp3.internal.cache.DiskLruCache: long size>;
+
+        $l0 = r0.<okhttp3.internal.cache.DiskLruCache: long maxSize>;
+
+        $b2 = $l1 cmp $l0;
+
+        $i3 = (int) $b2;
+
+        if $i3 <= 0 goto label3;
+
+        $z0 = specialinvoke r0.<okhttp3.internal.cache.DiskLruCache: boolean removeOldestEntry()>();
+
+        if $z0 != 0 goto label2;
+
+        return;
+
+     label2:
+        goto label1;
+
+     label3:
+        r0.<okhttp3.internal.cache.DiskLruCache: boolean mostRecentTrimFailed> = 0;
+
+        return;
+    }
+
+    private final boolean removeOldestEntry()
+    {
+        java.util.Iterator r3;
+        java.util.Collection $r2;
+        okhttp3.internal.cache.DiskLruCache r0;
+        okhttp3.internal.cache.DiskLruCache$Entry r5;
+        java.util.LinkedHashMap $r1;
+        java.lang.Object $r4;
+        boolean $z0, $z1;
+
+        r0 := @this: okhttp3.internal.cache.DiskLruCache;
+
+        $r1 = r0.<okhttp3.internal.cache.DiskLruCache: java.util.LinkedHashMap lruEntries>;
+
+        $r2 = virtualinvoke $r1.<java.util.LinkedHashMap: java.util.Collection values()>();
+
+        r3 = interfaceinvoke $r2.<java.util.Collection: java.util.Iterator iterator()>();
+
+     label1:
+        $z0 = interfaceinvoke r3.<java.util.Iterator: boolean hasNext()>();
+
+        if $z0 == false goto label3;
+
+        $r4 = interfaceinvoke r3.<java.util.Iterator: java.lang.Object next()>();
+
+        r5 = (okhttp3.internal.cache.DiskLruCache$Entry) $r4;
+
+        $z1 = virtualinvoke r5.<okhttp3.internal.cache.DiskLruCache$Entry: boolean getZombie$okhttp()>();
+
+        if $z1 != 0 goto label2;
+
+        staticinvoke <kotlin.jvm.internal.Intrinsics: void checkNotNullExpressionValue(java.lang.Object,java.lang.String)>(r5, "toEvict");
+
+        virtualinvoke r0.<okhttp3.internal.cache.DiskLruCache: boolean removeEntry$okhttp(okhttp3.internal.cache.DiskLruCache$Entry)>(r5);
+
+        return 1;
+
+     label2:
+        goto label1;
+
+     label3:
+        return 0;
+    }
+
+    public final void delete() throws java.io.IOException
+    {
+        okhttp3.internal.io.FileSystem $r2;
+        okhttp3.internal.cache.DiskLruCache r0;
+        java.io.File $r1;
+
+        r0 := @this: okhttp3.internal.cache.DiskLruCache;
+
+        virtualinvoke r0.<okhttp3.internal.cache.DiskLruCache: void close()>();
+
+        $r2 = r0.<okhttp3.internal.cache.DiskLruCache: okhttp3.internal.io.FileSystem fileSystem>;
+
+        $r1 = r0.<okhttp3.internal.cache.DiskLruCache: java.io.File directory>;
+
+        interfaceinvoke $r2.<okhttp3.internal.io.FileSystem: void deleteContents(java.io.File)>($r1);
+
+        return;
+    }
+
+    public final synchronized void evictAll() throws java.io.IOException
+    {
+        okhttp3.internal.cache.DiskLruCache$Entry[] $r3, r5;
+        java.lang.Object[] $r4;
+        java.util.Collection $r2;
+        okhttp3.internal.cache.DiskLruCache r0;
+        okhttp3.internal.cache.DiskLruCache$Entry r6;
+        java.lang.NullPointerException $r7;
+        java.util.LinkedHashMap $r1;
+        int $i0, i1;
+
+        r0 := @this: okhttp3.internal.cache.DiskLruCache;
+
+        virtualinvoke r0.<okhttp3.internal.cache.DiskLruCache: void initialize()>();
+
+        $r1 = r0.<okhttp3.internal.cache.DiskLruCache: java.util.LinkedHashMap lruEntries>;
+
+        $r2 = virtualinvoke $r1.<java.util.LinkedHashMap: java.util.Collection values()>();
+
+        staticinvoke <kotlin.jvm.internal.Intrinsics: void checkNotNullExpressionValue(java.lang.Object,java.lang.String)>($r2, "lruEntries.values");
+
+        $r3 = newarray (okhttp3.internal.cache.DiskLruCache$Entry)[0];
+
+        $r4 = interfaceinvoke $r2.<java.util.Collection: java.lang.Object[] toArray(java.lang.Object[])>($r3);
+
+        if $r4 != null goto label1;
+
+        $r7 = new java.lang.NullPointerException;
+
+        specialinvoke $r7.<java.lang.NullPointerException: void <init>(java.lang.String)>("null cannot be cast to non-null type kotlin.Array<T>");
+
+        throw $r7;
+
+     label1:
+        r5 = (okhttp3.internal.cache.DiskLruCache$Entry[]) $r4;
+
+        $i0 = lengthof r5;
+
+        i1 = 0;
+
+     label2:
+        if i1 >= $i0 goto label3;
+
+        r6 = r5[i1];
+
+        staticinvoke <kotlin.jvm.internal.Intrinsics: void checkNotNullExpressionValue(java.lang.Object,java.lang.String)>(r6, "entry");
+
+        virtualinvoke r0.<okhttp3.internal.cache.DiskLruCache: boolean removeEntry$okhttp(okhttp3.internal.cache.DiskLruCache$Entry)>(r6);
+
+        i1 = i1 + 1;
+
+        goto label2;
+
+     label3:
+        r0.<okhttp3.internal.cache.DiskLruCache: boolean mostRecentTrimFailed> = 0;
+
+        return;
+    }
+
+    private final void validateKey(java.lang.String)
+    {
+        java.lang.Throwable $r9;
+        java.lang.CharSequence $r1;
+        kotlin.text.Regex $r2;
+        java.lang.IllegalArgumentException $r7;
+        okhttp3.internal.cache.DiskLruCache r10;
+        java.lang.StringBuilder $r3, $r4, $r5, $r6;
+        java.lang.String r0, $r8, r11;
+        boolean z0;
+
+        r10 := @this: okhttp3.internal.cache.DiskLruCache;
+
+        r0 := @parameter0: java.lang.String;
+
+        $r2 = <okhttp3.internal.cache.DiskLruCache: kotlin.text.Regex LEGAL_KEY_PATTERN>;
+
+        $r1 = (java.lang.CharSequence) r0;
+
+        z0 = virtualinvoke $r2.<kotlin.text.Regex: boolean matches(java.lang.CharSequence)>($r1);
+
+        if z0 != 0 goto label1;
+
+        $r3 = new java.lang.StringBuilder;
+
+        specialinvoke $r3.<java.lang.StringBuilder: void <init>()>();
+
+        $r4 = virtualinvoke $r3.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("keys must match regex [a-z0-9_-]{1,120}: \"");
+
+        $r5 = virtualinvoke $r4.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r0);
+
+        $r6 = virtualinvoke $r5.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(34);
+
+        r11 = virtualinvoke $r6.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        $r7 = new java.lang.IllegalArgumentException;
+
+        $r8 = virtualinvoke r11.<java.lang.Object: java.lang.String toString()>();
+
+        specialinvoke $r7.<java.lang.IllegalArgumentException: void <init>(java.lang.String)>($r8);
+
+        $r9 = (java.lang.Throwable) $r7;
+
+        throw $r9;
+
+     label1:
+        return;
+    }
+
+    public final synchronized java.util.Iterator snapshots() throws java.io.IOException
+    {
+        okhttp3.internal.cache.DiskLruCache$snapshots$1 $r1;
+        java.util.Iterator $r2;
+        okhttp3.internal.cache.DiskLruCache r0;
+
+        r0 := @this: okhttp3.internal.cache.DiskLruCache;
+
+        virtualinvoke r0.<okhttp3.internal.cache.DiskLruCache: void initialize()>();
+
+        $r1 = new okhttp3.internal.cache.DiskLruCache$snapshots$1;
+
+        specialinvoke $r1.<okhttp3.internal.cache.DiskLruCache$snapshots$1: void <init>(okhttp3.internal.cache.DiskLruCache)>(r0);
+
+        $r2 = (java.util.Iterator) $r1;
+
+        return $r2;
+    }
+
+    public final okhttp3.internal.io.FileSystem getFileSystem$okhttp()
+    {
+        okhttp3.internal.io.FileSystem $r1;
+        okhttp3.internal.cache.DiskLruCache r0;
+
+        r0 := @this: okhttp3.internal.cache.DiskLruCache;
+
+        $r1 = r0.<okhttp3.internal.cache.DiskLruCache: okhttp3.internal.io.FileSystem fileSystem>;
+
+        return $r1;
+    }
+
+    public final java.io.File getDirectory()
+    {
+        okhttp3.internal.cache.DiskLruCache r0;
+        java.io.File $r1;
+
+        r0 := @this: okhttp3.internal.cache.DiskLruCache;
+
+        $r1 = r0.<okhttp3.internal.cache.DiskLruCache: java.io.File directory>;
+
+        return $r1;
+    }
+
+    public final int getValueCount$okhttp()
+    {
+        int $i0;
+        okhttp3.internal.cache.DiskLruCache r0;
+
+        r0 := @this: okhttp3.internal.cache.DiskLruCache;
+
+        $i0 = r0.<okhttp3.internal.cache.DiskLruCache: int valueCount>;
+
+        return $i0;
+    }
+
+    public void <init>(okhttp3.internal.io.FileSystem, java.io.File, int, int, long, okhttp3.internal.concurrent.TaskRunner)
+    {
+        okhttp3.internal.concurrent.TaskQueue $r5;
+        byte $b3;
+        okhttp3.internal.io.FileSystem r0;
+        boolean $z0, $z1;
+        okhttp3.internal.cache.DiskLruCache r3;
+        java.lang.StringBuilder $r9, $r10, $r30;
+        java.lang.Throwable $r23, $r26;
+        long l2;
+        java.util.LinkedHashMap $r29;
+        int i0, i1, $i4, $i5;
+        java.lang.String $r8, $r11, $r13, $r16, $r19, $r22, $r25, r27, r28;
+        java.lang.IllegalArgumentException $r32, $r33;
+        java.io.File r1, $r14, $r17, $r20, $r34, $r35, $r36;
+        okhttp3.internal.concurrent.TaskRunner r2;
+        okhttp3.internal.cache.DiskLruCache$cleanupTask$1 $r31;
+
+        r3 := @this: okhttp3.internal.cache.DiskLruCache;
+
+        r0 := @parameter0: okhttp3.internal.io.FileSystem;
+
+        r1 := @parameter1: java.io.File;
+
+        i0 := @parameter2: int;
+
+        i1 := @parameter3: int;
+
+        l2 := @parameter4: long;
+
+        r2 := @parameter5: okhttp3.internal.concurrent.TaskRunner;
+
+        staticinvoke <kotlin.jvm.internal.Intrinsics: void checkNotNullParameter(java.lang.Object,java.lang.String)>(r0, "fileSystem");
+
+        staticinvoke <kotlin.jvm.internal.Intrinsics: void checkNotNullParameter(java.lang.Object,java.lang.String)>(r1, "directory");
+
+        staticinvoke <kotlin.jvm.internal.Intrinsics: void checkNotNullParameter(java.lang.Object,java.lang.String)>(r2, "taskRunner");
+
+        specialinvoke r3.<java.lang.Object: void <init>()>();
+
+        r3.<okhttp3.internal.cache.DiskLruCache: okhttp3.internal.io.FileSystem fileSystem> = r0;
+
+        r3.<okhttp3.internal.cache.DiskLruCache: java.io.File directory> = r1;
+
+        r3.<okhttp3.internal.cache.DiskLruCache: int appVersion> = i0;
+
+        r3.<okhttp3.internal.cache.DiskLruCache: int valueCount> = i1;
+
+        r3.<okhttp3.internal.cache.DiskLruCache: long maxSize> = l2;
+
+        $r29 = new java.util.LinkedHashMap;
+
+        specialinvoke $r29.<java.util.LinkedHashMap: void <init>(int,float,boolean)>(0, 0.75F, 1);
+
+        r3.<okhttp3.internal.cache.DiskLruCache: java.util.LinkedHashMap lruEntries> = $r29;
+
+        $r5 = virtualinvoke r2.<okhttp3.internal.concurrent.TaskRunner: okhttp3.internal.concurrent.TaskQueue newQueue()>();
+
+        r3.<okhttp3.internal.cache.DiskLruCache: okhttp3.internal.concurrent.TaskQueue cleanupQueue> = $r5;
+
+        $r31 = new okhttp3.internal.cache.DiskLruCache$cleanupTask$1;
+
+        $r30 = new java.lang.StringBuilder;
+
+        specialinvoke $r30.<java.lang.StringBuilder: void <init>()>();
+
+        $r8 = <okhttp3.internal.Util: java.lang.String okHttpName>;
+
+        $r9 = virtualinvoke $r30.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r8);
+
+        $r10 = virtualinvoke $r9.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(" Cache");
+
+        $r11 = virtualinvoke $r10.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        specialinvoke $r31.<okhttp3.internal.cache.DiskLruCache$cleanupTask$1: void <init>(okhttp3.internal.cache.DiskLruCache,java.lang.String)>(r3, $r11);
+
+        r3.<okhttp3.internal.cache.DiskLruCache: okhttp3.internal.cache.DiskLruCache$cleanupTask$1 cleanupTask> = $r31;
+
+        $b3 = l2 cmp 0L;
+
+        $i5 = (int) $b3;
+
+        if $i5 <= 0 goto label1;
+
+        $z0 = 1;
+
+        goto label2;
+
+     label1:
+        $z0 = 0;
+
+     label2:
+        if $z0 != 0 goto label3;
+
+        r27 = "maxSize <= 0";
+
+        $r32 = new java.lang.IllegalArgumentException;
+
+        $r25 = virtualinvoke r27.<java.lang.Object: java.lang.String toString()>();
+
+        specialinvoke $r32.<java.lang.IllegalArgumentException: void <init>(java.lang.String)>($r25);
+
+        $r26 = (java.lang.Throwable) $r32;
+
+        throw $r26;
+
+     label3:
+        $i4 = r3.<okhttp3.internal.cache.DiskLruCache: int valueCount>;
+
+        if $i4 <= 0 goto label4;
+
+        $z1 = 1;
+
+        goto label5;
+
+     label4:
+        $z1 = 0;
+
+     label5:
+        if $z1 != 0 goto label6;
+
+        r28 = "valueCount <= 0";
+
+        $r33 = new java.lang.IllegalArgumentException;
+
+        $r22 = virtualinvoke r28.<java.lang.Object: java.lang.String toString()>();
+
+        specialinvoke $r33.<java.lang.IllegalArgumentException: void <init>(java.lang.String)>($r22);
+
+        $r23 = (java.lang.Throwable) $r33;
+
+        throw $r23;
+
+     label6:
+        $r34 = new java.io.File;
+
+        $r14 = r3.<okhttp3.internal.cache.DiskLruCache: java.io.File directory>;
+
+        $r13 = <okhttp3.internal.cache.DiskLruCache: java.lang.String JOURNAL_FILE>;
+
+        specialinvoke $r34.<java.io.File: void <init>(java.io.File,java.lang.String)>($r14, $r13);
+
+        r3.<okhttp3.internal.cache.DiskLruCache: java.io.File journalFile> = $r34;
+
+        $r35 = new java.io.File;
+
+        $r17 = r3.<okhttp3.internal.cache.DiskLruCache: java.io.File directory>;
+
+        $r16 = <okhttp3.internal.cache.DiskLruCache: java.lang.String JOURNAL_FILE_TEMP>;
+
+        specialinvoke $r35.<java.io.File: void <init>(java.io.File,java.lang.String)>($r17, $r16);
+
+        r3.<okhttp3.internal.cache.DiskLruCache: java.io.File journalFileTmp> = $r35;
+
+        $r36 = new java.io.File;
+
+        $r20 = r3.<okhttp3.internal.cache.DiskLruCache: java.io.File directory>;
+
+        $r19 = <okhttp3.internal.cache.DiskLruCache: java.lang.String JOURNAL_FILE_BACKUP>;
+
+        specialinvoke $r36.<java.io.File: void <init>(java.io.File,java.lang.String)>($r20, $r19);
+
+        r3.<okhttp3.internal.cache.DiskLruCache: java.io.File journalFileBackup> = $r36;
+
+        return;
+    }
+
+    static void <clinit>()
+    {
+        kotlin.text.Regex $r1;
+        okhttp3.internal.cache.DiskLruCache$Companion $r0;
+
+        <okhttp3.internal.cache.DiskLruCache: java.lang.String JOURNAL_FILE> = "journal";
+
+        $r0 = new okhttp3.internal.cache.DiskLruCache$Companion;
+
+        specialinvoke $r0.<okhttp3.internal.cache.DiskLruCache$Companion: void <init>(kotlin.jvm.internal.DefaultConstructorMarker)>(null);
+
+        <okhttp3.internal.cache.DiskLruCache: okhttp3.internal.cache.DiskLruCache$Companion Companion> = $r0;
+
+        <okhttp3.internal.cache.DiskLruCache: java.lang.String JOURNAL_FILE> = "journal";
+
+        <okhttp3.internal.cache.DiskLruCache: java.lang.String JOURNAL_FILE_TEMP> = "journal.tmp";
+
+        <okhttp3.internal.cache.DiskLruCache: java.lang.String JOURNAL_FILE_BACKUP> = "journal.bkp";
+
+        <okhttp3.internal.cache.DiskLruCache: java.lang.String MAGIC> = "libcore.io.DiskLruCache";
+
+        <okhttp3.internal.cache.DiskLruCache: java.lang.String VERSION_1> = "1";
+
+        <okhttp3.internal.cache.DiskLruCache: long ANY_SEQUENCE_NUMBER> = -1L;
+
+        $r1 = new kotlin.text.Regex;
+
+        specialinvoke $r1.<kotlin.text.Regex: void <init>(java.lang.String)>("[a-z0-9_-]{1,120}");
+
+        <okhttp3.internal.cache.DiskLruCache: kotlin.text.Regex LEGAL_KEY_PATTERN> = $r1;
+
+        <okhttp3.internal.cache.DiskLruCache: java.lang.String CLEAN> = "CLEAN";
+
+        <okhttp3.internal.cache.DiskLruCache: java.lang.String DIRTY> = "DIRTY";
+
+        <okhttp3.internal.cache.DiskLruCache: java.lang.String REMOVE> = "REMOVE";
+
+        <okhttp3.internal.cache.DiskLruCache: java.lang.String READ> = "READ";
+
+        return;
+    }
+
+    public static final boolean access$getCivilizedFileSystem$p(okhttp3.internal.cache.DiskLruCache)
+    {
+        okhttp3.internal.cache.DiskLruCache $r0;
+        boolean $z0;
+
+        $r0 := @parameter0: okhttp3.internal.cache.DiskLruCache;
+
+        $z0 = $r0.<okhttp3.internal.cache.DiskLruCache: boolean civilizedFileSystem>;
+
+        return $z0;
+    }
+
+    public static final void access$setCivilizedFileSystem$p(okhttp3.internal.cache.DiskLruCache, boolean)
+    {
+        okhttp3.internal.cache.DiskLruCache $r0;
+        boolean z0;
+
+        $r0 := @parameter0: okhttp3.internal.cache.DiskLruCache;
+
+        z0 := @parameter1: boolean;
+
+        $r0.<okhttp3.internal.cache.DiskLruCache: boolean civilizedFileSystem> = z0;
+
+        return;
+    }
+
+    public static final boolean access$getHasJournalErrors$p(okhttp3.internal.cache.DiskLruCache)
+    {
+        okhttp3.internal.cache.DiskLruCache $r0;
+        boolean $z0;
+
+        $r0 := @parameter0: okhttp3.internal.cache.DiskLruCache;
+
+        $z0 = $r0.<okhttp3.internal.cache.DiskLruCache: boolean hasJournalErrors>;
+
+        return $z0;
+    }
+
+    public static final void access$setHasJournalErrors$p(okhttp3.internal.cache.DiskLruCache, boolean)
+    {
+        okhttp3.internal.cache.DiskLruCache $r0;
+        boolean z0;
+
+        $r0 := @parameter0: okhttp3.internal.cache.DiskLruCache;
+
+        z0 := @parameter1: boolean;
+
+        $r0.<okhttp3.internal.cache.DiskLruCache: boolean hasJournalErrors> = z0;
+
+        return;
+    }
+
+    public static final boolean access$getInitialized$p(okhttp3.internal.cache.DiskLruCache)
+    {
+        okhttp3.internal.cache.DiskLruCache $r0;
+        boolean $z0;
+
+        $r0 := @parameter0: okhttp3.internal.cache.DiskLruCache;
+
+        $z0 = $r0.<okhttp3.internal.cache.DiskLruCache: boolean initialized>;
+
+        return $z0;
+    }
+
+    public static final void access$setInitialized$p(okhttp3.internal.cache.DiskLruCache, boolean)
+    {
+        okhttp3.internal.cache.DiskLruCache $r0;
+        boolean z0;
+
+        $r0 := @parameter0: okhttp3.internal.cache.DiskLruCache;
+
+        z0 := @parameter1: boolean;
+
+        $r0.<okhttp3.internal.cache.DiskLruCache: boolean initialized> = z0;
+
+        return;
+    }
+
+    public static final boolean access$getMostRecentTrimFailed$p(okhttp3.internal.cache.DiskLruCache)
+    {
+        okhttp3.internal.cache.DiskLruCache $r0;
+        boolean $z0;
+
+        $r0 := @parameter0: okhttp3.internal.cache.DiskLruCache;
+
+        $z0 = $r0.<okhttp3.internal.cache.DiskLruCache: boolean mostRecentTrimFailed>;
+
+        return $z0;
+    }
+
+    public static final void access$setMostRecentTrimFailed$p(okhttp3.internal.cache.DiskLruCache, boolean)
+    {
+        okhttp3.internal.cache.DiskLruCache $r0;
+        boolean z0;
+
+        $r0 := @parameter0: okhttp3.internal.cache.DiskLruCache;
+
+        z0 := @parameter1: boolean;
+
+        $r0.<okhttp3.internal.cache.DiskLruCache: boolean mostRecentTrimFailed> = z0;
+
+        return;
+    }
+
+    public static final boolean access$journalRebuildRequired(okhttp3.internal.cache.DiskLruCache)
+    {
+        okhttp3.internal.cache.DiskLruCache $r0;
+        boolean $z0;
+
+        $r0 := @parameter0: okhttp3.internal.cache.DiskLruCache;
+
+        $z0 = specialinvoke $r0.<okhttp3.internal.cache.DiskLruCache: boolean journalRebuildRequired()>();
+
+        return $z0;
+    }
+
+    public static final int access$getRedundantOpCount$p(okhttp3.internal.cache.DiskLruCache)
+    {
+        int $i0;
+        okhttp3.internal.cache.DiskLruCache $r0;
+
+        $r0 := @parameter0: okhttp3.internal.cache.DiskLruCache;
+
+        $i0 = $r0.<okhttp3.internal.cache.DiskLruCache: int redundantOpCount>;
+
+        return $i0;
+    }
+
+    public static final void access$setRedundantOpCount$p(okhttp3.internal.cache.DiskLruCache, int)
+    {
+        int i0;
+        okhttp3.internal.cache.DiskLruCache $r0;
+
+        $r0 := @parameter0: okhttp3.internal.cache.DiskLruCache;
+
+        i0 := @parameter1: int;
+
+        $r0.<okhttp3.internal.cache.DiskLruCache: int redundantOpCount> = i0;
+
+        return;
+    }
+
+    public static final boolean access$getMostRecentRebuildFailed$p(okhttp3.internal.cache.DiskLruCache)
+    {
+        okhttp3.internal.cache.DiskLruCache $r0;
+        boolean $z0;
+
+        $r0 := @parameter0: okhttp3.internal.cache.DiskLruCache;
+
+        $z0 = $r0.<okhttp3.internal.cache.DiskLruCache: boolean mostRecentRebuildFailed>;
+
+        return $z0;
+    }
+
+    public static final void access$setMostRecentRebuildFailed$p(okhttp3.internal.cache.DiskLruCache, boolean)
+    {
+        okhttp3.internal.cache.DiskLruCache $r0;
+        boolean z0;
+
+        $r0 := @parameter0: okhttp3.internal.cache.DiskLruCache;
+
+        z0 := @parameter1: boolean;
+
+        $r0.<okhttp3.internal.cache.DiskLruCache: boolean mostRecentRebuildFailed> = z0;
+
+        return;
+    }
+
+    public static final okio.BufferedSink access$getJournalWriter$p(okhttp3.internal.cache.DiskLruCache)
+    {
+        okhttp3.internal.cache.DiskLruCache $r0;
+        okio.BufferedSink $r1;
+
+        $r0 := @parameter0: okhttp3.internal.cache.DiskLruCache;
+
+        $r1 = $r0.<okhttp3.internal.cache.DiskLruCache: okio.BufferedSink journalWriter>;
+
+        return $r1;
+    }
+
+    public static final void access$setJournalWriter$p(okhttp3.internal.cache.DiskLruCache, okio.BufferedSink)
+    {
+        okhttp3.internal.cache.DiskLruCache $r0;
+        okio.BufferedSink r1;
+
+        $r0 := @parameter0: okhttp3.internal.cache.DiskLruCache;
+
+        r1 := @parameter1: okio.BufferedSink;
+
+        $r0.<okhttp3.internal.cache.DiskLruCache: okio.BufferedSink journalWriter> = r1;
+
+        return;
+    }
+}

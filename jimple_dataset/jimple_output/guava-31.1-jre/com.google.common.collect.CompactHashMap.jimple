@@ -1,0 +1,2011 @@
+class com.google.common.collect.CompactHashMap extends java.util.AbstractMap implements java.io.Serializable
+{
+    private static final java.lang.Object NOT_FOUND;
+    static final double HASH_FLOODING_FPP;
+    private static final int MAX_HASH_BUCKET_LENGTH;
+    private transient java.lang.Object table;
+    transient int[] entries;
+    transient java.lang.Object[] keys;
+    transient java.lang.Object[] values;
+    private transient int metadata;
+    private transient int size;
+    private transient java.util.Set keySetView;
+    private transient java.util.Set entrySetView;
+    private transient java.util.Collection valuesView;
+
+    public static com.google.common.collect.CompactHashMap create()
+    {
+        com.google.common.collect.CompactHashMap $r0;
+
+        $r0 = new com.google.common.collect.CompactHashMap;
+
+        specialinvoke $r0.<com.google.common.collect.CompactHashMap: void <init>()>();
+
+        return $r0;
+    }
+
+    public static com.google.common.collect.CompactHashMap createWithExpectedSize(int)
+    {
+        int i0;
+        com.google.common.collect.CompactHashMap $r0;
+
+        i0 := @parameter0: int;
+
+        $r0 = new com.google.common.collect.CompactHashMap;
+
+        specialinvoke $r0.<com.google.common.collect.CompactHashMap: void <init>(int)>(i0);
+
+        return $r0;
+    }
+
+    void <init>()
+    {
+        com.google.common.collect.CompactHashMap r0;
+
+        r0 := @this: com.google.common.collect.CompactHashMap;
+
+        specialinvoke r0.<java.util.AbstractMap: void <init>()>();
+
+        virtualinvoke r0.<com.google.common.collect.CompactHashMap: void init(int)>(3);
+
+        return;
+    }
+
+    void <init>(int)
+    {
+        int i0;
+        com.google.common.collect.CompactHashMap r0;
+
+        r0 := @this: com.google.common.collect.CompactHashMap;
+
+        i0 := @parameter0: int;
+
+        specialinvoke r0.<java.util.AbstractMap: void <init>()>();
+
+        virtualinvoke r0.<com.google.common.collect.CompactHashMap: void init(int)>(i0);
+
+        return;
+    }
+
+    void init(int)
+    {
+        int i0, $i1;
+        com.google.common.collect.CompactHashMap r0;
+        boolean $z0;
+
+        r0 := @this: com.google.common.collect.CompactHashMap;
+
+        i0 := @parameter0: int;
+
+        if i0 < 0 goto label1;
+
+        $z0 = 1;
+
+        goto label2;
+
+     label1:
+        $z0 = 0;
+
+     label2:
+        staticinvoke <com.google.common.base.Preconditions: void checkArgument(boolean,java.lang.Object)>($z0, "Expected size must be >= 0");
+
+        $i1 = staticinvoke <com.google.common.primitives.Ints: int constrainToRange(int,int,int)>(i0, 1, 1073741823);
+
+        r0.<com.google.common.collect.CompactHashMap: int metadata> = $i1;
+
+        return;
+    }
+
+    boolean needsAllocArrays()
+    {
+        java.lang.Object $r1;
+        com.google.common.collect.CompactHashMap r0;
+        boolean $z0;
+
+        r0 := @this: com.google.common.collect.CompactHashMap;
+
+        $r1 = r0.<com.google.common.collect.CompactHashMap: java.lang.Object table>;
+
+        if $r1 != null goto label1;
+
+        $z0 = 1;
+
+        goto label2;
+
+     label1:
+        $z0 = 0;
+
+     label2:
+        return $z0;
+    }
+
+    int allocArrays()
+    {
+        java.lang.Object[] $r3, $r4;
+        com.google.common.collect.CompactHashMap r0;
+        int[] $r2;
+        int i0, i1, $i2;
+        java.lang.Object $r1;
+        boolean $z0;
+
+        r0 := @this: com.google.common.collect.CompactHashMap;
+
+        $z0 = virtualinvoke r0.<com.google.common.collect.CompactHashMap: boolean needsAllocArrays()>();
+
+        staticinvoke <com.google.common.base.Preconditions: void checkState(boolean,java.lang.Object)>($z0, "Arrays already allocated");
+
+        i0 = r0.<com.google.common.collect.CompactHashMap: int metadata>;
+
+        i1 = staticinvoke <com.google.common.collect.CompactHashing: int tableSize(int)>(i0);
+
+        $r1 = staticinvoke <com.google.common.collect.CompactHashing: java.lang.Object createTable(int)>(i1);
+
+        r0.<com.google.common.collect.CompactHashMap: java.lang.Object table> = $r1;
+
+        $i2 = i1 - 1;
+
+        specialinvoke r0.<com.google.common.collect.CompactHashMap: void setHashTableMask(int)>($i2);
+
+        $r2 = newarray (int)[i0];
+
+        r0.<com.google.common.collect.CompactHashMap: int[] entries> = $r2;
+
+        $r3 = newarray (java.lang.Object)[i0];
+
+        r0.<com.google.common.collect.CompactHashMap: java.lang.Object[] keys> = $r3;
+
+        $r4 = newarray (java.lang.Object)[i0];
+
+        r0.<com.google.common.collect.CompactHashMap: java.lang.Object[] values> = $r4;
+
+        return i0;
+    }
+
+    java.util.Map delegateOrNull()
+    {
+        java.util.Map $r3;
+        java.lang.Object $r1, $r2;
+        com.google.common.collect.CompactHashMap r0;
+        boolean $z0;
+
+        r0 := @this: com.google.common.collect.CompactHashMap;
+
+        $r1 = r0.<com.google.common.collect.CompactHashMap: java.lang.Object table>;
+
+        $z0 = $r1 instanceof java.util.Map;
+
+        if $z0 == false goto label1;
+
+        $r2 = r0.<com.google.common.collect.CompactHashMap: java.lang.Object table>;
+
+        $r3 = (java.util.Map) $r2;
+
+        return $r3;
+
+     label1:
+        return null;
+    }
+
+    java.util.Map createHashFloodingResistantDelegate(int)
+    {
+        java.util.LinkedHashMap $r0;
+        int i0;
+        com.google.common.collect.CompactHashMap r1;
+
+        r1 := @this: com.google.common.collect.CompactHashMap;
+
+        i0 := @parameter0: int;
+
+        $r0 = new java.util.LinkedHashMap;
+
+        specialinvoke $r0.<java.util.LinkedHashMap: void <init>(int,float)>(i0, 1.0F);
+
+        return $r0;
+    }
+
+    java.util.Map convertToHashFloodingResistantImplementation()
+    {
+        java.util.Map r1;
+        int $i0, $i1, i2;
+        java.lang.Object $r2, $r3;
+        com.google.common.collect.CompactHashMap r0;
+
+        r0 := @this: com.google.common.collect.CompactHashMap;
+
+        $i0 = specialinvoke r0.<com.google.common.collect.CompactHashMap: int hashTableMask()>();
+
+        $i1 = $i0 + 1;
+
+        r1 = virtualinvoke r0.<com.google.common.collect.CompactHashMap: java.util.Map createHashFloodingResistantDelegate(int)>($i1);
+
+        i2 = virtualinvoke r0.<com.google.common.collect.CompactHashMap: int firstEntryIndex()>();
+
+     label1:
+        if i2 < 0 goto label2;
+
+        $r3 = specialinvoke r0.<com.google.common.collect.CompactHashMap: java.lang.Object key(int)>(i2);
+
+        $r2 = specialinvoke r0.<com.google.common.collect.CompactHashMap: java.lang.Object value(int)>(i2);
+
+        interfaceinvoke r1.<java.util.Map: java.lang.Object put(java.lang.Object,java.lang.Object)>($r3, $r2);
+
+        i2 = virtualinvoke r0.<com.google.common.collect.CompactHashMap: int getSuccessor(int)>(i2);
+
+        goto label1;
+
+     label2:
+        r0.<com.google.common.collect.CompactHashMap: java.lang.Object table> = r1;
+
+        r0.<com.google.common.collect.CompactHashMap: int[] entries> = null;
+
+        r0.<com.google.common.collect.CompactHashMap: java.lang.Object[] keys> = null;
+
+        r0.<com.google.common.collect.CompactHashMap: java.lang.Object[] values> = null;
+
+        virtualinvoke r0.<com.google.common.collect.CompactHashMap: void incrementModCount()>();
+
+        return r1;
+    }
+
+    private void setHashTableMask(int)
+    {
+        int i0, $i1, i2, $i3, $i4;
+        com.google.common.collect.CompactHashMap r0;
+
+        r0 := @this: com.google.common.collect.CompactHashMap;
+
+        i0 := @parameter0: int;
+
+        $i1 = staticinvoke <java.lang.Integer: int numberOfLeadingZeros(int)>(i0);
+
+        i2 = 32 - $i1;
+
+        $i3 = r0.<com.google.common.collect.CompactHashMap: int metadata>;
+
+        $i4 = staticinvoke <com.google.common.collect.CompactHashing: int maskCombine(int,int,int)>($i3, i2, 31);
+
+        r0.<com.google.common.collect.CompactHashMap: int metadata> = $i4;
+
+        return;
+    }
+
+    private int hashTableMask()
+    {
+        int $i0, $i1, $i2, $i3;
+        com.google.common.collect.CompactHashMap r0;
+
+        r0 := @this: com.google.common.collect.CompactHashMap;
+
+        $i0 = r0.<com.google.common.collect.CompactHashMap: int metadata>;
+
+        $i1 = $i0 & 31;
+
+        $i2 = 1 << $i1;
+
+        $i3 = $i2 - 1;
+
+        return $i3;
+    }
+
+    void incrementModCount()
+    {
+        int $i0, $i1;
+        com.google.common.collect.CompactHashMap r0;
+
+        r0 := @this: com.google.common.collect.CompactHashMap;
+
+        $i0 = r0.<com.google.common.collect.CompactHashMap: int metadata>;
+
+        $i1 = $i0 + 32;
+
+        r0.<com.google.common.collect.CompactHashMap: int metadata> = $i1;
+
+        return;
+    }
+
+    void accessEntry(int)
+    {
+        int i0;
+        com.google.common.collect.CompactHashMap r0;
+
+        r0 := @this: com.google.common.collect.CompactHashMap;
+
+        i0 := @parameter0: int;
+
+        return;
+    }
+
+    public java.lang.Object put(java.lang.Object, java.lang.Object)
+    {
+        int[] r1;
+        java.util.Map $r7, $r13;
+        boolean $z0, $z1;
+        com.google.common.collect.CompactHashMap r0;
+        java.lang.Object[] r2, r3;
+        int i0, i1, i2, i3, i4, $i5, $i6, $i7, $i8, $i9, $i10, $i11, $i12, $i13, i14, i15, i16;
+        java.lang.Object r4, $r5, r6, $r8, $r9, r10, $r11, $r12;
+
+        r0 := @this: com.google.common.collect.CompactHashMap;
+
+        r4 := @parameter0: java.lang.Object;
+
+        r6 := @parameter1: java.lang.Object;
+
+        $z0 = virtualinvoke r0.<com.google.common.collect.CompactHashMap: boolean needsAllocArrays()>();
+
+        if $z0 == false goto label1;
+
+        virtualinvoke r0.<com.google.common.collect.CompactHashMap: int allocArrays()>();
+
+     label1:
+        $r13 = virtualinvoke r0.<com.google.common.collect.CompactHashMap: java.util.Map delegateOrNull()>();
+
+        if $r13 == null goto label2;
+
+        $r12 = interfaceinvoke $r13.<java.util.Map: java.lang.Object put(java.lang.Object,java.lang.Object)>(r4, r6);
+
+        return $r12;
+
+     label2:
+        r1 = specialinvoke r0.<com.google.common.collect.CompactHashMap: int[] requireEntries()>();
+
+        r2 = specialinvoke r0.<com.google.common.collect.CompactHashMap: java.lang.Object[] requireKeys()>();
+
+        r3 = specialinvoke r0.<com.google.common.collect.CompactHashMap: java.lang.Object[] requireValues()>();
+
+        i0 = r0.<com.google.common.collect.CompactHashMap: int size>;
+
+        i1 = i0 + 1;
+
+        i2 = staticinvoke <com.google.common.collect.Hashing: int smearedHash(java.lang.Object)>(r4);
+
+        i14 = specialinvoke r0.<com.google.common.collect.CompactHashMap: int hashTableMask()>();
+
+        i3 = i2 & i14;
+
+        $r5 = specialinvoke r0.<com.google.common.collect.CompactHashMap: java.lang.Object requireTable()>();
+
+        i15 = staticinvoke <com.google.common.collect.CompactHashing: int tableGet(java.lang.Object,int)>($r5, i3);
+
+        if i15 != 0 goto label4;
+
+        if i1 <= i14 goto label3;
+
+        $i13 = staticinvoke <com.google.common.collect.CompactHashing: int newCapacity(int)>(i14);
+
+        i14 = specialinvoke r0.<com.google.common.collect.CompactHashMap: int resizeTable(int,int,int,int)>(i14, $i13, i2, i0);
+
+        goto label9;
+
+     label3:
+        $r11 = specialinvoke r0.<com.google.common.collect.CompactHashMap: java.lang.Object requireTable()>();
+
+        $i12 = i0 + 1;
+
+        staticinvoke <com.google.common.collect.CompactHashing: void tableSet(java.lang.Object,int,int)>($r11, i3, $i12);
+
+        goto label9;
+
+     label4:
+        i4 = staticinvoke <com.google.common.collect.CompactHashing: int getHashPrefix(int,int)>(i2, i14);
+
+        i16 = 0;
+
+     label5:
+        $i6 = i15 - 1;
+
+        $i7 = r1[$i6];
+
+        $i5 = staticinvoke <com.google.common.collect.CompactHashing: int getHashPrefix(int,int)>($i7, i14);
+
+        if $i5 != i4 goto label6;
+
+        $r9 = r2[$i6];
+
+        $z1 = staticinvoke <com.google.common.base.Objects: boolean equal(java.lang.Object,java.lang.Object)>(r4, $r9);
+
+        if $z1 == false goto label6;
+
+        r10 = r3[$i6];
+
+        r3[$i6] = r6;
+
+        virtualinvoke r0.<com.google.common.collect.CompactHashMap: void accessEntry(int)>($i6);
+
+        return r10;
+
+     label6:
+        $i11 = staticinvoke <com.google.common.collect.CompactHashing: int getNext(int,int)>($i7, i14);
+
+        i15 = $i11;
+
+        i16 = i16 + 1;
+
+        if $i11 != 0 goto label5;
+
+        if i16 < 9 goto label7;
+
+        $r7 = virtualinvoke r0.<com.google.common.collect.CompactHashMap: java.util.Map convertToHashFloodingResistantImplementation()>();
+
+        $r8 = interfaceinvoke $r7.<java.util.Map: java.lang.Object put(java.lang.Object,java.lang.Object)>(r4, r6);
+
+        return $r8;
+
+     label7:
+        if i1 <= i14 goto label8;
+
+        $i10 = staticinvoke <com.google.common.collect.CompactHashing: int newCapacity(int)>(i14);
+
+        i14 = specialinvoke r0.<com.google.common.collect.CompactHashMap: int resizeTable(int,int,int,int)>(i14, $i10, i2, i0);
+
+        goto label9;
+
+     label8:
+        $i8 = i0 + 1;
+
+        $i9 = staticinvoke <com.google.common.collect.CompactHashing: int maskCombine(int,int,int)>($i7, $i8, i14);
+
+        r1[$i6] = $i9;
+
+     label9:
+        specialinvoke r0.<com.google.common.collect.CompactHashMap: void resizeMeMaybe(int)>(i1);
+
+        virtualinvoke r0.<com.google.common.collect.CompactHashMap: void insertEntry(int,java.lang.Object,java.lang.Object,int,int)>(i0, r4, r6, i2, i14);
+
+        r0.<com.google.common.collect.CompactHashMap: int size> = i1;
+
+        virtualinvoke r0.<com.google.common.collect.CompactHashMap: void incrementModCount()>();
+
+        return null;
+    }
+
+    void insertEntry(int, java.lang.Object, java.lang.Object, int, int)
+    {
+        int i0, i1, i2, $i3;
+        java.lang.Object r1, r2;
+        com.google.common.collect.CompactHashMap r0;
+
+        r0 := @this: com.google.common.collect.CompactHashMap;
+
+        i0 := @parameter0: int;
+
+        r1 := @parameter1: java.lang.Object;
+
+        r2 := @parameter2: java.lang.Object;
+
+        i1 := @parameter3: int;
+
+        i2 := @parameter4: int;
+
+        $i3 = staticinvoke <com.google.common.collect.CompactHashing: int maskCombine(int,int,int)>(i1, 0, i2);
+
+        specialinvoke r0.<com.google.common.collect.CompactHashMap: void setEntry(int,int)>(i0, $i3);
+
+        specialinvoke r0.<com.google.common.collect.CompactHashMap: void setKey(int,java.lang.Object)>(i0, r1);
+
+        specialinvoke r0.<com.google.common.collect.CompactHashMap: void setValue(int,java.lang.Object)>(i0, r2);
+
+        return;
+    }
+
+    private void resizeMeMaybe(int)
+    {
+        com.google.common.collect.CompactHashMap r0;
+        int[] $r1;
+        int i0, i1, $i2, $i3, $i4, $i5, i6;
+
+        r0 := @this: com.google.common.collect.CompactHashMap;
+
+        i1 := @parameter0: int;
+
+        $r1 = specialinvoke r0.<com.google.common.collect.CompactHashMap: int[] requireEntries()>();
+
+        i0 = lengthof $r1;
+
+        if i1 <= i0 goto label1;
+
+        $i2 = i0 >>> 1;
+
+        $i3 = staticinvoke <java.lang.Math: int max(int,int)>(1, $i2);
+
+        $i4 = i0 + $i3;
+
+        $i5 = $i4 | 1;
+
+        i6 = staticinvoke <java.lang.Math: int min(int,int)>(1073741823, $i5);
+
+        if i6 == i0 goto label1;
+
+        virtualinvoke r0.<com.google.common.collect.CompactHashMap: void resizeEntries(int)>(i6);
+
+     label1:
+        return;
+    }
+
+    void resizeEntries(int)
+    {
+        java.lang.Object[] $r3, $r4, $r5, $r6;
+        com.google.common.collect.CompactHashMap r0;
+        int[] $r1, $r2;
+        int i0;
+
+        r0 := @this: com.google.common.collect.CompactHashMap;
+
+        i0 := @parameter0: int;
+
+        $r1 = specialinvoke r0.<com.google.common.collect.CompactHashMap: int[] requireEntries()>();
+
+        $r2 = staticinvoke <java.util.Arrays: int[] copyOf(int[],int)>($r1, i0);
+
+        r0.<com.google.common.collect.CompactHashMap: int[] entries> = $r2;
+
+        $r3 = specialinvoke r0.<com.google.common.collect.CompactHashMap: java.lang.Object[] requireKeys()>();
+
+        $r4 = staticinvoke <java.util.Arrays: java.lang.Object[] copyOf(java.lang.Object[],int)>($r3, i0);
+
+        r0.<com.google.common.collect.CompactHashMap: java.lang.Object[] keys> = $r4;
+
+        $r5 = specialinvoke r0.<com.google.common.collect.CompactHashMap: java.lang.Object[] requireValues()>();
+
+        $r6 = staticinvoke <java.util.Arrays: java.lang.Object[] copyOf(java.lang.Object[],int)>($r5, i0);
+
+        r0.<com.google.common.collect.CompactHashMap: java.lang.Object[] values> = $r6;
+
+        return;
+    }
+
+    private int resizeTable(int, int, int, int)
+    {
+        int[] $r3;
+        int i0, i1, i2, i3, i4, i5, $i6, i7, i8, i9, $i10, i11, $i12, $i13, i14, i15;
+        com.google.common.collect.CompactHashMap r1;
+        java.lang.Object r0, $r2;
+
+        r1 := @this: com.google.common.collect.CompactHashMap;
+
+        i3 := @parameter0: int;
+
+        i0 := @parameter1: int;
+
+        i11 := @parameter2: int;
+
+        i2 := @parameter3: int;
+
+        r0 = staticinvoke <com.google.common.collect.CompactHashing: java.lang.Object createTable(int)>(i0);
+
+        i1 = i0 - 1;
+
+        if i2 == false goto label1;
+
+        $i13 = i11 & i1;
+
+        $i12 = i2 + 1;
+
+        staticinvoke <com.google.common.collect.CompactHashing: void tableSet(java.lang.Object,int,int)>(r0, $i13, $i12);
+
+     label1:
+        $r2 = specialinvoke r1.<com.google.common.collect.CompactHashMap: java.lang.Object requireTable()>();
+
+        $r3 = specialinvoke r1.<com.google.common.collect.CompactHashMap: int[] requireEntries()>();
+
+        i14 = 0;
+
+     label2:
+        if i14 > i3 goto label5;
+
+        i15 = staticinvoke <com.google.common.collect.CompactHashing: int tableGet(java.lang.Object,int)>($r2, i14);
+
+     label3:
+        if i15 == false goto label4;
+
+        i4 = i15 - 1;
+
+        i5 = $r3[i4];
+
+        $i6 = staticinvoke <com.google.common.collect.CompactHashing: int getHashPrefix(int,int)>(i5, i3);
+
+        i7 = $i6 | i14;
+
+        i8 = i7 & i1;
+
+        i9 = staticinvoke <com.google.common.collect.CompactHashing: int tableGet(java.lang.Object,int)>(r0, i8);
+
+        staticinvoke <com.google.common.collect.CompactHashing: void tableSet(java.lang.Object,int,int)>(r0, i8, i15);
+
+        $i10 = staticinvoke <com.google.common.collect.CompactHashing: int maskCombine(int,int,int)>(i7, i9, i1);
+
+        $r3[i4] = $i10;
+
+        i15 = staticinvoke <com.google.common.collect.CompactHashing: int getNext(int,int)>(i5, i3);
+
+        goto label3;
+
+     label4:
+        i14 = i14 + 1;
+
+        goto label2;
+
+     label5:
+        r1.<com.google.common.collect.CompactHashMap: java.lang.Object table> = r0;
+
+        specialinvoke r1.<com.google.common.collect.CompactHashMap: void setHashTableMask(int)>(i1);
+
+        return i1;
+    }
+
+    private int indexOf(java.lang.Object)
+    {
+        int i0, i1, $i2, i3, $i4, $i5, $i6, $i7, i8, $i10, $i12, $i14;
+        boolean $z0, $z1;
+        com.google.common.collect.CompactHashMap r0;
+        java.lang.Object r1, $r2, $r3;
+
+        r0 := @this: com.google.common.collect.CompactHashMap;
+
+        r1 := @parameter0: java.lang.Object;
+
+        $z0 = virtualinvoke r0.<com.google.common.collect.CompactHashMap: boolean needsAllocArrays()>();
+
+        if $z0 == false goto label1;
+
+        $i10 = (int) -1;
+
+        return $i10;
+
+     label1:
+        i0 = staticinvoke <com.google.common.collect.Hashing: int smearedHash(java.lang.Object)>(r1);
+
+        i1 = specialinvoke r0.<com.google.common.collect.CompactHashMap: int hashTableMask()>();
+
+        $r2 = specialinvoke r0.<com.google.common.collect.CompactHashMap: java.lang.Object requireTable()>();
+
+        $i2 = i0 & i1;
+
+        i8 = staticinvoke <com.google.common.collect.CompactHashing: int tableGet(java.lang.Object,int)>($r2, $i2);
+
+        if i8 != 0 goto label2;
+
+        $i12 = (int) -1;
+
+        return $i12;
+
+     label2:
+        i3 = staticinvoke <com.google.common.collect.CompactHashing: int getHashPrefix(int,int)>(i0, i1);
+
+     label3:
+        $i5 = i8 - 1;
+
+        $i6 = specialinvoke r0.<com.google.common.collect.CompactHashMap: int entry(int)>($i5);
+
+        $i4 = staticinvoke <com.google.common.collect.CompactHashing: int getHashPrefix(int,int)>($i6, i1);
+
+        if $i4 != i3 goto label4;
+
+        $r3 = specialinvoke r0.<com.google.common.collect.CompactHashMap: java.lang.Object key(int)>($i5);
+
+        $z1 = staticinvoke <com.google.common.base.Objects: boolean equal(java.lang.Object,java.lang.Object)>(r1, $r3);
+
+        if $z1 == false goto label4;
+
+        return $i5;
+
+     label4:
+        $i7 = staticinvoke <com.google.common.collect.CompactHashing: int getNext(int,int)>($i6, i1);
+
+        i8 = $i7;
+
+        if $i7 != 0 goto label3;
+
+        $i14 = (int) -1;
+
+        return $i14;
+    }
+
+    public boolean containsKey(java.lang.Object)
+    {
+        java.util.Map r1;
+        int $i0, $i2;
+        java.lang.Object r2;
+        com.google.common.collect.CompactHashMap r0;
+        boolean $z0;
+
+        r0 := @this: com.google.common.collect.CompactHashMap;
+
+        r2 := @parameter0: java.lang.Object;
+
+        r1 = virtualinvoke r0.<com.google.common.collect.CompactHashMap: java.util.Map delegateOrNull()>();
+
+        if r1 == null goto label1;
+
+        $z0 = interfaceinvoke r1.<java.util.Map: boolean containsKey(java.lang.Object)>(r2);
+
+        goto label3;
+
+     label1:
+        $i0 = specialinvoke r0.<com.google.common.collect.CompactHashMap: int indexOf(java.lang.Object)>(r2);
+
+        $i2 = (int) -1;
+
+        if $i0 == $i2 goto label2;
+
+        $z0 = 1;
+
+        goto label3;
+
+     label2:
+        $z0 = 0;
+
+     label3:
+        return $z0;
+    }
+
+    public java.lang.Object get(java.lang.Object)
+    {
+        java.util.Map r1;
+        int i0, $i2;
+        java.lang.Object r2, $r3, $r4;
+        com.google.common.collect.CompactHashMap r0;
+
+        r0 := @this: com.google.common.collect.CompactHashMap;
+
+        r2 := @parameter0: java.lang.Object;
+
+        r1 = virtualinvoke r0.<com.google.common.collect.CompactHashMap: java.util.Map delegateOrNull()>();
+
+        if r1 == null goto label1;
+
+        $r4 = interfaceinvoke r1.<java.util.Map: java.lang.Object get(java.lang.Object)>(r2);
+
+        return $r4;
+
+     label1:
+        i0 = specialinvoke r0.<com.google.common.collect.CompactHashMap: int indexOf(java.lang.Object)>(r2);
+
+        $i2 = (int) -1;
+
+        if i0 != $i2 goto label2;
+
+        return null;
+
+     label2:
+        virtualinvoke r0.<com.google.common.collect.CompactHashMap: void accessEntry(int)>(i0);
+
+        $r3 = specialinvoke r0.<com.google.common.collect.CompactHashMap: java.lang.Object value(int)>(i0);
+
+        return $r3;
+    }
+
+    public java.lang.Object remove(java.lang.Object)
+    {
+        java.util.Map r1;
+        java.lang.Object r2, r3, $r4, $r5, $r6;
+        com.google.common.collect.CompactHashMap r0;
+
+        r0 := @this: com.google.common.collect.CompactHashMap;
+
+        r2 := @parameter0: java.lang.Object;
+
+        r1 = virtualinvoke r0.<com.google.common.collect.CompactHashMap: java.util.Map delegateOrNull()>();
+
+        if r1 == null goto label1;
+
+        $r5 = interfaceinvoke r1.<java.util.Map: java.lang.Object remove(java.lang.Object)>(r2);
+
+        return $r5;
+
+     label1:
+        r3 = specialinvoke r0.<com.google.common.collect.CompactHashMap: java.lang.Object removeHelper(java.lang.Object)>(r2);
+
+        $r4 = <com.google.common.collect.CompactHashMap: java.lang.Object NOT_FOUND>;
+
+        if r3 != $r4 goto label2;
+
+        $r6 = null;
+
+        goto label3;
+
+     label2:
+        $r6 = r3;
+
+     label3:
+        return $r6;
+    }
+
+    private java.lang.Object removeHelper(java.lang.Object)
+    {
+        java.lang.Object[] $r2;
+        com.google.common.collect.CompactHashMap r0;
+        int[] $r3;
+        int i0, i1, $i2, $i3, $i5;
+        java.lang.Object r1, $r4, r5, $r6, $r7;
+        boolean $z0;
+
+        r0 := @this: com.google.common.collect.CompactHashMap;
+
+        r1 := @parameter0: java.lang.Object;
+
+        $z0 = virtualinvoke r0.<com.google.common.collect.CompactHashMap: boolean needsAllocArrays()>();
+
+        if $z0 == false goto label1;
+
+        $r7 = <com.google.common.collect.CompactHashMap: java.lang.Object NOT_FOUND>;
+
+        return $r7;
+
+     label1:
+        i0 = specialinvoke r0.<com.google.common.collect.CompactHashMap: int hashTableMask()>();
+
+        $r4 = specialinvoke r0.<com.google.common.collect.CompactHashMap: java.lang.Object requireTable()>();
+
+        $r3 = specialinvoke r0.<com.google.common.collect.CompactHashMap: int[] requireEntries()>();
+
+        $r2 = specialinvoke r0.<com.google.common.collect.CompactHashMap: java.lang.Object[] requireKeys()>();
+
+        i1 = staticinvoke <com.google.common.collect.CompactHashing: int remove(java.lang.Object,java.lang.Object,int,java.lang.Object,int[],java.lang.Object[],java.lang.Object[])>(r1, null, i0, $r4, $r3, $r2, null);
+
+        $i5 = (int) -1;
+
+        if i1 != $i5 goto label2;
+
+        $r6 = <com.google.common.collect.CompactHashMap: java.lang.Object NOT_FOUND>;
+
+        return $r6;
+
+     label2:
+        r5 = specialinvoke r0.<com.google.common.collect.CompactHashMap: java.lang.Object value(int)>(i1);
+
+        virtualinvoke r0.<com.google.common.collect.CompactHashMap: void moveLastEntry(int,int)>(i1, i0);
+
+        $i2 = r0.<com.google.common.collect.CompactHashMap: int size>;
+
+        $i3 = $i2 - 1;
+
+        r0.<com.google.common.collect.CompactHashMap: int size> = $i3;
+
+        virtualinvoke r0.<com.google.common.collect.CompactHashMap: void incrementModCount()>();
+
+        return r5;
+    }
+
+    void moveLastEntry(int, int)
+    {
+        java.lang.Object[] r3, r4;
+        int[] r2;
+        int $i0, i1, i2, $i3, i4, $i5, i6, i7, $i8, $i9, $i10, $i11, $i12, $i13, i14;
+        com.google.common.collect.CompactHashMap r0;
+        java.lang.Object r1, r5, $r6;
+
+        r0 := @this: com.google.common.collect.CompactHashMap;
+
+        i2 := @parameter0: int;
+
+        i4 := @parameter1: int;
+
+        r1 = specialinvoke r0.<com.google.common.collect.CompactHashMap: java.lang.Object requireTable()>();
+
+        r2 = specialinvoke r0.<com.google.common.collect.CompactHashMap: int[] requireEntries()>();
+
+        r3 = specialinvoke r0.<com.google.common.collect.CompactHashMap: java.lang.Object[] requireKeys()>();
+
+        r4 = specialinvoke r0.<com.google.common.collect.CompactHashMap: java.lang.Object[] requireValues()>();
+
+        $i0 = virtualinvoke r0.<com.google.common.collect.CompactHashMap: int size()>();
+
+        i1 = $i0 - 1;
+
+        if i2 >= i1 goto label3;
+
+        r5 = r3[i1];
+
+        r3[i2] = r5;
+
+        $r6 = r4[i1];
+
+        r4[i2] = $r6;
+
+        r3[i1] = null;
+
+        r4[i1] = null;
+
+        $i3 = r2[i1];
+
+        r2[i2] = $i3;
+
+        r2[i1] = 0;
+
+        $i5 = staticinvoke <com.google.common.collect.Hashing: int smearedHash(java.lang.Object)>(r5);
+
+        i6 = $i5 & i4;
+
+        i14 = staticinvoke <com.google.common.collect.CompactHashing: int tableGet(java.lang.Object,int)>(r1, i6);
+
+        i7 = i1 + 1;
+
+        if i14 != i7 goto label1;
+
+        $i13 = i2 + 1;
+
+        staticinvoke <com.google.common.collect.CompactHashing: void tableSet(java.lang.Object,int,int)>(r1, i6, $i13);
+
+        goto label2;
+
+     label1:
+        $i8 = i14 - 1;
+
+        $i9 = r2[$i8];
+
+        $i10 = staticinvoke <com.google.common.collect.CompactHashing: int getNext(int,int)>($i9, i4);
+
+        i14 = $i10;
+
+        if $i10 != i7 goto label1;
+
+        $i11 = i2 + 1;
+
+        $i12 = staticinvoke <com.google.common.collect.CompactHashing: int maskCombine(int,int,int)>($i9, $i11, i4);
+
+        r2[$i8] = $i12;
+
+     label2:
+        goto label4;
+
+     label3:
+        r3[i2] = null;
+
+        r4[i2] = null;
+
+        r2[i2] = 0;
+
+     label4:
+        return;
+    }
+
+    int firstEntryIndex()
+    {
+        com.google.common.collect.CompactHashMap r0;
+        byte $b0;
+        boolean $z0;
+
+        r0 := @this: com.google.common.collect.CompactHashMap;
+
+        $z0 = virtualinvoke r0.<com.google.common.collect.CompactHashMap: boolean isEmpty()>();
+
+        if $z0 == false goto label1;
+
+        $b0 = -1;
+
+        goto label2;
+
+     label1:
+        $b0 = 0;
+
+     label2:
+        return $b0;
+    }
+
+    int getSuccessor(int)
+    {
+        int i0, $i1, $i2, $i3, $i5;
+        com.google.common.collect.CompactHashMap r0;
+
+        r0 := @this: com.google.common.collect.CompactHashMap;
+
+        i0 := @parameter0: int;
+
+        $i2 = i0 + 1;
+
+        $i1 = r0.<com.google.common.collect.CompactHashMap: int size>;
+
+        if $i2 >= $i1 goto label1;
+
+        $i3 = i0 + 1;
+
+        goto label2;
+
+     label1:
+        $i5 = (int) -1;
+
+        $i3 = $i5;
+
+     label2:
+        return $i3;
+    }
+
+    int adjustAfterRemove(int, int)
+    {
+        int i0, $i1, i2;
+        com.google.common.collect.CompactHashMap r0;
+
+        r0 := @this: com.google.common.collect.CompactHashMap;
+
+        i0 := @parameter0: int;
+
+        i2 := @parameter1: int;
+
+        $i1 = i0 - 1;
+
+        return $i1;
+    }
+
+    public void replaceAll(java.util.function.BiFunction)
+    {
+        java.util.function.BiFunction r0;
+        com.google.common.collect.CompactHashMap r1;
+        java.util.Map r2;
+        int $i0, i1;
+        java.lang.Object $r3, $r4, $r5;
+
+        r1 := @this: com.google.common.collect.CompactHashMap;
+
+        r0 := @parameter0: java.util.function.BiFunction;
+
+        staticinvoke <com.google.common.base.Preconditions: java.lang.Object checkNotNull(java.lang.Object)>(r0);
+
+        r2 = virtualinvoke r1.<com.google.common.collect.CompactHashMap: java.util.Map delegateOrNull()>();
+
+        if r2 == null goto label1;
+
+        interfaceinvoke r2.<java.util.Map: void replaceAll(java.util.function.BiFunction)>(r0);
+
+        goto label3;
+
+     label1:
+        i1 = 0;
+
+     label2:
+        $i0 = r1.<com.google.common.collect.CompactHashMap: int size>;
+
+        if i1 >= $i0 goto label3;
+
+        $r4 = specialinvoke r1.<com.google.common.collect.CompactHashMap: java.lang.Object key(int)>(i1);
+
+        $r3 = specialinvoke r1.<com.google.common.collect.CompactHashMap: java.lang.Object value(int)>(i1);
+
+        $r5 = interfaceinvoke r0.<java.util.function.BiFunction: java.lang.Object apply(java.lang.Object,java.lang.Object)>($r4, $r3);
+
+        specialinvoke r1.<com.google.common.collect.CompactHashMap: void setValue(int,java.lang.Object)>(i1, $r5);
+
+        i1 = i1 + 1;
+
+        goto label2;
+
+     label3:
+        return;
+    }
+
+    public java.util.Set keySet()
+    {
+        java.util.Set $r1, $r2;
+        com.google.common.collect.CompactHashMap r0;
+
+        r0 := @this: com.google.common.collect.CompactHashMap;
+
+        $r1 = r0.<com.google.common.collect.CompactHashMap: java.util.Set keySetView>;
+
+        if $r1 != null goto label1;
+
+        $r2 = virtualinvoke r0.<com.google.common.collect.CompactHashMap: java.util.Set createKeySet()>();
+
+        r0.<com.google.common.collect.CompactHashMap: java.util.Set keySetView> = $r2;
+
+        goto label2;
+
+     label1:
+        $r2 = r0.<com.google.common.collect.CompactHashMap: java.util.Set keySetView>;
+
+     label2:
+        return $r2;
+    }
+
+    java.util.Set createKeySet()
+    {
+        com.google.common.collect.CompactHashMap r1;
+        com.google.common.collect.CompactHashMap$KeySetView $r0;
+
+        r1 := @this: com.google.common.collect.CompactHashMap;
+
+        $r0 = new com.google.common.collect.CompactHashMap$KeySetView;
+
+        specialinvoke $r0.<com.google.common.collect.CompactHashMap$KeySetView: void <init>(com.google.common.collect.CompactHashMap)>(r1);
+
+        return $r0;
+    }
+
+    java.util.Iterator keySetIterator()
+    {
+        com.google.common.collect.CompactHashMap$1 $r2;
+        java.util.Iterator $r4;
+        java.util.Map r1;
+        java.util.Set $r3;
+        com.google.common.collect.CompactHashMap r0;
+
+        r0 := @this: com.google.common.collect.CompactHashMap;
+
+        r1 = virtualinvoke r0.<com.google.common.collect.CompactHashMap: java.util.Map delegateOrNull()>();
+
+        if r1 == null goto label1;
+
+        $r3 = interfaceinvoke r1.<java.util.Map: java.util.Set keySet()>();
+
+        $r4 = interfaceinvoke $r3.<java.util.Set: java.util.Iterator iterator()>();
+
+        return $r4;
+
+     label1:
+        $r2 = new com.google.common.collect.CompactHashMap$1;
+
+        specialinvoke $r2.<com.google.common.collect.CompactHashMap$1: void <init>(com.google.common.collect.CompactHashMap)>(r0);
+
+        return $r2;
+    }
+
+    public void forEach(java.util.function.BiConsumer)
+    {
+        java.util.Map r2;
+        java.util.function.BiConsumer r0;
+        int i0;
+        java.lang.Object $r3, $r4;
+        com.google.common.collect.CompactHashMap r1;
+
+        r1 := @this: com.google.common.collect.CompactHashMap;
+
+        r0 := @parameter0: java.util.function.BiConsumer;
+
+        staticinvoke <com.google.common.base.Preconditions: java.lang.Object checkNotNull(java.lang.Object)>(r0);
+
+        r2 = virtualinvoke r1.<com.google.common.collect.CompactHashMap: java.util.Map delegateOrNull()>();
+
+        if r2 == null goto label1;
+
+        interfaceinvoke r2.<java.util.Map: void forEach(java.util.function.BiConsumer)>(r0);
+
+        goto label3;
+
+     label1:
+        i0 = virtualinvoke r1.<com.google.common.collect.CompactHashMap: int firstEntryIndex()>();
+
+     label2:
+        if i0 < 0 goto label3;
+
+        $r4 = specialinvoke r1.<com.google.common.collect.CompactHashMap: java.lang.Object key(int)>(i0);
+
+        $r3 = specialinvoke r1.<com.google.common.collect.CompactHashMap: java.lang.Object value(int)>(i0);
+
+        interfaceinvoke r0.<java.util.function.BiConsumer: void accept(java.lang.Object,java.lang.Object)>($r4, $r3);
+
+        i0 = virtualinvoke r1.<com.google.common.collect.CompactHashMap: int getSuccessor(int)>(i0);
+
+        goto label2;
+
+     label3:
+        return;
+    }
+
+    public java.util.Set entrySet()
+    {
+        java.util.Set $r1, $r2;
+        com.google.common.collect.CompactHashMap r0;
+
+        r0 := @this: com.google.common.collect.CompactHashMap;
+
+        $r1 = r0.<com.google.common.collect.CompactHashMap: java.util.Set entrySetView>;
+
+        if $r1 != null goto label1;
+
+        $r2 = virtualinvoke r0.<com.google.common.collect.CompactHashMap: java.util.Set createEntrySet()>();
+
+        r0.<com.google.common.collect.CompactHashMap: java.util.Set entrySetView> = $r2;
+
+        goto label2;
+
+     label1:
+        $r2 = r0.<com.google.common.collect.CompactHashMap: java.util.Set entrySetView>;
+
+     label2:
+        return $r2;
+    }
+
+    java.util.Set createEntrySet()
+    {
+        com.google.common.collect.CompactHashMap r1;
+        com.google.common.collect.CompactHashMap$EntrySetView $r0;
+
+        r1 := @this: com.google.common.collect.CompactHashMap;
+
+        $r0 = new com.google.common.collect.CompactHashMap$EntrySetView;
+
+        specialinvoke $r0.<com.google.common.collect.CompactHashMap$EntrySetView: void <init>(com.google.common.collect.CompactHashMap)>(r1);
+
+        return $r0;
+    }
+
+    java.util.Iterator entrySetIterator()
+    {
+        java.util.Iterator $r4;
+        java.util.Map r1;
+        java.util.Set $r3;
+        com.google.common.collect.CompactHashMap r0;
+        com.google.common.collect.CompactHashMap$2 $r2;
+
+        r0 := @this: com.google.common.collect.CompactHashMap;
+
+        r1 = virtualinvoke r0.<com.google.common.collect.CompactHashMap: java.util.Map delegateOrNull()>();
+
+        if r1 == null goto label1;
+
+        $r3 = interfaceinvoke r1.<java.util.Map: java.util.Set entrySet()>();
+
+        $r4 = interfaceinvoke $r3.<java.util.Set: java.util.Iterator iterator()>();
+
+        return $r4;
+
+     label1:
+        $r2 = new com.google.common.collect.CompactHashMap$2;
+
+        specialinvoke $r2.<com.google.common.collect.CompactHashMap$2: void <init>(com.google.common.collect.CompactHashMap)>(r0);
+
+        return $r2;
+    }
+
+    public int size()
+    {
+        int $i0;
+        com.google.common.collect.CompactHashMap r0;
+        java.util.Map r1;
+
+        r0 := @this: com.google.common.collect.CompactHashMap;
+
+        r1 = virtualinvoke r0.<com.google.common.collect.CompactHashMap: java.util.Map delegateOrNull()>();
+
+        if r1 == null goto label1;
+
+        $i0 = interfaceinvoke r1.<java.util.Map: int size()>();
+
+        goto label2;
+
+     label1:
+        $i0 = r0.<com.google.common.collect.CompactHashMap: int size>;
+
+     label2:
+        return $i0;
+    }
+
+    public boolean isEmpty()
+    {
+        int $i0;
+        com.google.common.collect.CompactHashMap r0;
+        boolean $z0;
+
+        r0 := @this: com.google.common.collect.CompactHashMap;
+
+        $i0 = virtualinvoke r0.<com.google.common.collect.CompactHashMap: int size()>();
+
+        if $i0 != 0 goto label1;
+
+        $z0 = 1;
+
+        goto label2;
+
+     label1:
+        $z0 = 0;
+
+     label2:
+        return $z0;
+    }
+
+    public boolean containsValue(java.lang.Object)
+    {
+        com.google.common.collect.CompactHashMap r0;
+        java.util.Map r1;
+        int $i0, i1;
+        java.lang.Object r2, $r3;
+        boolean $z0, $z1;
+
+        r0 := @this: com.google.common.collect.CompactHashMap;
+
+        r2 := @parameter0: java.lang.Object;
+
+        r1 = virtualinvoke r0.<com.google.common.collect.CompactHashMap: java.util.Map delegateOrNull()>();
+
+        if r1 == null goto label1;
+
+        $z1 = interfaceinvoke r1.<java.util.Map: boolean containsValue(java.lang.Object)>(r2);
+
+        return $z1;
+
+     label1:
+        i1 = 0;
+
+     label2:
+        $i0 = r0.<com.google.common.collect.CompactHashMap: int size>;
+
+        if i1 >= $i0 goto label4;
+
+        $r3 = specialinvoke r0.<com.google.common.collect.CompactHashMap: java.lang.Object value(int)>(i1);
+
+        $z0 = staticinvoke <com.google.common.base.Objects: boolean equal(java.lang.Object,java.lang.Object)>(r2, $r3);
+
+        if $z0 == false goto label3;
+
+        return 1;
+
+     label3:
+        i1 = i1 + 1;
+
+        goto label2;
+
+     label4:
+        return 0;
+    }
+
+    public java.util.Collection values()
+    {
+        com.google.common.collect.CompactHashMap r0;
+        java.util.Collection $r1, $r2;
+
+        r0 := @this: com.google.common.collect.CompactHashMap;
+
+        $r1 = r0.<com.google.common.collect.CompactHashMap: java.util.Collection valuesView>;
+
+        if $r1 != null goto label1;
+
+        $r2 = virtualinvoke r0.<com.google.common.collect.CompactHashMap: java.util.Collection createValues()>();
+
+        r0.<com.google.common.collect.CompactHashMap: java.util.Collection valuesView> = $r2;
+
+        goto label2;
+
+     label1:
+        $r2 = r0.<com.google.common.collect.CompactHashMap: java.util.Collection valuesView>;
+
+     label2:
+        return $r2;
+    }
+
+    java.util.Collection createValues()
+    {
+        com.google.common.collect.CompactHashMap$ValuesView $r0;
+        com.google.common.collect.CompactHashMap r1;
+
+        r1 := @this: com.google.common.collect.CompactHashMap;
+
+        $r0 = new com.google.common.collect.CompactHashMap$ValuesView;
+
+        specialinvoke $r0.<com.google.common.collect.CompactHashMap$ValuesView: void <init>(com.google.common.collect.CompactHashMap)>(r1);
+
+        return $r0;
+    }
+
+    java.util.Iterator valuesIterator()
+    {
+        java.util.Iterator $r4;
+        java.util.Map r1;
+        java.util.Collection $r3;
+        com.google.common.collect.CompactHashMap r0;
+        com.google.common.collect.CompactHashMap$3 $r2;
+
+        r0 := @this: com.google.common.collect.CompactHashMap;
+
+        r1 = virtualinvoke r0.<com.google.common.collect.CompactHashMap: java.util.Map delegateOrNull()>();
+
+        if r1 == null goto label1;
+
+        $r3 = interfaceinvoke r1.<java.util.Map: java.util.Collection values()>();
+
+        $r4 = interfaceinvoke $r3.<java.util.Collection: java.util.Iterator iterator()>();
+
+        return $r4;
+
+     label1:
+        $r2 = new com.google.common.collect.CompactHashMap$3;
+
+        specialinvoke $r2.<com.google.common.collect.CompactHashMap$3: void <init>(com.google.common.collect.CompactHashMap)>(r0);
+
+        return $r2;
+    }
+
+    public void trimToSize()
+    {
+        com.google.common.collect.CompactHashMap r0;
+        int[] $r2;
+        java.util.Map r1, r3;
+        int $i0, $i1, $i2, $i3, i4;
+        boolean $z0;
+
+        r0 := @this: com.google.common.collect.CompactHashMap;
+
+        $z0 = virtualinvoke r0.<com.google.common.collect.CompactHashMap: boolean needsAllocArrays()>();
+
+        if $z0 == false goto label1;
+
+        return;
+
+     label1:
+        r1 = virtualinvoke r0.<com.google.common.collect.CompactHashMap: java.util.Map delegateOrNull()>();
+
+        if r1 == null goto label2;
+
+        $i3 = virtualinvoke r0.<com.google.common.collect.CompactHashMap: int size()>();
+
+        r3 = virtualinvoke r0.<com.google.common.collect.CompactHashMap: java.util.Map createHashFloodingResistantDelegate(int)>($i3);
+
+        interfaceinvoke r3.<java.util.Map: void putAll(java.util.Map)>(r1);
+
+        r0.<com.google.common.collect.CompactHashMap: java.lang.Object table> = r3;
+
+        return;
+
+     label2:
+        i4 = r0.<com.google.common.collect.CompactHashMap: int size>;
+
+        $r2 = specialinvoke r0.<com.google.common.collect.CompactHashMap: int[] requireEntries()>();
+
+        $i0 = lengthof $r2;
+
+        if i4 >= $i0 goto label3;
+
+        virtualinvoke r0.<com.google.common.collect.CompactHashMap: void resizeEntries(int)>(i4);
+
+     label3:
+        $i1 = staticinvoke <com.google.common.collect.CompactHashing: int tableSize(int)>(i4);
+
+        $i2 = specialinvoke r0.<com.google.common.collect.CompactHashMap: int hashTableMask()>();
+
+        if $i1 >= $i2 goto label4;
+
+        specialinvoke r0.<com.google.common.collect.CompactHashMap: int resizeTable(int,int,int,int)>($i2, $i1, 0, 0);
+
+     label4:
+        return;
+    }
+
+    public void clear()
+    {
+        java.lang.Object[] $r2, $r3;
+        com.google.common.collect.CompactHashMap r0;
+        int[] $r5;
+        java.util.Map r1;
+        int $i0, $i1, $i2, $i3, $i4;
+        java.lang.Object $r4;
+        boolean $z0;
+
+        r0 := @this: com.google.common.collect.CompactHashMap;
+
+        $z0 = virtualinvoke r0.<com.google.common.collect.CompactHashMap: boolean needsAllocArrays()>();
+
+        if $z0 == false goto label1;
+
+        return;
+
+     label1:
+        virtualinvoke r0.<com.google.common.collect.CompactHashMap: void incrementModCount()>();
+
+        r1 = virtualinvoke r0.<com.google.common.collect.CompactHashMap: java.util.Map delegateOrNull()>();
+
+        if r1 == null goto label2;
+
+        $i3 = virtualinvoke r0.<com.google.common.collect.CompactHashMap: int size()>();
+
+        $i4 = staticinvoke <com.google.common.primitives.Ints: int constrainToRange(int,int,int)>($i3, 3, 1073741823);
+
+        r0.<com.google.common.collect.CompactHashMap: int metadata> = $i4;
+
+        interfaceinvoke r1.<java.util.Map: void clear()>();
+
+        r0.<com.google.common.collect.CompactHashMap: java.lang.Object table> = null;
+
+        r0.<com.google.common.collect.CompactHashMap: int size> = 0;
+
+        goto label3;
+
+     label2:
+        $r2 = specialinvoke r0.<com.google.common.collect.CompactHashMap: java.lang.Object[] requireKeys()>();
+
+        $i0 = r0.<com.google.common.collect.CompactHashMap: int size>;
+
+        staticinvoke <java.util.Arrays: void fill(java.lang.Object[],int,int,java.lang.Object)>($r2, 0, $i0, null);
+
+        $r3 = specialinvoke r0.<com.google.common.collect.CompactHashMap: java.lang.Object[] requireValues()>();
+
+        $i1 = r0.<com.google.common.collect.CompactHashMap: int size>;
+
+        staticinvoke <java.util.Arrays: void fill(java.lang.Object[],int,int,java.lang.Object)>($r3, 0, $i1, null);
+
+        $r4 = specialinvoke r0.<com.google.common.collect.CompactHashMap: java.lang.Object requireTable()>();
+
+        staticinvoke <com.google.common.collect.CompactHashing: void tableClear(java.lang.Object)>($r4);
+
+        $r5 = specialinvoke r0.<com.google.common.collect.CompactHashMap: int[] requireEntries()>();
+
+        $i2 = r0.<com.google.common.collect.CompactHashMap: int size>;
+
+        staticinvoke <java.util.Arrays: void fill(int[],int,int,int)>($r5, 0, $i2, 0);
+
+        r0.<com.google.common.collect.CompactHashMap: int size> = 0;
+
+     label3:
+        return;
+    }
+
+    private void writeObject(java.io.ObjectOutputStream) throws java.io.IOException
+    {
+        java.util.Map$Entry r4;
+        java.util.Iterator r2;
+        com.google.common.collect.CompactHashMap r1;
+        int $i0;
+        java.io.ObjectOutputStream r0;
+        java.lang.Object $r3, $r5, $r6;
+        boolean $z0;
+
+        r1 := @this: com.google.common.collect.CompactHashMap;
+
+        r0 := @parameter0: java.io.ObjectOutputStream;
+
+        virtualinvoke r0.<java.io.ObjectOutputStream: void defaultWriteObject()>();
+
+        $i0 = virtualinvoke r1.<com.google.common.collect.CompactHashMap: int size()>();
+
+        virtualinvoke r0.<java.io.ObjectOutputStream: void writeInt(int)>($i0);
+
+        r2 = virtualinvoke r1.<com.google.common.collect.CompactHashMap: java.util.Iterator entrySetIterator()>();
+
+     label1:
+        $z0 = interfaceinvoke r2.<java.util.Iterator: boolean hasNext()>();
+
+        if $z0 == false goto label2;
+
+        $r3 = interfaceinvoke r2.<java.util.Iterator: java.lang.Object next()>();
+
+        r4 = (java.util.Map$Entry) $r3;
+
+        $r5 = interfaceinvoke r4.<java.util.Map$Entry: java.lang.Object getKey()>();
+
+        virtualinvoke r0.<java.io.ObjectOutputStream: void writeObject(java.lang.Object)>($r5);
+
+        $r6 = interfaceinvoke r4.<java.util.Map$Entry: java.lang.Object getValue()>();
+
+        virtualinvoke r0.<java.io.ObjectOutputStream: void writeObject(java.lang.Object)>($r6);
+
+        goto label1;
+
+     label2:
+        return;
+    }
+
+    private void readObject(java.io.ObjectInputStream) throws java.io.IOException, java.lang.ClassNotFoundException
+    {
+        java.io.ObjectInputStream r0;
+        com.google.common.collect.CompactHashMap r1;
+        int i0, i1;
+        java.io.InvalidObjectException $r4;
+        java.lang.Object r2, r3;
+        java.lang.StringBuilder $r5, $r6, $r7;
+        java.lang.String $r8;
+
+        r1 := @this: com.google.common.collect.CompactHashMap;
+
+        r0 := @parameter0: java.io.ObjectInputStream;
+
+        virtualinvoke r0.<java.io.ObjectInputStream: void defaultReadObject()>();
+
+        i0 = virtualinvoke r0.<java.io.ObjectInputStream: int readInt()>();
+
+        if i0 >= 0 goto label1;
+
+        $r4 = new java.io.InvalidObjectException;
+
+        $r5 = new java.lang.StringBuilder;
+
+        specialinvoke $r5.<java.lang.StringBuilder: void <init>(int)>(25);
+
+        $r6 = virtualinvoke $r5.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("Invalid size: ");
+
+        $r7 = virtualinvoke $r6.<java.lang.StringBuilder: java.lang.StringBuilder append(int)>(i0);
+
+        $r8 = virtualinvoke $r7.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        specialinvoke $r4.<java.io.InvalidObjectException: void <init>(java.lang.String)>($r8);
+
+        throw $r4;
+
+     label1:
+        virtualinvoke r1.<com.google.common.collect.CompactHashMap: void init(int)>(i0);
+
+        i1 = 0;
+
+     label2:
+        if i1 >= i0 goto label3;
+
+        r2 = virtualinvoke r0.<java.io.ObjectInputStream: java.lang.Object readObject()>();
+
+        r3 = virtualinvoke r0.<java.io.ObjectInputStream: java.lang.Object readObject()>();
+
+        virtualinvoke r1.<com.google.common.collect.CompactHashMap: java.lang.Object put(java.lang.Object,java.lang.Object)>(r2, r3);
+
+        i1 = i1 + 1;
+
+        goto label2;
+
+     label3:
+        return;
+    }
+
+    private java.lang.Object requireTable()
+    {
+        java.lang.Object $r1, $r2;
+        com.google.common.collect.CompactHashMap r0;
+
+        r0 := @this: com.google.common.collect.CompactHashMap;
+
+        $r1 = r0.<com.google.common.collect.CompactHashMap: java.lang.Object table>;
+
+        $r2 = staticinvoke <java.util.Objects: java.lang.Object requireNonNull(java.lang.Object)>($r1);
+
+        return $r2;
+    }
+
+    private int[] requireEntries()
+    {
+        int[] $r1, $r3;
+        java.lang.Object $r2;
+        com.google.common.collect.CompactHashMap r0;
+
+        r0 := @this: com.google.common.collect.CompactHashMap;
+
+        $r1 = r0.<com.google.common.collect.CompactHashMap: int[] entries>;
+
+        $r2 = staticinvoke <java.util.Objects: java.lang.Object requireNonNull(java.lang.Object)>($r1);
+
+        $r3 = (int[]) $r2;
+
+        return $r3;
+    }
+
+    private java.lang.Object[] requireKeys()
+    {
+        java.lang.Object[] $r1, $r3;
+        java.lang.Object $r2;
+        com.google.common.collect.CompactHashMap r0;
+
+        r0 := @this: com.google.common.collect.CompactHashMap;
+
+        $r1 = r0.<com.google.common.collect.CompactHashMap: java.lang.Object[] keys>;
+
+        $r2 = staticinvoke <java.util.Objects: java.lang.Object requireNonNull(java.lang.Object)>($r1);
+
+        $r3 = (java.lang.Object[]) $r2;
+
+        return $r3;
+    }
+
+    private java.lang.Object[] requireValues()
+    {
+        java.lang.Object[] $r1, $r3;
+        java.lang.Object $r2;
+        com.google.common.collect.CompactHashMap r0;
+
+        r0 := @this: com.google.common.collect.CompactHashMap;
+
+        $r1 = r0.<com.google.common.collect.CompactHashMap: java.lang.Object[] values>;
+
+        $r2 = staticinvoke <java.util.Objects: java.lang.Object requireNonNull(java.lang.Object)>($r1);
+
+        $r3 = (java.lang.Object[]) $r2;
+
+        return $r3;
+    }
+
+    private java.lang.Object key(int)
+    {
+        java.lang.Object[] $r1;
+        int i0;
+        java.lang.Object $r2;
+        com.google.common.collect.CompactHashMap r0;
+
+        r0 := @this: com.google.common.collect.CompactHashMap;
+
+        i0 := @parameter0: int;
+
+        $r1 = specialinvoke r0.<com.google.common.collect.CompactHashMap: java.lang.Object[] requireKeys()>();
+
+        $r2 = $r1[i0];
+
+        return $r2;
+    }
+
+    private java.lang.Object value(int)
+    {
+        java.lang.Object[] $r1;
+        int i0;
+        java.lang.Object $r2;
+        com.google.common.collect.CompactHashMap r0;
+
+        r0 := @this: com.google.common.collect.CompactHashMap;
+
+        i0 := @parameter0: int;
+
+        $r1 = specialinvoke r0.<com.google.common.collect.CompactHashMap: java.lang.Object[] requireValues()>();
+
+        $r2 = $r1[i0];
+
+        return $r2;
+    }
+
+    private int entry(int)
+    {
+        int[] $r1;
+        int i0, $i1;
+        com.google.common.collect.CompactHashMap r0;
+
+        r0 := @this: com.google.common.collect.CompactHashMap;
+
+        i0 := @parameter0: int;
+
+        $r1 = specialinvoke r0.<com.google.common.collect.CompactHashMap: int[] requireEntries()>();
+
+        $i1 = $r1[i0];
+
+        return $i1;
+    }
+
+    private void setKey(int, java.lang.Object)
+    {
+        java.lang.Object[] $r2;
+        int i0;
+        java.lang.Object r1;
+        com.google.common.collect.CompactHashMap r0;
+
+        r0 := @this: com.google.common.collect.CompactHashMap;
+
+        i0 := @parameter0: int;
+
+        r1 := @parameter1: java.lang.Object;
+
+        $r2 = specialinvoke r0.<com.google.common.collect.CompactHashMap: java.lang.Object[] requireKeys()>();
+
+        $r2[i0] = r1;
+
+        return;
+    }
+
+    private void setValue(int, java.lang.Object)
+    {
+        java.lang.Object[] $r2;
+        int i0;
+        java.lang.Object r1;
+        com.google.common.collect.CompactHashMap r0;
+
+        r0 := @this: com.google.common.collect.CompactHashMap;
+
+        i0 := @parameter0: int;
+
+        r1 := @parameter1: java.lang.Object;
+
+        $r2 = specialinvoke r0.<com.google.common.collect.CompactHashMap: java.lang.Object[] requireValues()>();
+
+        $r2[i0] = r1;
+
+        return;
+    }
+
+    private void setEntry(int, int)
+    {
+        int[] $r1;
+        int i0, i1;
+        com.google.common.collect.CompactHashMap r0;
+
+        r0 := @this: com.google.common.collect.CompactHashMap;
+
+        i0 := @parameter0: int;
+
+        i1 := @parameter1: int;
+
+        $r1 = specialinvoke r0.<com.google.common.collect.CompactHashMap: int[] requireEntries()>();
+
+        $r1[i0] = i1;
+
+        return;
+    }
+
+    static int access$000(com.google.common.collect.CompactHashMap)
+    {
+        int $i0;
+        com.google.common.collect.CompactHashMap r0;
+
+        r0 := @parameter0: com.google.common.collect.CompactHashMap;
+
+        $i0 = r0.<com.google.common.collect.CompactHashMap: int metadata>;
+
+        return $i0;
+    }
+
+    static java.lang.Object access$100(com.google.common.collect.CompactHashMap, int)
+    {
+        int i0;
+        java.lang.Object $r1;
+        com.google.common.collect.CompactHashMap r0;
+
+        r0 := @parameter0: com.google.common.collect.CompactHashMap;
+
+        i0 := @parameter1: int;
+
+        $r1 = specialinvoke r0.<com.google.common.collect.CompactHashMap: java.lang.Object key(int)>(i0);
+
+        return $r1;
+    }
+
+    static java.lang.Object[] access$200(com.google.common.collect.CompactHashMap)
+    {
+        java.lang.Object[] $r1;
+        com.google.common.collect.CompactHashMap r0;
+
+        r0 := @parameter0: com.google.common.collect.CompactHashMap;
+
+        $r1 = specialinvoke r0.<com.google.common.collect.CompactHashMap: java.lang.Object[] requireKeys()>();
+
+        return $r1;
+    }
+
+    static int access$300(com.google.common.collect.CompactHashMap)
+    {
+        int $i0;
+        com.google.common.collect.CompactHashMap r0;
+
+        r0 := @parameter0: com.google.common.collect.CompactHashMap;
+
+        $i0 = r0.<com.google.common.collect.CompactHashMap: int size>;
+
+        return $i0;
+    }
+
+    static java.lang.Object access$400(com.google.common.collect.CompactHashMap, java.lang.Object)
+    {
+        java.lang.Object r1, $r2;
+        com.google.common.collect.CompactHashMap r0;
+
+        r0 := @parameter0: com.google.common.collect.CompactHashMap;
+
+        r1 := @parameter1: java.lang.Object;
+
+        $r2 = specialinvoke r0.<com.google.common.collect.CompactHashMap: java.lang.Object removeHelper(java.lang.Object)>(r1);
+
+        return $r2;
+    }
+
+    static java.lang.Object access$500()
+    {
+        java.lang.Object $r0;
+
+        $r0 = <com.google.common.collect.CompactHashMap: java.lang.Object NOT_FOUND>;
+
+        return $r0;
+    }
+
+    static int access$700(com.google.common.collect.CompactHashMap, java.lang.Object)
+    {
+        int $i0;
+        java.lang.Object r1;
+        com.google.common.collect.CompactHashMap r0;
+
+        r0 := @parameter0: com.google.common.collect.CompactHashMap;
+
+        r1 := @parameter1: java.lang.Object;
+
+        $i0 = specialinvoke r0.<com.google.common.collect.CompactHashMap: int indexOf(java.lang.Object)>(r1);
+
+        return $i0;
+    }
+
+    static java.lang.Object access$800(com.google.common.collect.CompactHashMap, int)
+    {
+        int i0;
+        java.lang.Object $r1;
+        com.google.common.collect.CompactHashMap r0;
+
+        r0 := @parameter0: com.google.common.collect.CompactHashMap;
+
+        i0 := @parameter1: int;
+
+        $r1 = specialinvoke r0.<com.google.common.collect.CompactHashMap: java.lang.Object value(int)>(i0);
+
+        return $r1;
+    }
+
+    static int access$900(com.google.common.collect.CompactHashMap)
+    {
+        int $i0;
+        com.google.common.collect.CompactHashMap r0;
+
+        r0 := @parameter0: com.google.common.collect.CompactHashMap;
+
+        $i0 = specialinvoke r0.<com.google.common.collect.CompactHashMap: int hashTableMask()>();
+
+        return $i0;
+    }
+
+    static java.lang.Object access$1000(com.google.common.collect.CompactHashMap)
+    {
+        java.lang.Object $r1;
+        com.google.common.collect.CompactHashMap r0;
+
+        r0 := @parameter0: com.google.common.collect.CompactHashMap;
+
+        $r1 = specialinvoke r0.<com.google.common.collect.CompactHashMap: java.lang.Object requireTable()>();
+
+        return $r1;
+    }
+
+    static int[] access$1100(com.google.common.collect.CompactHashMap)
+    {
+        com.google.common.collect.CompactHashMap r0;
+        int[] $r1;
+
+        r0 := @parameter0: com.google.common.collect.CompactHashMap;
+
+        $r1 = specialinvoke r0.<com.google.common.collect.CompactHashMap: int[] requireEntries()>();
+
+        return $r1;
+    }
+
+    static java.lang.Object[] access$1200(com.google.common.collect.CompactHashMap)
+    {
+        java.lang.Object[] $r1;
+        com.google.common.collect.CompactHashMap r0;
+
+        r0 := @parameter0: com.google.common.collect.CompactHashMap;
+
+        $r1 = specialinvoke r0.<com.google.common.collect.CompactHashMap: java.lang.Object[] requireValues()>();
+
+        return $r1;
+    }
+
+    static int access$310(com.google.common.collect.CompactHashMap)
+    {
+        int $i0, $i1;
+        com.google.common.collect.CompactHashMap r0;
+
+        r0 := @parameter0: com.google.common.collect.CompactHashMap;
+
+        $i0 = r0.<com.google.common.collect.CompactHashMap: int size>;
+
+        $i1 = $i0 - 1;
+
+        r0.<com.google.common.collect.CompactHashMap: int size> = $i1;
+
+        return $i0;
+    }
+
+    static void access$1300(com.google.common.collect.CompactHashMap, int, java.lang.Object)
+    {
+        int i0;
+        java.lang.Object r1;
+        com.google.common.collect.CompactHashMap r0;
+
+        r0 := @parameter0: com.google.common.collect.CompactHashMap;
+
+        i0 := @parameter1: int;
+
+        r1 := @parameter2: java.lang.Object;
+
+        specialinvoke r0.<com.google.common.collect.CompactHashMap: void setValue(int,java.lang.Object)>(i0, r1);
+
+        return;
+    }
+
+    static void <clinit>()
+    {
+        java.lang.Object $r0;
+
+        <com.google.common.collect.CompactHashMap: int MAX_HASH_BUCKET_LENGTH> = 9;
+
+        <com.google.common.collect.CompactHashMap: double HASH_FLOODING_FPP> = 0.001;
+
+        $r0 = new java.lang.Object;
+
+        specialinvoke $r0.<java.lang.Object: void <init>()>();
+
+        <com.google.common.collect.CompactHashMap: java.lang.Object NOT_FOUND> = $r0;
+
+        return;
+    }
+}

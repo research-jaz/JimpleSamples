@@ -1,0 +1,665 @@
+public abstract class org.springframework.security.authentication.jaas.AbstractJaasAuthenticationProvider extends java.lang.Object implements org.springframework.security.authentication.AuthenticationProvider, org.springframework.context.ApplicationEventPublisherAware, org.springframework.beans.factory.InitializingBean, org.springframework.context.ApplicationListener
+{
+    private org.springframework.context.ApplicationEventPublisher applicationEventPublisher;
+    private org.springframework.security.authentication.jaas.AuthorityGranter[] authorityGranters;
+    private org.springframework.security.authentication.jaas.JaasAuthenticationCallbackHandler[] callbackHandlers;
+    protected final org.apache.commons.logging.Log log;
+    private org.springframework.security.authentication.jaas.LoginExceptionResolver loginExceptionResolver;
+    private java.lang.String loginContextName;
+
+    public void <init>()
+    {
+        org.springframework.security.authentication.jaas.DefaultLoginExceptionResolver $r3;
+        java.lang.Class $r1;
+        org.apache.commons.logging.Log $r2;
+        org.springframework.security.authentication.jaas.AbstractJaasAuthenticationProvider r0;
+
+        r0 := @this: org.springframework.security.authentication.jaas.AbstractJaasAuthenticationProvider;
+
+        specialinvoke r0.<java.lang.Object: void <init>()>();
+
+        $r1 = virtualinvoke r0.<java.lang.Object: java.lang.Class getClass()>();
+
+        $r2 = staticinvoke <org.apache.commons.logging.LogFactory: org.apache.commons.logging.Log getLog(java.lang.Class)>($r1);
+
+        r0.<org.springframework.security.authentication.jaas.AbstractJaasAuthenticationProvider: org.apache.commons.logging.Log log> = $r2;
+
+        $r3 = new org.springframework.security.authentication.jaas.DefaultLoginExceptionResolver;
+
+        specialinvoke $r3.<org.springframework.security.authentication.jaas.DefaultLoginExceptionResolver: void <init>()>();
+
+        r0.<org.springframework.security.authentication.jaas.AbstractJaasAuthenticationProvider: org.springframework.security.authentication.jaas.LoginExceptionResolver loginExceptionResolver> = $r3;
+
+        r0.<org.springframework.security.authentication.jaas.AbstractJaasAuthenticationProvider: java.lang.String loginContextName> = "SPRINGSECURITY";
+
+        return;
+    }
+
+    public void afterPropertiesSet() throws java.lang.Exception
+    {
+        org.springframework.security.authentication.jaas.JaasPasswordCallbackHandler $r7;
+        org.springframework.security.authentication.jaas.LoginExceptionResolver $r4;
+        org.springframework.security.authentication.jaas.JaasNameCallbackHandler $r6;
+        org.springframework.security.authentication.jaas.AuthorityGranter[] $r2;
+        org.springframework.security.authentication.jaas.JaasAuthenticationCallbackHandler[] $r3, $r5;
+        org.springframework.security.authentication.jaas.AbstractJaasAuthenticationProvider r0;
+        java.lang.String $r1;
+        boolean $z0;
+
+        r0 := @this: org.springframework.security.authentication.jaas.AbstractJaasAuthenticationProvider;
+
+        $r1 = r0.<org.springframework.security.authentication.jaas.AbstractJaasAuthenticationProvider: java.lang.String loginContextName>;
+
+        staticinvoke <org.springframework.util.Assert: void hasLength(java.lang.String,java.lang.String)>($r1, "loginContextName cannot be null or empty");
+
+        $r2 = r0.<org.springframework.security.authentication.jaas.AbstractJaasAuthenticationProvider: org.springframework.security.authentication.jaas.AuthorityGranter[] authorityGranters>;
+
+        staticinvoke <org.springframework.util.Assert: void notEmpty(java.lang.Object[],java.lang.String)>($r2, "authorityGranters cannot be null or empty");
+
+        $r3 = r0.<org.springframework.security.authentication.jaas.AbstractJaasAuthenticationProvider: org.springframework.security.authentication.jaas.JaasAuthenticationCallbackHandler[] callbackHandlers>;
+
+        $z0 = staticinvoke <org.springframework.util.ObjectUtils: boolean isEmpty(java.lang.Object[])>($r3);
+
+        if $z0 == false goto label1;
+
+        $r5 = newarray (org.springframework.security.authentication.jaas.JaasAuthenticationCallbackHandler)[2];
+
+        $r6 = new org.springframework.security.authentication.jaas.JaasNameCallbackHandler;
+
+        specialinvoke $r6.<org.springframework.security.authentication.jaas.JaasNameCallbackHandler: void <init>()>();
+
+        $r5[0] = $r6;
+
+        $r7 = new org.springframework.security.authentication.jaas.JaasPasswordCallbackHandler;
+
+        specialinvoke $r7.<org.springframework.security.authentication.jaas.JaasPasswordCallbackHandler: void <init>()>();
+
+        $r5[1] = $r7;
+
+        virtualinvoke r0.<org.springframework.security.authentication.jaas.AbstractJaasAuthenticationProvider: void setCallbackHandlers(org.springframework.security.authentication.jaas.JaasAuthenticationCallbackHandler[])>($r5);
+
+     label1:
+        $r4 = r0.<org.springframework.security.authentication.jaas.AbstractJaasAuthenticationProvider: org.springframework.security.authentication.jaas.LoginExceptionResolver loginExceptionResolver>;
+
+        staticinvoke <org.springframework.util.Assert: void notNull(java.lang.Object,java.lang.String)>($r4, "loginExceptionResolver cannot be null");
+
+        return;
+    }
+
+    public org.springframework.security.core.Authentication authenticate(org.springframework.security.core.Authentication) throws org.springframework.security.core.AuthenticationException
+    {
+        javax.security.auth.login.LoginException $r10;
+        org.springframework.security.authentication.jaas.LoginExceptionResolver $r11;
+        org.springframework.security.authentication.jaas.AbstractJaasAuthenticationProvider$InternalCallbackHandler $r3;
+        javax.security.auth.login.LoginContext r12;
+        java.util.ArrayList $r7;
+        org.springframework.security.core.AuthenticationException r14;
+        boolean $z0;
+        org.springframework.security.authentication.jaas.JaasAuthenticationToken $r6;
+        java.util.Set r5, r13;
+        javax.security.auth.Subject $r4;
+        java.lang.Object $r8, $r9;
+        org.springframework.security.authentication.UsernamePasswordAuthenticationToken r1;
+        org.springframework.security.authentication.jaas.AbstractJaasAuthenticationProvider r2;
+        org.springframework.security.core.Authentication r0;
+
+        r2 := @this: org.springframework.security.authentication.jaas.AbstractJaasAuthenticationProvider;
+
+        r0 := @parameter0: org.springframework.security.core.Authentication;
+
+        $z0 = r0 instanceof org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+
+        if $z0 != 0 goto label1;
+
+        return null;
+
+     label1:
+        r1 = (org.springframework.security.authentication.UsernamePasswordAuthenticationToken) r0;
+
+     label2:
+        $r3 = new org.springframework.security.authentication.jaas.AbstractJaasAuthenticationProvider$InternalCallbackHandler;
+
+        specialinvoke $r3.<org.springframework.security.authentication.jaas.AbstractJaasAuthenticationProvider$InternalCallbackHandler: void <init>(org.springframework.security.authentication.jaas.AbstractJaasAuthenticationProvider,org.springframework.security.core.Authentication)>(r2, r0);
+
+        r12 = virtualinvoke r2.<org.springframework.security.authentication.jaas.AbstractJaasAuthenticationProvider: javax.security.auth.login.LoginContext createLoginContext(javax.security.auth.callback.CallbackHandler)>($r3);
+
+        virtualinvoke r12.<javax.security.auth.login.LoginContext: void login()>();
+
+        $r4 = virtualinvoke r12.<javax.security.auth.login.LoginContext: javax.security.auth.Subject getSubject()>();
+
+        r13 = virtualinvoke $r4.<javax.security.auth.Subject: java.util.Set getPrincipals()>();
+
+        r5 = specialinvoke r2.<org.springframework.security.authentication.jaas.AbstractJaasAuthenticationProvider: java.util.Set getAuthorities(java.util.Set)>(r13);
+
+        $r6 = new org.springframework.security.authentication.jaas.JaasAuthenticationToken;
+
+        $r9 = virtualinvoke r1.<org.springframework.security.authentication.UsernamePasswordAuthenticationToken: java.lang.Object getPrincipal()>();
+
+        $r8 = virtualinvoke r1.<org.springframework.security.authentication.UsernamePasswordAuthenticationToken: java.lang.Object getCredentials()>();
+
+        $r7 = new java.util.ArrayList;
+
+        specialinvoke $r7.<java.util.ArrayList: void <init>(java.util.Collection)>(r5);
+
+        specialinvoke $r6.<org.springframework.security.authentication.jaas.JaasAuthenticationToken: void <init>(java.lang.Object,java.lang.Object,java.util.List,javax.security.auth.login.LoginContext)>($r9, $r8, $r7, r12);
+
+        virtualinvoke r2.<org.springframework.security.authentication.jaas.AbstractJaasAuthenticationProvider: void publishSuccessEvent(org.springframework.security.authentication.UsernamePasswordAuthenticationToken)>($r6);
+
+     label3:
+        return $r6;
+
+     label4:
+        $r10 := @caughtexception;
+
+        $r11 = r2.<org.springframework.security.authentication.jaas.AbstractJaasAuthenticationProvider: org.springframework.security.authentication.jaas.LoginExceptionResolver loginExceptionResolver>;
+
+        r14 = interfaceinvoke $r11.<org.springframework.security.authentication.jaas.LoginExceptionResolver: org.springframework.security.core.AuthenticationException resolveException(javax.security.auth.login.LoginException)>($r10);
+
+        virtualinvoke r2.<org.springframework.security.authentication.jaas.AbstractJaasAuthenticationProvider: void publishFailureEvent(org.springframework.security.authentication.UsernamePasswordAuthenticationToken,org.springframework.security.core.AuthenticationException)>(r1, r14);
+
+        throw r14;
+
+        catch javax.security.auth.login.LoginException from label2 to label3 with label4;
+    }
+
+    private java.util.Set getAuthorities(java.util.Set)
+    {
+        java.util.HashSet $r0;
+        org.springframework.security.authentication.jaas.AuthorityGranter r7;
+        int i0, i1;
+        java.lang.String r11;
+        boolean $z0, $z1, $z2;
+        org.springframework.security.authentication.jaas.JaasGrantedAuthority $r12;
+        java.util.Iterator r2, r9;
+        java.util.Set r1, r8;
+        org.springframework.security.authentication.jaas.AuthorityGranter[] r6;
+        java.security.Principal r4;
+        java.lang.Object $r3, $r10;
+        org.springframework.security.authentication.jaas.AbstractJaasAuthenticationProvider r5;
+
+        r5 := @this: org.springframework.security.authentication.jaas.AbstractJaasAuthenticationProvider;
+
+        r1 := @parameter0: java.util.Set;
+
+        $r0 = new java.util.HashSet;
+
+        specialinvoke $r0.<java.util.HashSet: void <init>()>();
+
+        r2 = interfaceinvoke r1.<java.util.Set: java.util.Iterator iterator()>();
+
+     label1:
+        $z0 = interfaceinvoke r2.<java.util.Iterator: boolean hasNext()>();
+
+        if $z0 == false goto label6;
+
+        $r3 = interfaceinvoke r2.<java.util.Iterator: java.lang.Object next()>();
+
+        r4 = (java.security.Principal) $r3;
+
+        r6 = r5.<org.springframework.security.authentication.jaas.AbstractJaasAuthenticationProvider: org.springframework.security.authentication.jaas.AuthorityGranter[] authorityGranters>;
+
+        i0 = lengthof r6;
+
+        i1 = 0;
+
+     label2:
+        if i1 >= i0 goto label5;
+
+        r7 = r6[i1];
+
+        r8 = interfaceinvoke r7.<org.springframework.security.authentication.jaas.AuthorityGranter: java.util.Set grant(java.security.Principal)>(r4);
+
+        $z1 = staticinvoke <org.springframework.util.CollectionUtils: boolean isEmpty(java.util.Collection)>(r8);
+
+        if $z1 != 0 goto label4;
+
+        r9 = interfaceinvoke r8.<java.util.Set: java.util.Iterator iterator()>();
+
+     label3:
+        $z2 = interfaceinvoke r9.<java.util.Iterator: boolean hasNext()>();
+
+        if $z2 == false goto label4;
+
+        $r10 = interfaceinvoke r9.<java.util.Iterator: java.lang.Object next()>();
+
+        r11 = (java.lang.String) $r10;
+
+        $r12 = new org.springframework.security.authentication.jaas.JaasGrantedAuthority;
+
+        specialinvoke $r12.<org.springframework.security.authentication.jaas.JaasGrantedAuthority: void <init>(java.lang.String,java.security.Principal)>(r11, r4);
+
+        interfaceinvoke $r0.<java.util.Set: boolean add(java.lang.Object)>($r12);
+
+        goto label3;
+
+     label4:
+        i1 = i1 + 1;
+
+        goto label2;
+
+     label5:
+        goto label1;
+
+     label6:
+        return $r0;
+    }
+
+    protected abstract javax.security.auth.login.LoginContext createLoginContext(javax.security.auth.callback.CallbackHandler) throws javax.security.auth.login.LoginException;
+
+    protected void handleLogout(org.springframework.security.core.session.SessionDestroyedEvent)
+    {
+        javax.security.auth.login.LoginException $r9;
+        java.util.Iterator r2;
+        org.springframework.security.authentication.jaas.JaasAuthenticationToken r6;
+        javax.security.auth.login.LoginContext r11;
+        java.util.List r1;
+        org.springframework.security.core.context.SecurityContext r4;
+        java.lang.Object $r3;
+        org.apache.commons.logging.Log $r8, $r10;
+        org.springframework.security.authentication.jaas.AbstractJaasAuthenticationProvider r7;
+        org.springframework.security.core.session.SessionDestroyedEvent r0;
+        org.springframework.security.core.Authentication r5;
+        boolean $z0, $z1, $z2;
+
+        r7 := @this: org.springframework.security.authentication.jaas.AbstractJaasAuthenticationProvider;
+
+        r0 := @parameter0: org.springframework.security.core.session.SessionDestroyedEvent;
+
+        r1 = virtualinvoke r0.<org.springframework.security.core.session.SessionDestroyedEvent: java.util.List getSecurityContexts()>();
+
+        $z0 = interfaceinvoke r1.<java.util.List: boolean isEmpty()>();
+
+        if $z0 == false goto label1;
+
+        $r8 = r7.<org.springframework.security.authentication.jaas.AbstractJaasAuthenticationProvider: org.apache.commons.logging.Log log>;
+
+        interfaceinvoke $r8.<org.apache.commons.logging.Log: void debug(java.lang.Object)>("The destroyed session has no SecurityContexts");
+
+        return;
+
+     label1:
+        r2 = interfaceinvoke r1.<java.util.List: java.util.Iterator iterator()>();
+
+     label2:
+        $z1 = interfaceinvoke r2.<java.util.Iterator: boolean hasNext()>();
+
+        if $z1 == false goto label7;
+
+        $r3 = interfaceinvoke r2.<java.util.Iterator: java.lang.Object next()>();
+
+        r4 = (org.springframework.security.core.context.SecurityContext) $r3;
+
+        r5 = interfaceinvoke r4.<org.springframework.security.core.context.SecurityContext: org.springframework.security.core.Authentication getAuthentication()>();
+
+        if r5 == null goto label6;
+
+        $z2 = r5 instanceof org.springframework.security.authentication.jaas.JaasAuthenticationToken;
+
+        if $z2 == false goto label6;
+
+        r6 = (org.springframework.security.authentication.jaas.JaasAuthenticationToken) r5;
+
+     label3:
+        r11 = virtualinvoke r6.<org.springframework.security.authentication.jaas.JaasAuthenticationToken: javax.security.auth.login.LoginContext getLoginContext()>();
+
+        specialinvoke r7.<org.springframework.security.authentication.jaas.AbstractJaasAuthenticationProvider: void logout(org.springframework.security.authentication.jaas.JaasAuthenticationToken,javax.security.auth.login.LoginContext)>(r6, r11);
+
+     label4:
+        goto label6;
+
+     label5:
+        $r9 := @caughtexception;
+
+        $r10 = r7.<org.springframework.security.authentication.jaas.AbstractJaasAuthenticationProvider: org.apache.commons.logging.Log log>;
+
+        interfaceinvoke $r10.<org.apache.commons.logging.Log: void warn(java.lang.Object,java.lang.Throwable)>("Error error logging out of LoginContext", $r9);
+
+     label6:
+        goto label2;
+
+     label7:
+        return;
+
+        catch javax.security.auth.login.LoginException from label3 to label4 with label5;
+    }
+
+    private void logout(org.springframework.security.authentication.jaas.JaasAuthenticationToken, javax.security.auth.login.LoginContext) throws javax.security.auth.login.LoginException
+    {
+        org.springframework.security.authentication.jaas.JaasAuthenticationToken r2;
+        java.util.function.Supplier $r4, $r7;
+        javax.security.auth.login.LoginContext r0;
+        org.springframework.core.log.LogMessage $r5, $r8;
+        org.apache.commons.logging.Log $r3, $r6;
+        org.springframework.security.authentication.jaas.AbstractJaasAuthenticationProvider r1;
+
+        r1 := @this: org.springframework.security.authentication.jaas.AbstractJaasAuthenticationProvider;
+
+        r2 := @parameter0: org.springframework.security.authentication.jaas.JaasAuthenticationToken;
+
+        r0 := @parameter1: javax.security.auth.login.LoginContext;
+
+        if r0 == null goto label1;
+
+        $r6 = r1.<org.springframework.security.authentication.jaas.AbstractJaasAuthenticationProvider: org.apache.commons.logging.Log log>;
+
+        $r7 = staticinvoke <org.springframework.security.authentication.jaas.AbstractJaasAuthenticationProvider$lambda_logout_0__9: java.util.function.Supplier bootstrap$(org.springframework.security.authentication.jaas.JaasAuthenticationToken)>(r2);
+
+        $r8 = staticinvoke <org.springframework.core.log.LogMessage: org.springframework.core.log.LogMessage of(java.util.function.Supplier)>($r7);
+
+        interfaceinvoke $r6.<org.apache.commons.logging.Log: void debug(java.lang.Object)>($r8);
+
+        virtualinvoke r0.<javax.security.auth.login.LoginContext: void logout()>();
+
+        return;
+
+     label1:
+        $r3 = r1.<org.springframework.security.authentication.jaas.AbstractJaasAuthenticationProvider: org.apache.commons.logging.Log log>;
+
+        $r4 = staticinvoke <org.springframework.security.authentication.jaas.AbstractJaasAuthenticationProvider$lambda_logout_1__8: java.util.function.Supplier bootstrap$(org.springframework.security.authentication.jaas.JaasAuthenticationToken)>(r2);
+
+        $r5 = staticinvoke <org.springframework.core.log.LogMessage: org.springframework.core.log.LogMessage of(java.util.function.Supplier)>($r4);
+
+        interfaceinvoke $r3.<org.apache.commons.logging.Log: void debug(java.lang.Object)>($r5);
+
+        return;
+    }
+
+    public void onApplicationEvent(org.springframework.security.core.session.SessionDestroyedEvent)
+    {
+        org.springframework.security.authentication.jaas.AbstractJaasAuthenticationProvider r0;
+        org.springframework.security.core.session.SessionDestroyedEvent r1;
+
+        r0 := @this: org.springframework.security.authentication.jaas.AbstractJaasAuthenticationProvider;
+
+        r1 := @parameter0: org.springframework.security.core.session.SessionDestroyedEvent;
+
+        virtualinvoke r0.<org.springframework.security.authentication.jaas.AbstractJaasAuthenticationProvider: void handleLogout(org.springframework.security.core.session.SessionDestroyedEvent)>(r1);
+
+        return;
+    }
+
+    protected void publishFailureEvent(org.springframework.security.authentication.UsernamePasswordAuthenticationToken, org.springframework.security.core.AuthenticationException)
+    {
+        org.springframework.security.authentication.jaas.event.JaasAuthenticationFailedEvent $r2;
+        org.springframework.context.ApplicationEventPublisher $r1, $r5;
+        org.springframework.security.core.AuthenticationException r4;
+        org.springframework.security.authentication.jaas.AbstractJaasAuthenticationProvider r0;
+        org.springframework.security.authentication.UsernamePasswordAuthenticationToken r3;
+
+        r0 := @this: org.springframework.security.authentication.jaas.AbstractJaasAuthenticationProvider;
+
+        r3 := @parameter0: org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+
+        r4 := @parameter1: org.springframework.security.core.AuthenticationException;
+
+        $r1 = r0.<org.springframework.security.authentication.jaas.AbstractJaasAuthenticationProvider: org.springframework.context.ApplicationEventPublisher applicationEventPublisher>;
+
+        if $r1 == null goto label1;
+
+        $r5 = r0.<org.springframework.security.authentication.jaas.AbstractJaasAuthenticationProvider: org.springframework.context.ApplicationEventPublisher applicationEventPublisher>;
+
+        $r2 = new org.springframework.security.authentication.jaas.event.JaasAuthenticationFailedEvent;
+
+        specialinvoke $r2.<org.springframework.security.authentication.jaas.event.JaasAuthenticationFailedEvent: void <init>(org.springframework.security.core.Authentication,java.lang.Exception)>(r3, r4);
+
+        interfaceinvoke $r5.<org.springframework.context.ApplicationEventPublisher: void publishEvent(org.springframework.context.ApplicationEvent)>($r2);
+
+     label1:
+        return;
+    }
+
+    protected void publishSuccessEvent(org.springframework.security.authentication.UsernamePasswordAuthenticationToken)
+    {
+        org.springframework.security.authentication.jaas.event.JaasAuthenticationSuccessEvent $r2;
+        org.springframework.context.ApplicationEventPublisher $r1, $r4;
+        org.springframework.security.authentication.jaas.AbstractJaasAuthenticationProvider r0;
+        org.springframework.security.authentication.UsernamePasswordAuthenticationToken r3;
+
+        r0 := @this: org.springframework.security.authentication.jaas.AbstractJaasAuthenticationProvider;
+
+        r3 := @parameter0: org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+
+        $r1 = r0.<org.springframework.security.authentication.jaas.AbstractJaasAuthenticationProvider: org.springframework.context.ApplicationEventPublisher applicationEventPublisher>;
+
+        if $r1 == null goto label1;
+
+        $r4 = r0.<org.springframework.security.authentication.jaas.AbstractJaasAuthenticationProvider: org.springframework.context.ApplicationEventPublisher applicationEventPublisher>;
+
+        $r2 = new org.springframework.security.authentication.jaas.event.JaasAuthenticationSuccessEvent;
+
+        specialinvoke $r2.<org.springframework.security.authentication.jaas.event.JaasAuthenticationSuccessEvent: void <init>(org.springframework.security.core.Authentication)>(r3);
+
+        interfaceinvoke $r4.<org.springframework.context.ApplicationEventPublisher: void publishEvent(org.springframework.context.ApplicationEvent)>($r2);
+
+     label1:
+        return;
+    }
+
+    org.springframework.security.authentication.jaas.AuthorityGranter[] getAuthorityGranters()
+    {
+        org.springframework.security.authentication.jaas.AbstractJaasAuthenticationProvider r0;
+        org.springframework.security.authentication.jaas.AuthorityGranter[] $r1;
+
+        r0 := @this: org.springframework.security.authentication.jaas.AbstractJaasAuthenticationProvider;
+
+        $r1 = r0.<org.springframework.security.authentication.jaas.AbstractJaasAuthenticationProvider: org.springframework.security.authentication.jaas.AuthorityGranter[] authorityGranters>;
+
+        return $r1;
+    }
+
+    public void setAuthorityGranters(org.springframework.security.authentication.jaas.AuthorityGranter[])
+    {
+        org.springframework.security.authentication.jaas.AbstractJaasAuthenticationProvider r0;
+        org.springframework.security.authentication.jaas.AuthorityGranter[] r1;
+
+        r0 := @this: org.springframework.security.authentication.jaas.AbstractJaasAuthenticationProvider;
+
+        r1 := @parameter0: org.springframework.security.authentication.jaas.AuthorityGranter[];
+
+        r0.<org.springframework.security.authentication.jaas.AbstractJaasAuthenticationProvider: org.springframework.security.authentication.jaas.AuthorityGranter[] authorityGranters> = r1;
+
+        return;
+    }
+
+    org.springframework.security.authentication.jaas.JaasAuthenticationCallbackHandler[] getCallbackHandlers()
+    {
+        org.springframework.security.authentication.jaas.JaasAuthenticationCallbackHandler[] $r1;
+        org.springframework.security.authentication.jaas.AbstractJaasAuthenticationProvider r0;
+
+        r0 := @this: org.springframework.security.authentication.jaas.AbstractJaasAuthenticationProvider;
+
+        $r1 = r0.<org.springframework.security.authentication.jaas.AbstractJaasAuthenticationProvider: org.springframework.security.authentication.jaas.JaasAuthenticationCallbackHandler[] callbackHandlers>;
+
+        return $r1;
+    }
+
+    public void setCallbackHandlers(org.springframework.security.authentication.jaas.JaasAuthenticationCallbackHandler[])
+    {
+        org.springframework.security.authentication.jaas.JaasAuthenticationCallbackHandler[] r1;
+        org.springframework.security.authentication.jaas.AbstractJaasAuthenticationProvider r0;
+
+        r0 := @this: org.springframework.security.authentication.jaas.AbstractJaasAuthenticationProvider;
+
+        r1 := @parameter0: org.springframework.security.authentication.jaas.JaasAuthenticationCallbackHandler[];
+
+        r0.<org.springframework.security.authentication.jaas.AbstractJaasAuthenticationProvider: org.springframework.security.authentication.jaas.JaasAuthenticationCallbackHandler[] callbackHandlers> = r1;
+
+        return;
+    }
+
+    java.lang.String getLoginContextName()
+    {
+        org.springframework.security.authentication.jaas.AbstractJaasAuthenticationProvider r0;
+        java.lang.String $r1;
+
+        r0 := @this: org.springframework.security.authentication.jaas.AbstractJaasAuthenticationProvider;
+
+        $r1 = r0.<org.springframework.security.authentication.jaas.AbstractJaasAuthenticationProvider: java.lang.String loginContextName>;
+
+        return $r1;
+    }
+
+    public void setLoginContextName(java.lang.String)
+    {
+        org.springframework.security.authentication.jaas.AbstractJaasAuthenticationProvider r0;
+        java.lang.String r1;
+
+        r0 := @this: org.springframework.security.authentication.jaas.AbstractJaasAuthenticationProvider;
+
+        r1 := @parameter0: java.lang.String;
+
+        r0.<org.springframework.security.authentication.jaas.AbstractJaasAuthenticationProvider: java.lang.String loginContextName> = r1;
+
+        return;
+    }
+
+    org.springframework.security.authentication.jaas.LoginExceptionResolver getLoginExceptionResolver()
+    {
+        org.springframework.security.authentication.jaas.LoginExceptionResolver $r1;
+        org.springframework.security.authentication.jaas.AbstractJaasAuthenticationProvider r0;
+
+        r0 := @this: org.springframework.security.authentication.jaas.AbstractJaasAuthenticationProvider;
+
+        $r1 = r0.<org.springframework.security.authentication.jaas.AbstractJaasAuthenticationProvider: org.springframework.security.authentication.jaas.LoginExceptionResolver loginExceptionResolver>;
+
+        return $r1;
+    }
+
+    public void setLoginExceptionResolver(org.springframework.security.authentication.jaas.LoginExceptionResolver)
+    {
+        org.springframework.security.authentication.jaas.LoginExceptionResolver r1;
+        org.springframework.security.authentication.jaas.AbstractJaasAuthenticationProvider r0;
+
+        r0 := @this: org.springframework.security.authentication.jaas.AbstractJaasAuthenticationProvider;
+
+        r1 := @parameter0: org.springframework.security.authentication.jaas.LoginExceptionResolver;
+
+        r0.<org.springframework.security.authentication.jaas.AbstractJaasAuthenticationProvider: org.springframework.security.authentication.jaas.LoginExceptionResolver loginExceptionResolver> = r1;
+
+        return;
+    }
+
+    public boolean supports(java.lang.Class)
+    {
+        java.lang.Class r0, $r1;
+        org.springframework.security.authentication.jaas.AbstractJaasAuthenticationProvider r2;
+        boolean $z0;
+
+        r2 := @this: org.springframework.security.authentication.jaas.AbstractJaasAuthenticationProvider;
+
+        r0 := @parameter0: java.lang.Class;
+
+        $r1 = class "Lorg/springframework/security/authentication/UsernamePasswordAuthenticationToken;";
+
+        $z0 = virtualinvoke $r1.<java.lang.Class: boolean isAssignableFrom(java.lang.Class)>(r0);
+
+        return $z0;
+    }
+
+    public void setApplicationEventPublisher(org.springframework.context.ApplicationEventPublisher)
+    {
+        org.springframework.context.ApplicationEventPublisher r1;
+        org.springframework.security.authentication.jaas.AbstractJaasAuthenticationProvider r0;
+
+        r0 := @this: org.springframework.security.authentication.jaas.AbstractJaasAuthenticationProvider;
+
+        r1 := @parameter0: org.springframework.context.ApplicationEventPublisher;
+
+        r0.<org.springframework.security.authentication.jaas.AbstractJaasAuthenticationProvider: org.springframework.context.ApplicationEventPublisher applicationEventPublisher> = r1;
+
+        return;
+    }
+
+    protected org.springframework.context.ApplicationEventPublisher getApplicationEventPublisher()
+    {
+        org.springframework.context.ApplicationEventPublisher $r1;
+        org.springframework.security.authentication.jaas.AbstractJaasAuthenticationProvider r0;
+
+        r0 := @this: org.springframework.security.authentication.jaas.AbstractJaasAuthenticationProvider;
+
+        $r1 = r0.<org.springframework.security.authentication.jaas.AbstractJaasAuthenticationProvider: org.springframework.context.ApplicationEventPublisher applicationEventPublisher>;
+
+        return $r1;
+    }
+
+    public volatile void onApplicationEvent(org.springframework.context.ApplicationEvent)
+    {
+        org.springframework.context.ApplicationEvent r1;
+        org.springframework.security.authentication.jaas.AbstractJaasAuthenticationProvider r0;
+        org.springframework.security.core.session.SessionDestroyedEvent $r2;
+
+        r0 := @this: org.springframework.security.authentication.jaas.AbstractJaasAuthenticationProvider;
+
+        r1 := @parameter0: org.springframework.context.ApplicationEvent;
+
+        $r2 = (org.springframework.security.core.session.SessionDestroyedEvent) r1;
+
+        virtualinvoke r0.<org.springframework.security.authentication.jaas.AbstractJaasAuthenticationProvider: void onApplicationEvent(org.springframework.security.core.session.SessionDestroyedEvent)>($r2);
+
+        return;
+    }
+
+    public static java.lang.CharSequence lambda$logout$1(org.springframework.security.authentication.jaas.JaasAuthenticationToken)
+    {
+        org.springframework.security.authentication.jaas.JaasAuthenticationToken r1;
+        java.lang.StringBuilder $r0, $r3, $r4, $r5;
+        java.lang.Object $r2;
+        java.lang.String $r6;
+
+        r1 := @parameter0: org.springframework.security.authentication.jaas.JaasAuthenticationToken;
+
+        $r0 = new java.lang.StringBuilder;
+
+        specialinvoke $r0.<java.lang.StringBuilder: void <init>()>();
+
+        $r3 = virtualinvoke $r0.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("Cannot logout principal: [");
+
+        $r2 = virtualinvoke r1.<org.springframework.security.authentication.jaas.JaasAuthenticationToken: java.lang.Object getPrincipal()>();
+
+        $r4 = virtualinvoke $r3.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.Object)>($r2);
+
+        $r5 = virtualinvoke $r4.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("] from LoginContext. The LoginContext is unavailable");
+
+        $r6 = virtualinvoke $r5.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        return $r6;
+    }
+
+    public static java.lang.CharSequence lambda$logout$0(org.springframework.security.authentication.jaas.JaasAuthenticationToken)
+    {
+        org.springframework.security.authentication.jaas.JaasAuthenticationToken r1;
+        java.lang.StringBuilder $r0, $r3, $r4, $r5;
+        java.lang.Object $r2;
+        java.lang.String $r6;
+
+        r1 := @parameter0: org.springframework.security.authentication.jaas.JaasAuthenticationToken;
+
+        $r0 = new java.lang.StringBuilder;
+
+        specialinvoke $r0.<java.lang.StringBuilder: void <init>()>();
+
+        $r3 = virtualinvoke $r0.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("Logging principal: [");
+
+        $r2 = virtualinvoke r1.<org.springframework.security.authentication.jaas.JaasAuthenticationToken: java.lang.Object getPrincipal()>();
+
+        $r4 = virtualinvoke $r3.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.Object)>($r2);
+
+        $r5 = virtualinvoke $r4.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("] out of LoginContext");
+
+        $r6 = virtualinvoke $r5.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        return $r6;
+    }
+
+    static org.springframework.security.authentication.jaas.JaasAuthenticationCallbackHandler[] access$000(org.springframework.security.authentication.jaas.AbstractJaasAuthenticationProvider)
+    {
+        org.springframework.security.authentication.jaas.JaasAuthenticationCallbackHandler[] $r1;
+        org.springframework.security.authentication.jaas.AbstractJaasAuthenticationProvider r0;
+
+        r0 := @parameter0: org.springframework.security.authentication.jaas.AbstractJaasAuthenticationProvider;
+
+        $r1 = r0.<org.springframework.security.authentication.jaas.AbstractJaasAuthenticationProvider: org.springframework.security.authentication.jaas.JaasAuthenticationCallbackHandler[] callbackHandlers>;
+
+        return $r1;
+    }
+}

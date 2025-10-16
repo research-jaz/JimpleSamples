@@ -1,0 +1,2751 @@
+public final class com.github.benmanes.caffeine.cache.Caffeine extends java.lang.Object
+{
+    static final java.util.function.Supplier ENABLED_STATS_COUNTER_SUPPLIER;
+    static final java.lang.System$Logger logger;
+    static final double DEFAULT_LOAD_FACTOR;
+    static final int UNSET_INT;
+    static final int DEFAULT_INITIAL_CAPACITY;
+    static final int DEFAULT_EXPIRATION_NANOS;
+    static final int DEFAULT_REFRESH_NANOS;
+    boolean strictParsing;
+    boolean interner;
+    long maximumSize;
+    long maximumWeight;
+    int initialCapacity;
+    long expireAfterWriteNanos;
+    long expireAfterAccessNanos;
+    long refreshAfterWriteNanos;
+    com.github.benmanes.caffeine.cache.RemovalListener evictionListener;
+    com.github.benmanes.caffeine.cache.RemovalListener removalListener;
+    java.util.function.Supplier statsCounterSupplier;
+    com.github.benmanes.caffeine.cache.Weigher weigher;
+    com.github.benmanes.caffeine.cache.Expiry expiry;
+    com.github.benmanes.caffeine.cache.Scheduler scheduler;
+    java.util.concurrent.Executor executor;
+    com.github.benmanes.caffeine.cache.Ticker ticker;
+    com.github.benmanes.caffeine.cache.Caffeine$Strength keyStrength;
+    com.github.benmanes.caffeine.cache.Caffeine$Strength valueStrength;
+
+    private void <init>()
+    {
+        int $i1;
+        com.github.benmanes.caffeine.cache.Caffeine r0;
+
+        r0 := @this: com.github.benmanes.caffeine.cache.Caffeine;
+
+        specialinvoke r0.<java.lang.Object: void <init>()>();
+
+        r0.<com.github.benmanes.caffeine.cache.Caffeine: boolean strictParsing> = 1;
+
+        r0.<com.github.benmanes.caffeine.cache.Caffeine: long maximumSize> = -1L;
+
+        r0.<com.github.benmanes.caffeine.cache.Caffeine: long maximumWeight> = -1L;
+
+        $i1 = (int) -1;
+
+        r0.<com.github.benmanes.caffeine.cache.Caffeine: int initialCapacity> = $i1;
+
+        r0.<com.github.benmanes.caffeine.cache.Caffeine: long expireAfterWriteNanos> = -1L;
+
+        r0.<com.github.benmanes.caffeine.cache.Caffeine: long expireAfterAccessNanos> = -1L;
+
+        r0.<com.github.benmanes.caffeine.cache.Caffeine: long refreshAfterWriteNanos> = -1L;
+
+        return;
+    }
+
+    static transient void requireArgument(boolean, java.lang.String, java.lang.Object[])
+    {
+        java.lang.Object[] r2;
+        java.lang.String r1, $r3;
+        java.lang.IllegalArgumentException $r0;
+        boolean z0;
+
+        z0 := @parameter0: boolean;
+
+        r1 := @parameter1: java.lang.String;
+
+        r2 := @parameter2: java.lang.Object[];
+
+        if z0 != 0 goto label1;
+
+        $r0 = new java.lang.IllegalArgumentException;
+
+        $r3 = staticinvoke <java.lang.String: java.lang.String format(java.lang.String,java.lang.Object[])>(r1, r2);
+
+        specialinvoke $r0.<java.lang.IllegalArgumentException: void <init>(java.lang.String)>($r3);
+
+        throw $r0;
+
+     label1:
+        return;
+    }
+
+    static void requireArgument(boolean)
+    {
+        java.lang.IllegalArgumentException $r0;
+        boolean z0;
+
+        z0 := @parameter0: boolean;
+
+        if z0 != 0 goto label1;
+
+        $r0 = new java.lang.IllegalArgumentException;
+
+        specialinvoke $r0.<java.lang.IllegalArgumentException: void <init>()>();
+
+        throw $r0;
+
+     label1:
+        return;
+    }
+
+    static void requireState(boolean)
+    {
+        java.lang.IllegalStateException $r0;
+        boolean z0;
+
+        z0 := @parameter0: boolean;
+
+        if z0 != 0 goto label1;
+
+        $r0 = new java.lang.IllegalStateException;
+
+        specialinvoke $r0.<java.lang.IllegalStateException: void <init>()>();
+
+        throw $r0;
+
+     label1:
+        return;
+    }
+
+    static transient void requireState(boolean, java.lang.String, java.lang.Object[])
+    {
+        java.lang.IllegalStateException $r0;
+        java.lang.Object[] r2;
+        java.lang.String r1, $r3;
+        boolean z0;
+
+        z0 := @parameter0: boolean;
+
+        r1 := @parameter1: java.lang.String;
+
+        r2 := @parameter2: java.lang.Object[];
+
+        if z0 != 0 goto label1;
+
+        $r0 = new java.lang.IllegalStateException;
+
+        $r3 = staticinvoke <java.lang.String: java.lang.String format(java.lang.String,java.lang.Object[])>(r1, r2);
+
+        specialinvoke $r0.<java.lang.IllegalStateException: void <init>(java.lang.String)>($r3);
+
+        throw $r0;
+
+     label1:
+        return;
+    }
+
+    static int ceilingPowerOfTwo(int)
+    {
+        int i0, $i1, $i2, $i3, $i4;
+
+        i0 := @parameter0: int;
+
+        $i1 = i0 - 1;
+
+        $i2 = staticinvoke <java.lang.Integer: int numberOfLeadingZeros(int)>($i1);
+
+        $i3 = neg $i2;
+
+        $i4 = 1 << $i3;
+
+        return $i4;
+    }
+
+    static long ceilingPowerOfTwo(long)
+    {
+        int $i2, $i3;
+        long l0, $l1, $l4;
+
+        l0 := @parameter0: long;
+
+        $l1 = l0 - 1L;
+
+        $i2 = staticinvoke <java.lang.Long: int numberOfLeadingZeros(long)>($l1);
+
+        $i3 = neg $i2;
+
+        $l4 = 1L << $i3;
+
+        return $l4;
+    }
+
+    static int calculateHashMapCapacity(int)
+    {
+        int i0, $i1;
+        double $d0, $d1, $d2;
+
+        i0 := @parameter0: int;
+
+        $d0 = (double) i0;
+
+        $d1 = $d0 / 0.75;
+
+        $d2 = staticinvoke <java.lang.Math: double ceil(double)>($d1);
+
+        $i1 = (int) $d2;
+
+        return $i1;
+    }
+
+    static int calculateHashMapCapacity(java.lang.Iterable)
+    {
+        java.util.Collection $r1;
+        int $i0, $i1;
+        java.lang.Iterable r0;
+        boolean $z0;
+
+        r0 := @parameter0: java.lang.Iterable;
+
+        $z0 = r0 instanceof java.util.Collection;
+
+        if $z0 == false goto label1;
+
+        $r1 = (java.util.Collection) r0;
+
+        $i0 = interfaceinvoke $r1.<java.util.Collection: int size()>();
+
+        $i1 = staticinvoke <com.github.benmanes.caffeine.cache.Caffeine: int calculateHashMapCapacity(int)>($i0);
+
+        goto label2;
+
+     label1:
+        $i1 = 16;
+
+     label2:
+        return $i1;
+    }
+
+    public static com.github.benmanes.caffeine.cache.Caffeine newBuilder()
+    {
+        com.github.benmanes.caffeine.cache.Caffeine $r0;
+
+        $r0 = new com.github.benmanes.caffeine.cache.Caffeine;
+
+        specialinvoke $r0.<com.github.benmanes.caffeine.cache.Caffeine: void <init>()>();
+
+        return $r0;
+    }
+
+    static com.github.benmanes.caffeine.cache.BoundedLocalCache newWeakInterner()
+    {
+        com.github.benmanes.caffeine.cache.Caffeine $r0, $r2, r3;
+        java.util.concurrent.Executor $r1;
+        com.github.benmanes.caffeine.cache.BoundedLocalCache $r4;
+
+        $r0 = new com.github.benmanes.caffeine.cache.Caffeine;
+
+        specialinvoke $r0.<com.github.benmanes.caffeine.cache.Caffeine: void <init>()>();
+
+        $r1 = staticinvoke <com.github.benmanes.caffeine.cache.Caffeine$run__47: java.util.concurrent.Executor bootstrap$()>();
+
+        $r2 = virtualinvoke $r0.<com.github.benmanes.caffeine.cache.Caffeine: com.github.benmanes.caffeine.cache.Caffeine executor(java.util.concurrent.Executor)>($r1);
+
+        r3 = virtualinvoke $r2.<com.github.benmanes.caffeine.cache.Caffeine: com.github.benmanes.caffeine.cache.Caffeine weakKeys()>();
+
+        r3.<com.github.benmanes.caffeine.cache.Caffeine: boolean interner> = 1;
+
+        $r4 = staticinvoke <com.github.benmanes.caffeine.cache.LocalCacheFactory: com.github.benmanes.caffeine.cache.BoundedLocalCache newBoundedLocalCache(com.github.benmanes.caffeine.cache.Caffeine,com.github.benmanes.caffeine.cache.AsyncCacheLoader,boolean)>(r3, null, 0);
+
+        return $r4;
+    }
+
+    public static com.github.benmanes.caffeine.cache.Caffeine 'from'(com.github.benmanes.caffeine.cache.CaffeineSpec)
+    {
+        com.github.benmanes.caffeine.cache.Caffeine r1;
+        com.github.benmanes.caffeine.cache.CaffeineSpec r0;
+
+        r0 := @parameter0: com.github.benmanes.caffeine.cache.CaffeineSpec;
+
+        r1 = virtualinvoke r0.<com.github.benmanes.caffeine.cache.CaffeineSpec: com.github.benmanes.caffeine.cache.Caffeine toBuilder()>();
+
+        r1.<com.github.benmanes.caffeine.cache.Caffeine: boolean strictParsing> = 0;
+
+        return r1;
+    }
+
+    public static com.github.benmanes.caffeine.cache.Caffeine 'from'(java.lang.String)
+    {
+        com.github.benmanes.caffeine.cache.Caffeine $r2;
+        java.lang.String r0;
+        com.github.benmanes.caffeine.cache.CaffeineSpec $r1;
+
+        r0 := @parameter0: java.lang.String;
+
+        $r1 = staticinvoke <com.github.benmanes.caffeine.cache.CaffeineSpec: com.github.benmanes.caffeine.cache.CaffeineSpec parse(java.lang.String)>(r0);
+
+        $r2 = staticinvoke <com.github.benmanes.caffeine.cache.Caffeine: com.github.benmanes.caffeine.cache.Caffeine 'from'(com.github.benmanes.caffeine.cache.CaffeineSpec)>($r1);
+
+        return $r2;
+    }
+
+    public com.github.benmanes.caffeine.cache.Caffeine initialCapacity(int)
+    {
+        com.github.benmanes.caffeine.cache.Caffeine r0;
+        java.lang.Object[] $r1;
+        java.lang.Integer $r2;
+        int $i0, $i1, i2, $i4;
+        boolean $z0, $z1;
+
+        r0 := @this: com.github.benmanes.caffeine.cache.Caffeine;
+
+        i2 := @parameter0: int;
+
+        $i0 = r0.<com.github.benmanes.caffeine.cache.Caffeine: int initialCapacity>;
+
+        $i4 = (int) -1;
+
+        if $i0 != $i4 goto label1;
+
+        $z0 = 1;
+
+        goto label2;
+
+     label1:
+        $z0 = 0;
+
+     label2:
+        $r1 = newarray (java.lang.Object)[1];
+
+        $i1 = r0.<com.github.benmanes.caffeine.cache.Caffeine: int initialCapacity>;
+
+        $r2 = staticinvoke <java.lang.Integer: java.lang.Integer valueOf(int)>($i1);
+
+        $r1[0] = $r2;
+
+        staticinvoke <com.github.benmanes.caffeine.cache.Caffeine: void requireState(boolean,java.lang.String,java.lang.Object[])>($z0, "initial capacity was already set to %s", $r1);
+
+        if i2 < 0 goto label3;
+
+        $z1 = 1;
+
+        goto label4;
+
+     label3:
+        $z1 = 0;
+
+     label4:
+        staticinvoke <com.github.benmanes.caffeine.cache.Caffeine: void requireArgument(boolean)>($z1);
+
+        r0.<com.github.benmanes.caffeine.cache.Caffeine: int initialCapacity> = i2;
+
+        return r0;
+    }
+
+    boolean hasInitialCapacity()
+    {
+        com.github.benmanes.caffeine.cache.Caffeine r0;
+        int $i0, $i2;
+        boolean $z0;
+
+        r0 := @this: com.github.benmanes.caffeine.cache.Caffeine;
+
+        $i0 = r0.<com.github.benmanes.caffeine.cache.Caffeine: int initialCapacity>;
+
+        $i2 = (int) -1;
+
+        if $i0 == $i2 goto label1;
+
+        $z0 = 1;
+
+        goto label2;
+
+     label1:
+        $z0 = 0;
+
+     label2:
+        return $z0;
+    }
+
+    int getInitialCapacity()
+    {
+        int $i0;
+        com.github.benmanes.caffeine.cache.Caffeine r0;
+        boolean $z0;
+
+        r0 := @this: com.github.benmanes.caffeine.cache.Caffeine;
+
+        $z0 = virtualinvoke r0.<com.github.benmanes.caffeine.cache.Caffeine: boolean hasInitialCapacity()>();
+
+        if $z0 == false goto label1;
+
+        $i0 = r0.<com.github.benmanes.caffeine.cache.Caffeine: int initialCapacity>;
+
+        goto label2;
+
+     label1:
+        $i0 = 16;
+
+     label2:
+        return $i0;
+    }
+
+    public com.github.benmanes.caffeine.cache.Caffeine executor(java.util.concurrent.Executor)
+    {
+        com.github.benmanes.caffeine.cache.Caffeine r0;
+        java.lang.Object[] $r2;
+        java.util.concurrent.Executor $r1, $r3, r4, $r6;
+        java.lang.Object $r5;
+        boolean $z0;
+
+        r0 := @this: com.github.benmanes.caffeine.cache.Caffeine;
+
+        r4 := @parameter0: java.util.concurrent.Executor;
+
+        $r1 = r0.<com.github.benmanes.caffeine.cache.Caffeine: java.util.concurrent.Executor executor>;
+
+        if $r1 != null goto label1;
+
+        $z0 = 1;
+
+        goto label2;
+
+     label1:
+        $z0 = 0;
+
+     label2:
+        $r2 = newarray (java.lang.Object)[1];
+
+        $r3 = r0.<com.github.benmanes.caffeine.cache.Caffeine: java.util.concurrent.Executor executor>;
+
+        $r2[0] = $r3;
+
+        staticinvoke <com.github.benmanes.caffeine.cache.Caffeine: void requireState(boolean,java.lang.String,java.lang.Object[])>($z0, "executor was already set to %s", $r2);
+
+        $r5 = staticinvoke <java.util.Objects: java.lang.Object requireNonNull(java.lang.Object)>(r4);
+
+        $r6 = (java.util.concurrent.Executor) $r5;
+
+        r0.<com.github.benmanes.caffeine.cache.Caffeine: java.util.concurrent.Executor executor> = $r6;
+
+        return r0;
+    }
+
+    java.util.concurrent.Executor getExecutor()
+    {
+        com.github.benmanes.caffeine.cache.Caffeine r0;
+        java.util.concurrent.Executor $r1, $r2;
+
+        r0 := @this: com.github.benmanes.caffeine.cache.Caffeine;
+
+        $r1 = r0.<com.github.benmanes.caffeine.cache.Caffeine: java.util.concurrent.Executor executor>;
+
+        if $r1 != null goto label1;
+
+        $r2 = staticinvoke <java.util.concurrent.ForkJoinPool: java.util.concurrent.ForkJoinPool commonPool()>();
+
+        goto label2;
+
+     label1:
+        $r2 = r0.<com.github.benmanes.caffeine.cache.Caffeine: java.util.concurrent.Executor executor>;
+
+     label2:
+        return $r2;
+    }
+
+    public com.github.benmanes.caffeine.cache.Caffeine scheduler(com.github.benmanes.caffeine.cache.Scheduler)
+    {
+        com.github.benmanes.caffeine.cache.Caffeine r0;
+        java.lang.Object[] $r2;
+        com.github.benmanes.caffeine.cache.Scheduler $r1, $r3, r4, $r6;
+        java.lang.Object $r5;
+        boolean $z0;
+
+        r0 := @this: com.github.benmanes.caffeine.cache.Caffeine;
+
+        r4 := @parameter0: com.github.benmanes.caffeine.cache.Scheduler;
+
+        $r1 = r0.<com.github.benmanes.caffeine.cache.Caffeine: com.github.benmanes.caffeine.cache.Scheduler scheduler>;
+
+        if $r1 != null goto label1;
+
+        $z0 = 1;
+
+        goto label2;
+
+     label1:
+        $z0 = 0;
+
+     label2:
+        $r2 = newarray (java.lang.Object)[1];
+
+        $r3 = r0.<com.github.benmanes.caffeine.cache.Caffeine: com.github.benmanes.caffeine.cache.Scheduler scheduler>;
+
+        $r2[0] = $r3;
+
+        staticinvoke <com.github.benmanes.caffeine.cache.Caffeine: void requireState(boolean,java.lang.String,java.lang.Object[])>($z0, "scheduler was already set to %s", $r2);
+
+        $r5 = staticinvoke <java.util.Objects: java.lang.Object requireNonNull(java.lang.Object)>(r4);
+
+        $r6 = (com.github.benmanes.caffeine.cache.Scheduler) $r5;
+
+        r0.<com.github.benmanes.caffeine.cache.Caffeine: com.github.benmanes.caffeine.cache.Scheduler scheduler> = $r6;
+
+        return r0;
+    }
+
+    com.github.benmanes.caffeine.cache.Scheduler getScheduler()
+    {
+        com.github.benmanes.caffeine.cache.Caffeine r0;
+        com.github.benmanes.caffeine.cache.Scheduler $r1, $r2, $r3, $r4, $r5, $r6, $r7, $r8, $r9;
+
+        r0 := @this: com.github.benmanes.caffeine.cache.Caffeine;
+
+        $r1 = r0.<com.github.benmanes.caffeine.cache.Caffeine: com.github.benmanes.caffeine.cache.Scheduler scheduler>;
+
+        if $r1 == null goto label1;
+
+        $r3 = r0.<com.github.benmanes.caffeine.cache.Caffeine: com.github.benmanes.caffeine.cache.Scheduler scheduler>;
+
+        $r4 = staticinvoke <com.github.benmanes.caffeine.cache.Scheduler: com.github.benmanes.caffeine.cache.Scheduler disabledScheduler()>();
+
+        if $r3 != $r4 goto label2;
+
+     label1:
+        $r2 = staticinvoke <com.github.benmanes.caffeine.cache.Scheduler: com.github.benmanes.caffeine.cache.Scheduler disabledScheduler()>();
+
+        return $r2;
+
+     label2:
+        $r5 = r0.<com.github.benmanes.caffeine.cache.Caffeine: com.github.benmanes.caffeine.cache.Scheduler scheduler>;
+
+        $r6 = staticinvoke <com.github.benmanes.caffeine.cache.Scheduler: com.github.benmanes.caffeine.cache.Scheduler systemScheduler()>();
+
+        if $r5 != $r6 goto label3;
+
+        $r9 = r0.<com.github.benmanes.caffeine.cache.Caffeine: com.github.benmanes.caffeine.cache.Scheduler scheduler>;
+
+        return $r9;
+
+     label3:
+        $r7 = r0.<com.github.benmanes.caffeine.cache.Caffeine: com.github.benmanes.caffeine.cache.Scheduler scheduler>;
+
+        $r8 = staticinvoke <com.github.benmanes.caffeine.cache.Scheduler: com.github.benmanes.caffeine.cache.Scheduler guardedScheduler(com.github.benmanes.caffeine.cache.Scheduler)>($r7);
+
+        return $r8;
+    }
+
+    public com.github.benmanes.caffeine.cache.Caffeine maximumSize(long)
+    {
+        java.lang.Object[] $r1, $r3, $r6, $r7;
+        long $l0, $l2, $l3, $l5, l6;
+        com.github.benmanes.caffeine.cache.Weigher $r5;
+        byte $b1, $b4, $b7;
+        java.lang.Long $r2, $r4;
+        int $i8;
+        boolean $z0, $z1, $z2, $z3;
+        com.github.benmanes.caffeine.cache.Caffeine r0;
+
+        r0 := @this: com.github.benmanes.caffeine.cache.Caffeine;
+
+        l6 := @parameter0: long;
+
+        $l0 = r0.<com.github.benmanes.caffeine.cache.Caffeine: long maximumSize>;
+
+        $b1 = $l0 cmp -1L;
+
+        if $b1 != 0 goto label1;
+
+        $z0 = 1;
+
+        goto label2;
+
+     label1:
+        $z0 = 0;
+
+     label2:
+        $r1 = newarray (java.lang.Object)[1];
+
+        $l2 = r0.<com.github.benmanes.caffeine.cache.Caffeine: long maximumSize>;
+
+        $r2 = staticinvoke <java.lang.Long: java.lang.Long valueOf(long)>($l2);
+
+        $r1[0] = $r2;
+
+        staticinvoke <com.github.benmanes.caffeine.cache.Caffeine: void requireState(boolean,java.lang.String,java.lang.Object[])>($z0, "maximum size was already set to %s", $r1);
+
+        $l3 = r0.<com.github.benmanes.caffeine.cache.Caffeine: long maximumWeight>;
+
+        $b4 = $l3 cmp -1L;
+
+        if $b4 != 0 goto label3;
+
+        $z1 = 1;
+
+        goto label4;
+
+     label3:
+        $z1 = 0;
+
+     label4:
+        $r3 = newarray (java.lang.Object)[1];
+
+        $l5 = r0.<com.github.benmanes.caffeine.cache.Caffeine: long maximumWeight>;
+
+        $r4 = staticinvoke <java.lang.Long: java.lang.Long valueOf(long)>($l5);
+
+        $r3[0] = $r4;
+
+        staticinvoke <com.github.benmanes.caffeine.cache.Caffeine: void requireState(boolean,java.lang.String,java.lang.Object[])>($z1, "maximum weight was already set to %s", $r3);
+
+        $r5 = r0.<com.github.benmanes.caffeine.cache.Caffeine: com.github.benmanes.caffeine.cache.Weigher weigher>;
+
+        if $r5 != null goto label5;
+
+        $z2 = 1;
+
+        goto label6;
+
+     label5:
+        $z2 = 0;
+
+     label6:
+        $r6 = newarray (java.lang.Object)[0];
+
+        staticinvoke <com.github.benmanes.caffeine.cache.Caffeine: void requireState(boolean,java.lang.String,java.lang.Object[])>($z2, "maximum size can not be combined with weigher", $r6);
+
+        $b7 = l6 cmp 0L;
+
+        $i8 = (int) $b7;
+
+        if $i8 < 0 goto label7;
+
+        $z3 = 1;
+
+        goto label8;
+
+     label7:
+        $z3 = 0;
+
+     label8:
+        $r7 = newarray (java.lang.Object)[0];
+
+        staticinvoke <com.github.benmanes.caffeine.cache.Caffeine: void requireArgument(boolean,java.lang.String,java.lang.Object[])>($z3, "maximum size must not be negative", $r7);
+
+        r0.<com.github.benmanes.caffeine.cache.Caffeine: long maximumSize> = l6;
+
+        return r0;
+    }
+
+    public com.github.benmanes.caffeine.cache.Caffeine maximumWeight(long)
+    {
+        java.lang.Object[] $r1, $r3, $r5;
+        long $l0, $l2, $l3, $l5, l6;
+        byte $b1, $b4, $b7;
+        java.lang.Long $r2, $r4;
+        int $i8;
+        boolean $z0, $z1, $z2;
+        com.github.benmanes.caffeine.cache.Caffeine r0;
+
+        r0 := @this: com.github.benmanes.caffeine.cache.Caffeine;
+
+        l6 := @parameter0: long;
+
+        $l0 = r0.<com.github.benmanes.caffeine.cache.Caffeine: long maximumWeight>;
+
+        $b1 = $l0 cmp -1L;
+
+        if $b1 != 0 goto label1;
+
+        $z0 = 1;
+
+        goto label2;
+
+     label1:
+        $z0 = 0;
+
+     label2:
+        $r1 = newarray (java.lang.Object)[1];
+
+        $l2 = r0.<com.github.benmanes.caffeine.cache.Caffeine: long maximumWeight>;
+
+        $r2 = staticinvoke <java.lang.Long: java.lang.Long valueOf(long)>($l2);
+
+        $r1[0] = $r2;
+
+        staticinvoke <com.github.benmanes.caffeine.cache.Caffeine: void requireState(boolean,java.lang.String,java.lang.Object[])>($z0, "maximum weight was already set to %s", $r1);
+
+        $l3 = r0.<com.github.benmanes.caffeine.cache.Caffeine: long maximumSize>;
+
+        $b4 = $l3 cmp -1L;
+
+        if $b4 != 0 goto label3;
+
+        $z1 = 1;
+
+        goto label4;
+
+     label3:
+        $z1 = 0;
+
+     label4:
+        $r3 = newarray (java.lang.Object)[1];
+
+        $l5 = r0.<com.github.benmanes.caffeine.cache.Caffeine: long maximumSize>;
+
+        $r4 = staticinvoke <java.lang.Long: java.lang.Long valueOf(long)>($l5);
+
+        $r3[0] = $r4;
+
+        staticinvoke <com.github.benmanes.caffeine.cache.Caffeine: void requireState(boolean,java.lang.String,java.lang.Object[])>($z1, "maximum size was already set to %s", $r3);
+
+        $b7 = l6 cmp 0L;
+
+        $i8 = (int) $b7;
+
+        if $i8 < 0 goto label5;
+
+        $z2 = 1;
+
+        goto label6;
+
+     label5:
+        $z2 = 0;
+
+     label6:
+        $r5 = newarray (java.lang.Object)[0];
+
+        staticinvoke <com.github.benmanes.caffeine.cache.Caffeine: void requireArgument(boolean,java.lang.String,java.lang.Object[])>($z2, "maximum weight must not be negative", $r5);
+
+        r0.<com.github.benmanes.caffeine.cache.Caffeine: long maximumWeight> = l6;
+
+        return r0;
+    }
+
+    public com.github.benmanes.caffeine.cache.Caffeine weigher(com.github.benmanes.caffeine.cache.Weigher)
+    {
+        com.github.benmanes.caffeine.cache.Caffeine r1;
+        java.lang.Object[] $r3, $r5;
+        long $l0;
+        com.github.benmanes.caffeine.cache.Weigher r0, $r2, $r4;
+        byte $b1;
+        boolean $z0, $z1, $z2;
+
+        r1 := @this: com.github.benmanes.caffeine.cache.Caffeine;
+
+        r0 := @parameter0: com.github.benmanes.caffeine.cache.Weigher;
+
+        staticinvoke <java.util.Objects: java.lang.Object requireNonNull(java.lang.Object)>(r0);
+
+        $r2 = r1.<com.github.benmanes.caffeine.cache.Caffeine: com.github.benmanes.caffeine.cache.Weigher weigher>;
+
+        if $r2 != null goto label1;
+
+        $z1 = 1;
+
+        goto label2;
+
+     label1:
+        $z1 = 0;
+
+     label2:
+        $r3 = newarray (java.lang.Object)[1];
+
+        $r4 = r1.<com.github.benmanes.caffeine.cache.Caffeine: com.github.benmanes.caffeine.cache.Weigher weigher>;
+
+        $r3[0] = $r4;
+
+        staticinvoke <com.github.benmanes.caffeine.cache.Caffeine: void requireState(boolean,java.lang.String,java.lang.Object[])>($z1, "weigher was already set to %s", $r3);
+
+        $z0 = r1.<com.github.benmanes.caffeine.cache.Caffeine: boolean strictParsing>;
+
+        if $z0 == false goto label3;
+
+        $l0 = r1.<com.github.benmanes.caffeine.cache.Caffeine: long maximumSize>;
+
+        $b1 = $l0 cmp -1L;
+
+        if $b1 != 0 goto label4;
+
+     label3:
+        $z2 = 1;
+
+        goto label5;
+
+     label4:
+        $z2 = 0;
+
+     label5:
+        $r5 = newarray (java.lang.Object)[0];
+
+        staticinvoke <com.github.benmanes.caffeine.cache.Caffeine: void requireState(boolean,java.lang.String,java.lang.Object[])>($z2, "weigher can not be combined with maximum size", $r5);
+
+        r1.<com.github.benmanes.caffeine.cache.Caffeine: com.github.benmanes.caffeine.cache.Weigher weigher> = r0;
+
+        return r1;
+    }
+
+    boolean evicts()
+    {
+        com.github.benmanes.caffeine.cache.Caffeine r0;
+        byte $b1;
+        long $l0;
+        boolean $z0;
+
+        r0 := @this: com.github.benmanes.caffeine.cache.Caffeine;
+
+        $l0 = virtualinvoke r0.<com.github.benmanes.caffeine.cache.Caffeine: long getMaximum()>();
+
+        $b1 = $l0 cmp -1L;
+
+        if $b1 == false goto label1;
+
+        $z0 = 1;
+
+        goto label2;
+
+     label1:
+        $z0 = 0;
+
+     label2:
+        return $z0;
+    }
+
+    boolean isWeighted()
+    {
+        com.github.benmanes.caffeine.cache.Caffeine r0;
+        com.github.benmanes.caffeine.cache.Weigher $r1;
+        boolean $z0;
+
+        r0 := @this: com.github.benmanes.caffeine.cache.Caffeine;
+
+        $r1 = r0.<com.github.benmanes.caffeine.cache.Caffeine: com.github.benmanes.caffeine.cache.Weigher weigher>;
+
+        if $r1 == null goto label1;
+
+        $z0 = 1;
+
+        goto label2;
+
+     label1:
+        $z0 = 0;
+
+     label2:
+        return $z0;
+    }
+
+    long getMaximum()
+    {
+        com.github.benmanes.caffeine.cache.Caffeine r0;
+        long $l0;
+        boolean $z0;
+
+        r0 := @this: com.github.benmanes.caffeine.cache.Caffeine;
+
+        $z0 = virtualinvoke r0.<com.github.benmanes.caffeine.cache.Caffeine: boolean isWeighted()>();
+
+        if $z0 == false goto label1;
+
+        $l0 = r0.<com.github.benmanes.caffeine.cache.Caffeine: long maximumWeight>;
+
+        goto label2;
+
+     label1:
+        $l0 = r0.<com.github.benmanes.caffeine.cache.Caffeine: long maximumSize>;
+
+     label2:
+        return $l0;
+    }
+
+    com.github.benmanes.caffeine.cache.Weigher getWeigher(boolean)
+    {
+        com.github.benmanes.caffeine.cache.Caffeine r0;
+        com.github.benmanes.caffeine.cache.Async$AsyncWeigher $r7;
+        com.github.benmanes.caffeine.cache.Weigher $r1, $r2, $r3, $r4, $r5, $r6;
+        boolean z0;
+
+        r0 := @this: com.github.benmanes.caffeine.cache.Caffeine;
+
+        z0 := @parameter0: boolean;
+
+        $r1 = r0.<com.github.benmanes.caffeine.cache.Caffeine: com.github.benmanes.caffeine.cache.Weigher weigher>;
+
+        if $r1 == null goto label1;
+
+        $r2 = r0.<com.github.benmanes.caffeine.cache.Caffeine: com.github.benmanes.caffeine.cache.Weigher weigher>;
+
+        $r3 = staticinvoke <com.github.benmanes.caffeine.cache.Weigher: com.github.benmanes.caffeine.cache.Weigher singletonWeigher()>();
+
+        if $r2 != $r3 goto label2;
+
+     label1:
+        $r5 = staticinvoke <com.github.benmanes.caffeine.cache.Weigher: com.github.benmanes.caffeine.cache.Weigher singletonWeigher()>();
+
+        goto label3;
+
+     label2:
+        $r4 = r0.<com.github.benmanes.caffeine.cache.Caffeine: com.github.benmanes.caffeine.cache.Weigher weigher>;
+
+        $r5 = staticinvoke <com.github.benmanes.caffeine.cache.Weigher: com.github.benmanes.caffeine.cache.Weigher boundedWeigher(com.github.benmanes.caffeine.cache.Weigher)>($r4);
+
+     label3:
+        if z0 == false goto label4;
+
+        $r7 = new com.github.benmanes.caffeine.cache.Async$AsyncWeigher;
+
+        $r6 = $r7;
+
+        specialinvoke $r7.<com.github.benmanes.caffeine.cache.Async$AsyncWeigher: void <init>(com.github.benmanes.caffeine.cache.Weigher)>($r5);
+
+        goto label5;
+
+     label4:
+        $r6 = $r5;
+
+     label5:
+        return $r6;
+    }
+
+    public com.github.benmanes.caffeine.cache.Caffeine weakKeys()
+    {
+        com.github.benmanes.caffeine.cache.Caffeine r0;
+        java.lang.Object[] $r2;
+        com.github.benmanes.caffeine.cache.Caffeine$Strength $r1, $r3, $r4;
+        boolean $z0;
+
+        r0 := @this: com.github.benmanes.caffeine.cache.Caffeine;
+
+        $r1 = r0.<com.github.benmanes.caffeine.cache.Caffeine: com.github.benmanes.caffeine.cache.Caffeine$Strength keyStrength>;
+
+        if $r1 != null goto label1;
+
+        $z0 = 1;
+
+        goto label2;
+
+     label1:
+        $z0 = 0;
+
+     label2:
+        $r2 = newarray (java.lang.Object)[1];
+
+        $r3 = r0.<com.github.benmanes.caffeine.cache.Caffeine: com.github.benmanes.caffeine.cache.Caffeine$Strength keyStrength>;
+
+        $r2[0] = $r3;
+
+        staticinvoke <com.github.benmanes.caffeine.cache.Caffeine: void requireState(boolean,java.lang.String,java.lang.Object[])>($z0, "Key strength was already set to %s", $r2);
+
+        $r4 = <com.github.benmanes.caffeine.cache.Caffeine$Strength: com.github.benmanes.caffeine.cache.Caffeine$Strength WEAK>;
+
+        r0.<com.github.benmanes.caffeine.cache.Caffeine: com.github.benmanes.caffeine.cache.Caffeine$Strength keyStrength> = $r4;
+
+        return r0;
+    }
+
+    boolean isStrongKeys()
+    {
+        com.github.benmanes.caffeine.cache.Caffeine r0;
+        com.github.benmanes.caffeine.cache.Caffeine$Strength $r1;
+        boolean $z0;
+
+        r0 := @this: com.github.benmanes.caffeine.cache.Caffeine;
+
+        $r1 = r0.<com.github.benmanes.caffeine.cache.Caffeine: com.github.benmanes.caffeine.cache.Caffeine$Strength keyStrength>;
+
+        if $r1 != null goto label1;
+
+        $z0 = 1;
+
+        goto label2;
+
+     label1:
+        $z0 = 0;
+
+     label2:
+        return $z0;
+    }
+
+    public com.github.benmanes.caffeine.cache.Caffeine weakValues()
+    {
+        com.github.benmanes.caffeine.cache.Caffeine r0;
+        java.lang.Object[] $r2;
+        com.github.benmanes.caffeine.cache.Caffeine$Strength $r1, $r3, $r4;
+        boolean $z0;
+
+        r0 := @this: com.github.benmanes.caffeine.cache.Caffeine;
+
+        $r1 = r0.<com.github.benmanes.caffeine.cache.Caffeine: com.github.benmanes.caffeine.cache.Caffeine$Strength valueStrength>;
+
+        if $r1 != null goto label1;
+
+        $z0 = 1;
+
+        goto label2;
+
+     label1:
+        $z0 = 0;
+
+     label2:
+        $r2 = newarray (java.lang.Object)[1];
+
+        $r3 = r0.<com.github.benmanes.caffeine.cache.Caffeine: com.github.benmanes.caffeine.cache.Caffeine$Strength valueStrength>;
+
+        $r2[0] = $r3;
+
+        staticinvoke <com.github.benmanes.caffeine.cache.Caffeine: void requireState(boolean,java.lang.String,java.lang.Object[])>($z0, "Value strength was already set to %s", $r2);
+
+        $r4 = <com.github.benmanes.caffeine.cache.Caffeine$Strength: com.github.benmanes.caffeine.cache.Caffeine$Strength WEAK>;
+
+        r0.<com.github.benmanes.caffeine.cache.Caffeine: com.github.benmanes.caffeine.cache.Caffeine$Strength valueStrength> = $r4;
+
+        return r0;
+    }
+
+    boolean isStrongValues()
+    {
+        com.github.benmanes.caffeine.cache.Caffeine r0;
+        com.github.benmanes.caffeine.cache.Caffeine$Strength $r1;
+        boolean $z0;
+
+        r0 := @this: com.github.benmanes.caffeine.cache.Caffeine;
+
+        $r1 = r0.<com.github.benmanes.caffeine.cache.Caffeine: com.github.benmanes.caffeine.cache.Caffeine$Strength valueStrength>;
+
+        if $r1 != null goto label1;
+
+        $z0 = 1;
+
+        goto label2;
+
+     label1:
+        $z0 = 0;
+
+     label2:
+        return $z0;
+    }
+
+    boolean isWeakValues()
+    {
+        com.github.benmanes.caffeine.cache.Caffeine r0;
+        com.github.benmanes.caffeine.cache.Caffeine$Strength $r1, $r2;
+        boolean $z0;
+
+        r0 := @this: com.github.benmanes.caffeine.cache.Caffeine;
+
+        $r2 = r0.<com.github.benmanes.caffeine.cache.Caffeine: com.github.benmanes.caffeine.cache.Caffeine$Strength valueStrength>;
+
+        $r1 = <com.github.benmanes.caffeine.cache.Caffeine$Strength: com.github.benmanes.caffeine.cache.Caffeine$Strength WEAK>;
+
+        if $r2 != $r1 goto label1;
+
+        $z0 = 1;
+
+        goto label2;
+
+     label1:
+        $z0 = 0;
+
+     label2:
+        return $z0;
+    }
+
+    public com.github.benmanes.caffeine.cache.Caffeine softValues()
+    {
+        com.github.benmanes.caffeine.cache.Caffeine r0;
+        java.lang.Object[] $r2;
+        com.github.benmanes.caffeine.cache.Caffeine$Strength $r1, $r3, $r4;
+        boolean $z0;
+
+        r0 := @this: com.github.benmanes.caffeine.cache.Caffeine;
+
+        $r1 = r0.<com.github.benmanes.caffeine.cache.Caffeine: com.github.benmanes.caffeine.cache.Caffeine$Strength valueStrength>;
+
+        if $r1 != null goto label1;
+
+        $z0 = 1;
+
+        goto label2;
+
+     label1:
+        $z0 = 0;
+
+     label2:
+        $r2 = newarray (java.lang.Object)[1];
+
+        $r3 = r0.<com.github.benmanes.caffeine.cache.Caffeine: com.github.benmanes.caffeine.cache.Caffeine$Strength valueStrength>;
+
+        $r2[0] = $r3;
+
+        staticinvoke <com.github.benmanes.caffeine.cache.Caffeine: void requireState(boolean,java.lang.String,java.lang.Object[])>($z0, "Value strength was already set to %s", $r2);
+
+        $r4 = <com.github.benmanes.caffeine.cache.Caffeine$Strength: com.github.benmanes.caffeine.cache.Caffeine$Strength SOFT>;
+
+        r0.<com.github.benmanes.caffeine.cache.Caffeine: com.github.benmanes.caffeine.cache.Caffeine$Strength valueStrength> = $r4;
+
+        return r0;
+    }
+
+    public com.github.benmanes.caffeine.cache.Caffeine expireAfterWrite(java.time.Duration)
+    {
+        java.util.concurrent.TimeUnit $r2;
+        com.github.benmanes.caffeine.cache.Caffeine r0, $r3;
+        java.time.Duration r1;
+        long $l0;
+
+        r0 := @this: com.github.benmanes.caffeine.cache.Caffeine;
+
+        r1 := @parameter0: java.time.Duration;
+
+        $l0 = staticinvoke <com.github.benmanes.caffeine.cache.Caffeine: long saturatedToNanos(java.time.Duration)>(r1);
+
+        $r2 = <java.util.concurrent.TimeUnit: java.util.concurrent.TimeUnit NANOSECONDS>;
+
+        $r3 = virtualinvoke r0.<com.github.benmanes.caffeine.cache.Caffeine: com.github.benmanes.caffeine.cache.Caffeine expireAfterWrite(long,java.util.concurrent.TimeUnit)>($l0, $r2);
+
+        return $r3;
+    }
+
+    public com.github.benmanes.caffeine.cache.Caffeine expireAfterWrite(long, java.util.concurrent.TimeUnit)
+    {
+        java.lang.Object[] $r1, $r4, $r5;
+        long $l0, $l2, l3, $l5;
+        byte $b1, $b4;
+        java.lang.Long $r2, $r6;
+        int $i6;
+        com.github.benmanes.caffeine.cache.Expiry $r3;
+        boolean $z0, $z1, $z2;
+        com.github.benmanes.caffeine.cache.Caffeine r0;
+        java.util.concurrent.TimeUnit r7;
+
+        r0 := @this: com.github.benmanes.caffeine.cache.Caffeine;
+
+        l3 := @parameter0: long;
+
+        r7 := @parameter1: java.util.concurrent.TimeUnit;
+
+        $l0 = r0.<com.github.benmanes.caffeine.cache.Caffeine: long expireAfterWriteNanos>;
+
+        $b1 = $l0 cmp -1L;
+
+        if $b1 != 0 goto label1;
+
+        $z0 = 1;
+
+        goto label2;
+
+     label1:
+        $z0 = 0;
+
+     label2:
+        $r1 = newarray (java.lang.Object)[1];
+
+        $l2 = r0.<com.github.benmanes.caffeine.cache.Caffeine: long expireAfterWriteNanos>;
+
+        $r2 = staticinvoke <java.lang.Long: java.lang.Long valueOf(long)>($l2);
+
+        $r1[0] = $r2;
+
+        staticinvoke <com.github.benmanes.caffeine.cache.Caffeine: void requireState(boolean,java.lang.String,java.lang.Object[])>($z0, "expireAfterWrite was already set to %s ns", $r1);
+
+        $r3 = r0.<com.github.benmanes.caffeine.cache.Caffeine: com.github.benmanes.caffeine.cache.Expiry expiry>;
+
+        if $r3 != null goto label3;
+
+        $z1 = 1;
+
+        goto label4;
+
+     label3:
+        $z1 = 0;
+
+     label4:
+        $r4 = newarray (java.lang.Object)[0];
+
+        staticinvoke <com.github.benmanes.caffeine.cache.Caffeine: void requireState(boolean,java.lang.String,java.lang.Object[])>($z1, "expireAfterWrite may not be used with variable expiration", $r4);
+
+        $b4 = l3 cmp 0L;
+
+        $i6 = (int) $b4;
+
+        if $i6 < 0 goto label5;
+
+        $z2 = 1;
+
+        goto label6;
+
+     label5:
+        $z2 = 0;
+
+     label6:
+        $r5 = newarray (java.lang.Object)[2];
+
+        $r6 = staticinvoke <java.lang.Long: java.lang.Long valueOf(long)>(l3);
+
+        $r5[0] = $r6;
+
+        $r5[1] = r7;
+
+        staticinvoke <com.github.benmanes.caffeine.cache.Caffeine: void requireArgument(boolean,java.lang.String,java.lang.Object[])>($z2, "duration cannot be negative: %s %s", $r5);
+
+        $l5 = virtualinvoke r7.<java.util.concurrent.TimeUnit: long toNanos(long)>(l3);
+
+        r0.<com.github.benmanes.caffeine.cache.Caffeine: long expireAfterWriteNanos> = $l5;
+
+        return r0;
+    }
+
+    long getExpiresAfterWriteNanos()
+    {
+        com.github.benmanes.caffeine.cache.Caffeine r0;
+        long $l0;
+        boolean $z0;
+
+        r0 := @this: com.github.benmanes.caffeine.cache.Caffeine;
+
+        $z0 = virtualinvoke r0.<com.github.benmanes.caffeine.cache.Caffeine: boolean expiresAfterWrite()>();
+
+        if $z0 == false goto label1;
+
+        $l0 = r0.<com.github.benmanes.caffeine.cache.Caffeine: long expireAfterWriteNanos>;
+
+        goto label2;
+
+     label1:
+        $l0 = 0L;
+
+     label2:
+        return $l0;
+    }
+
+    boolean expiresAfterWrite()
+    {
+        com.github.benmanes.caffeine.cache.Caffeine r0;
+        byte $b1;
+        long $l0;
+        boolean $z0;
+
+        r0 := @this: com.github.benmanes.caffeine.cache.Caffeine;
+
+        $l0 = r0.<com.github.benmanes.caffeine.cache.Caffeine: long expireAfterWriteNanos>;
+
+        $b1 = $l0 cmp -1L;
+
+        if $b1 == false goto label1;
+
+        $z0 = 1;
+
+        goto label2;
+
+     label1:
+        $z0 = 0;
+
+     label2:
+        return $z0;
+    }
+
+    public com.github.benmanes.caffeine.cache.Caffeine expireAfterAccess(java.time.Duration)
+    {
+        java.util.concurrent.TimeUnit $r2;
+        com.github.benmanes.caffeine.cache.Caffeine r0, $r3;
+        java.time.Duration r1;
+        long $l0;
+
+        r0 := @this: com.github.benmanes.caffeine.cache.Caffeine;
+
+        r1 := @parameter0: java.time.Duration;
+
+        $l0 = staticinvoke <com.github.benmanes.caffeine.cache.Caffeine: long saturatedToNanos(java.time.Duration)>(r1);
+
+        $r2 = <java.util.concurrent.TimeUnit: java.util.concurrent.TimeUnit NANOSECONDS>;
+
+        $r3 = virtualinvoke r0.<com.github.benmanes.caffeine.cache.Caffeine: com.github.benmanes.caffeine.cache.Caffeine expireAfterAccess(long,java.util.concurrent.TimeUnit)>($l0, $r2);
+
+        return $r3;
+    }
+
+    public com.github.benmanes.caffeine.cache.Caffeine expireAfterAccess(long, java.util.concurrent.TimeUnit)
+    {
+        java.lang.Object[] $r1, $r4, $r5;
+        long $l0, $l2, l3, $l5;
+        byte $b1, $b4;
+        java.lang.Long $r2, $r6;
+        int $i6;
+        com.github.benmanes.caffeine.cache.Expiry $r3;
+        boolean $z0, $z1, $z2;
+        com.github.benmanes.caffeine.cache.Caffeine r0;
+        java.util.concurrent.TimeUnit r7;
+
+        r0 := @this: com.github.benmanes.caffeine.cache.Caffeine;
+
+        l3 := @parameter0: long;
+
+        r7 := @parameter1: java.util.concurrent.TimeUnit;
+
+        $l0 = r0.<com.github.benmanes.caffeine.cache.Caffeine: long expireAfterAccessNanos>;
+
+        $b1 = $l0 cmp -1L;
+
+        if $b1 != 0 goto label1;
+
+        $z0 = 1;
+
+        goto label2;
+
+     label1:
+        $z0 = 0;
+
+     label2:
+        $r1 = newarray (java.lang.Object)[1];
+
+        $l2 = r0.<com.github.benmanes.caffeine.cache.Caffeine: long expireAfterAccessNanos>;
+
+        $r2 = staticinvoke <java.lang.Long: java.lang.Long valueOf(long)>($l2);
+
+        $r1[0] = $r2;
+
+        staticinvoke <com.github.benmanes.caffeine.cache.Caffeine: void requireState(boolean,java.lang.String,java.lang.Object[])>($z0, "expireAfterAccess was already set to %s ns", $r1);
+
+        $r3 = r0.<com.github.benmanes.caffeine.cache.Caffeine: com.github.benmanes.caffeine.cache.Expiry expiry>;
+
+        if $r3 != null goto label3;
+
+        $z1 = 1;
+
+        goto label4;
+
+     label3:
+        $z1 = 0;
+
+     label4:
+        $r4 = newarray (java.lang.Object)[0];
+
+        staticinvoke <com.github.benmanes.caffeine.cache.Caffeine: void requireState(boolean,java.lang.String,java.lang.Object[])>($z1, "expireAfterAccess may not be used with variable expiration", $r4);
+
+        $b4 = l3 cmp 0L;
+
+        $i6 = (int) $b4;
+
+        if $i6 < 0 goto label5;
+
+        $z2 = 1;
+
+        goto label6;
+
+     label5:
+        $z2 = 0;
+
+     label6:
+        $r5 = newarray (java.lang.Object)[2];
+
+        $r6 = staticinvoke <java.lang.Long: java.lang.Long valueOf(long)>(l3);
+
+        $r5[0] = $r6;
+
+        $r5[1] = r7;
+
+        staticinvoke <com.github.benmanes.caffeine.cache.Caffeine: void requireArgument(boolean,java.lang.String,java.lang.Object[])>($z2, "duration cannot be negative: %s %s", $r5);
+
+        $l5 = virtualinvoke r7.<java.util.concurrent.TimeUnit: long toNanos(long)>(l3);
+
+        r0.<com.github.benmanes.caffeine.cache.Caffeine: long expireAfterAccessNanos> = $l5;
+
+        return r0;
+    }
+
+    long getExpiresAfterAccessNanos()
+    {
+        com.github.benmanes.caffeine.cache.Caffeine r0;
+        long $l0;
+        boolean $z0;
+
+        r0 := @this: com.github.benmanes.caffeine.cache.Caffeine;
+
+        $z0 = virtualinvoke r0.<com.github.benmanes.caffeine.cache.Caffeine: boolean expiresAfterAccess()>();
+
+        if $z0 == false goto label1;
+
+        $l0 = r0.<com.github.benmanes.caffeine.cache.Caffeine: long expireAfterAccessNanos>;
+
+        goto label2;
+
+     label1:
+        $l0 = 0L;
+
+     label2:
+        return $l0;
+    }
+
+    boolean expiresAfterAccess()
+    {
+        com.github.benmanes.caffeine.cache.Caffeine r0;
+        byte $b1;
+        long $l0;
+        boolean $z0;
+
+        r0 := @this: com.github.benmanes.caffeine.cache.Caffeine;
+
+        $l0 = r0.<com.github.benmanes.caffeine.cache.Caffeine: long expireAfterAccessNanos>;
+
+        $b1 = $l0 cmp -1L;
+
+        if $b1 == false goto label1;
+
+        $z0 = 1;
+
+        goto label2;
+
+     label1:
+        $z0 = 0;
+
+     label2:
+        return $z0;
+    }
+
+    public com.github.benmanes.caffeine.cache.Caffeine expireAfter(com.github.benmanes.caffeine.cache.Expiry)
+    {
+        com.github.benmanes.caffeine.cache.Caffeine r1;
+        java.lang.Object[] $r3, $r5, $r6;
+        long $l0, $l2;
+        byte $b1, $b3;
+        com.github.benmanes.caffeine.cache.Expiry r0, $r2, $r4;
+        boolean $z0, $z1, $z2;
+
+        r1 := @this: com.github.benmanes.caffeine.cache.Caffeine;
+
+        r0 := @parameter0: com.github.benmanes.caffeine.cache.Expiry;
+
+        staticinvoke <java.util.Objects: java.lang.Object requireNonNull(java.lang.Object)>(r0);
+
+        $r2 = r1.<com.github.benmanes.caffeine.cache.Caffeine: com.github.benmanes.caffeine.cache.Expiry expiry>;
+
+        if $r2 != null goto label1;
+
+        $z0 = 1;
+
+        goto label2;
+
+     label1:
+        $z0 = 0;
+
+     label2:
+        $r3 = newarray (java.lang.Object)[1];
+
+        $r4 = r1.<com.github.benmanes.caffeine.cache.Caffeine: com.github.benmanes.caffeine.cache.Expiry expiry>;
+
+        $r3[0] = $r4;
+
+        staticinvoke <com.github.benmanes.caffeine.cache.Caffeine: void requireState(boolean,java.lang.String,java.lang.Object[])>($z0, "Expiry was already set to %s", $r3);
+
+        $l0 = r1.<com.github.benmanes.caffeine.cache.Caffeine: long expireAfterAccessNanos>;
+
+        $b1 = $l0 cmp -1L;
+
+        if $b1 != 0 goto label3;
+
+        $z1 = 1;
+
+        goto label4;
+
+     label3:
+        $z1 = 0;
+
+     label4:
+        $r5 = newarray (java.lang.Object)[0];
+
+        staticinvoke <com.github.benmanes.caffeine.cache.Caffeine: void requireState(boolean,java.lang.String,java.lang.Object[])>($z1, "Expiry may not be used with expiresAfterAccess", $r5);
+
+        $l2 = r1.<com.github.benmanes.caffeine.cache.Caffeine: long expireAfterWriteNanos>;
+
+        $b3 = $l2 cmp -1L;
+
+        if $b3 != 0 goto label5;
+
+        $z2 = 1;
+
+        goto label6;
+
+     label5:
+        $z2 = 0;
+
+     label6:
+        $r6 = newarray (java.lang.Object)[0];
+
+        staticinvoke <com.github.benmanes.caffeine.cache.Caffeine: void requireState(boolean,java.lang.String,java.lang.Object[])>($z2, "Expiry may not be used with expiresAfterWrite", $r6);
+
+        r1.<com.github.benmanes.caffeine.cache.Caffeine: com.github.benmanes.caffeine.cache.Expiry expiry> = r0;
+
+        return r1;
+    }
+
+    boolean expiresVariable()
+    {
+        com.github.benmanes.caffeine.cache.Caffeine r0;
+        com.github.benmanes.caffeine.cache.Expiry $r1;
+        boolean $z0;
+
+        r0 := @this: com.github.benmanes.caffeine.cache.Caffeine;
+
+        $r1 = r0.<com.github.benmanes.caffeine.cache.Caffeine: com.github.benmanes.caffeine.cache.Expiry expiry>;
+
+        if $r1 == null goto label1;
+
+        $z0 = 1;
+
+        goto label2;
+
+     label1:
+        $z0 = 0;
+
+     label2:
+        return $z0;
+    }
+
+    com.github.benmanes.caffeine.cache.Expiry getExpiry(boolean)
+    {
+        com.github.benmanes.caffeine.cache.Caffeine r0;
+        com.github.benmanes.caffeine.cache.Async$AsyncExpiry $r2;
+        com.github.benmanes.caffeine.cache.Expiry $r1, $r3, $r4;
+        boolean z0;
+
+        r0 := @this: com.github.benmanes.caffeine.cache.Caffeine;
+
+        z0 := @parameter0: boolean;
+
+        if z0 == false goto label1;
+
+        $r1 = r0.<com.github.benmanes.caffeine.cache.Caffeine: com.github.benmanes.caffeine.cache.Expiry expiry>;
+
+        if $r1 == null goto label1;
+
+        $r2 = new com.github.benmanes.caffeine.cache.Async$AsyncExpiry;
+
+        $r4 = $r2;
+
+        $r3 = r0.<com.github.benmanes.caffeine.cache.Caffeine: com.github.benmanes.caffeine.cache.Expiry expiry>;
+
+        specialinvoke $r2.<com.github.benmanes.caffeine.cache.Async$AsyncExpiry: void <init>(com.github.benmanes.caffeine.cache.Expiry)>($r3);
+
+        goto label2;
+
+     label1:
+        $r4 = r0.<com.github.benmanes.caffeine.cache.Caffeine: com.github.benmanes.caffeine.cache.Expiry expiry>;
+
+     label2:
+        return $r4;
+    }
+
+    public com.github.benmanes.caffeine.cache.Caffeine refreshAfterWrite(java.time.Duration)
+    {
+        java.util.concurrent.TimeUnit $r2;
+        com.github.benmanes.caffeine.cache.Caffeine r0, $r3;
+        java.time.Duration r1;
+        long $l0;
+
+        r0 := @this: com.github.benmanes.caffeine.cache.Caffeine;
+
+        r1 := @parameter0: java.time.Duration;
+
+        $l0 = staticinvoke <com.github.benmanes.caffeine.cache.Caffeine: long saturatedToNanos(java.time.Duration)>(r1);
+
+        $r2 = <java.util.concurrent.TimeUnit: java.util.concurrent.TimeUnit NANOSECONDS>;
+
+        $r3 = virtualinvoke r0.<com.github.benmanes.caffeine.cache.Caffeine: com.github.benmanes.caffeine.cache.Caffeine refreshAfterWrite(long,java.util.concurrent.TimeUnit)>($l0, $r2);
+
+        return $r3;
+    }
+
+    public com.github.benmanes.caffeine.cache.Caffeine refreshAfterWrite(long, java.util.concurrent.TimeUnit)
+    {
+        com.github.benmanes.caffeine.cache.Caffeine r1;
+        java.lang.Object[] $r2, $r4;
+        long $l0, $l2, l3, $l5;
+        java.util.concurrent.TimeUnit r0;
+        byte $b1, $b4;
+        java.lang.Long $r3, $r5;
+        int $i6;
+        boolean $z0, $z1;
+
+        r1 := @this: com.github.benmanes.caffeine.cache.Caffeine;
+
+        l3 := @parameter0: long;
+
+        r0 := @parameter1: java.util.concurrent.TimeUnit;
+
+        staticinvoke <java.util.Objects: java.lang.Object requireNonNull(java.lang.Object)>(r0);
+
+        $l0 = r1.<com.github.benmanes.caffeine.cache.Caffeine: long refreshAfterWriteNanos>;
+
+        $b1 = $l0 cmp -1L;
+
+        if $b1 != 0 goto label1;
+
+        $z0 = 1;
+
+        goto label2;
+
+     label1:
+        $z0 = 0;
+
+     label2:
+        $r2 = newarray (java.lang.Object)[1];
+
+        $l2 = r1.<com.github.benmanes.caffeine.cache.Caffeine: long refreshAfterWriteNanos>;
+
+        $r3 = staticinvoke <java.lang.Long: java.lang.Long valueOf(long)>($l2);
+
+        $r2[0] = $r3;
+
+        staticinvoke <com.github.benmanes.caffeine.cache.Caffeine: void requireState(boolean,java.lang.String,java.lang.Object[])>($z0, "refreshAfterWriteNanos was already set to %s ns", $r2);
+
+        $b4 = l3 cmp 0L;
+
+        $i6 = (int) $b4;
+
+        if $i6 <= 0 goto label3;
+
+        $z1 = 1;
+
+        goto label4;
+
+     label3:
+        $z1 = 0;
+
+     label4:
+        $r4 = newarray (java.lang.Object)[2];
+
+        $r5 = staticinvoke <java.lang.Long: java.lang.Long valueOf(long)>(l3);
+
+        $r4[0] = $r5;
+
+        $r4[1] = r0;
+
+        staticinvoke <com.github.benmanes.caffeine.cache.Caffeine: void requireArgument(boolean,java.lang.String,java.lang.Object[])>($z1, "duration must be positive: %s %s", $r4);
+
+        $l5 = virtualinvoke r0.<java.util.concurrent.TimeUnit: long toNanos(long)>(l3);
+
+        r1.<com.github.benmanes.caffeine.cache.Caffeine: long refreshAfterWriteNanos> = $l5;
+
+        return r1;
+    }
+
+    long getRefreshAfterWriteNanos()
+    {
+        com.github.benmanes.caffeine.cache.Caffeine r0;
+        long $l0;
+        boolean $z0;
+
+        r0 := @this: com.github.benmanes.caffeine.cache.Caffeine;
+
+        $z0 = virtualinvoke r0.<com.github.benmanes.caffeine.cache.Caffeine: boolean refreshAfterWrite()>();
+
+        if $z0 == false goto label1;
+
+        $l0 = r0.<com.github.benmanes.caffeine.cache.Caffeine: long refreshAfterWriteNanos>;
+
+        goto label2;
+
+     label1:
+        $l0 = 0L;
+
+     label2:
+        return $l0;
+    }
+
+    boolean refreshAfterWrite()
+    {
+        com.github.benmanes.caffeine.cache.Caffeine r0;
+        byte $b1;
+        long $l0;
+        boolean $z0;
+
+        r0 := @this: com.github.benmanes.caffeine.cache.Caffeine;
+
+        $l0 = r0.<com.github.benmanes.caffeine.cache.Caffeine: long refreshAfterWriteNanos>;
+
+        $b1 = $l0 cmp -1L;
+
+        if $b1 == false goto label1;
+
+        $z0 = 1;
+
+        goto label2;
+
+     label1:
+        $z0 = 0;
+
+     label2:
+        return $z0;
+    }
+
+    public com.github.benmanes.caffeine.cache.Caffeine ticker(com.github.benmanes.caffeine.cache.Ticker)
+    {
+        com.github.benmanes.caffeine.cache.Ticker $r1, $r3, r4, $r6;
+        com.github.benmanes.caffeine.cache.Caffeine r0;
+        java.lang.Object[] $r2;
+        java.lang.Object $r5;
+        boolean $z0;
+
+        r0 := @this: com.github.benmanes.caffeine.cache.Caffeine;
+
+        r4 := @parameter0: com.github.benmanes.caffeine.cache.Ticker;
+
+        $r1 = r0.<com.github.benmanes.caffeine.cache.Caffeine: com.github.benmanes.caffeine.cache.Ticker ticker>;
+
+        if $r1 != null goto label1;
+
+        $z0 = 1;
+
+        goto label2;
+
+     label1:
+        $z0 = 0;
+
+     label2:
+        $r2 = newarray (java.lang.Object)[1];
+
+        $r3 = r0.<com.github.benmanes.caffeine.cache.Caffeine: com.github.benmanes.caffeine.cache.Ticker ticker>;
+
+        $r2[0] = $r3;
+
+        staticinvoke <com.github.benmanes.caffeine.cache.Caffeine: void requireState(boolean,java.lang.String,java.lang.Object[])>($z0, "Ticker was already set to %s", $r2);
+
+        $r5 = staticinvoke <java.util.Objects: java.lang.Object requireNonNull(java.lang.Object)>(r4);
+
+        $r6 = (com.github.benmanes.caffeine.cache.Ticker) $r5;
+
+        r0.<com.github.benmanes.caffeine.cache.Caffeine: com.github.benmanes.caffeine.cache.Ticker ticker> = $r6;
+
+        return r0;
+    }
+
+    com.github.benmanes.caffeine.cache.Ticker getTicker()
+    {
+        com.github.benmanes.caffeine.cache.Ticker $r1, $r2;
+        com.github.benmanes.caffeine.cache.Caffeine r0;
+        boolean $z0, $z1, $z2, $z3, $z4, $z5;
+
+        r0 := @this: com.github.benmanes.caffeine.cache.Caffeine;
+
+        $z0 = virtualinvoke r0.<com.github.benmanes.caffeine.cache.Caffeine: boolean expiresVariable()>();
+
+        if $z0 != 0 goto label1;
+
+        $z1 = virtualinvoke r0.<com.github.benmanes.caffeine.cache.Caffeine: boolean expiresAfterAccess()>();
+
+        if $z1 != 0 goto label1;
+
+        $z2 = virtualinvoke r0.<com.github.benmanes.caffeine.cache.Caffeine: boolean expiresAfterWrite()>();
+
+        if $z2 != 0 goto label1;
+
+        $z3 = virtualinvoke r0.<com.github.benmanes.caffeine.cache.Caffeine: boolean refreshAfterWrite()>();
+
+        if $z3 != 0 goto label1;
+
+        $z4 = virtualinvoke r0.<com.github.benmanes.caffeine.cache.Caffeine: boolean isRecordingStats()>();
+
+        if $z4 == false goto label2;
+
+     label1:
+        $z5 = 1;
+
+        goto label3;
+
+     label2:
+        $z5 = 0;
+
+     label3:
+        if $z5 == false goto label5;
+
+        $r1 = r0.<com.github.benmanes.caffeine.cache.Caffeine: com.github.benmanes.caffeine.cache.Ticker ticker>;
+
+        if $r1 != null goto label4;
+
+        $r2 = staticinvoke <com.github.benmanes.caffeine.cache.Ticker: com.github.benmanes.caffeine.cache.Ticker systemTicker()>();
+
+        goto label6;
+
+     label4:
+        $r2 = r0.<com.github.benmanes.caffeine.cache.Caffeine: com.github.benmanes.caffeine.cache.Ticker ticker>;
+
+        goto label6;
+
+     label5:
+        $r2 = staticinvoke <com.github.benmanes.caffeine.cache.Ticker: com.github.benmanes.caffeine.cache.Ticker disabledTicker()>();
+
+     label6:
+        return $r2;
+    }
+
+    public com.github.benmanes.caffeine.cache.Caffeine evictionListener(com.github.benmanes.caffeine.cache.RemovalListener)
+    {
+        com.github.benmanes.caffeine.cache.Caffeine r0;
+        java.lang.Object[] $r2;
+        java.lang.Object $r5;
+        com.github.benmanes.caffeine.cache.RemovalListener $r1, $r3, r4, $r6;
+        boolean $z0;
+
+        r0 := @this: com.github.benmanes.caffeine.cache.Caffeine;
+
+        r4 := @parameter0: com.github.benmanes.caffeine.cache.RemovalListener;
+
+        $r1 = r0.<com.github.benmanes.caffeine.cache.Caffeine: com.github.benmanes.caffeine.cache.RemovalListener evictionListener>;
+
+        if $r1 != null goto label1;
+
+        $z0 = 1;
+
+        goto label2;
+
+     label1:
+        $z0 = 0;
+
+     label2:
+        $r2 = newarray (java.lang.Object)[1];
+
+        $r3 = r0.<com.github.benmanes.caffeine.cache.Caffeine: com.github.benmanes.caffeine.cache.RemovalListener evictionListener>;
+
+        $r2[0] = $r3;
+
+        staticinvoke <com.github.benmanes.caffeine.cache.Caffeine: void requireState(boolean,java.lang.String,java.lang.Object[])>($z0, "eviction listener was already set to %s", $r2);
+
+        $r5 = staticinvoke <java.util.Objects: java.lang.Object requireNonNull(java.lang.Object)>(r4);
+
+        $r6 = (com.github.benmanes.caffeine.cache.RemovalListener) $r5;
+
+        r0.<com.github.benmanes.caffeine.cache.Caffeine: com.github.benmanes.caffeine.cache.RemovalListener evictionListener> = $r6;
+
+        return r0;
+    }
+
+    com.github.benmanes.caffeine.cache.RemovalListener getEvictionListener(boolean)
+    {
+        com.github.benmanes.caffeine.cache.Caffeine r0;
+        com.github.benmanes.caffeine.cache.RemovalListener r1, $r3;
+        com.github.benmanes.caffeine.cache.Async$AsyncEvictionListener $r2;
+        boolean z0;
+
+        r0 := @this: com.github.benmanes.caffeine.cache.Caffeine;
+
+        z0 := @parameter0: boolean;
+
+        r1 = r0.<com.github.benmanes.caffeine.cache.Caffeine: com.github.benmanes.caffeine.cache.RemovalListener evictionListener>;
+
+        if z0 == false goto label1;
+
+        if r1 == null goto label1;
+
+        $r2 = new com.github.benmanes.caffeine.cache.Async$AsyncEvictionListener;
+
+        $r3 = $r2;
+
+        specialinvoke $r2.<com.github.benmanes.caffeine.cache.Async$AsyncEvictionListener: void <init>(com.github.benmanes.caffeine.cache.RemovalListener)>(r1);
+
+        goto label2;
+
+     label1:
+        $r3 = r1;
+
+     label2:
+        return $r3;
+    }
+
+    public com.github.benmanes.caffeine.cache.Caffeine removalListener(com.github.benmanes.caffeine.cache.RemovalListener)
+    {
+        com.github.benmanes.caffeine.cache.Caffeine r0;
+        java.lang.Object[] $r2;
+        java.lang.Object $r5;
+        com.github.benmanes.caffeine.cache.RemovalListener $r1, $r3, r4, $r6;
+        boolean $z0;
+
+        r0 := @this: com.github.benmanes.caffeine.cache.Caffeine;
+
+        r4 := @parameter0: com.github.benmanes.caffeine.cache.RemovalListener;
+
+        $r1 = r0.<com.github.benmanes.caffeine.cache.Caffeine: com.github.benmanes.caffeine.cache.RemovalListener removalListener>;
+
+        if $r1 != null goto label1;
+
+        $z0 = 1;
+
+        goto label2;
+
+     label1:
+        $z0 = 0;
+
+     label2:
+        $r2 = newarray (java.lang.Object)[1];
+
+        $r3 = r0.<com.github.benmanes.caffeine.cache.Caffeine: com.github.benmanes.caffeine.cache.RemovalListener removalListener>;
+
+        $r2[0] = $r3;
+
+        staticinvoke <com.github.benmanes.caffeine.cache.Caffeine: void requireState(boolean,java.lang.String,java.lang.Object[])>($z0, "removal listener was already set to %s", $r2);
+
+        $r5 = staticinvoke <java.util.Objects: java.lang.Object requireNonNull(java.lang.Object)>(r4);
+
+        $r6 = (com.github.benmanes.caffeine.cache.RemovalListener) $r5;
+
+        r0.<com.github.benmanes.caffeine.cache.Caffeine: com.github.benmanes.caffeine.cache.RemovalListener removalListener> = $r6;
+
+        return r0;
+    }
+
+    com.github.benmanes.caffeine.cache.RemovalListener getRemovalListener(boolean)
+    {
+        com.github.benmanes.caffeine.cache.Caffeine r0;
+        com.github.benmanes.caffeine.cache.Async$AsyncRemovalListener $r2;
+        java.util.concurrent.Executor $r3;
+        com.github.benmanes.caffeine.cache.RemovalListener r1, $r4;
+        boolean z0;
+
+        r0 := @this: com.github.benmanes.caffeine.cache.Caffeine;
+
+        z0 := @parameter0: boolean;
+
+        r1 = r0.<com.github.benmanes.caffeine.cache.Caffeine: com.github.benmanes.caffeine.cache.RemovalListener removalListener>;
+
+        if z0 == false goto label1;
+
+        if r1 == null goto label1;
+
+        $r2 = new com.github.benmanes.caffeine.cache.Async$AsyncRemovalListener;
+
+        $r4 = $r2;
+
+        $r3 = virtualinvoke r0.<com.github.benmanes.caffeine.cache.Caffeine: java.util.concurrent.Executor getExecutor()>();
+
+        specialinvoke $r2.<com.github.benmanes.caffeine.cache.Async$AsyncRemovalListener: void <init>(com.github.benmanes.caffeine.cache.RemovalListener,java.util.concurrent.Executor)>(r1, $r3);
+
+        goto label2;
+
+     label1:
+        $r4 = r1;
+
+     label2:
+        return $r4;
+    }
+
+    public com.github.benmanes.caffeine.cache.Caffeine recordStats()
+    {
+        com.github.benmanes.caffeine.cache.Caffeine r0;
+        java.lang.Object[] $r2;
+        java.util.function.Supplier $r1, $r3;
+        boolean $z0;
+
+        r0 := @this: com.github.benmanes.caffeine.cache.Caffeine;
+
+        $r1 = r0.<com.github.benmanes.caffeine.cache.Caffeine: java.util.function.Supplier statsCounterSupplier>;
+
+        if $r1 != null goto label1;
+
+        $z0 = 1;
+
+        goto label2;
+
+     label1:
+        $z0 = 0;
+
+     label2:
+        $r2 = newarray (java.lang.Object)[0];
+
+        staticinvoke <com.github.benmanes.caffeine.cache.Caffeine: void requireState(boolean,java.lang.String,java.lang.Object[])>($z0, "Statistics recording was already set", $r2);
+
+        $r3 = <com.github.benmanes.caffeine.cache.Caffeine: java.util.function.Supplier ENABLED_STATS_COUNTER_SUPPLIER>;
+
+        r0.<com.github.benmanes.caffeine.cache.Caffeine: java.util.function.Supplier statsCounterSupplier> = $r3;
+
+        return r0;
+    }
+
+    public com.github.benmanes.caffeine.cache.Caffeine recordStats(java.util.function.Supplier)
+    {
+        com.github.benmanes.caffeine.cache.Caffeine r0;
+        java.lang.Object[] $r2;
+        java.util.function.Supplier $r1, r3, $r4;
+        boolean $z0;
+
+        r0 := @this: com.github.benmanes.caffeine.cache.Caffeine;
+
+        r3 := @parameter0: java.util.function.Supplier;
+
+        $r1 = r0.<com.github.benmanes.caffeine.cache.Caffeine: java.util.function.Supplier statsCounterSupplier>;
+
+        if $r1 != null goto label1;
+
+        $z0 = 1;
+
+        goto label2;
+
+     label1:
+        $z0 = 0;
+
+     label2:
+        $r2 = newarray (java.lang.Object)[0];
+
+        staticinvoke <com.github.benmanes.caffeine.cache.Caffeine: void requireState(boolean,java.lang.String,java.lang.Object[])>($z0, "Statistics recording was already set", $r2);
+
+        staticinvoke <java.util.Objects: java.lang.Object requireNonNull(java.lang.Object)>(r3);
+
+        $r4 = staticinvoke <com.github.benmanes.caffeine.cache.Caffeine$lambda_recordStats_0__48: java.util.function.Supplier bootstrap$(java.util.function.Supplier)>(r3);
+
+        r0.<com.github.benmanes.caffeine.cache.Caffeine: java.util.function.Supplier statsCounterSupplier> = $r4;
+
+        return r0;
+    }
+
+    boolean isRecordingStats()
+    {
+        com.github.benmanes.caffeine.cache.Caffeine r0;
+        java.util.function.Supplier $r1;
+        boolean $z0;
+
+        r0 := @this: com.github.benmanes.caffeine.cache.Caffeine;
+
+        $r1 = r0.<com.github.benmanes.caffeine.cache.Caffeine: java.util.function.Supplier statsCounterSupplier>;
+
+        if $r1 == null goto label1;
+
+        $z0 = 1;
+
+        goto label2;
+
+     label1:
+        $z0 = 0;
+
+     label2:
+        return $z0;
+    }
+
+    java.util.function.Supplier getStatsCounterSupplier()
+    {
+        com.github.benmanes.caffeine.cache.Caffeine r0;
+        java.util.function.Supplier $r1, $r2;
+
+        r0 := @this: com.github.benmanes.caffeine.cache.Caffeine;
+
+        $r1 = r0.<com.github.benmanes.caffeine.cache.Caffeine: java.util.function.Supplier statsCounterSupplier>;
+
+        if $r1 != null goto label1;
+
+        $r2 = staticinvoke <com.github.benmanes.caffeine.cache.Caffeine$disabledStatsCounter__49: java.util.function.Supplier bootstrap$()>();
+
+        goto label2;
+
+     label1:
+        $r2 = r0.<com.github.benmanes.caffeine.cache.Caffeine: java.util.function.Supplier statsCounterSupplier>;
+
+     label2:
+        return $r2;
+    }
+
+    boolean isBounded()
+    {
+        com.github.benmanes.caffeine.cache.Caffeine r0;
+        long $l0, $l2, $l4, $l6;
+        byte $b1, $b3, $b5, $b7;
+        com.github.benmanes.caffeine.cache.Expiry $r1;
+        com.github.benmanes.caffeine.cache.Caffeine$Strength $r2, $r3;
+        boolean $z0;
+
+        r0 := @this: com.github.benmanes.caffeine.cache.Caffeine;
+
+        $l0 = r0.<com.github.benmanes.caffeine.cache.Caffeine: long maximumSize>;
+
+        $b1 = $l0 cmp -1L;
+
+        if $b1 != 0 goto label1;
+
+        $l2 = r0.<com.github.benmanes.caffeine.cache.Caffeine: long maximumWeight>;
+
+        $b3 = $l2 cmp -1L;
+
+        if $b3 != 0 goto label1;
+
+        $l4 = r0.<com.github.benmanes.caffeine.cache.Caffeine: long expireAfterAccessNanos>;
+
+        $b5 = $l4 cmp -1L;
+
+        if $b5 != 0 goto label1;
+
+        $l6 = r0.<com.github.benmanes.caffeine.cache.Caffeine: long expireAfterWriteNanos>;
+
+        $b7 = $l6 cmp -1L;
+
+        if $b7 != 0 goto label1;
+
+        $r1 = r0.<com.github.benmanes.caffeine.cache.Caffeine: com.github.benmanes.caffeine.cache.Expiry expiry>;
+
+        if $r1 != null goto label1;
+
+        $r2 = r0.<com.github.benmanes.caffeine.cache.Caffeine: com.github.benmanes.caffeine.cache.Caffeine$Strength keyStrength>;
+
+        if $r2 != null goto label1;
+
+        $r3 = r0.<com.github.benmanes.caffeine.cache.Caffeine: com.github.benmanes.caffeine.cache.Caffeine$Strength valueStrength>;
+
+        if $r3 == null goto label2;
+
+     label1:
+        $z0 = 1;
+
+        goto label3;
+
+     label2:
+        $z0 = 0;
+
+     label3:
+        return $z0;
+    }
+
+    public com.github.benmanes.caffeine.cache.Cache build()
+    {
+        com.github.benmanes.caffeine.cache.Caffeine r0;
+        com.github.benmanes.caffeine.cache.BoundedLocalCache$BoundedLocalManualCache $r2;
+        com.github.benmanes.caffeine.cache.UnboundedLocalCache$UnboundedLocalManualCache $r3;
+        com.github.benmanes.caffeine.cache.LocalManualCache $r1;
+        boolean $z0;
+
+        r0 := @this: com.github.benmanes.caffeine.cache.Caffeine;
+
+        virtualinvoke r0.<com.github.benmanes.caffeine.cache.Caffeine: void requireWeightWithWeigher()>();
+
+        virtualinvoke r0.<com.github.benmanes.caffeine.cache.Caffeine: void requireNonLoadingCache()>();
+
+        $z0 = virtualinvoke r0.<com.github.benmanes.caffeine.cache.Caffeine: boolean isBounded()>();
+
+        if $z0 == false goto label1;
+
+        $r2 = new com.github.benmanes.caffeine.cache.BoundedLocalCache$BoundedLocalManualCache;
+
+        $r1 = $r2;
+
+        specialinvoke $r2.<com.github.benmanes.caffeine.cache.BoundedLocalCache$BoundedLocalManualCache: void <init>(com.github.benmanes.caffeine.cache.Caffeine)>(r0);
+
+        goto label2;
+
+     label1:
+        $r3 = new com.github.benmanes.caffeine.cache.UnboundedLocalCache$UnboundedLocalManualCache;
+
+        $r1 = $r3;
+
+        specialinvoke $r3.<com.github.benmanes.caffeine.cache.UnboundedLocalCache$UnboundedLocalManualCache: void <init>(com.github.benmanes.caffeine.cache.Caffeine)>(r0);
+
+     label2:
+        return $r1;
+    }
+
+    public com.github.benmanes.caffeine.cache.LoadingCache build(com.github.benmanes.caffeine.cache.CacheLoader)
+    {
+        com.github.benmanes.caffeine.cache.Caffeine r0;
+        com.github.benmanes.caffeine.cache.CacheLoader r1;
+        com.github.benmanes.caffeine.cache.LocalLoadingCache $r2;
+        com.github.benmanes.caffeine.cache.BoundedLocalCache$BoundedLocalLoadingCache $r3;
+        com.github.benmanes.caffeine.cache.UnboundedLocalCache$UnboundedLocalLoadingCache $r4;
+        boolean $z0, $z1;
+
+        r0 := @this: com.github.benmanes.caffeine.cache.Caffeine;
+
+        r1 := @parameter0: com.github.benmanes.caffeine.cache.CacheLoader;
+
+        virtualinvoke r0.<com.github.benmanes.caffeine.cache.Caffeine: void requireWeightWithWeigher()>();
+
+        $z0 = virtualinvoke r0.<com.github.benmanes.caffeine.cache.Caffeine: boolean isBounded()>();
+
+        if $z0 != 0 goto label1;
+
+        $z1 = virtualinvoke r0.<com.github.benmanes.caffeine.cache.Caffeine: boolean refreshAfterWrite()>();
+
+        if $z1 == false goto label2;
+
+     label1:
+        $r3 = new com.github.benmanes.caffeine.cache.BoundedLocalCache$BoundedLocalLoadingCache;
+
+        $r2 = $r3;
+
+        specialinvoke $r3.<com.github.benmanes.caffeine.cache.BoundedLocalCache$BoundedLocalLoadingCache: void <init>(com.github.benmanes.caffeine.cache.Caffeine,com.github.benmanes.caffeine.cache.CacheLoader)>(r0, r1);
+
+        goto label3;
+
+     label2:
+        $r4 = new com.github.benmanes.caffeine.cache.UnboundedLocalCache$UnboundedLocalLoadingCache;
+
+        $r2 = $r4;
+
+        specialinvoke $r4.<com.github.benmanes.caffeine.cache.UnboundedLocalCache$UnboundedLocalLoadingCache: void <init>(com.github.benmanes.caffeine.cache.Caffeine,com.github.benmanes.caffeine.cache.CacheLoader)>(r0, r1);
+
+     label3:
+        return $r2;
+    }
+
+    public com.github.benmanes.caffeine.cache.AsyncCache buildAsync()
+    {
+        com.github.benmanes.caffeine.cache.Caffeine r0;
+        java.lang.Object[] $r2, $r3;
+        com.github.benmanes.caffeine.cache.LocalAsyncCache $r5;
+        com.github.benmanes.caffeine.cache.UnboundedLocalCache$UnboundedLocalAsyncCache $r7;
+        com.github.benmanes.caffeine.cache.BoundedLocalCache$BoundedLocalAsyncCache $r6;
+        com.github.benmanes.caffeine.cache.Caffeine$Strength $r1;
+        com.github.benmanes.caffeine.cache.RemovalListener $r4;
+        boolean $z0, $z1, $z2, $z3;
+
+        r0 := @this: com.github.benmanes.caffeine.cache.Caffeine;
+
+        $r1 = r0.<com.github.benmanes.caffeine.cache.Caffeine: com.github.benmanes.caffeine.cache.Caffeine$Strength valueStrength>;
+
+        if $r1 != null goto label1;
+
+        $z2 = 1;
+
+        goto label2;
+
+     label1:
+        $z2 = 0;
+
+     label2:
+        $r2 = newarray (java.lang.Object)[0];
+
+        staticinvoke <com.github.benmanes.caffeine.cache.Caffeine: void requireState(boolean,java.lang.String,java.lang.Object[])>($z2, "Weak or soft values can not be combined with AsyncCache", $r2);
+
+        $z0 = virtualinvoke r0.<com.github.benmanes.caffeine.cache.Caffeine: boolean isStrongKeys()>();
+
+        if $z0 != 0 goto label3;
+
+        $r4 = r0.<com.github.benmanes.caffeine.cache.Caffeine: com.github.benmanes.caffeine.cache.RemovalListener evictionListener>;
+
+        if $r4 != null goto label4;
+
+     label3:
+        $z3 = 1;
+
+        goto label5;
+
+     label4:
+        $z3 = 0;
+
+     label5:
+        $r3 = newarray (java.lang.Object)[0];
+
+        staticinvoke <com.github.benmanes.caffeine.cache.Caffeine: void requireState(boolean,java.lang.String,java.lang.Object[])>($z3, "Weak keys cannot be combined eviction listener and with AsyncLoadingCache", $r3);
+
+        virtualinvoke r0.<com.github.benmanes.caffeine.cache.Caffeine: void requireWeightWithWeigher()>();
+
+        virtualinvoke r0.<com.github.benmanes.caffeine.cache.Caffeine: void requireNonLoadingCache()>();
+
+        $z1 = virtualinvoke r0.<com.github.benmanes.caffeine.cache.Caffeine: boolean isBounded()>();
+
+        if $z1 == false goto label6;
+
+        $r6 = new com.github.benmanes.caffeine.cache.BoundedLocalCache$BoundedLocalAsyncCache;
+
+        $r5 = $r6;
+
+        specialinvoke $r6.<com.github.benmanes.caffeine.cache.BoundedLocalCache$BoundedLocalAsyncCache: void <init>(com.github.benmanes.caffeine.cache.Caffeine)>(r0);
+
+        goto label7;
+
+     label6:
+        $r7 = new com.github.benmanes.caffeine.cache.UnboundedLocalCache$UnboundedLocalAsyncCache;
+
+        $r5 = $r7;
+
+        specialinvoke $r7.<com.github.benmanes.caffeine.cache.UnboundedLocalCache$UnboundedLocalAsyncCache: void <init>(com.github.benmanes.caffeine.cache.Caffeine)>(r0);
+
+     label7:
+        return $r5;
+    }
+
+    public com.github.benmanes.caffeine.cache.AsyncLoadingCache buildAsync(com.github.benmanes.caffeine.cache.CacheLoader)
+    {
+        com.github.benmanes.caffeine.cache.Caffeine r0;
+        com.github.benmanes.caffeine.cache.AsyncLoadingCache $r2;
+        com.github.benmanes.caffeine.cache.CacheLoader r1;
+
+        r0 := @this: com.github.benmanes.caffeine.cache.Caffeine;
+
+        r1 := @parameter0: com.github.benmanes.caffeine.cache.CacheLoader;
+
+        $r2 = virtualinvoke r0.<com.github.benmanes.caffeine.cache.Caffeine: com.github.benmanes.caffeine.cache.AsyncLoadingCache buildAsync(com.github.benmanes.caffeine.cache.AsyncCacheLoader)>(r1);
+
+        return $r2;
+    }
+
+    public com.github.benmanes.caffeine.cache.AsyncLoadingCache buildAsync(com.github.benmanes.caffeine.cache.AsyncCacheLoader)
+    {
+        com.github.benmanes.caffeine.cache.Caffeine r0;
+        java.lang.Object[] $r2, $r3;
+        com.github.benmanes.caffeine.cache.LocalAsyncLoadingCache $r6;
+        com.github.benmanes.caffeine.cache.UnboundedLocalCache$UnboundedLocalAsyncLoadingCache $r8;
+        com.github.benmanes.caffeine.cache.AsyncCacheLoader r4;
+        com.github.benmanes.caffeine.cache.Caffeine$Strength $r1;
+        com.github.benmanes.caffeine.cache.BoundedLocalCache$BoundedLocalAsyncLoadingCache $r7;
+        com.github.benmanes.caffeine.cache.RemovalListener $r5;
+        boolean $z0, $z1, $z2, $z3, $z4;
+
+        r0 := @this: com.github.benmanes.caffeine.cache.Caffeine;
+
+        r4 := @parameter0: com.github.benmanes.caffeine.cache.AsyncCacheLoader;
+
+        $r1 = r0.<com.github.benmanes.caffeine.cache.Caffeine: com.github.benmanes.caffeine.cache.Caffeine$Strength valueStrength>;
+
+        if $r1 != null goto label1;
+
+        $z3 = 1;
+
+        goto label2;
+
+     label1:
+        $z3 = 0;
+
+     label2:
+        $r2 = newarray (java.lang.Object)[0];
+
+        staticinvoke <com.github.benmanes.caffeine.cache.Caffeine: void requireState(boolean,java.lang.String,java.lang.Object[])>($z3, "Weak or soft values can not be combined with AsyncLoadingCache", $r2);
+
+        $z0 = virtualinvoke r0.<com.github.benmanes.caffeine.cache.Caffeine: boolean isStrongKeys()>();
+
+        if $z0 != 0 goto label3;
+
+        $r5 = r0.<com.github.benmanes.caffeine.cache.Caffeine: com.github.benmanes.caffeine.cache.RemovalListener evictionListener>;
+
+        if $r5 != null goto label4;
+
+     label3:
+        $z4 = 1;
+
+        goto label5;
+
+     label4:
+        $z4 = 0;
+
+     label5:
+        $r3 = newarray (java.lang.Object)[0];
+
+        staticinvoke <com.github.benmanes.caffeine.cache.Caffeine: void requireState(boolean,java.lang.String,java.lang.Object[])>($z4, "Weak keys cannot be combined eviction listener and with AsyncLoadingCache", $r3);
+
+        virtualinvoke r0.<com.github.benmanes.caffeine.cache.Caffeine: void requireWeightWithWeigher()>();
+
+        staticinvoke <java.util.Objects: java.lang.Object requireNonNull(java.lang.Object)>(r4);
+
+        $z1 = virtualinvoke r0.<com.github.benmanes.caffeine.cache.Caffeine: boolean isBounded()>();
+
+        if $z1 != 0 goto label6;
+
+        $z2 = virtualinvoke r0.<com.github.benmanes.caffeine.cache.Caffeine: boolean refreshAfterWrite()>();
+
+        if $z2 == false goto label7;
+
+     label6:
+        $r7 = new com.github.benmanes.caffeine.cache.BoundedLocalCache$BoundedLocalAsyncLoadingCache;
+
+        $r6 = $r7;
+
+        specialinvoke $r7.<com.github.benmanes.caffeine.cache.BoundedLocalCache$BoundedLocalAsyncLoadingCache: void <init>(com.github.benmanes.caffeine.cache.Caffeine,com.github.benmanes.caffeine.cache.AsyncCacheLoader)>(r0, r4);
+
+        goto label8;
+
+     label7:
+        $r8 = new com.github.benmanes.caffeine.cache.UnboundedLocalCache$UnboundedLocalAsyncLoadingCache;
+
+        $r6 = $r8;
+
+        specialinvoke $r8.<com.github.benmanes.caffeine.cache.UnboundedLocalCache$UnboundedLocalAsyncLoadingCache: void <init>(com.github.benmanes.caffeine.cache.Caffeine,com.github.benmanes.caffeine.cache.AsyncCacheLoader)>(r0, r4);
+
+     label8:
+        return $r6;
+    }
+
+    void requireNonLoadingCache()
+    {
+        com.github.benmanes.caffeine.cache.Caffeine r0;
+        java.lang.Object[] $r1;
+        byte $b1;
+        long $l0;
+        boolean $z0;
+
+        r0 := @this: com.github.benmanes.caffeine.cache.Caffeine;
+
+        $l0 = r0.<com.github.benmanes.caffeine.cache.Caffeine: long refreshAfterWriteNanos>;
+
+        $b1 = $l0 cmp -1L;
+
+        if $b1 != 0 goto label1;
+
+        $z0 = 1;
+
+        goto label2;
+
+     label1:
+        $z0 = 0;
+
+     label2:
+        $r1 = newarray (java.lang.Object)[0];
+
+        staticinvoke <com.github.benmanes.caffeine.cache.Caffeine: void requireState(boolean,java.lang.String,java.lang.Object[])>($z0, "refreshAfterWrite requires a LoadingCache", $r1);
+
+        return;
+    }
+
+    void requireWeightWithWeigher()
+    {
+        java.lang.System$Logger $r3;
+        com.github.benmanes.caffeine.cache.Caffeine r0;
+        java.lang.Object[] $r4, $r5;
+        long $l0, $l2, $l4;
+        java.lang.System$Logger$Level $r2;
+        com.github.benmanes.caffeine.cache.Weigher $r1;
+        byte $b1, $b3, $b5;
+        boolean $z0, $z1, $z2;
+
+        r0 := @this: com.github.benmanes.caffeine.cache.Caffeine;
+
+        $r1 = r0.<com.github.benmanes.caffeine.cache.Caffeine: com.github.benmanes.caffeine.cache.Weigher weigher>;
+
+        if $r1 != null goto label3;
+
+        $l4 = r0.<com.github.benmanes.caffeine.cache.Caffeine: long maximumWeight>;
+
+        $b5 = $l4 cmp -1L;
+
+        if $b5 != 0 goto label1;
+
+        $z1 = 1;
+
+        goto label2;
+
+     label1:
+        $z1 = 0;
+
+     label2:
+        $r5 = newarray (java.lang.Object)[0];
+
+        staticinvoke <com.github.benmanes.caffeine.cache.Caffeine: void requireState(boolean,java.lang.String,java.lang.Object[])>($z1, "maximumWeight requires weigher", $r5);
+
+        goto label7;
+
+     label3:
+        $z0 = r0.<com.github.benmanes.caffeine.cache.Caffeine: boolean strictParsing>;
+
+        if $z0 == false goto label6;
+
+        $l2 = r0.<com.github.benmanes.caffeine.cache.Caffeine: long maximumWeight>;
+
+        $b3 = $l2 cmp -1L;
+
+        if $b3 == false goto label4;
+
+        $z2 = 1;
+
+        goto label5;
+
+     label4:
+        $z2 = 0;
+
+     label5:
+        $r4 = newarray (java.lang.Object)[0];
+
+        staticinvoke <com.github.benmanes.caffeine.cache.Caffeine: void requireState(boolean,java.lang.String,java.lang.Object[])>($z2, "weigher requires maximumWeight", $r4);
+
+        goto label7;
+
+     label6:
+        $l0 = r0.<com.github.benmanes.caffeine.cache.Caffeine: long maximumWeight>;
+
+        $b1 = $l0 cmp -1L;
+
+        if $b1 != 0 goto label7;
+
+        $r3 = <com.github.benmanes.caffeine.cache.Caffeine: java.lang.System$Logger logger>;
+
+        $r2 = <java.lang.System$Logger$Level: java.lang.System$Logger$Level WARNING>;
+
+        interfaceinvoke $r3.<java.lang.System$Logger: void log(java.lang.System$Logger$Level,java.lang.String)>($r2, "ignoring weigher specified without maximumWeight");
+
+     label7:
+        return;
+    }
+
+    static long saturatedToNanos(java.time.Duration)
+    {
+        java.time.Duration r0;
+        long $l0, $l1;
+        java.lang.ArithmeticException $r1;
+        boolean $z0;
+
+        r0 := @parameter0: java.time.Duration;
+
+     label1:
+        $l0 = virtualinvoke r0.<java.time.Duration: long toNanos()>();
+
+     label2:
+        return $l0;
+
+     label3:
+        $r1 := @caughtexception;
+
+        $z0 = virtualinvoke r0.<java.time.Duration: boolean isNegative()>();
+
+        if $z0 == false goto label4;
+
+        $l1 = -9223372036854775808L;
+
+        goto label5;
+
+     label4:
+        $l1 = 9223372036854775807L;
+
+     label5:
+        return $l1;
+
+        catch java.lang.ArithmeticException from label1 to label2 with label3;
+    }
+
+    public java.lang.String toString()
+    {
+        byte $b3, $b5, $b7, $b9, $b11;
+        java.util.Locale $r13, $r19;
+        com.github.benmanes.caffeine.cache.Expiry $r5;
+        com.github.benmanes.caffeine.cache.RemovalListener $r8, $r9;
+        java.lang.StringBuilder $r4, $r10, $r16, $r17, $r22, $r23, $r24, $r25, $r26, $r27, $r28, $r29, $r30, $r31, $r32, $r33, $r34, $r35, $r36;
+        com.github.benmanes.caffeine.cache.Caffeine$Strength $r6, $r7, $r12, $r18;
+        long $l2, $l4, $l6, $l8, $l10, $l16, $l17, $l18, $l19, $l20;
+        int i0, $i1, $i12, $i13, $i14, $i15, $i21, $i23;
+        java.lang.String $r3, $r11, $r14, $r15, $r20, $r21;
+        com.github.benmanes.caffeine.cache.Caffeine r1;
+        java.lang.Class $r2;
+
+        r1 := @this: com.github.benmanes.caffeine.cache.Caffeine;
+
+        $r36 = new java.lang.StringBuilder;
+
+        specialinvoke $r36.<java.lang.StringBuilder: void <init>(int)>(75);
+
+        $r2 = virtualinvoke r1.<java.lang.Object: java.lang.Class getClass()>();
+
+        $r3 = virtualinvoke $r2.<java.lang.Class: java.lang.String getSimpleName()>();
+
+        $r4 = virtualinvoke $r36.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r3);
+
+        virtualinvoke $r4.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(123);
+
+        i0 = virtualinvoke $r36.<java.lang.StringBuilder: int length()>();
+
+        $i1 = r1.<com.github.benmanes.caffeine.cache.Caffeine: int initialCapacity>;
+
+        $i23 = (int) -1;
+
+        if $i1 == $i23 goto label01;
+
+        $r34 = virtualinvoke $r36.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("initialCapacity=");
+
+        $i21 = r1.<com.github.benmanes.caffeine.cache.Caffeine: int initialCapacity>;
+
+        $r35 = virtualinvoke $r34.<java.lang.StringBuilder: java.lang.StringBuilder append(int)>($i21);
+
+        virtualinvoke $r35.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(", ");
+
+     label01:
+        $l2 = r1.<com.github.benmanes.caffeine.cache.Caffeine: long maximumSize>;
+
+        $b3 = $l2 cmp -1L;
+
+        if $b3 == false goto label02;
+
+        $r32 = virtualinvoke $r36.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("maximumSize=");
+
+        $l20 = r1.<com.github.benmanes.caffeine.cache.Caffeine: long maximumSize>;
+
+        $r33 = virtualinvoke $r32.<java.lang.StringBuilder: java.lang.StringBuilder append(long)>($l20);
+
+        virtualinvoke $r33.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(", ");
+
+     label02:
+        $l4 = r1.<com.github.benmanes.caffeine.cache.Caffeine: long maximumWeight>;
+
+        $b5 = $l4 cmp -1L;
+
+        if $b5 == false goto label03;
+
+        $r30 = virtualinvoke $r36.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("maximumWeight=");
+
+        $l19 = r1.<com.github.benmanes.caffeine.cache.Caffeine: long maximumWeight>;
+
+        $r31 = virtualinvoke $r30.<java.lang.StringBuilder: java.lang.StringBuilder append(long)>($l19);
+
+        virtualinvoke $r31.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(", ");
+
+     label03:
+        $l6 = r1.<com.github.benmanes.caffeine.cache.Caffeine: long expireAfterWriteNanos>;
+
+        $b7 = $l6 cmp -1L;
+
+        if $b7 == false goto label04;
+
+        $r28 = virtualinvoke $r36.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("expireAfterWrite=");
+
+        $l18 = r1.<com.github.benmanes.caffeine.cache.Caffeine: long expireAfterWriteNanos>;
+
+        $r29 = virtualinvoke $r28.<java.lang.StringBuilder: java.lang.StringBuilder append(long)>($l18);
+
+        virtualinvoke $r29.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("ns, ");
+
+     label04:
+        $l8 = r1.<com.github.benmanes.caffeine.cache.Caffeine: long expireAfterAccessNanos>;
+
+        $b9 = $l8 cmp -1L;
+
+        if $b9 == false goto label05;
+
+        $r26 = virtualinvoke $r36.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("expireAfterAccess=");
+
+        $l17 = r1.<com.github.benmanes.caffeine.cache.Caffeine: long expireAfterAccessNanos>;
+
+        $r27 = virtualinvoke $r26.<java.lang.StringBuilder: java.lang.StringBuilder append(long)>($l17);
+
+        virtualinvoke $r27.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("ns, ");
+
+     label05:
+        $r5 = r1.<com.github.benmanes.caffeine.cache.Caffeine: com.github.benmanes.caffeine.cache.Expiry expiry>;
+
+        if $r5 == null goto label06;
+
+        virtualinvoke $r36.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("expiry, ");
+
+     label06:
+        $l10 = r1.<com.github.benmanes.caffeine.cache.Caffeine: long refreshAfterWriteNanos>;
+
+        $b11 = $l10 cmp -1L;
+
+        if $b11 == false goto label07;
+
+        $r24 = virtualinvoke $r36.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("refreshAfterWrite=");
+
+        $l16 = r1.<com.github.benmanes.caffeine.cache.Caffeine: long refreshAfterWriteNanos>;
+
+        $r25 = virtualinvoke $r24.<java.lang.StringBuilder: java.lang.StringBuilder append(long)>($l16);
+
+        virtualinvoke $r25.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("ns, ");
+
+     label07:
+        $r6 = r1.<com.github.benmanes.caffeine.cache.Caffeine: com.github.benmanes.caffeine.cache.Caffeine$Strength keyStrength>;
+
+        if $r6 == null goto label08;
+
+        $r22 = virtualinvoke $r36.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("keyStrength=");
+
+        $r18 = r1.<com.github.benmanes.caffeine.cache.Caffeine: com.github.benmanes.caffeine.cache.Caffeine$Strength keyStrength>;
+
+        $r20 = virtualinvoke $r18.<com.github.benmanes.caffeine.cache.Caffeine$Strength: java.lang.String toString()>();
+
+        $r19 = <java.util.Locale: java.util.Locale US>;
+
+        $r21 = virtualinvoke $r20.<java.lang.String: java.lang.String toLowerCase(java.util.Locale)>($r19);
+
+        $r23 = virtualinvoke $r22.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r21);
+
+        virtualinvoke $r23.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(", ");
+
+     label08:
+        $r7 = r1.<com.github.benmanes.caffeine.cache.Caffeine: com.github.benmanes.caffeine.cache.Caffeine$Strength valueStrength>;
+
+        if $r7 == null goto label09;
+
+        $r16 = virtualinvoke $r36.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("valueStrength=");
+
+        $r12 = r1.<com.github.benmanes.caffeine.cache.Caffeine: com.github.benmanes.caffeine.cache.Caffeine$Strength valueStrength>;
+
+        $r14 = virtualinvoke $r12.<com.github.benmanes.caffeine.cache.Caffeine$Strength: java.lang.String toString()>();
+
+        $r13 = <java.util.Locale: java.util.Locale US>;
+
+        $r15 = virtualinvoke $r14.<java.lang.String: java.lang.String toLowerCase(java.util.Locale)>($r13);
+
+        $r17 = virtualinvoke $r16.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r15);
+
+        virtualinvoke $r17.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(", ");
+
+     label09:
+        $r8 = r1.<com.github.benmanes.caffeine.cache.Caffeine: com.github.benmanes.caffeine.cache.RemovalListener evictionListener>;
+
+        if $r8 == null goto label10;
+
+        virtualinvoke $r36.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("evictionListener, ");
+
+     label10:
+        $r9 = r1.<com.github.benmanes.caffeine.cache.Caffeine: com.github.benmanes.caffeine.cache.RemovalListener removalListener>;
+
+        if $r9 == null goto label11;
+
+        virtualinvoke $r36.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("removalListener, ");
+
+     label11:
+        $i12 = virtualinvoke $r36.<java.lang.StringBuilder: int length()>();
+
+        if $i12 <= i0 goto label12;
+
+        $i13 = virtualinvoke $r36.<java.lang.StringBuilder: int length()>();
+
+        $i15 = $i13 - 2;
+
+        $i14 = virtualinvoke $r36.<java.lang.StringBuilder: int length()>();
+
+        virtualinvoke $r36.<java.lang.StringBuilder: java.lang.StringBuilder delete(int,int)>($i15, $i14);
+
+     label12:
+        $r10 = virtualinvoke $r36.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(125);
+
+        $r11 = virtualinvoke $r10.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        return $r11;
+    }
+
+    public static com.github.benmanes.caffeine.cache.stats.StatsCounter lambda$recordStats$0(java.util.function.Supplier)
+    {
+        com.github.benmanes.caffeine.cache.stats.StatsCounter $r2, $r3;
+        java.lang.Object $r1;
+        java.util.function.Supplier r0;
+
+        r0 := @parameter0: java.util.function.Supplier;
+
+        $r1 = interfaceinvoke r0.<java.util.function.Supplier: java.lang.Object get()>();
+
+        $r2 = (com.github.benmanes.caffeine.cache.stats.StatsCounter) $r1;
+
+        $r3 = staticinvoke <com.github.benmanes.caffeine.cache.stats.StatsCounter: com.github.benmanes.caffeine.cache.stats.StatsCounter guardedStatsCounter(com.github.benmanes.caffeine.cache.stats.StatsCounter)>($r2);
+
+        return $r3;
+    }
+
+    static void <clinit>()
+    {
+        java.lang.System$Logger $r3;
+        java.lang.Class $r1;
+        java.lang.String $r2;
+        java.util.function.Supplier $r0;
+
+        <com.github.benmanes.caffeine.cache.Caffeine: int DEFAULT_REFRESH_NANOS> = 0;
+
+        <com.github.benmanes.caffeine.cache.Caffeine: int DEFAULT_EXPIRATION_NANOS> = 0;
+
+        <com.github.benmanes.caffeine.cache.Caffeine: int DEFAULT_INITIAL_CAPACITY> = 16;
+
+        <com.github.benmanes.caffeine.cache.Caffeine: int UNSET_INT> = -1;
+
+        <com.github.benmanes.caffeine.cache.Caffeine: double DEFAULT_LOAD_FACTOR> = 0.75;
+
+        $r0 = staticinvoke <com.github.benmanes.caffeine.cache.Caffeine$init__50: java.util.function.Supplier bootstrap$()>();
+
+        <com.github.benmanes.caffeine.cache.Caffeine: java.util.function.Supplier ENABLED_STATS_COUNTER_SUPPLIER> = $r0;
+
+        $r1 = class "Lcom/github/benmanes/caffeine/cache/Caffeine;";
+
+        $r2 = virtualinvoke $r1.<java.lang.Class: java.lang.String getName()>();
+
+        $r3 = staticinvoke <java.lang.System: java.lang.System$Logger getLogger(java.lang.String)>($r2);
+
+        <com.github.benmanes.caffeine.cache.Caffeine: java.lang.System$Logger logger> = $r3;
+
+        return;
+    }
+}

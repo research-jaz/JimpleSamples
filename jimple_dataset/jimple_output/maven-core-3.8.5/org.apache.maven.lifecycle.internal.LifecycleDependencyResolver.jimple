@@ -1,0 +1,774 @@
+public class org.apache.maven.lifecycle.internal.LifecycleDependencyResolver extends java.lang.Object
+{
+    private org.apache.maven.project.ProjectDependenciesResolver dependenciesResolver;
+    private org.codehaus.plexus.logging.Logger logger;
+    private org.apache.maven.lifecycle.internal.ProjectArtifactFactory artifactFactory;
+    private org.apache.maven.eventspy.internal.EventSpyDispatcher eventSpyDispatcher;
+    private org.apache.maven.project.artifact.ProjectArtifactsCache projectArtifactsCache;
+
+    public void <init>()
+    {
+        org.apache.maven.lifecycle.internal.LifecycleDependencyResolver r0;
+
+        r0 := @this: org.apache.maven.lifecycle.internal.LifecycleDependencyResolver;
+
+        specialinvoke r0.<java.lang.Object: void <init>()>();
+
+        return;
+    }
+
+    public void <init>(org.apache.maven.project.ProjectDependenciesResolver, org.codehaus.plexus.logging.Logger)
+    {
+        org.apache.maven.project.ProjectDependenciesResolver r1;
+        org.apache.maven.lifecycle.internal.LifecycleDependencyResolver r0;
+        org.codehaus.plexus.logging.Logger r2;
+
+        r0 := @this: org.apache.maven.lifecycle.internal.LifecycleDependencyResolver;
+
+        r1 := @parameter0: org.apache.maven.project.ProjectDependenciesResolver;
+
+        r2 := @parameter1: org.codehaus.plexus.logging.Logger;
+
+        specialinvoke r0.<java.lang.Object: void <init>()>();
+
+        r0.<org.apache.maven.lifecycle.internal.LifecycleDependencyResolver: org.apache.maven.project.ProjectDependenciesResolver dependenciesResolver> = r1;
+
+        r0.<org.apache.maven.lifecycle.internal.LifecycleDependencyResolver: org.codehaus.plexus.logging.Logger logger> = r2;
+
+        return;
+    }
+
+    public static java.util.List getProjects(org.apache.maven.project.MavenProject, org.apache.maven.execution.MavenSession, boolean)
+    {
+        java.util.List $r1, $r3;
+        org.apache.maven.execution.MavenSession r2;
+        org.apache.maven.project.MavenProject r0;
+        boolean z0;
+
+        r0 := @parameter0: org.apache.maven.project.MavenProject;
+
+        r2 := @parameter1: org.apache.maven.execution.MavenSession;
+
+        z0 := @parameter2: boolean;
+
+        if z0 == false goto label1;
+
+        $r3 = virtualinvoke r2.<org.apache.maven.execution.MavenSession: java.util.List getProjects()>();
+
+        return $r3;
+
+     label1:
+        $r1 = staticinvoke <java.util.Collections: java.util.List singletonList(java.lang.Object)>(r0);
+
+        return $r1;
+    }
+
+    public void resolveProjectDependencies(org.apache.maven.project.MavenProject, java.util.Collection, java.util.Collection, org.apache.maven.execution.MavenSession, boolean, java.util.Set) throws org.apache.maven.lifecycle.LifecycleExecutionException
+    {
+        org.apache.maven.project.artifact.ProjectArtifactsCache$Key $r37;
+        org.apache.maven.lifecycle.internal.ProjectArtifactFactory $r35;
+        org.apache.maven.project.MavenProject r2, r50;
+        java.lang.Thread $r0, $r19, $r39, $r41;
+        org.apache.maven.lifecycle.LifecycleExecutionException $r42, $r57;
+        org.apache.maven.artifact.Artifact $r31, $r33, r52, r55, r56;
+        boolean z0, $z1, $z2, $z3;
+        java.util.Collection r5, r6;
+        java.util.Set r11, $r18, $r36, $r47, r49;
+        org.apache.maven.project.artifact.InvalidDependencyVersionException $r45;
+        java.util.List $r15, $r16, $r25;
+        org.apache.maven.project.artifact.ProjectArtifactsCache $r8, $r10, $r12, $r13, $r43, $r44;
+        java.lang.ClassLoader r1, $r60;
+        org.apache.maven.project.artifact.ProjectArtifactsCache$CacheRecord $r38, r48;
+        java.lang.Throwable $r40;
+        java.util.HashMap $r58, $r59;
+        org.eclipse.aether.RepositorySystemSession $r9;
+        org.codehaus.plexus.classworlds.realm.ClassRealm r3;
+        int $i0;
+        java.lang.String $r22, $r26, $r29;
+        org.apache.maven.execution.MavenSession r7;
+        java.util.Iterator $r34, r51, r54;
+        org.apache.maven.lifecycle.internal.LifecycleDependencyResolver r4;
+        java.io.File $r21, $r24, $r32, r53;
+        java.lang.Object $r20, $r23, $r27, $r28, $r30;
+
+        r4 := @this: org.apache.maven.lifecycle.internal.LifecycleDependencyResolver;
+
+        r2 := @parameter0: org.apache.maven.project.MavenProject;
+
+        r5 := @parameter1: java.util.Collection;
+
+        r6 := @parameter2: java.util.Collection;
+
+        r7 := @parameter3: org.apache.maven.execution.MavenSession;
+
+        z0 := @parameter4: boolean;
+
+        r11 := @parameter5: java.util.Set;
+
+        $r0 = staticinvoke <java.lang.Thread: java.lang.Thread currentThread()>();
+
+        r1 = virtualinvoke $r0.<java.lang.Thread: java.lang.ClassLoader getContextClassLoader()>();
+
+     label01:
+        r3 = virtualinvoke r2.<org.apache.maven.project.MavenProject: org.codehaus.plexus.classworlds.realm.ClassRealm getClassRealm()>();
+
+        if r3 == null goto label02;
+
+        if r3 == r1 goto label02;
+
+        $r39 = staticinvoke <java.lang.Thread: java.lang.Thread currentThread()>();
+
+        $r60 = (java.lang.ClassLoader) r3;
+
+        virtualinvoke $r39.<java.lang.Thread: void setContextClassLoader(java.lang.ClassLoader)>($r60);
+
+     label02:
+        $r47 = virtualinvoke r2.<org.apache.maven.project.MavenProject: java.util.Set getDependencyArtifacts()>();
+
+        if $r47 != null goto label06;
+
+     label03:
+        $r35 = r4.<org.apache.maven.lifecycle.internal.LifecycleDependencyResolver: org.apache.maven.lifecycle.internal.ProjectArtifactFactory artifactFactory>;
+
+        $r36 = interfaceinvoke $r35.<org.apache.maven.lifecycle.internal.ProjectArtifactFactory: java.util.Set createArtifacts(org.apache.maven.project.MavenProject)>(r2);
+
+        virtualinvoke r2.<org.apache.maven.project.MavenProject: void setDependencyArtifacts(java.util.Set)>($r36);
+
+     label04:
+        goto label06;
+
+     label05:
+        $r45 := @caughtexception;
+
+        $r57 = new org.apache.maven.lifecycle.LifecycleExecutionException;
+
+        specialinvoke $r57.<org.apache.maven.lifecycle.LifecycleExecutionException: void <init>(java.lang.Throwable)>($r45);
+
+        throw $r57;
+
+     label06:
+        $r8 = r4.<org.apache.maven.lifecycle.internal.LifecycleDependencyResolver: org.apache.maven.project.artifact.ProjectArtifactsCache projectArtifactsCache>;
+
+        $r9 = virtualinvoke r7.<org.apache.maven.execution.MavenSession: org.eclipse.aether.RepositorySystemSession getRepositorySession()>();
+
+        $r37 = interfaceinvoke $r8.<org.apache.maven.project.artifact.ProjectArtifactsCache: org.apache.maven.project.artifact.ProjectArtifactsCache$Key createKey(org.apache.maven.project.MavenProject,java.util.Collection,java.util.Collection,boolean,org.eclipse.aether.RepositorySystemSession)>(r2, r5, r6, z0, $r9);
+
+        $r10 = r4.<org.apache.maven.lifecycle.internal.LifecycleDependencyResolver: org.apache.maven.project.artifact.ProjectArtifactsCache projectArtifactsCache>;
+
+        $r38 = interfaceinvoke $r10.<org.apache.maven.project.artifact.ProjectArtifactsCache: org.apache.maven.project.artifact.ProjectArtifactsCache$CacheRecord get(org.apache.maven.project.artifact.ProjectArtifactsCache$Key)>($r37);
+
+        r48 = $r38;
+
+        if $r38 == null goto label07;
+
+        r49 = virtualinvoke $r38.<org.apache.maven.project.artifact.ProjectArtifactsCache$CacheRecord: java.util.Set getArtifacts()>();
+
+        goto label10;
+
+     label07:
+        r49 = specialinvoke r4.<org.apache.maven.lifecycle.internal.LifecycleDependencyResolver: java.util.Set getDependencies(org.apache.maven.project.MavenProject,java.util.Collection,java.util.Collection,org.apache.maven.execution.MavenSession,boolean,java.util.Set)>(r2, r5, r6, r7, z0, r11);
+
+        $r12 = r4.<org.apache.maven.lifecycle.internal.LifecycleDependencyResolver: org.apache.maven.project.artifact.ProjectArtifactsCache projectArtifactsCache>;
+
+        r48 = interfaceinvoke $r12.<org.apache.maven.project.artifact.ProjectArtifactsCache: org.apache.maven.project.artifact.ProjectArtifactsCache$CacheRecord put(org.apache.maven.project.artifact.ProjectArtifactsCache$Key,java.util.Set)>($r37, r49);
+
+     label08:
+        goto label10;
+
+     label09:
+        $r42 := @caughtexception;
+
+        $r43 = r4.<org.apache.maven.lifecycle.internal.LifecycleDependencyResolver: org.apache.maven.project.artifact.ProjectArtifactsCache projectArtifactsCache>;
+
+        interfaceinvoke $r43.<org.apache.maven.project.artifact.ProjectArtifactsCache: org.apache.maven.project.artifact.ProjectArtifactsCache$CacheRecord put(org.apache.maven.project.artifact.ProjectArtifactsCache$Key,org.apache.maven.lifecycle.LifecycleExecutionException)>($r37, $r42);
+
+        $r44 = r4.<org.apache.maven.lifecycle.internal.LifecycleDependencyResolver: org.apache.maven.project.artifact.ProjectArtifactsCache projectArtifactsCache>;
+
+        interfaceinvoke $r44.<org.apache.maven.project.artifact.ProjectArtifactsCache: void register(org.apache.maven.project.MavenProject,org.apache.maven.project.artifact.ProjectArtifactsCache$Key,org.apache.maven.project.artifact.ProjectArtifactsCache$CacheRecord)>(r2, $r37, $r38);
+
+        throw $r42;
+
+     label10:
+        $r13 = r4.<org.apache.maven.lifecycle.internal.LifecycleDependencyResolver: org.apache.maven.project.artifact.ProjectArtifactsCache projectArtifactsCache>;
+
+        interfaceinvoke $r13.<org.apache.maven.project.artifact.ProjectArtifactsCache: void register(org.apache.maven.project.MavenProject,org.apache.maven.project.artifact.ProjectArtifactsCache$Key,org.apache.maven.project.artifact.ProjectArtifactsCache$CacheRecord)>(r2, $r37, r48);
+
+        $r58 = new java.util.HashMap;
+
+        $r15 = virtualinvoke r7.<org.apache.maven.execution.MavenSession: java.util.List getProjects()>();
+
+        $i0 = interfaceinvoke $r15.<java.util.List: int size()>();
+
+        specialinvoke $r58.<java.util.HashMap: void <init>(int)>($i0);
+
+        $r16 = virtualinvoke r7.<org.apache.maven.execution.MavenSession: java.util.List getProjects()>();
+
+        $r34 = interfaceinvoke $r16.<java.util.List: java.util.Iterator iterator()>();
+
+     label11:
+        $z3 = interfaceinvoke $r34.<java.util.Iterator: boolean hasNext()>();
+
+        if $z3 == false goto label12;
+
+        $r30 = interfaceinvoke $r34.<java.util.Iterator: java.lang.Object next()>();
+
+        r50 = (org.apache.maven.project.MavenProject) $r30;
+
+        $r33 = virtualinvoke r50.<org.apache.maven.project.MavenProject: org.apache.maven.artifact.Artifact getArtifact()>();
+
+        $r31 = virtualinvoke r50.<org.apache.maven.project.MavenProject: org.apache.maven.artifact.Artifact getArtifact()>();
+
+        $r32 = interfaceinvoke $r31.<org.apache.maven.artifact.Artifact: java.io.File getFile()>();
+
+        interfaceinvoke $r58.<java.util.Map: java.lang.Object put(java.lang.Object,java.lang.Object)>($r33, $r32);
+
+        goto label11;
+
+     label12:
+        $r59 = new java.util.HashMap;
+
+        specialinvoke $r59.<java.util.HashMap: void <init>()>();
+
+        r51 = interfaceinvoke r49.<java.util.Set: java.util.Iterator iterator()>();
+
+     label13:
+        $z1 = interfaceinvoke r51.<java.util.Iterator: boolean hasNext()>();
+
+        if $z1 == false goto label15;
+
+        $r27 = interfaceinvoke r51.<java.util.Iterator: java.lang.Object next()>();
+
+        r52 = (org.apache.maven.artifact.Artifact) $r27;
+
+        $r28 = interfaceinvoke $r58.<java.util.Map: java.lang.Object get(java.lang.Object)>(r52);
+
+        r53 = (java.io.File) $r28;
+
+        if r53 == null goto label14;
+
+        interfaceinvoke r52.<org.apache.maven.artifact.Artifact: void setFile(java.io.File)>(r53);
+
+     label14:
+        $r29 = interfaceinvoke r52.<org.apache.maven.artifact.Artifact: java.lang.String getDependencyConflictId()>();
+
+        interfaceinvoke $r59.<java.util.Map: java.lang.Object put(java.lang.Object,java.lang.Object)>($r29, r52);
+
+        goto label13;
+
+     label15:
+        virtualinvoke r2.<org.apache.maven.project.MavenProject: void setResolvedArtifacts(java.util.Set)>(r49);
+
+        $r18 = virtualinvoke r2.<org.apache.maven.project.MavenProject: java.util.Set getDependencyArtifacts()>();
+
+        r54 = interfaceinvoke $r18.<java.util.Set: java.util.Iterator iterator()>();
+
+     label16:
+        $z2 = interfaceinvoke r54.<java.util.Iterator: boolean hasNext()>();
+
+        if $z2 == false goto label18;
+
+        $r20 = interfaceinvoke r54.<java.util.Iterator: java.lang.Object next()>();
+
+        r55 = (org.apache.maven.artifact.Artifact) $r20;
+
+        $r21 = interfaceinvoke r55.<org.apache.maven.artifact.Artifact: java.io.File getFile()>();
+
+        if $r21 != null goto label17;
+
+        $r22 = interfaceinvoke r55.<org.apache.maven.artifact.Artifact: java.lang.String getDependencyConflictId()>();
+
+        $r23 = interfaceinvoke $r59.<java.util.Map: java.lang.Object get(java.lang.Object)>($r22);
+
+        r56 = (org.apache.maven.artifact.Artifact) $r23;
+
+        if r56 == null goto label17;
+
+        $r24 = interfaceinvoke r56.<org.apache.maven.artifact.Artifact: java.io.File getFile()>();
+
+        interfaceinvoke r55.<org.apache.maven.artifact.Artifact: void setFile(java.io.File)>($r24);
+
+        $r25 = interfaceinvoke r56.<org.apache.maven.artifact.Artifact: java.util.List getDependencyTrail()>();
+
+        interfaceinvoke r55.<org.apache.maven.artifact.Artifact: void setDependencyTrail(java.util.List)>($r25);
+
+        $r26 = interfaceinvoke r56.<org.apache.maven.artifact.Artifact: java.lang.String getVersion()>();
+
+        interfaceinvoke r55.<org.apache.maven.artifact.Artifact: void setResolvedVersion(java.lang.String)>($r26);
+
+        interfaceinvoke r55.<org.apache.maven.artifact.Artifact: void setResolved(boolean)>(1);
+
+     label17:
+        goto label16;
+
+     label18:
+        $r19 = staticinvoke <java.lang.Thread: java.lang.Thread currentThread()>();
+
+        virtualinvoke $r19.<java.lang.Thread: void setContextClassLoader(java.lang.ClassLoader)>(r1);
+
+        goto label21;
+
+     label19:
+        $r40 := @caughtexception;
+
+     label20:
+        $r41 = staticinvoke <java.lang.Thread: java.lang.Thread currentThread()>();
+
+        virtualinvoke $r41.<java.lang.Thread: void setContextClassLoader(java.lang.ClassLoader)>(r1);
+
+        throw $r40;
+
+     label21:
+        return;
+
+        catch org.apache.maven.project.artifact.InvalidDependencyVersionException from label03 to label04 with label05;
+        catch org.apache.maven.lifecycle.LifecycleExecutionException from label07 to label08 with label09;
+        catch java.lang.Throwable from label01 to label18 with label19;
+        catch java.lang.Throwable from label19 to label20 with label19;
+    }
+
+    private java.util.Set getDependencies(org.apache.maven.project.MavenProject, java.util.Collection, java.util.Collection, org.apache.maven.execution.MavenSession, boolean, java.util.Set) throws org.apache.maven.lifecycle.LifecycleExecutionException
+    {
+        org.apache.maven.lifecycle.internal.LifecycleDependencyResolver$ReactorDependencyFilter $r49;
+        org.apache.maven.project.DependencyResolutionException $r27;
+        org.apache.maven.project.DependencyResolutionResult r44;
+        org.apache.maven.project.MavenProject r9;
+        org.apache.maven.project.ProjectDependenciesResolver $r13;
+        org.apache.maven.lifecycle.LifecycleExecutionException $r52;
+        org.apache.maven.artifact.Artifact $r20;
+        boolean $z0, $z1, $z2, z3, $z4, $z5;
+        java.util.Collection $r3, $r5, r42, r43;
+        java.util.Set r7;
+        org.eclipse.aether.util.filter.ScopeDependencyFilter $r47, $r48;
+        java.util.List $r18, $r22, $r23, $r29, $r30, $r32;
+        java.lang.StringBuilder $r39, $r40, $r51;
+        org.codehaus.plexus.logging.Logger $r31, $r34, $r38;
+        org.eclipse.aether.graph.DependencyFilter $r24, $r25, $r54, $r55, $r56;
+        org.eclipse.aether.graph.Dependency r36;
+        org.eclipse.aether.RepositorySystemSession $r11;
+        java.util.HashSet $r46;
+        org.apache.maven.eventspy.internal.EventSpyDispatcher $r12, $r14;
+        java.lang.String $r21, $r41;
+        java.util.LinkedHashSet $r45, $r53;
+        org.apache.maven.execution.MavenSession r10;
+        org.eclipse.aether.graph.DependencyNode $r16, $r17, $r19;
+        java.util.Iterator r33;
+        org.apache.maven.lifecycle.internal.LifecycleDependencyResolver r2;
+        java.lang.Object $r35;
+        org.apache.maven.project.DefaultDependencyResolutionRequest $r50;
+
+        r2 := @this: org.apache.maven.lifecycle.internal.LifecycleDependencyResolver;
+
+        r9 := @parameter0: org.apache.maven.project.MavenProject;
+
+        r42 := @parameter1: java.util.Collection;
+
+        r43 := @parameter2: java.util.Collection;
+
+        r10 := @parameter3: org.apache.maven.execution.MavenSession;
+
+        z3 := @parameter4: boolean;
+
+        r7 := @parameter5: java.util.Set;
+
+        if r42 != null goto label01;
+
+        r42 = staticinvoke <java.util.Collections: java.util.Set emptySet()>();
+
+     label01:
+        if r43 != null goto label02;
+
+        r43 = staticinvoke <java.util.Collections: java.util.Set emptySet()>();
+
+     label02:
+        $z0 = interfaceinvoke r42.<java.util.Collection: boolean isEmpty()>();
+
+        if $z0 == false goto label03;
+
+        $z2 = interfaceinvoke r43.<java.util.Collection: boolean isEmpty()>();
+
+        if $z2 == false goto label03;
+
+        $r45 = new java.util.LinkedHashSet;
+
+        specialinvoke $r45.<java.util.LinkedHashSet: void <init>()>();
+
+        return $r45;
+
+     label03:
+        $r46 = new java.util.HashSet;
+
+        specialinvoke $r46.<java.util.HashSet: void <init>(java.util.Collection)>(r42);
+
+        interfaceinvoke $r46.<java.util.Collection: boolean addAll(java.util.Collection)>(r43);
+
+        $r47 = new org.eclipse.aether.util.filter.ScopeDependencyFilter;
+
+        $r3 = specialinvoke r2.<org.apache.maven.lifecycle.internal.LifecycleDependencyResolver: java.util.Collection negate(java.util.Collection)>($r46);
+
+        specialinvoke $r47.<org.eclipse.aether.util.filter.ScopeDependencyFilter: void <init>(java.util.Collection,java.util.Collection)>(null, $r3);
+
+        $r48 = new org.eclipse.aether.util.filter.ScopeDependencyFilter;
+
+        $r5 = specialinvoke r2.<org.apache.maven.lifecycle.internal.LifecycleDependencyResolver: java.util.Collection negate(java.util.Collection)>(r43);
+
+        specialinvoke $r48.<org.eclipse.aether.util.filter.ScopeDependencyFilter: void <init>(java.util.Collection,java.util.Collection)>(null, $r5);
+
+        $r54 = (org.eclipse.aether.graph.DependencyFilter) $r47;
+
+        $r55 = (org.eclipse.aether.graph.DependencyFilter) $r48;
+
+        $r24 = staticinvoke <org.eclipse.aether.util.filter.AndDependencyFilter: org.eclipse.aether.graph.DependencyFilter newInstance(org.eclipse.aether.graph.DependencyFilter,org.eclipse.aether.graph.DependencyFilter)>($r54, $r55);
+
+        $r49 = new org.apache.maven.lifecycle.internal.LifecycleDependencyResolver$ReactorDependencyFilter;
+
+        specialinvoke $r49.<org.apache.maven.lifecycle.internal.LifecycleDependencyResolver$ReactorDependencyFilter: void <init>(java.util.Collection)>(r7);
+
+        $r25 = staticinvoke <org.eclipse.aether.util.filter.AndDependencyFilter: org.eclipse.aether.graph.DependencyFilter newInstance(org.eclipse.aether.graph.DependencyFilter,org.eclipse.aether.graph.DependencyFilter)>($r24, $r49);
+
+     label04:
+        $r50 = new org.apache.maven.project.DefaultDependencyResolutionRequest;
+
+        $r11 = virtualinvoke r10.<org.apache.maven.execution.MavenSession: org.eclipse.aether.RepositorySystemSession getRepositorySession()>();
+
+        specialinvoke $r50.<org.apache.maven.project.DefaultDependencyResolutionRequest: void <init>(org.apache.maven.project.MavenProject,org.eclipse.aether.RepositorySystemSession)>(r9, $r11);
+
+        virtualinvoke $r50.<org.apache.maven.project.DefaultDependencyResolutionRequest: org.apache.maven.project.DependencyResolutionRequest setResolutionFilter(org.eclipse.aether.graph.DependencyFilter)>($r25);
+
+        $r12 = r2.<org.apache.maven.lifecycle.internal.LifecycleDependencyResolver: org.apache.maven.eventspy.internal.EventSpyDispatcher eventSpyDispatcher>;
+
+        virtualinvoke $r12.<org.apache.maven.eventspy.internal.EventSpyDispatcher: void onEvent(java.lang.Object)>($r50);
+
+        $r13 = r2.<org.apache.maven.lifecycle.internal.LifecycleDependencyResolver: org.apache.maven.project.ProjectDependenciesResolver dependenciesResolver>;
+
+        r44 = interfaceinvoke $r13.<org.apache.maven.project.ProjectDependenciesResolver: org.apache.maven.project.DependencyResolutionResult resolve(org.apache.maven.project.DependencyResolutionRequest)>($r50);
+
+     label05:
+        goto label10;
+
+     label06:
+        $r27 := @caughtexception;
+
+        r44 = virtualinvoke $r27.<org.apache.maven.project.DependencyResolutionException: org.apache.maven.project.DependencyResolutionResult getResult()>();
+
+        if z3 == false goto label09;
+
+        $r30 = virtualinvoke r10.<org.apache.maven.execution.MavenSession: java.util.List getProjects()>();
+
+        $r29 = interfaceinvoke r44.<org.apache.maven.project.DependencyResolutionResult: java.util.List getUnresolvedDependencies()>();
+
+        $z4 = specialinvoke r2.<org.apache.maven.lifecycle.internal.LifecycleDependencyResolver: boolean areAllDependenciesInReactor(java.util.Collection,java.util.Collection)>($r30, $r29);
+
+        if $z4 == false goto label09;
+
+        $r31 = r2.<org.apache.maven.lifecycle.internal.LifecycleDependencyResolver: org.codehaus.plexus.logging.Logger logger>;
+
+        interfaceinvoke $r31.<org.codehaus.plexus.logging.Logger: void warn(java.lang.String)>("The following dependencies could not be resolved at this point of the build but seem to be part of the reactor:");
+
+        $r32 = interfaceinvoke r44.<org.apache.maven.project.DependencyResolutionResult: java.util.List getUnresolvedDependencies()>();
+
+        r33 = interfaceinvoke $r32.<java.util.List: java.util.Iterator iterator()>();
+
+     label07:
+        $z5 = interfaceinvoke r33.<java.util.Iterator: boolean hasNext()>();
+
+        if $z5 == false goto label08;
+
+        $r35 = interfaceinvoke r33.<java.util.Iterator: java.lang.Object next()>();
+
+        r36 = (org.eclipse.aether.graph.Dependency) $r35;
+
+        $r38 = r2.<org.apache.maven.lifecycle.internal.LifecycleDependencyResolver: org.codehaus.plexus.logging.Logger logger>;
+
+        $r51 = new java.lang.StringBuilder;
+
+        specialinvoke $r51.<java.lang.StringBuilder: void <init>()>();
+
+        $r39 = virtualinvoke $r51.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("o ");
+
+        $r40 = virtualinvoke $r39.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.Object)>(r36);
+
+        $r41 = virtualinvoke $r40.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        interfaceinvoke $r38.<org.codehaus.plexus.logging.Logger: void warn(java.lang.String)>($r41);
+
+        goto label07;
+
+     label08:
+        $r34 = r2.<org.apache.maven.lifecycle.internal.LifecycleDependencyResolver: org.codehaus.plexus.logging.Logger logger>;
+
+        interfaceinvoke $r34.<org.codehaus.plexus.logging.Logger: void warn(java.lang.String)>("Try running the build up to the lifecycle phase \"package\"");
+
+        goto label10;
+
+     label09:
+        $r52 = new org.apache.maven.lifecycle.LifecycleExecutionException;
+
+        specialinvoke $r52.<org.apache.maven.lifecycle.LifecycleExecutionException: void <init>(org.apache.maven.plugin.MojoExecution,org.apache.maven.project.MavenProject,java.lang.Throwable)>(null, r9, $r27);
+
+        throw $r52;
+
+     label10:
+        $r14 = r2.<org.apache.maven.lifecycle.internal.LifecycleDependencyResolver: org.apache.maven.eventspy.internal.EventSpyDispatcher eventSpyDispatcher>;
+
+        virtualinvoke $r14.<org.apache.maven.eventspy.internal.EventSpyDispatcher: void onEvent(java.lang.Object)>(r44);
+
+        $r53 = new java.util.LinkedHashSet;
+
+        specialinvoke $r53.<java.util.LinkedHashSet: void <init>()>();
+
+        $r16 = interfaceinvoke r44.<org.apache.maven.project.DependencyResolutionResult: org.eclipse.aether.graph.DependencyNode getDependencyGraph()>();
+
+        if $r16 == null goto label11;
+
+        $r17 = interfaceinvoke r44.<org.apache.maven.project.DependencyResolutionResult: org.eclipse.aether.graph.DependencyNode getDependencyGraph()>();
+
+        $r18 = interfaceinvoke $r17.<org.eclipse.aether.graph.DependencyNode: java.util.List getChildren()>();
+
+        $z1 = interfaceinvoke $r18.<java.util.List: boolean isEmpty()>();
+
+        if $z1 != 0 goto label11;
+
+        $r19 = interfaceinvoke r44.<org.apache.maven.project.DependencyResolutionResult: org.eclipse.aether.graph.DependencyNode getDependencyGraph()>();
+
+        $r23 = interfaceinvoke $r19.<org.eclipse.aether.graph.DependencyNode: java.util.List getChildren()>();
+
+        $r20 = virtualinvoke r9.<org.apache.maven.project.MavenProject: org.apache.maven.artifact.Artifact getArtifact()>();
+
+        $r21 = interfaceinvoke $r20.<org.apache.maven.artifact.Artifact: java.lang.String getId()>();
+
+        $r22 = staticinvoke <java.util.Collections: java.util.List singletonList(java.lang.Object)>($r21);
+
+        $r56 = (org.eclipse.aether.graph.DependencyFilter) $r47;
+
+        staticinvoke <org.apache.maven.RepositoryUtils: void toArtifacts(java.util.Collection,java.util.Collection,java.util.List,org.eclipse.aether.graph.DependencyFilter)>($r53, $r23, $r22, $r56);
+
+     label11:
+        return $r53;
+
+        catch org.apache.maven.project.DependencyResolutionException from label04 to label05 with label06;
+    }
+
+    private boolean areAllDependenciesInReactor(java.util.Collection, java.util.Collection)
+    {
+        java.util.Iterator r4;
+        java.util.Collection r1, r3;
+        org.eclipse.aether.graph.Dependency r6;
+        java.util.Set r2;
+        org.eclipse.aether.artifact.Artifact r7;
+        org.apache.maven.lifecycle.internal.LifecycleDependencyResolver r0;
+        java.lang.Object $r5;
+        java.lang.String $r8, $r9, $r10, r11;
+        boolean $z0, $z1;
+
+        r0 := @this: org.apache.maven.lifecycle.internal.LifecycleDependencyResolver;
+
+        r1 := @parameter0: java.util.Collection;
+
+        r3 := @parameter1: java.util.Collection;
+
+        r2 = specialinvoke r0.<org.apache.maven.lifecycle.internal.LifecycleDependencyResolver: java.util.Set getReactorProjectKeys(java.util.Collection)>(r1);
+
+        r4 = interfaceinvoke r3.<java.util.Collection: java.util.Iterator iterator()>();
+
+     label1:
+        $z0 = interfaceinvoke r4.<java.util.Iterator: boolean hasNext()>();
+
+        if $z0 == false goto label3;
+
+        $r5 = interfaceinvoke r4.<java.util.Iterator: java.lang.Object next()>();
+
+        r6 = (org.eclipse.aether.graph.Dependency) $r5;
+
+        r7 = virtualinvoke r6.<org.eclipse.aether.graph.Dependency: org.eclipse.aether.artifact.Artifact getArtifact()>();
+
+        $r10 = interfaceinvoke r7.<org.eclipse.aether.artifact.Artifact: java.lang.String getGroupId()>();
+
+        $r9 = interfaceinvoke r7.<org.eclipse.aether.artifact.Artifact: java.lang.String getArtifactId()>();
+
+        $r8 = interfaceinvoke r7.<org.eclipse.aether.artifact.Artifact: java.lang.String getVersion()>();
+
+        r11 = staticinvoke <org.apache.maven.artifact.ArtifactUtils: java.lang.String key(java.lang.String,java.lang.String,java.lang.String)>($r10, $r9, $r8);
+
+        $z1 = interfaceinvoke r2.<java.util.Set: boolean contains(java.lang.Object)>(r11);
+
+        if $z1 != 0 goto label2;
+
+        return 0;
+
+     label2:
+        goto label1;
+
+     label3:
+        return 1;
+    }
+
+    private java.util.Set getReactorProjectKeys(java.util.Collection)
+    {
+        java.util.Iterator r2;
+        java.util.Collection r1;
+        org.apache.maven.lifecycle.internal.LifecycleDependencyResolver r9;
+        java.util.HashSet $r0;
+        org.apache.maven.project.MavenProject r4;
+        int $i0, $i1;
+        java.lang.Object $r3;
+        java.lang.String $r5, $r6, $r7, r8;
+        boolean $z0;
+
+        r9 := @this: org.apache.maven.lifecycle.internal.LifecycleDependencyResolver;
+
+        r1 := @parameter0: java.util.Collection;
+
+        $r0 = new java.util.HashSet;
+
+        $i0 = interfaceinvoke r1.<java.util.Collection: int size()>();
+
+        $i1 = $i0 * 2;
+
+        specialinvoke $r0.<java.util.HashSet: void <init>(int)>($i1);
+
+        r2 = interfaceinvoke r1.<java.util.Collection: java.util.Iterator iterator()>();
+
+     label1:
+        $z0 = interfaceinvoke r2.<java.util.Iterator: boolean hasNext()>();
+
+        if $z0 == false goto label2;
+
+        $r3 = interfaceinvoke r2.<java.util.Iterator: java.lang.Object next()>();
+
+        r4 = (org.apache.maven.project.MavenProject) $r3;
+
+        $r7 = virtualinvoke r4.<org.apache.maven.project.MavenProject: java.lang.String getGroupId()>();
+
+        $r6 = virtualinvoke r4.<org.apache.maven.project.MavenProject: java.lang.String getArtifactId()>();
+
+        $r5 = virtualinvoke r4.<org.apache.maven.project.MavenProject: java.lang.String getVersion()>();
+
+        r8 = staticinvoke <org.apache.maven.artifact.ArtifactUtils: java.lang.String key(java.lang.String,java.lang.String,java.lang.String)>($r7, $r6, $r5);
+
+        interfaceinvoke $r0.<java.util.Set: boolean add(java.lang.Object)>(r8);
+
+        goto label1;
+
+     label2:
+        return $r0;
+    }
+
+    private java.util.Collection negate(java.util.Collection)
+    {
+        java.lang.String[] $r1;
+        java.util.HashSet $r0;
+        java.lang.String r5, $r6, $r7, $r8, $r9, $r10;
+        boolean $z0, $z1, $z2, $z3, $z4, $z5;
+        java.util.Iterator r3;
+        java.util.Collection r2;
+        org.apache.maven.lifecycle.internal.LifecycleDependencyResolver r11;
+        java.lang.Object $r4;
+
+        r11 := @this: org.apache.maven.lifecycle.internal.LifecycleDependencyResolver;
+
+        r2 := @parameter0: java.util.Collection;
+
+        $r0 = new java.util.HashSet;
+
+        specialinvoke $r0.<java.util.HashSet: void <init>()>();
+
+        $r1 = newarray (java.lang.String)[5];
+
+        $r1[0] = "system";
+
+        $r1[1] = "compile";
+
+        $r1[2] = "provided";
+
+        $r1[3] = "runtime";
+
+        $r1[4] = "test";
+
+        staticinvoke <java.util.Collections: boolean addAll(java.util.Collection,java.lang.Object[])>($r0, $r1);
+
+        r3 = interfaceinvoke r2.<java.util.Collection: java.util.Iterator iterator()>();
+
+     label1:
+        $z0 = interfaceinvoke r3.<java.util.Iterator: boolean hasNext()>();
+
+        if $z0 == false goto label7;
+
+        $r4 = interfaceinvoke r3.<java.util.Iterator: java.lang.Object next()>();
+
+        r5 = (java.lang.String) $r4;
+
+        $r6 = "compile";
+
+        $z1 = virtualinvoke $r6.<java.lang.String: boolean equals(java.lang.Object)>(r5);
+
+        if $z1 == false goto label2;
+
+        interfaceinvoke $r0.<java.util.Collection: boolean remove(java.lang.Object)>("compile");
+
+        interfaceinvoke $r0.<java.util.Collection: boolean remove(java.lang.Object)>("system");
+
+        interfaceinvoke $r0.<java.util.Collection: boolean remove(java.lang.Object)>("provided");
+
+        goto label6;
+
+     label2:
+        $r7 = "runtime";
+
+        $z2 = virtualinvoke $r7.<java.lang.String: boolean equals(java.lang.Object)>(r5);
+
+        if $z2 == false goto label3;
+
+        interfaceinvoke $r0.<java.util.Collection: boolean remove(java.lang.Object)>("compile");
+
+        interfaceinvoke $r0.<java.util.Collection: boolean remove(java.lang.Object)>("runtime");
+
+        goto label6;
+
+     label3:
+        $r8 = "compile+runtime";
+
+        $z3 = virtualinvoke $r8.<java.lang.String: boolean equals(java.lang.Object)>(r5);
+
+        if $z3 == false goto label4;
+
+        interfaceinvoke $r0.<java.util.Collection: boolean remove(java.lang.Object)>("compile");
+
+        interfaceinvoke $r0.<java.util.Collection: boolean remove(java.lang.Object)>("system");
+
+        interfaceinvoke $r0.<java.util.Collection: boolean remove(java.lang.Object)>("provided");
+
+        interfaceinvoke $r0.<java.util.Collection: boolean remove(java.lang.Object)>("runtime");
+
+        goto label6;
+
+     label4:
+        $r9 = "runtime+system";
+
+        $z4 = virtualinvoke $r9.<java.lang.String: boolean equals(java.lang.Object)>(r5);
+
+        if $z4 == false goto label5;
+
+        interfaceinvoke $r0.<java.util.Collection: boolean remove(java.lang.Object)>("compile");
+
+        interfaceinvoke $r0.<java.util.Collection: boolean remove(java.lang.Object)>("system");
+
+        interfaceinvoke $r0.<java.util.Collection: boolean remove(java.lang.Object)>("runtime");
+
+        goto label6;
+
+     label5:
+        $r10 = "test";
+
+        $z5 = virtualinvoke $r10.<java.lang.String: boolean equals(java.lang.Object)>(r5);
+
+        if $z5 == false goto label6;
+
+        interfaceinvoke $r0.<java.util.Collection: void clear()>();
+
+     label6:
+        goto label1;
+
+     label7:
+        return $r0;
+    }
+}

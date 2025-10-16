@@ -1,0 +1,464 @@
+public class com.mysql.cj.jdbc.SuspendableXAConnection extends com.mysql.cj.jdbc.MysqlPooledConnection implements javax.sql.XAConnection, javax.transaction.xa.XAResource
+{
+    private static final java.util.Map XIDS_TO_PHYSICAL_CONNECTIONS;
+    private javax.transaction.xa.Xid currentXid;
+    private javax.sql.XAConnection currentXAConnection;
+    private javax.transaction.xa.XAResource currentXAResource;
+    private com.mysql.cj.jdbc.JdbcConnection underlyingConnection;
+
+    protected static com.mysql.cj.jdbc.SuspendableXAConnection getInstance(com.mysql.cj.jdbc.JdbcConnection) throws java.sql.SQLException
+    {
+        com.mysql.cj.jdbc.JdbcConnection r1;
+        com.mysql.cj.jdbc.SuspendableXAConnection $r0;
+
+        r1 := @parameter0: com.mysql.cj.jdbc.JdbcConnection;
+
+        $r0 = new com.mysql.cj.jdbc.SuspendableXAConnection;
+
+        specialinvoke $r0.<com.mysql.cj.jdbc.SuspendableXAConnection: void <init>(com.mysql.cj.jdbc.JdbcConnection)>(r1);
+
+        return $r0;
+    }
+
+    public void <init>(com.mysql.cj.jdbc.JdbcConnection)
+    {
+        com.mysql.cj.jdbc.JdbcConnection r1;
+        com.mysql.cj.jdbc.SuspendableXAConnection r0;
+
+        r0 := @this: com.mysql.cj.jdbc.SuspendableXAConnection;
+
+        r1 := @parameter0: com.mysql.cj.jdbc.JdbcConnection;
+
+        specialinvoke r0.<com.mysql.cj.jdbc.MysqlPooledConnection: void <init>(com.mysql.cj.jdbc.JdbcConnection)>(r1);
+
+        r0.<com.mysql.cj.jdbc.SuspendableXAConnection: com.mysql.cj.jdbc.JdbcConnection underlyingConnection> = r1;
+
+        return;
+    }
+
+    private static synchronized javax.sql.XAConnection findConnectionForXid(com.mysql.cj.jdbc.JdbcConnection, javax.transaction.xa.Xid) throws java.sql.SQLException
+    {
+        com.mysql.cj.jdbc.JdbcPropertySet $r6;
+        javax.sql.XAConnection r11;
+        com.mysql.cj.jdbc.MysqlXAConnection $r3;
+        java.util.Map $r1, $r10;
+        com.mysql.cj.jdbc.JdbcConnection r4;
+        java.lang.Boolean $r9;
+        java.lang.Object $r2, $r8;
+        com.mysql.cj.conf.RuntimeProperty $r7;
+        javax.transaction.xa.Xid r0;
+        com.mysql.cj.conf.PropertyKey $r5;
+        boolean $z0;
+
+        r4 := @parameter0: com.mysql.cj.jdbc.JdbcConnection;
+
+        r0 := @parameter1: javax.transaction.xa.Xid;
+
+        $r1 = <com.mysql.cj.jdbc.SuspendableXAConnection: java.util.Map XIDS_TO_PHYSICAL_CONNECTIONS>;
+
+        $r2 = interfaceinvoke $r1.<java.util.Map: java.lang.Object get(java.lang.Object)>(r0);
+
+        r11 = (javax.sql.XAConnection) $r2;
+
+        if r11 != null goto label1;
+
+        $r3 = new com.mysql.cj.jdbc.MysqlXAConnection;
+
+        $r6 = interfaceinvoke r4.<com.mysql.cj.jdbc.JdbcConnection: com.mysql.cj.jdbc.JdbcPropertySet getPropertySet()>();
+
+        $r5 = <com.mysql.cj.conf.PropertyKey: com.mysql.cj.conf.PropertyKey logXaCommands>;
+
+        $r7 = interfaceinvoke $r6.<com.mysql.cj.jdbc.JdbcPropertySet: com.mysql.cj.conf.RuntimeProperty getBooleanProperty(com.mysql.cj.conf.PropertyKey)>($r5);
+
+        $r8 = interfaceinvoke $r7.<com.mysql.cj.conf.RuntimeProperty: java.lang.Object getValue()>();
+
+        $r9 = (java.lang.Boolean) $r8;
+
+        $z0 = virtualinvoke $r9.<java.lang.Boolean: boolean booleanValue()>();
+
+        specialinvoke $r3.<com.mysql.cj.jdbc.MysqlXAConnection: void <init>(com.mysql.cj.jdbc.JdbcConnection,boolean)>(r4, $z0);
+
+        r11 = $r3;
+
+        $r10 = <com.mysql.cj.jdbc.SuspendableXAConnection: java.util.Map XIDS_TO_PHYSICAL_CONNECTIONS>;
+
+        interfaceinvoke $r10.<java.util.Map: java.lang.Object put(java.lang.Object,java.lang.Object)>(r0, $r3);
+
+     label1:
+        return r11;
+    }
+
+    private static synchronized void removeXAConnectionMapping(javax.transaction.xa.Xid)
+    {
+        javax.transaction.xa.Xid r0;
+        java.util.Map $r1;
+
+        r0 := @parameter0: javax.transaction.xa.Xid;
+
+        $r1 = <com.mysql.cj.jdbc.SuspendableXAConnection: java.util.Map XIDS_TO_PHYSICAL_CONNECTIONS>;
+
+        interfaceinvoke $r1.<java.util.Map: java.lang.Object remove(java.lang.Object)>(r0);
+
+        return;
+    }
+
+    private synchronized void switchToXid(javax.transaction.xa.Xid) throws javax.transaction.xa.XAException
+    {
+        javax.sql.XAConnection r8;
+        javax.transaction.xa.XAResource $r4;
+        java.sql.SQLException $r6;
+        com.mysql.cj.jdbc.SuspendableXAConnection r1;
+        com.mysql.cj.jdbc.JdbcConnection $r3;
+        javax.transaction.xa.XAException $r5, $r7;
+        javax.transaction.xa.Xid r0, $r2;
+        boolean $z0;
+
+        r1 := @this: com.mysql.cj.jdbc.SuspendableXAConnection;
+
+        r0 := @parameter0: javax.transaction.xa.Xid;
+
+        if r0 != null goto label1;
+
+        $r5 = new javax.transaction.xa.XAException;
+
+        specialinvoke $r5.<javax.transaction.xa.XAException: void <init>()>();
+
+        throw $r5;
+
+     label1:
+        $r2 = r1.<com.mysql.cj.jdbc.SuspendableXAConnection: javax.transaction.xa.Xid currentXid>;
+
+        $z0 = virtualinvoke r0.<java.lang.Object: boolean equals(java.lang.Object)>($r2);
+
+        if $z0 != 0 goto label2;
+
+        $r3 = r1.<com.mysql.cj.jdbc.SuspendableXAConnection: com.mysql.cj.jdbc.JdbcConnection underlyingConnection>;
+
+        r8 = staticinvoke <com.mysql.cj.jdbc.SuspendableXAConnection: javax.sql.XAConnection findConnectionForXid(com.mysql.cj.jdbc.JdbcConnection,javax.transaction.xa.Xid)>($r3, r0);
+
+        r1.<com.mysql.cj.jdbc.SuspendableXAConnection: javax.sql.XAConnection currentXAConnection> = r8;
+
+        r1.<com.mysql.cj.jdbc.SuspendableXAConnection: javax.transaction.xa.Xid currentXid> = r0;
+
+        $r4 = interfaceinvoke r8.<javax.sql.XAConnection: javax.transaction.xa.XAResource getXAResource()>();
+
+        r1.<com.mysql.cj.jdbc.SuspendableXAConnection: javax.transaction.xa.XAResource currentXAResource> = $r4;
+
+     label2:
+        goto label4;
+
+     label3:
+        $r6 := @caughtexception;
+
+        $r7 = new javax.transaction.xa.XAException;
+
+        specialinvoke $r7.<javax.transaction.xa.XAException: void <init>()>();
+
+        throw $r7;
+
+     label4:
+        return;
+
+        catch java.sql.SQLException from label1 to label2 with label3;
+    }
+
+    public javax.transaction.xa.XAResource getXAResource() throws java.sql.SQLException
+    {
+        com.mysql.cj.jdbc.SuspendableXAConnection r0;
+
+        r0 := @this: com.mysql.cj.jdbc.SuspendableXAConnection;
+
+        return r0;
+    }
+
+    public void commit(javax.transaction.xa.Xid, boolean) throws javax.transaction.xa.XAException
+    {
+        javax.transaction.xa.XAResource $r2;
+        com.mysql.cj.jdbc.SuspendableXAConnection r0;
+        javax.transaction.xa.Xid r1;
+        boolean z0;
+
+        r0 := @this: com.mysql.cj.jdbc.SuspendableXAConnection;
+
+        r1 := @parameter0: javax.transaction.xa.Xid;
+
+        z0 := @parameter1: boolean;
+
+        specialinvoke r0.<com.mysql.cj.jdbc.SuspendableXAConnection: void switchToXid(javax.transaction.xa.Xid)>(r1);
+
+        $r2 = r0.<com.mysql.cj.jdbc.SuspendableXAConnection: javax.transaction.xa.XAResource currentXAResource>;
+
+        interfaceinvoke $r2.<javax.transaction.xa.XAResource: void commit(javax.transaction.xa.Xid,boolean)>(r1, z0);
+
+        staticinvoke <com.mysql.cj.jdbc.SuspendableXAConnection: void removeXAConnectionMapping(javax.transaction.xa.Xid)>(r1);
+
+        return;
+    }
+
+    public void end(javax.transaction.xa.Xid, int) throws javax.transaction.xa.XAException
+    {
+        javax.transaction.xa.XAResource $r2;
+        com.mysql.cj.jdbc.SuspendableXAConnection r0;
+        int i0;
+        javax.transaction.xa.Xid r1;
+
+        r0 := @this: com.mysql.cj.jdbc.SuspendableXAConnection;
+
+        r1 := @parameter0: javax.transaction.xa.Xid;
+
+        i0 := @parameter1: int;
+
+        specialinvoke r0.<com.mysql.cj.jdbc.SuspendableXAConnection: void switchToXid(javax.transaction.xa.Xid)>(r1);
+
+        $r2 = r0.<com.mysql.cj.jdbc.SuspendableXAConnection: javax.transaction.xa.XAResource currentXAResource>;
+
+        interfaceinvoke $r2.<javax.transaction.xa.XAResource: void end(javax.transaction.xa.Xid,int)>(r1, i0);
+
+        return;
+    }
+
+    public void forget(javax.transaction.xa.Xid) throws javax.transaction.xa.XAException
+    {
+        javax.transaction.xa.XAResource $r2;
+        com.mysql.cj.jdbc.SuspendableXAConnection r0;
+        javax.transaction.xa.Xid r1;
+
+        r0 := @this: com.mysql.cj.jdbc.SuspendableXAConnection;
+
+        r1 := @parameter0: javax.transaction.xa.Xid;
+
+        specialinvoke r0.<com.mysql.cj.jdbc.SuspendableXAConnection: void switchToXid(javax.transaction.xa.Xid)>(r1);
+
+        $r2 = r0.<com.mysql.cj.jdbc.SuspendableXAConnection: javax.transaction.xa.XAResource currentXAResource>;
+
+        interfaceinvoke $r2.<javax.transaction.xa.XAResource: void forget(javax.transaction.xa.Xid)>(r1);
+
+        staticinvoke <com.mysql.cj.jdbc.SuspendableXAConnection: void removeXAConnectionMapping(javax.transaction.xa.Xid)>(r1);
+
+        return;
+    }
+
+    public int getTransactionTimeout() throws javax.transaction.xa.XAException
+    {
+        com.mysql.cj.jdbc.SuspendableXAConnection r0;
+
+        r0 := @this: com.mysql.cj.jdbc.SuspendableXAConnection;
+
+        return 0;
+    }
+
+    public boolean isSameRM(javax.transaction.xa.XAResource) throws javax.transaction.xa.XAException
+    {
+        javax.transaction.xa.XAResource r0;
+        com.mysql.cj.jdbc.SuspendableXAConnection r1;
+        boolean $z0;
+
+        r1 := @this: com.mysql.cj.jdbc.SuspendableXAConnection;
+
+        r0 := @parameter0: javax.transaction.xa.XAResource;
+
+        if r0 != r1 goto label1;
+
+        $z0 = 1;
+
+        goto label2;
+
+     label1:
+        $z0 = 0;
+
+     label2:
+        return $z0;
+    }
+
+    public int prepare(javax.transaction.xa.Xid) throws javax.transaction.xa.XAException
+    {
+        javax.transaction.xa.XAResource $r2;
+        com.mysql.cj.jdbc.SuspendableXAConnection r0;
+        int $i0;
+        javax.transaction.xa.Xid r1;
+
+        r0 := @this: com.mysql.cj.jdbc.SuspendableXAConnection;
+
+        r1 := @parameter0: javax.transaction.xa.Xid;
+
+        specialinvoke r0.<com.mysql.cj.jdbc.SuspendableXAConnection: void switchToXid(javax.transaction.xa.Xid)>(r1);
+
+        $r2 = r0.<com.mysql.cj.jdbc.SuspendableXAConnection: javax.transaction.xa.XAResource currentXAResource>;
+
+        $i0 = interfaceinvoke $r2.<javax.transaction.xa.XAResource: int prepare(javax.transaction.xa.Xid)>(r1);
+
+        return $i0;
+    }
+
+    public javax.transaction.xa.Xid[] recover(int) throws javax.transaction.xa.XAException
+    {
+        javax.transaction.xa.Xid[] $r2;
+        com.mysql.cj.jdbc.SuspendableXAConnection r0;
+        int i0;
+        com.mysql.cj.jdbc.JdbcConnection $r1;
+
+        r0 := @this: com.mysql.cj.jdbc.SuspendableXAConnection;
+
+        i0 := @parameter0: int;
+
+        $r1 = r0.<com.mysql.cj.jdbc.SuspendableXAConnection: com.mysql.cj.jdbc.JdbcConnection underlyingConnection>;
+
+        $r2 = staticinvoke <com.mysql.cj.jdbc.MysqlXAConnection: javax.transaction.xa.Xid[] recover(java.sql.Connection,int)>($r1, i0);
+
+        return $r2;
+    }
+
+    public void rollback(javax.transaction.xa.Xid) throws javax.transaction.xa.XAException
+    {
+        javax.transaction.xa.XAResource $r2;
+        com.mysql.cj.jdbc.SuspendableXAConnection r0;
+        javax.transaction.xa.Xid r1;
+
+        r0 := @this: com.mysql.cj.jdbc.SuspendableXAConnection;
+
+        r1 := @parameter0: javax.transaction.xa.Xid;
+
+        specialinvoke r0.<com.mysql.cj.jdbc.SuspendableXAConnection: void switchToXid(javax.transaction.xa.Xid)>(r1);
+
+        $r2 = r0.<com.mysql.cj.jdbc.SuspendableXAConnection: javax.transaction.xa.XAResource currentXAResource>;
+
+        interfaceinvoke $r2.<javax.transaction.xa.XAResource: void rollback(javax.transaction.xa.Xid)>(r1);
+
+        staticinvoke <com.mysql.cj.jdbc.SuspendableXAConnection: void removeXAConnectionMapping(javax.transaction.xa.Xid)>(r1);
+
+        return;
+    }
+
+    public boolean setTransactionTimeout(int) throws javax.transaction.xa.XAException
+    {
+        int i0;
+        com.mysql.cj.jdbc.SuspendableXAConnection r0;
+
+        r0 := @this: com.mysql.cj.jdbc.SuspendableXAConnection;
+
+        i0 := @parameter0: int;
+
+        return 0;
+    }
+
+    public void start(javax.transaction.xa.Xid, int) throws javax.transaction.xa.XAException
+    {
+        javax.transaction.xa.XAResource $r2, $r3;
+        com.mysql.cj.jdbc.SuspendableXAConnection r0;
+        int i0;
+        javax.transaction.xa.Xid r1;
+
+        r0 := @this: com.mysql.cj.jdbc.SuspendableXAConnection;
+
+        r1 := @parameter0: javax.transaction.xa.Xid;
+
+        i0 := @parameter1: int;
+
+        specialinvoke r0.<com.mysql.cj.jdbc.SuspendableXAConnection: void switchToXid(javax.transaction.xa.Xid)>(r1);
+
+        if i0 == 2097152 goto label1;
+
+        $r3 = r0.<com.mysql.cj.jdbc.SuspendableXAConnection: javax.transaction.xa.XAResource currentXAResource>;
+
+        interfaceinvoke $r3.<javax.transaction.xa.XAResource: void start(javax.transaction.xa.Xid,int)>(r1, i0);
+
+        return;
+
+     label1:
+        $r2 = r0.<com.mysql.cj.jdbc.SuspendableXAConnection: javax.transaction.xa.XAResource currentXAResource>;
+
+        interfaceinvoke $r2.<javax.transaction.xa.XAResource: void start(javax.transaction.xa.Xid,int)>(r1, 134217728);
+
+        return;
+    }
+
+    public synchronized java.sql.Connection getConnection() throws java.sql.SQLException
+    {
+        java.sql.SQLException $r6;
+        java.sql.Connection $r3, $r4;
+        com.mysql.cj.exceptions.CJException $r5;
+        com.mysql.cj.jdbc.SuspendableXAConnection r0;
+        javax.sql.XAConnection $r1, $r2;
+
+        r0 := @this: com.mysql.cj.jdbc.SuspendableXAConnection;
+
+     label1:
+        $r1 = r0.<com.mysql.cj.jdbc.SuspendableXAConnection: javax.sql.XAConnection currentXAConnection>;
+
+        if $r1 != null goto label2;
+
+        $r4 = virtualinvoke r0.<com.mysql.cj.jdbc.SuspendableXAConnection: java.sql.Connection getConnection(boolean,boolean)>(0, 1);
+
+        return $r4;
+
+     label2:
+        $r2 = r0.<com.mysql.cj.jdbc.SuspendableXAConnection: javax.sql.XAConnection currentXAConnection>;
+
+        $r3 = interfaceinvoke $r2.<javax.sql.XAConnection: java.sql.Connection getConnection()>();
+
+        return $r3;
+
+     label3:
+        $r5 := @caughtexception;
+
+        $r6 = staticinvoke <com.mysql.cj.jdbc.exceptions.SQLExceptionsMapping: java.sql.SQLException translateException(java.lang.Throwable)>($r5);
+
+        throw $r6;
+
+        catch com.mysql.cj.exceptions.CJException from label1 to label3 with label3;
+    }
+
+    public void close() throws java.sql.SQLException
+    {
+        java.sql.SQLException $r5;
+        com.mysql.cj.exceptions.CJException $r4;
+        com.mysql.cj.jdbc.SuspendableXAConnection r0;
+        javax.sql.XAConnection $r1, $r3;
+        javax.transaction.xa.Xid $r2;
+
+        r0 := @this: com.mysql.cj.jdbc.SuspendableXAConnection;
+
+     label1:
+        $r1 = r0.<com.mysql.cj.jdbc.SuspendableXAConnection: javax.sql.XAConnection currentXAConnection>;
+
+        if $r1 != null goto label2;
+
+        specialinvoke r0.<com.mysql.cj.jdbc.MysqlPooledConnection: void close()>();
+
+        goto label3;
+
+     label2:
+        $r2 = r0.<com.mysql.cj.jdbc.SuspendableXAConnection: javax.transaction.xa.Xid currentXid>;
+
+        staticinvoke <com.mysql.cj.jdbc.SuspendableXAConnection: void removeXAConnectionMapping(javax.transaction.xa.Xid)>($r2);
+
+        $r3 = r0.<com.mysql.cj.jdbc.SuspendableXAConnection: javax.sql.XAConnection currentXAConnection>;
+
+        interfaceinvoke $r3.<javax.sql.XAConnection: void close()>();
+
+     label3:
+        return;
+
+     label4:
+        $r4 := @caughtexception;
+
+        $r5 = staticinvoke <com.mysql.cj.jdbc.exceptions.SQLExceptionsMapping: java.sql.SQLException translateException(java.lang.Throwable)>($r4);
+
+        throw $r5;
+
+        catch com.mysql.cj.exceptions.CJException from label1 to label4 with label4;
+    }
+
+    static void <clinit>()
+    {
+        java.util.HashMap $r0;
+
+        $r0 = new java.util.HashMap;
+
+        specialinvoke $r0.<java.util.HashMap: void <init>()>();
+
+        <com.mysql.cj.jdbc.SuspendableXAConnection: java.util.Map XIDS_TO_PHYSICAL_CONNECTIONS> = $r0;
+
+        return;
+    }
+}

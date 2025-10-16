@@ -1,0 +1,4065 @@
+public class org.postgresql.jdbc.TimestampUtils extends java.lang.Object
+{
+    private static final int ONEDAY;
+    private static final char[] ZEROS;
+    private static final char[][] NUMBERS;
+    private static final java.util.HashMap GMT_ZONES;
+    private static final int MAX_NANOS_BEFORE_WRAP_ON_ROUND;
+    private static final java.time.Duration ONE_MICROSECOND;
+    private static final java.time.LocalTime MAX_TIME;
+    private static final java.time.OffsetDateTime MAX_OFFSET_DATETIME;
+    private static final java.time.LocalDateTime MAX_LOCAL_DATETIME;
+    private static final java.time.LocalDate MIN_LOCAL_DATE;
+    private static final java.time.LocalDateTime MIN_LOCAL_DATETIME;
+    private static final java.time.OffsetDateTime MIN_OFFSET_DATETIME;
+    private static final java.time.Duration PG_EPOCH_DIFF;
+    private static final java.lang.reflect.Field DEFAULT_TIME_ZONE_FIELD;
+    private static final java.util.TimeZone UTC_TIMEZONE;
+    private java.util.TimeZone prevDefaultZoneFieldValue;
+    private java.util.TimeZone defaultTimeZoneCache;
+    private final java.lang.StringBuilder sbuf;
+    private final java.util.Calendar calendarWithUserTz;
+    private java.util.Calendar calCache;
+    private java.time.ZoneOffset calCacheZone;
+    private final boolean usesDouble;
+    private final org.postgresql.core.Provider timeZoneProvider;
+
+    public void <init>(boolean, org.postgresql.core.Provider)
+    {
+        org.postgresql.core.Provider r3;
+        java.util.GregorianCalendar $r2;
+        java.lang.StringBuilder $r1;
+        org.postgresql.jdbc.TimestampUtils r0;
+        boolean z0;
+
+        r0 := @this: org.postgresql.jdbc.TimestampUtils;
+
+        z0 := @parameter0: boolean;
+
+        r3 := @parameter1: org.postgresql.core.Provider;
+
+        specialinvoke r0.<java.lang.Object: void <init>()>();
+
+        $r1 = new java.lang.StringBuilder;
+
+        specialinvoke $r1.<java.lang.StringBuilder: void <init>()>();
+
+        r0.<org.postgresql.jdbc.TimestampUtils: java.lang.StringBuilder sbuf> = $r1;
+
+        $r2 = new java.util.GregorianCalendar;
+
+        specialinvoke $r2.<java.util.GregorianCalendar: void <init>()>();
+
+        r0.<org.postgresql.jdbc.TimestampUtils: java.util.Calendar calendarWithUserTz> = $r2;
+
+        r0.<org.postgresql.jdbc.TimestampUtils: boolean usesDouble> = z0;
+
+        r0.<org.postgresql.jdbc.TimestampUtils: org.postgresql.core.Provider timeZoneProvider> = r3;
+
+        return;
+    }
+
+    private java.util.Calendar getCalendar(java.time.ZoneOffset)
+    {
+        java.util.GregorianCalendar $r6;
+        java.util.Calendar $r1, $r7, $r9;
+        int $i0, $i1, $i2;
+        org.postgresql.jdbc.TimestampUtils r0;
+        java.time.ZoneOffset r2, $r8;
+        java.lang.String $r3, $r4, $r10;
+        java.util.SimpleTimeZone $r5;
+        boolean $z0;
+
+        r0 := @this: org.postgresql.jdbc.TimestampUtils;
+
+        r2 := @parameter0: java.time.ZoneOffset;
+
+        $r1 = r0.<org.postgresql.jdbc.TimestampUtils: java.util.Calendar calCache>;
+
+        if $r1 == null goto label1;
+
+        $r8 = r0.<org.postgresql.jdbc.TimestampUtils: java.time.ZoneOffset calCacheZone>;
+
+        $z0 = staticinvoke <java.util.Objects: boolean equals(java.lang.Object,java.lang.Object)>(r2, $r8);
+
+        if $z0 == false goto label1;
+
+        $r9 = r0.<org.postgresql.jdbc.TimestampUtils: java.util.Calendar calCache>;
+
+        return $r9;
+
+     label1:
+        $i0 = virtualinvoke r2.<java.time.ZoneOffset: int getTotalSeconds()>();
+
+        if $i0 != 0 goto label2;
+
+        $r10 = "UTC";
+
+        goto label3;
+
+     label2:
+        $r4 = "GMT";
+
+        $r3 = virtualinvoke r2.<java.time.ZoneOffset: java.lang.String getId()>();
+
+        $r10 = virtualinvoke $r4.<java.lang.String: java.lang.String concat(java.lang.String)>($r3);
+
+     label3:
+        $r5 = new java.util.SimpleTimeZone;
+
+        $i1 = virtualinvoke r2.<java.time.ZoneOffset: int getTotalSeconds()>();
+
+        $i2 = $i1 * 1000;
+
+        specialinvoke $r5.<java.util.SimpleTimeZone: void <init>(int,java.lang.String)>($i2, $r10);
+
+        $r6 = new java.util.GregorianCalendar;
+
+        specialinvoke $r6.<java.util.GregorianCalendar: void <init>(java.util.TimeZone)>($r5);
+
+        r0.<org.postgresql.jdbc.TimestampUtils: java.util.Calendar calCache> = $r6;
+
+        r0.<org.postgresql.jdbc.TimestampUtils: java.time.ZoneOffset calCacheZone> = r2;
+
+        $r7 = r0.<org.postgresql.jdbc.TimestampUtils: java.util.Calendar calCache>;
+
+        return $r7;
+    }
+
+    private org.postgresql.jdbc.TimestampUtils$ParsedTimestamp parseBackendTimestamp(java.lang.String) throws java.sql.SQLException
+    {
+        byte $b47, b48;
+        java.time.ZoneOffset $r3;
+        java.lang.StringBuilder $r8, $r9, $r10, $r15, $r16, $r17, $r21, $r22, $r23, $r27, $r28, $r29, $r38, $r40, $r42, $r45;
+        java.lang.Object[] $r33;
+        org.postgresql.util.PSQLException $r49;
+        java.lang.String r0, $r11, $r18, $r24, $r30, $r35, $r44, $r46;
+        java.lang.NumberFormatException $r31, $r39, $r41, $r43, $r47, $r48;
+        org.postgresql.util.PSQLState $r34;
+        char[] r1;
+        boolean $z0, $z1, $z2, $z3, $z4, $z5;
+        org.postgresql.jdbc.TimestampUtils$ParsedTimestamp $r37;
+        int i0, $i3, $i4, $i5, $i6, $i7, $i8, $i9, $i10, $i11, $i12, $i13, $i15, $i16, $i18, $i19, $i20, $i22, $i23, $i24, $i25, $i26, $i27, i28, i29, i30, i31, i33, i34, i35, i37, i38, i40, i41, i42, i43, i44, i45, i49, i50, i51, i52, i53, $i54, $i55, $i56, $i57, $i58, $i59, $i60, $i61, $i62, $i63;
+        org.postgresql.jdbc.TimestampUtils r36;
+        char $c1, $c2, $c14, $c17, $c21, c32, c36, c39, $c46;
+
+        r36 := @this: org.postgresql.jdbc.TimestampUtils;
+
+        r0 := @parameter0: java.lang.String;
+
+        r1 = virtualinvoke r0.<java.lang.String: char[] toCharArray()>();
+
+        i0 = lengthof r1;
+
+        $r37 = new org.postgresql.jdbc.TimestampUtils$ParsedTimestamp;
+
+        specialinvoke $r37.<org.postgresql.jdbc.TimestampUtils$ParsedTimestamp: void <init>(org.postgresql.jdbc.TimestampUtils$1)>(null);
+
+     label01:
+        i28 = staticinvoke <org.postgresql.jdbc.TimestampUtils: int skipWhitespace(char[],int)>(r1, 0);
+
+        i29 = staticinvoke <org.postgresql.jdbc.TimestampUtils: int firstNonDigit(char[],int)>(r1, i28);
+
+        $c1 = staticinvoke <org.postgresql.jdbc.TimestampUtils: char charAt(char[],int)>(r1, i29);
+
+        $i54 = (int) $c1;
+
+        if $i54 != 45 goto label03;
+
+        $r37.<org.postgresql.jdbc.TimestampUtils$ParsedTimestamp: boolean hasDate> = 1;
+
+        $i25 = staticinvoke <org.postgresql.jdbc.TimestampUtils: int number(char[],int,int)>(r1, i28, i29);
+
+        $r37.<org.postgresql.jdbc.TimestampUtils$ParsedTimestamp: int year> = $i25;
+
+        i30 = i29 + 1;
+
+        i31 = staticinvoke <org.postgresql.jdbc.TimestampUtils: int firstNonDigit(char[],int)>(r1, i30);
+
+        $i26 = staticinvoke <org.postgresql.jdbc.TimestampUtils: int number(char[],int,int)>(r1, i30, i31);
+
+        $r37.<org.postgresql.jdbc.TimestampUtils$ParsedTimestamp: int month> = $i26;
+
+        c32 = staticinvoke <org.postgresql.jdbc.TimestampUtils: char charAt(char[],int)>(r1, i31);
+
+        $i55 = (int) c32;
+
+        if $i55 == 45 goto label02;
+
+        $r39 = new java.lang.NumberFormatException;
+
+        $r38 = new java.lang.StringBuilder;
+
+        specialinvoke $r38.<java.lang.StringBuilder: void <init>()>();
+
+        $r27 = virtualinvoke $r38.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("Expected date to be dash-separated, got \'");
+
+        $r28 = virtualinvoke $r27.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(c32);
+
+        $r29 = virtualinvoke $r28.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("\'");
+
+        $r30 = virtualinvoke $r29.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        specialinvoke $r39.<java.lang.NumberFormatException: void <init>(java.lang.String)>($r30);
+
+        throw $r39;
+
+     label02:
+        i33 = i31 + 1;
+
+        i34 = staticinvoke <org.postgresql.jdbc.TimestampUtils: int firstNonDigit(char[],int)>(r1, i33);
+
+        $i27 = staticinvoke <org.postgresql.jdbc.TimestampUtils: int number(char[],int,int)>(r1, i33, i34);
+
+        $r37.<org.postgresql.jdbc.TimestampUtils$ParsedTimestamp: int day> = $i27;
+
+        i28 = staticinvoke <org.postgresql.jdbc.TimestampUtils: int skipWhitespace(char[],int)>(r1, i34);
+
+     label03:
+        $c2 = staticinvoke <org.postgresql.jdbc.TimestampUtils: char charAt(char[],int)>(r1, i28);
+
+        $z0 = staticinvoke <java.lang.Character: boolean isDigit(char)>($c2);
+
+        if $z0 == false goto label09;
+
+        $r37.<org.postgresql.jdbc.TimestampUtils$ParsedTimestamp: boolean hasTime> = 1;
+
+        i35 = staticinvoke <org.postgresql.jdbc.TimestampUtils: int firstNonDigit(char[],int)>(r1, i28);
+
+        $i18 = staticinvoke <org.postgresql.jdbc.TimestampUtils: int number(char[],int,int)>(r1, i28, i35);
+
+        $r37.<org.postgresql.jdbc.TimestampUtils$ParsedTimestamp: int hour> = $i18;
+
+        c36 = staticinvoke <org.postgresql.jdbc.TimestampUtils: char charAt(char[],int)>(r1, i35);
+
+        $i56 = (int) c36;
+
+        if $i56 == 58 goto label04;
+
+        $r41 = new java.lang.NumberFormatException;
+
+        $r40 = new java.lang.StringBuilder;
+
+        specialinvoke $r40.<java.lang.StringBuilder: void <init>()>();
+
+        $r21 = virtualinvoke $r40.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("Expected time to be colon-separated, got \'");
+
+        $r22 = virtualinvoke $r21.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(c36);
+
+        $r23 = virtualinvoke $r22.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("\'");
+
+        $r24 = virtualinvoke $r23.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        specialinvoke $r41.<java.lang.NumberFormatException: void <init>(java.lang.String)>($r24);
+
+        throw $r41;
+
+     label04:
+        i37 = i35 + 1;
+
+        i38 = staticinvoke <org.postgresql.jdbc.TimestampUtils: int firstNonDigit(char[],int)>(r1, i37);
+
+        $i19 = staticinvoke <org.postgresql.jdbc.TimestampUtils: int number(char[],int,int)>(r1, i37, i38);
+
+        $r37.<org.postgresql.jdbc.TimestampUtils$ParsedTimestamp: int minute> = $i19;
+
+        c39 = staticinvoke <org.postgresql.jdbc.TimestampUtils: char charAt(char[],int)>(r1, i38);
+
+        $i57 = (int) c39;
+
+        if $i57 == 58 goto label05;
+
+        $r43 = new java.lang.NumberFormatException;
+
+        $r42 = new java.lang.StringBuilder;
+
+        specialinvoke $r42.<java.lang.StringBuilder: void <init>()>();
+
+        $r15 = virtualinvoke $r42.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("Expected time to be colon-separated, got \'");
+
+        $r16 = virtualinvoke $r15.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(c39);
+
+        $r17 = virtualinvoke $r16.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("\'");
+
+        $r18 = virtualinvoke $r17.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        specialinvoke $r43.<java.lang.NumberFormatException: void <init>(java.lang.String)>($r18);
+
+        throw $r43;
+
+     label05:
+        i40 = i38 + 1;
+
+        i41 = staticinvoke <org.postgresql.jdbc.TimestampUtils: int firstNonDigit(char[],int)>(r1, i40);
+
+        $i20 = staticinvoke <org.postgresql.jdbc.TimestampUtils: int number(char[],int,int)>(r1, i40, i41);
+
+        $r37.<org.postgresql.jdbc.TimestampUtils$ParsedTimestamp: int second> = $i20;
+
+        i42 = i41;
+
+        $c21 = staticinvoke <org.postgresql.jdbc.TimestampUtils: char charAt(char[],int)>(r1, i41);
+
+        $i58 = (int) $c21;
+
+        if $i58 != 46 goto label08;
+
+        $i22 = i41 + 1;
+
+        i43 = staticinvoke <org.postgresql.jdbc.TimestampUtils: int firstNonDigit(char[],int)>(r1, $i22);
+
+        $i23 = i41 + 1;
+
+        i44 = staticinvoke <org.postgresql.jdbc.TimestampUtils: int number(char[],int,int)>(r1, $i23, i43);
+
+        $i24 = i41 + 1;
+
+        i45 = i43 - $i24;
+
+     label06:
+        if i45 >= 9 goto label07;
+
+        i44 = i44 * 10;
+
+        i45 = i45 + 1;
+
+        goto label06;
+
+     label07:
+        $r37.<org.postgresql.jdbc.TimestampUtils$ParsedTimestamp: int nanos> = i44;
+
+        i42 = i43;
+
+     label08:
+        i28 = staticinvoke <org.postgresql.jdbc.TimestampUtils: int skipWhitespace(char[],int)>(r1, i42);
+
+     label09:
+        $c46 = staticinvoke <org.postgresql.jdbc.TimestampUtils: char charAt(char[],int)>(r1, i28);
+
+        $i59 = (int) $c46;
+
+        if $i59 == 45 goto label10;
+
+        $i60 = (int) $c46;
+
+        if $i60 != 43 goto label16;
+
+     label10:
+        $r37.<org.postgresql.jdbc.TimestampUtils$ParsedTimestamp: boolean hasOffset> = 1;
+
+        $i61 = (int) $c46;
+
+        if $i61 != 45 goto label11;
+
+        $b47 = -1;
+
+        goto label12;
+
+     label11:
+        $b47 = 1;
+
+     label12:
+        b48 = $b47;
+
+        $i3 = i28 + 1;
+
+        $i15 = staticinvoke <org.postgresql.jdbc.TimestampUtils: int firstNonDigit(char[],int)>(r1, $i3);
+
+        $i4 = i28 + 1;
+
+        $i16 = staticinvoke <org.postgresql.jdbc.TimestampUtils: int number(char[],int,int)>(r1, $i4, $i15);
+
+        i49 = $i15;
+
+        $c17 = staticinvoke <org.postgresql.jdbc.TimestampUtils: char charAt(char[],int)>(r1, $i15);
+
+        $i62 = (int) $c17;
+
+        if $i62 != 58 goto label13;
+
+        $i12 = $i15 + 1;
+
+        i50 = staticinvoke <org.postgresql.jdbc.TimestampUtils: int firstNonDigit(char[],int)>(r1, $i12);
+
+        $i13 = $i15 + 1;
+
+        i51 = staticinvoke <org.postgresql.jdbc.TimestampUtils: int number(char[],int,int)>(r1, $i13, i50);
+
+        i49 = i50;
+
+        goto label14;
+
+     label13:
+        i51 = 0;
+
+     label14:
+        i52 = 0;
+
+        $c14 = staticinvoke <org.postgresql.jdbc.TimestampUtils: char charAt(char[],int)>(r1, i49);
+
+        $i63 = (int) $c14;
+
+        if $i63 != 58 goto label15;
+
+        $i10 = i49 + 1;
+
+        i53 = staticinvoke <org.postgresql.jdbc.TimestampUtils: int firstNonDigit(char[],int)>(r1, $i10);
+
+        $i11 = i49 + 1;
+
+        i52 = staticinvoke <org.postgresql.jdbc.TimestampUtils: int number(char[],int,int)>(r1, $i11, i53);
+
+        i49 = i53;
+
+     label15:
+        $i7 = b48 * $i16;
+
+        $i6 = b48 * i51;
+
+        $i5 = b48 * i52;
+
+        $r3 = staticinvoke <java.time.ZoneOffset: java.time.ZoneOffset ofHoursMinutesSeconds(int,int,int)>($i7, $i6, $i5);
+
+        $r37.<org.postgresql.jdbc.TimestampUtils$ParsedTimestamp: java.time.ZoneOffset offset> = $r3;
+
+        i28 = staticinvoke <org.postgresql.jdbc.TimestampUtils: int skipWhitespace(char[],int)>(r1, i49);
+
+     label16:
+        $z5 = $r37.<org.postgresql.jdbc.TimestampUtils$ParsedTimestamp: boolean hasDate>;
+
+        if $z5 == false goto label18;
+
+        if i28 >= i0 goto label18;
+
+        $r44 = new java.lang.String;
+
+        $i9 = i0 - i28;
+
+        specialinvoke $r44.<java.lang.String: void <init>(char[],int,int)>(r1, i28, $i9);
+
+        $z3 = virtualinvoke $r44.<java.lang.String: boolean startsWith(java.lang.String)>("AD");
+
+        if $z3 == false goto label17;
+
+        $r37.<org.postgresql.jdbc.TimestampUtils$ParsedTimestamp: int era> = 1;
+
+        i28 = i28 + 2;
+
+        goto label18;
+
+     label17:
+        $z4 = virtualinvoke $r44.<java.lang.String: boolean startsWith(java.lang.String)>("BC");
+
+        if $z4 == false goto label18;
+
+        $r37.<org.postgresql.jdbc.TimestampUtils$ParsedTimestamp: int era> = 0;
+
+        i28 = i28 + 2;
+
+     label18:
+        if i28 >= i0 goto label19;
+
+        $r47 = new java.lang.NumberFormatException;
+
+        $r45 = new java.lang.StringBuilder;
+
+        specialinvoke $r45.<java.lang.StringBuilder: void <init>()>();
+
+        $r8 = virtualinvoke $r45.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("Trailing junk on timestamp: \'");
+
+        $r46 = new java.lang.String;
+
+        $i8 = i0 - i28;
+
+        specialinvoke $r46.<java.lang.String: void <init>(char[],int,int)>(r1, i28, $i8);
+
+        $r9 = virtualinvoke $r8.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r46);
+
+        $r10 = virtualinvoke $r9.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("\'");
+
+        $r11 = virtualinvoke $r10.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        specialinvoke $r47.<java.lang.NumberFormatException: void <init>(java.lang.String)>($r11);
+
+        throw $r47;
+
+     label19:
+        $z1 = $r37.<org.postgresql.jdbc.TimestampUtils$ParsedTimestamp: boolean hasTime>;
+
+        if $z1 != 0 goto label20;
+
+        $z2 = $r37.<org.postgresql.jdbc.TimestampUtils$ParsedTimestamp: boolean hasDate>;
+
+        if $z2 != 0 goto label20;
+
+        $r48 = new java.lang.NumberFormatException;
+
+        specialinvoke $r48.<java.lang.NumberFormatException: void <init>(java.lang.String)>("Timestamp has neither date nor time");
+
+        throw $r48;
+
+     label20:
+        goto label22;
+
+     label21:
+        $r31 := @caughtexception;
+
+        $r49 = new org.postgresql.util.PSQLException;
+
+        $r33 = newarray (java.lang.Object)[1];
+
+        $r33[0] = r0;
+
+        $r35 = staticinvoke <org.postgresql.util.GT: java.lang.String tr(java.lang.String,java.lang.Object[])>("Bad value for type timestamp/date/time: {0}", $r33);
+
+        $r34 = <org.postgresql.util.PSQLState: org.postgresql.util.PSQLState BAD_DATETIME_FORMAT>;
+
+        specialinvoke $r49.<org.postgresql.util.PSQLException: void <init>(java.lang.String,org.postgresql.util.PSQLState,java.lang.Throwable)>($r35, $r34, $r31);
+
+        throw $r49;
+
+     label22:
+        return $r37;
+
+        catch java.lang.NumberFormatException from label01 to label20 with label21;
+    }
+
+    public synchronized java.sql.Timestamp toTimestamp(java.util.Calendar, java.lang.String) throws java.sql.SQLException
+    {
+        long $l9;
+        java.util.Calendar r2, $r8;
+        int i0, $i1, $i2, $i3, $i4, $i5, $i6, $i7, $i8, $i10;
+        java.lang.String r0;
+        org.postgresql.jdbc.TimestampUtils r1;
+        java.time.ZoneOffset $r4;
+        boolean $z0, $z1, $z2;
+        org.postgresql.jdbc.TimestampUtils$ParsedTimestamp $r5;
+        java.sql.Timestamp $r3, $r6, $r7;
+
+        r1 := @this: org.postgresql.jdbc.TimestampUtils;
+
+        r2 := @parameter0: java.util.Calendar;
+
+        r0 := @parameter1: java.lang.String;
+
+        if r0 != null goto label1;
+
+        return null;
+
+     label1:
+        i0 = virtualinvoke r0.<java.lang.String: int length()>();
+
+        if i0 != 8 goto label2;
+
+        $z2 = virtualinvoke r0.<java.lang.String: boolean equals(java.lang.Object)>("infinity");
+
+        if $z2 == false goto label2;
+
+        $r7 = new java.sql.Timestamp;
+
+        specialinvoke $r7.<java.sql.Timestamp: void <init>(long)>(9223372036825200000L);
+
+        return $r7;
+
+     label2:
+        if i0 != 9 goto label3;
+
+        $z1 = virtualinvoke r0.<java.lang.String: boolean equals(java.lang.Object)>("-infinity");
+
+        if $z1 == false goto label3;
+
+        $r6 = new java.sql.Timestamp;
+
+        specialinvoke $r6.<java.sql.Timestamp: void <init>(long)>(-9223372036832400000L);
+
+        return $r6;
+
+     label3:
+        $r5 = specialinvoke r1.<org.postgresql.jdbc.TimestampUtils: org.postgresql.jdbc.TimestampUtils$ParsedTimestamp parseBackendTimestamp(java.lang.String)>(r0);
+
+        $z0 = $r5.<org.postgresql.jdbc.TimestampUtils$ParsedTimestamp: boolean hasOffset>;
+
+        if $z0 == false goto label4;
+
+        $r4 = $r5.<org.postgresql.jdbc.TimestampUtils$ParsedTimestamp: java.time.ZoneOffset offset>;
+
+        $r8 = specialinvoke r1.<org.postgresql.jdbc.TimestampUtils: java.util.Calendar getCalendar(java.time.ZoneOffset)>($r4);
+
+        goto label5;
+
+     label4:
+        $r8 = specialinvoke r1.<org.postgresql.jdbc.TimestampUtils: java.util.Calendar setupCalendar(java.util.Calendar)>(r2);
+
+     label5:
+        $i1 = $r5.<org.postgresql.jdbc.TimestampUtils$ParsedTimestamp: int era>;
+
+        virtualinvoke $r8.<java.util.Calendar: void set(int,int)>(0, $i1);
+
+        $i2 = $r5.<org.postgresql.jdbc.TimestampUtils$ParsedTimestamp: int year>;
+
+        virtualinvoke $r8.<java.util.Calendar: void set(int,int)>(1, $i2);
+
+        $i3 = $r5.<org.postgresql.jdbc.TimestampUtils$ParsedTimestamp: int month>;
+
+        $i4 = $i3 - 1;
+
+        virtualinvoke $r8.<java.util.Calendar: void set(int,int)>(2, $i4);
+
+        $i5 = $r5.<org.postgresql.jdbc.TimestampUtils$ParsedTimestamp: int day>;
+
+        virtualinvoke $r8.<java.util.Calendar: void set(int,int)>(5, $i5);
+
+        $i6 = $r5.<org.postgresql.jdbc.TimestampUtils$ParsedTimestamp: int hour>;
+
+        virtualinvoke $r8.<java.util.Calendar: void set(int,int)>(11, $i6);
+
+        $i7 = $r5.<org.postgresql.jdbc.TimestampUtils$ParsedTimestamp: int minute>;
+
+        virtualinvoke $r8.<java.util.Calendar: void set(int,int)>(12, $i7);
+
+        $i8 = $r5.<org.postgresql.jdbc.TimestampUtils$ParsedTimestamp: int second>;
+
+        virtualinvoke $r8.<java.util.Calendar: void set(int,int)>(13, $i8);
+
+        virtualinvoke $r8.<java.util.Calendar: void set(int,int)>(14, 0);
+
+        $r3 = new java.sql.Timestamp;
+
+        $l9 = virtualinvoke $r8.<java.util.Calendar: long getTimeInMillis()>();
+
+        specialinvoke $r3.<java.sql.Timestamp: void <init>(long)>($l9);
+
+        $i10 = $r5.<org.postgresql.jdbc.TimestampUtils$ParsedTimestamp: int nanos>;
+
+        virtualinvoke $r3.<java.sql.Timestamp: void setNanos(int)>($i10);
+
+        return $r3;
+    }
+
+    public java.time.LocalTime toLocalTime(java.lang.String) throws java.sql.SQLException
+    {
+        java.lang.Object[] $r5;
+        org.postgresql.util.PSQLState $r6;
+        org.postgresql.util.PSQLException $r4;
+        java.time.format.DateTimeParseException $r3;
+        java.time.LocalTime $r1, $r2;
+        java.lang.String r0, $r7;
+        org.postgresql.jdbc.TimestampUtils r8;
+        boolean $z0;
+
+        r8 := @this: org.postgresql.jdbc.TimestampUtils;
+
+        r0 := @parameter0: java.lang.String;
+
+        if r0 != null goto label1;
+
+        return null;
+
+     label1:
+        $z0 = virtualinvoke r0.<java.lang.String: boolean equals(java.lang.Object)>("24:00:00");
+
+        if $z0 == false goto label2;
+
+        $r2 = <java.time.LocalTime: java.time.LocalTime MAX>;
+
+        return $r2;
+
+     label2:
+        $r1 = staticinvoke <java.time.LocalTime: java.time.LocalTime parse(java.lang.CharSequence)>(r0);
+
+     label3:
+        return $r1;
+
+     label4:
+        $r3 := @caughtexception;
+
+        $r4 = new org.postgresql.util.PSQLException;
+
+        $r5 = newarray (java.lang.Object)[1];
+
+        $r5[0] = r0;
+
+        $r7 = staticinvoke <org.postgresql.util.GT: java.lang.String tr(java.lang.String,java.lang.Object[])>("Bad value for type timestamp/date/time: {0}", $r5);
+
+        $r6 = <org.postgresql.util.PSQLState: org.postgresql.util.PSQLState BAD_DATETIME_FORMAT>;
+
+        specialinvoke $r4.<org.postgresql.util.PSQLException: void <init>(java.lang.String,org.postgresql.util.PSQLState,java.lang.Throwable)>($r7, $r6, $r3);
+
+        throw $r4;
+
+        catch java.time.format.DateTimeParseException from label2 to label3 with label4;
+    }
+
+    public java.time.OffsetTime toOffsetTimeBin(byte[]) throws org.postgresql.util.PSQLException
+    {
+        byte[] r0;
+        java.lang.Object[] $r6;
+        long $l3, l4;
+        org.postgresql.util.PSQLException $r5;
+        int $i0, $i1, $i2;
+        java.time.LocalTime $r2;
+        org.postgresql.jdbc.TimestampUtils r1;
+        java.time.ZoneOffset $r4;
+        java.lang.String $r8;
+        boolean $z0;
+        double $d0, d1;
+        java.time.OffsetTime $r3;
+        org.postgresql.util.PSQLState $r7;
+
+        r1 := @this: org.postgresql.jdbc.TimestampUtils;
+
+        r0 := @parameter0: byte[];
+
+        $i0 = lengthof r0;
+
+        if $i0 == 12 goto label1;
+
+        $r5 = new org.postgresql.util.PSQLException;
+
+        $r6 = newarray (java.lang.Object)[1];
+
+        $r6[0] = "time";
+
+        $r8 = staticinvoke <org.postgresql.util.GT: java.lang.String tr(java.lang.String,java.lang.Object[])>("Unsupported binary encoding of {0}.", $r6);
+
+        $r7 = <org.postgresql.util.PSQLState: org.postgresql.util.PSQLState BAD_DATETIME_FORMAT>;
+
+        specialinvoke $r5.<org.postgresql.util.PSQLException: void <init>(java.lang.String,org.postgresql.util.PSQLState)>($r8, $r7);
+
+        throw $r5;
+
+     label1:
+        $z0 = r1.<org.postgresql.jdbc.TimestampUtils: boolean usesDouble>;
+
+        if $z0 == false goto label2;
+
+        d1 = staticinvoke <org.postgresql.util.ByteConverter: double float8(byte[],int)>(r0, 0);
+
+        $d0 = d1 * 1000000.0;
+
+        l4 = (long) $d0;
+
+        goto label3;
+
+     label2:
+        l4 = staticinvoke <org.postgresql.util.ByteConverter: long int8(byte[],int)>(r0, 0);
+
+     label3:
+        $i1 = staticinvoke <org.postgresql.util.ByteConverter: int int4(byte[],int)>(r0, 8);
+
+        $i2 = neg $i1;
+
+        $r4 = staticinvoke <java.time.ZoneOffset: java.time.ZoneOffset ofTotalSeconds(int)>($i2);
+
+        $l3 = staticinvoke <java.lang.Math: long multiplyExact(long,long)>(l4, 1000L);
+
+        $r2 = staticinvoke <java.time.LocalTime: java.time.LocalTime ofNanoOfDay(long)>($l3);
+
+        $r3 = staticinvoke <java.time.OffsetTime: java.time.OffsetTime of(java.time.LocalTime,java.time.ZoneOffset)>($r2, $r4);
+
+        return $r3;
+    }
+
+    public java.time.OffsetTime toOffsetTime(java.lang.String) throws java.sql.SQLException
+    {
+        java.time.OffsetTime $r4, $r5;
+        org.postgresql.jdbc.TimestampUtils$ParsedTimestamp r2;
+        int $i0, $i1, $i2, $i3;
+        java.lang.String r0;
+        org.postgresql.jdbc.TimestampUtils r1;
+        java.time.ZoneOffset $r3;
+        boolean $z0;
+
+        r1 := @this: org.postgresql.jdbc.TimestampUtils;
+
+        r0 := @parameter0: java.lang.String;
+
+        if r0 != null goto label1;
+
+        return null;
+
+     label1:
+        $z0 = virtualinvoke r0.<java.lang.String: boolean startsWith(java.lang.String)>("24:00:00");
+
+        if $z0 == false goto label2;
+
+        $r5 = <java.time.OffsetTime: java.time.OffsetTime MAX>;
+
+        return $r5;
+
+     label2:
+        r2 = specialinvoke r1.<org.postgresql.jdbc.TimestampUtils: org.postgresql.jdbc.TimestampUtils$ParsedTimestamp parseBackendTimestamp(java.lang.String)>(r0);
+
+        $i3 = r2.<org.postgresql.jdbc.TimestampUtils$ParsedTimestamp: int hour>;
+
+        $i2 = r2.<org.postgresql.jdbc.TimestampUtils$ParsedTimestamp: int minute>;
+
+        $i1 = r2.<org.postgresql.jdbc.TimestampUtils$ParsedTimestamp: int second>;
+
+        $i0 = r2.<org.postgresql.jdbc.TimestampUtils$ParsedTimestamp: int nanos>;
+
+        $r3 = r2.<org.postgresql.jdbc.TimestampUtils$ParsedTimestamp: java.time.ZoneOffset offset>;
+
+        $r4 = staticinvoke <java.time.OffsetTime: java.time.OffsetTime of(int,int,int,int,java.time.ZoneOffset)>($i3, $i2, $i1, $i0, $r3);
+
+        return $r4;
+    }
+
+    public java.time.LocalDateTime toLocalDateTime(java.lang.String) throws java.sql.SQLException
+    {
+        java.time.temporal.ChronoField $r3;
+        java.time.LocalDateTime $r4, $r6, $r7, $r8;
+        long $l10;
+        int i0, $i1, $i2, $i3, $i4, $i5, $i6, $i7, $i8, $i9;
+        java.lang.String r0;
+        org.postgresql.jdbc.TimestampUtils r1;
+        boolean $z0, $z1;
+        org.postgresql.jdbc.TimestampUtils$ParsedTimestamp $r5;
+        java.time.chrono.IsoEra $r2;
+
+        r1 := @this: org.postgresql.jdbc.TimestampUtils;
+
+        r0 := @parameter0: java.lang.String;
+
+        if r0 != null goto label1;
+
+        return null;
+
+     label1:
+        i0 = virtualinvoke r0.<java.lang.String: int length()>();
+
+        if i0 != 8 goto label2;
+
+        $z1 = virtualinvoke r0.<java.lang.String: boolean equals(java.lang.Object)>("infinity");
+
+        if $z1 == false goto label2;
+
+        $r8 = <java.time.LocalDateTime: java.time.LocalDateTime MAX>;
+
+        return $r8;
+
+     label2:
+        if i0 != 9 goto label3;
+
+        $z0 = virtualinvoke r0.<java.lang.String: boolean equals(java.lang.Object)>("-infinity");
+
+        if $z0 == false goto label3;
+
+        $r7 = <java.time.LocalDateTime: java.time.LocalDateTime MIN>;
+
+        return $r7;
+
+     label3:
+        $r5 = specialinvoke r1.<org.postgresql.jdbc.TimestampUtils: org.postgresql.jdbc.TimestampUtils$ParsedTimestamp parseBackendTimestamp(java.lang.String)>(r0);
+
+        $i7 = $r5.<org.postgresql.jdbc.TimestampUtils$ParsedTimestamp: int year>;
+
+        $i6 = $r5.<org.postgresql.jdbc.TimestampUtils$ParsedTimestamp: int month>;
+
+        $i5 = $r5.<org.postgresql.jdbc.TimestampUtils$ParsedTimestamp: int day>;
+
+        $i4 = $r5.<org.postgresql.jdbc.TimestampUtils$ParsedTimestamp: int hour>;
+
+        $i3 = $r5.<org.postgresql.jdbc.TimestampUtils$ParsedTimestamp: int minute>;
+
+        $i2 = $r5.<org.postgresql.jdbc.TimestampUtils$ParsedTimestamp: int second>;
+
+        $i1 = $r5.<org.postgresql.jdbc.TimestampUtils$ParsedTimestamp: int nanos>;
+
+        $r6 = staticinvoke <java.time.LocalDateTime: java.time.LocalDateTime of(int,int,int,int,int,int,int)>($i7, $i6, $i5, $i4, $i3, $i2, $i1);
+
+        $i8 = $r5.<org.postgresql.jdbc.TimestampUtils$ParsedTimestamp: int era>;
+
+        if $i8 != 0 goto label4;
+
+        $r3 = <java.time.temporal.ChronoField: java.time.temporal.ChronoField ERA>;
+
+        $r2 = <java.time.chrono.IsoEra: java.time.chrono.IsoEra BCE>;
+
+        $i9 = virtualinvoke $r2.<java.time.chrono.IsoEra: int getValue()>();
+
+        $l10 = (long) $i9;
+
+        $r4 = virtualinvoke $r6.<java.time.LocalDateTime: java.time.LocalDateTime 'with'(java.time.temporal.TemporalField,long)>($r3, $l10);
+
+        return $r4;
+
+     label4:
+        return $r6;
+    }
+
+    public java.time.OffsetDateTime toOffsetDateTime(java.sql.Time)
+    {
+        java.time.OffsetDateTime $r5;
+        java.sql.Time r0;
+        java.time.LocalDate $r1;
+        java.time.LocalTime $r2;
+        java.time.LocalDateTime $r4;
+        java.time.ZoneOffset $r3;
+        org.postgresql.jdbc.TimestampUtils r6;
+
+        r6 := @this: org.postgresql.jdbc.TimestampUtils;
+
+        r0 := @parameter0: java.sql.Time;
+
+        $r2 = virtualinvoke r0.<java.sql.Time: java.time.LocalTime toLocalTime()>();
+
+        $r1 = staticinvoke <java.time.LocalDate: java.time.LocalDate of(int,int,int)>(1970, 1, 1);
+
+        $r4 = virtualinvoke $r2.<java.time.LocalTime: java.time.LocalDateTime atDate(java.time.LocalDate)>($r1);
+
+        $r3 = <java.time.ZoneOffset: java.time.ZoneOffset UTC>;
+
+        $r5 = virtualinvoke $r4.<java.time.LocalDateTime: java.time.OffsetDateTime atOffset(java.time.ZoneOffset)>($r3);
+
+        return $r5;
+    }
+
+    public java.time.OffsetDateTime toOffsetDateTime(java.lang.String) throws java.sql.SQLException
+    {
+        java.time.temporal.ChronoField $r4;
+        long $l10;
+        int i0, $i1, $i2, $i3, $i4, $i5, $i6, $i7, $i8, $i9;
+        java.lang.String r0;
+        org.postgresql.jdbc.TimestampUtils r1;
+        java.time.ZoneOffset $r2;
+        boolean $z0, $z1;
+        org.postgresql.jdbc.TimestampUtils$ParsedTimestamp $r6;
+        java.time.OffsetDateTime $r5, $r7, $r8, $r9;
+        java.time.chrono.IsoEra $r3;
+
+        r1 := @this: org.postgresql.jdbc.TimestampUtils;
+
+        r0 := @parameter0: java.lang.String;
+
+        if r0 != null goto label1;
+
+        return null;
+
+     label1:
+        i0 = virtualinvoke r0.<java.lang.String: int length()>();
+
+        if i0 != 8 goto label2;
+
+        $z1 = virtualinvoke r0.<java.lang.String: boolean equals(java.lang.Object)>("infinity");
+
+        if $z1 == false goto label2;
+
+        $r9 = <java.time.OffsetDateTime: java.time.OffsetDateTime MAX>;
+
+        return $r9;
+
+     label2:
+        if i0 != 9 goto label3;
+
+        $z0 = virtualinvoke r0.<java.lang.String: boolean equals(java.lang.Object)>("-infinity");
+
+        if $z0 == false goto label3;
+
+        $r8 = <java.time.OffsetDateTime: java.time.OffsetDateTime MIN>;
+
+        return $r8;
+
+     label3:
+        $r6 = specialinvoke r1.<org.postgresql.jdbc.TimestampUtils: org.postgresql.jdbc.TimestampUtils$ParsedTimestamp parseBackendTimestamp(java.lang.String)>(r0);
+
+        $i7 = $r6.<org.postgresql.jdbc.TimestampUtils$ParsedTimestamp: int year>;
+
+        $i6 = $r6.<org.postgresql.jdbc.TimestampUtils$ParsedTimestamp: int month>;
+
+        $i5 = $r6.<org.postgresql.jdbc.TimestampUtils$ParsedTimestamp: int day>;
+
+        $i4 = $r6.<org.postgresql.jdbc.TimestampUtils$ParsedTimestamp: int hour>;
+
+        $i3 = $r6.<org.postgresql.jdbc.TimestampUtils$ParsedTimestamp: int minute>;
+
+        $i2 = $r6.<org.postgresql.jdbc.TimestampUtils$ParsedTimestamp: int second>;
+
+        $i1 = $r6.<org.postgresql.jdbc.TimestampUtils$ParsedTimestamp: int nanos>;
+
+        $r2 = $r6.<org.postgresql.jdbc.TimestampUtils$ParsedTimestamp: java.time.ZoneOffset offset>;
+
+        $r7 = staticinvoke <java.time.OffsetDateTime: java.time.OffsetDateTime of(int,int,int,int,int,int,int,java.time.ZoneOffset)>($i7, $i6, $i5, $i4, $i3, $i2, $i1, $r2);
+
+        $i8 = $r6.<org.postgresql.jdbc.TimestampUtils$ParsedTimestamp: int era>;
+
+        if $i8 != 0 goto label4;
+
+        $r4 = <java.time.temporal.ChronoField: java.time.temporal.ChronoField ERA>;
+
+        $r3 = <java.time.chrono.IsoEra: java.time.chrono.IsoEra BCE>;
+
+        $i9 = virtualinvoke $r3.<java.time.chrono.IsoEra: int getValue()>();
+
+        $l10 = (long) $i9;
+
+        $r5 = virtualinvoke $r7.<java.time.OffsetDateTime: java.time.OffsetDateTime 'with'(java.time.temporal.TemporalField,long)>($r4, $l10);
+
+        return $r5;
+
+     label4:
+        return $r7;
+    }
+
+    public java.time.OffsetDateTime toOffsetDateTimeBin(byte[]) throws org.postgresql.util.PSQLException
+    {
+        byte[] r1;
+        long $l0, $l2, $l3;
+        org.postgresql.jdbc.TimestampUtils$Infinity $r3, $r4, $r5, $r6;
+        org.postgresql.jdbc.TimestampUtils$ParsedBinaryTimestamp r2;
+        int $i1;
+        org.postgresql.jdbc.TimestampUtils r0;
+        java.time.ZoneOffset $r8;
+        java.time.Instant r7;
+        java.time.OffsetDateTime $r9, $r10, $r11;
+
+        r0 := @this: org.postgresql.jdbc.TimestampUtils;
+
+        r1 := @parameter0: byte[];
+
+        r2 = specialinvoke r0.<org.postgresql.jdbc.TimestampUtils: org.postgresql.jdbc.TimestampUtils$ParsedBinaryTimestamp toProlepticParsedTimestampBin(byte[])>(r1);
+
+        $r4 = r2.<org.postgresql.jdbc.TimestampUtils$ParsedBinaryTimestamp: org.postgresql.jdbc.TimestampUtils$Infinity infinity>;
+
+        $r3 = <org.postgresql.jdbc.TimestampUtils$Infinity: org.postgresql.jdbc.TimestampUtils$Infinity POSITIVE>;
+
+        if $r4 != $r3 goto label1;
+
+        $r11 = <java.time.OffsetDateTime: java.time.OffsetDateTime MAX>;
+
+        return $r11;
+
+     label1:
+        $r6 = r2.<org.postgresql.jdbc.TimestampUtils$ParsedBinaryTimestamp: org.postgresql.jdbc.TimestampUtils$Infinity infinity>;
+
+        $r5 = <org.postgresql.jdbc.TimestampUtils$Infinity: org.postgresql.jdbc.TimestampUtils$Infinity NEGATIVE>;
+
+        if $r6 != $r5 goto label2;
+
+        $r10 = <java.time.OffsetDateTime: java.time.OffsetDateTime MIN>;
+
+        return $r10;
+
+     label2:
+        $l0 = r2.<org.postgresql.jdbc.TimestampUtils$ParsedBinaryTimestamp: long millis>;
+
+        $l3 = $l0 / 1000L;
+
+        $i1 = r2.<org.postgresql.jdbc.TimestampUtils$ParsedBinaryTimestamp: int nanos>;
+
+        $l2 = (long) $i1;
+
+        r7 = staticinvoke <java.time.Instant: java.time.Instant ofEpochSecond(long,long)>($l3, $l2);
+
+        $r8 = <java.time.ZoneOffset: java.time.ZoneOffset UTC>;
+
+        $r9 = staticinvoke <java.time.OffsetDateTime: java.time.OffsetDateTime ofInstant(java.time.Instant,java.time.ZoneId)>(r7, $r8);
+
+        return $r9;
+    }
+
+    public synchronized java.sql.Time toTime(java.util.Calendar, java.lang.String) throws java.sql.SQLException
+    {
+        java.sql.Time $r5, $r7;
+        long $l5, $l6, $l14;
+        java.util.Calendar r3, r4, $r9;
+        int $i0, $i1, $i2, $i3, $i4, $i7, $i8, $i9, $i10, $i11, $i12, $i13;
+        java.lang.String r0;
+        org.postgresql.jdbc.TimestampUtils r1;
+        java.time.ZoneOffset $r8;
+        boolean $z0, $z1, $z2;
+        org.postgresql.jdbc.TimestampUtils$ParsedTimestamp r2;
+        java.util.TimeZone $r6;
+
+        r1 := @this: org.postgresql.jdbc.TimestampUtils;
+
+        r3 := @parameter0: java.util.Calendar;
+
+        r0 := @parameter1: java.lang.String;
+
+        if r0 != null goto label1;
+
+        return null;
+
+     label1:
+        r2 = specialinvoke r1.<org.postgresql.jdbc.TimestampUtils: org.postgresql.jdbc.TimestampUtils$ParsedTimestamp parseBackendTimestamp(java.lang.String)>(r0);
+
+        $z0 = r2.<org.postgresql.jdbc.TimestampUtils$ParsedTimestamp: boolean hasOffset>;
+
+        if $z0 == false goto label2;
+
+        $r8 = r2.<org.postgresql.jdbc.TimestampUtils$ParsedTimestamp: java.time.ZoneOffset offset>;
+
+        $r9 = specialinvoke r1.<org.postgresql.jdbc.TimestampUtils: java.util.Calendar getCalendar(java.time.ZoneOffset)>($r8);
+
+        goto label3;
+
+     label2:
+        $r9 = specialinvoke r1.<org.postgresql.jdbc.TimestampUtils: java.util.Calendar setupCalendar(java.util.Calendar)>(r3);
+
+     label3:
+        r4 = $r9;
+
+        $z1 = r2.<org.postgresql.jdbc.TimestampUtils$ParsedTimestamp: boolean hasOffset>;
+
+        if $z1 != 0 goto label4;
+
+        $i9 = r2.<org.postgresql.jdbc.TimestampUtils$ParsedTimestamp: int era>;
+
+        virtualinvoke $r9.<java.util.Calendar: void set(int,int)>(0, $i9);
+
+        $i10 = r2.<org.postgresql.jdbc.TimestampUtils$ParsedTimestamp: int year>;
+
+        virtualinvoke $r9.<java.util.Calendar: void set(int,int)>(1, $i10);
+
+        $i11 = r2.<org.postgresql.jdbc.TimestampUtils$ParsedTimestamp: int month>;
+
+        $i12 = $i11 - 1;
+
+        virtualinvoke $r9.<java.util.Calendar: void set(int,int)>(2, $i12);
+
+        $i13 = r2.<org.postgresql.jdbc.TimestampUtils$ParsedTimestamp: int day>;
+
+        virtualinvoke $r9.<java.util.Calendar: void set(int,int)>(5, $i13);
+
+        goto label5;
+
+     label4:
+        virtualinvoke $r9.<java.util.Calendar: void set(int,int)>(0, 1);
+
+        virtualinvoke $r9.<java.util.Calendar: void set(int,int)>(1, 1970);
+
+        virtualinvoke $r9.<java.util.Calendar: void set(int,int)>(2, 0);
+
+        virtualinvoke $r9.<java.util.Calendar: void set(int,int)>(5, 1);
+
+     label5:
+        $i0 = r2.<org.postgresql.jdbc.TimestampUtils$ParsedTimestamp: int hour>;
+
+        virtualinvoke r4.<java.util.Calendar: void set(int,int)>(11, $i0);
+
+        $i1 = r2.<org.postgresql.jdbc.TimestampUtils$ParsedTimestamp: int minute>;
+
+        virtualinvoke r4.<java.util.Calendar: void set(int,int)>(12, $i1);
+
+        $i2 = r2.<org.postgresql.jdbc.TimestampUtils$ParsedTimestamp: int second>;
+
+        virtualinvoke r4.<java.util.Calendar: void set(int,int)>(13, $i2);
+
+        virtualinvoke r4.<java.util.Calendar: void set(int,int)>(14, 0);
+
+        $l6 = virtualinvoke r4.<java.util.Calendar: long getTimeInMillis()>();
+
+        $i3 = r2.<org.postgresql.jdbc.TimestampUtils$ParsedTimestamp: int nanos>;
+
+        $i4 = $i3 / 1000000;
+
+        $l5 = (long) $i4;
+
+        $l14 = $l6 + $l5;
+
+        $z2 = r2.<org.postgresql.jdbc.TimestampUtils$ParsedTimestamp: boolean hasOffset>;
+
+        if $z2 != 0 goto label6;
+
+        $i7 = r2.<org.postgresql.jdbc.TimestampUtils$ParsedTimestamp: int year>;
+
+        if $i7 != 1970 goto label7;
+
+        $i8 = r2.<org.postgresql.jdbc.TimestampUtils$ParsedTimestamp: int era>;
+
+        if $i8 != 1 goto label7;
+
+     label6:
+        $r5 = new java.sql.Time;
+
+        specialinvoke $r5.<java.sql.Time: void <init>(long)>($l14);
+
+        return $r5;
+
+     label7:
+        $r6 = virtualinvoke r4.<java.util.Calendar: java.util.TimeZone getTimeZone()>();
+
+        $r7 = virtualinvoke r1.<org.postgresql.jdbc.TimestampUtils: java.sql.Time convertToTime(long,java.util.TimeZone)>($l14, $r6);
+
+        return $r7;
+    }
+
+    public synchronized java.sql.Date toDate(java.util.Calendar, java.lang.String) throws java.sql.SQLException
+    {
+        java.util.Calendar r1;
+        java.util.TimeZone $r5;
+        java.sql.Timestamp r3;
+        long $l0;
+        org.postgresql.jdbc.TimestampUtils r0;
+        java.lang.String r2;
+        java.sql.Date $r4;
+
+        r0 := @this: org.postgresql.jdbc.TimestampUtils;
+
+        r1 := @parameter0: java.util.Calendar;
+
+        r2 := @parameter1: java.lang.String;
+
+        r3 = virtualinvoke r0.<org.postgresql.jdbc.TimestampUtils: java.sql.Timestamp toTimestamp(java.util.Calendar,java.lang.String)>(r1, r2);
+
+        if r3 != null goto label1;
+
+        return null;
+
+     label1:
+        $l0 = virtualinvoke r3.<java.sql.Timestamp: long getTime()>();
+
+        if r1 != null goto label2;
+
+        $r5 = null;
+
+        goto label3;
+
+     label2:
+        $r5 = virtualinvoke r1.<java.util.Calendar: java.util.TimeZone getTimeZone()>();
+
+     label3:
+        $r4 = virtualinvoke r0.<org.postgresql.jdbc.TimestampUtils: java.sql.Date convertToDate(long,java.util.TimeZone)>($l0, $r5);
+
+        return $r4;
+    }
+
+    private java.util.Calendar setupCalendar(java.util.Calendar)
+    {
+        java.util.Calendar r0, $r2;
+        java.util.TimeZone $r3;
+        org.postgresql.jdbc.TimestampUtils r1;
+
+        r1 := @this: org.postgresql.jdbc.TimestampUtils;
+
+        r0 := @parameter0: java.util.Calendar;
+
+        if r0 != null goto label1;
+
+        $r3 = null;
+
+        goto label2;
+
+     label1:
+        $r3 = virtualinvoke r0.<java.util.Calendar: java.util.TimeZone getTimeZone()>();
+
+     label2:
+        $r2 = virtualinvoke r1.<org.postgresql.jdbc.TimestampUtils: java.util.Calendar getSharedCalendar(java.util.TimeZone)>($r3);
+
+        return $r2;
+    }
+
+    public java.util.Calendar getSharedCalendar(java.util.TimeZone)
+    {
+        org.postgresql.jdbc.TimestampUtils r0;
+        java.util.Calendar $r1;
+        java.util.TimeZone r2;
+
+        r0 := @this: org.postgresql.jdbc.TimestampUtils;
+
+        r2 := @parameter0: java.util.TimeZone;
+
+        if r2 != null goto label1;
+
+        r2 = specialinvoke r0.<org.postgresql.jdbc.TimestampUtils: java.util.TimeZone getDefaultTz()>();
+
+     label1:
+        $r1 = r0.<org.postgresql.jdbc.TimestampUtils: java.util.Calendar calendarWithUserTz>;
+
+        virtualinvoke $r1.<java.util.Calendar: void setTimeZone(java.util.TimeZone)>(r2);
+
+        return $r1;
+    }
+
+    private static boolean nanosExceed499(int)
+    {
+        int i0, $i1;
+        boolean $z0;
+
+        i0 := @parameter0: int;
+
+        $i1 = i0 % 1000;
+
+        if $i1 <= 499 goto label1;
+
+        $z0 = 1;
+
+        goto label2;
+
+     label1:
+        $z0 = 0;
+
+     label2:
+        return $z0;
+    }
+
+    public synchronized java.lang.String toString(java.util.Calendar, java.sql.Timestamp)
+    {
+        java.util.Calendar r1;
+        java.sql.Timestamp r2;
+        org.postgresql.jdbc.TimestampUtils r0;
+        java.lang.String $r3;
+
+        r0 := @this: org.postgresql.jdbc.TimestampUtils;
+
+        r1 := @parameter0: java.util.Calendar;
+
+        r2 := @parameter1: java.sql.Timestamp;
+
+        $r3 = virtualinvoke r0.<org.postgresql.jdbc.TimestampUtils: java.lang.String toString(java.util.Calendar,java.sql.Timestamp,boolean)>(r1, r2, 1);
+
+        return $r3;
+    }
+
+    public synchronized java.lang.String toString(java.util.Calendar, java.sql.Timestamp, boolean)
+    {
+        long $l0, $l2, l6;
+        java.util.Calendar r6, r7;
+        byte $b1, $b3;
+        int $i4, $i5, i7;
+        org.postgresql.jdbc.TimestampUtils r1;
+        java.lang.String $r4;
+        boolean $z0, z1;
+        java.sql.Timestamp r0;
+        java.lang.StringBuilder $r2, $r3, $r5, $r8, $r9, $r10, $r11;
+
+        r1 := @this: org.postgresql.jdbc.TimestampUtils;
+
+        r6 := @parameter0: java.util.Calendar;
+
+        r0 := @parameter1: java.sql.Timestamp;
+
+        z1 := @parameter2: boolean;
+
+        $l0 = virtualinvoke r0.<java.sql.Timestamp: long getTime()>();
+
+        $b1 = $l0 cmp 9223372036825200000L;
+
+        if $b1 != 0 goto label1;
+
+        return "infinity";
+
+     label1:
+        $l2 = virtualinvoke r0.<java.sql.Timestamp: long getTime()>();
+
+        $b3 = $l2 cmp -9223372036832400000L;
+
+        if $b3 != 0 goto label2;
+
+        return "-infinity";
+
+     label2:
+        r7 = specialinvoke r1.<org.postgresql.jdbc.TimestampUtils: java.util.Calendar setupCalendar(java.util.Calendar)>(r6);
+
+        l6 = virtualinvoke r0.<java.sql.Timestamp: long getTime()>();
+
+        i7 = virtualinvoke r0.<java.sql.Timestamp: int getNanos()>();
+
+        if i7 < 999999500 goto label3;
+
+        i7 = 0;
+
+        l6 = l6 + 1L;
+
+        goto label4;
+
+     label3:
+        $z0 = staticinvoke <org.postgresql.jdbc.TimestampUtils: boolean nanosExceed499(int)>(i7);
+
+        if $z0 == false goto label4;
+
+        $i4 = i7 % 1000;
+
+        $i5 = 1000 - $i4;
+
+        i7 = i7 + $i5;
+
+     label4:
+        virtualinvoke r7.<java.util.Calendar: void setTimeInMillis(long)>(l6);
+
+        $r8 = r1.<org.postgresql.jdbc.TimestampUtils: java.lang.StringBuilder sbuf>;
+
+        virtualinvoke $r8.<java.lang.StringBuilder: void setLength(int)>(0);
+
+        $r9 = r1.<org.postgresql.jdbc.TimestampUtils: java.lang.StringBuilder sbuf>;
+
+        staticinvoke <org.postgresql.jdbc.TimestampUtils: void appendDate(java.lang.StringBuilder,java.util.Calendar)>($r9, r7);
+
+        $r10 = r1.<org.postgresql.jdbc.TimestampUtils: java.lang.StringBuilder sbuf>;
+
+        virtualinvoke $r10.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(32);
+
+        $r11 = r1.<org.postgresql.jdbc.TimestampUtils: java.lang.StringBuilder sbuf>;
+
+        staticinvoke <org.postgresql.jdbc.TimestampUtils: void appendTime(java.lang.StringBuilder,java.util.Calendar,int)>($r11, r7, i7);
+
+        if z1 == false goto label5;
+
+        $r5 = r1.<org.postgresql.jdbc.TimestampUtils: java.lang.StringBuilder sbuf>;
+
+        specialinvoke r1.<org.postgresql.jdbc.TimestampUtils: void appendTimeZone(java.lang.StringBuilder,java.util.Calendar)>($r5, r7);
+
+     label5:
+        $r2 = r1.<org.postgresql.jdbc.TimestampUtils: java.lang.StringBuilder sbuf>;
+
+        staticinvoke <org.postgresql.jdbc.TimestampUtils: void appendEra(java.lang.StringBuilder,java.util.Calendar)>($r2, r7);
+
+        $r3 = r1.<org.postgresql.jdbc.TimestampUtils: java.lang.StringBuilder sbuf>;
+
+        $r4 = virtualinvoke $r3.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        return $r4;
+    }
+
+    public synchronized java.lang.String toString(java.util.Calendar, java.sql.Date)
+    {
+        java.util.Calendar r1;
+        org.postgresql.jdbc.TimestampUtils r0;
+        java.lang.String $r3;
+        java.sql.Date r2;
+
+        r0 := @this: org.postgresql.jdbc.TimestampUtils;
+
+        r1 := @parameter0: java.util.Calendar;
+
+        r2 := @parameter1: java.sql.Date;
+
+        $r3 = virtualinvoke r0.<org.postgresql.jdbc.TimestampUtils: java.lang.String toString(java.util.Calendar,java.sql.Date,boolean)>(r1, r2, 1);
+
+        return $r3;
+    }
+
+    public synchronized java.lang.String toString(java.util.Calendar, java.sql.Date, boolean)
+    {
+        long $l0, $l2;
+        java.util.Calendar r9, r10;
+        byte $b1, $b3;
+        org.postgresql.jdbc.TimestampUtils r1;
+        java.lang.String $r6;
+        boolean z0;
+        java.sql.Date r0;
+        java.lang.StringBuilder $r2, $r3, $r4, $r5, $r7, $r8;
+
+        r1 := @this: org.postgresql.jdbc.TimestampUtils;
+
+        r9 := @parameter0: java.util.Calendar;
+
+        r0 := @parameter1: java.sql.Date;
+
+        z0 := @parameter2: boolean;
+
+        $l0 = virtualinvoke r0.<java.sql.Date: long getTime()>();
+
+        $b1 = $l0 cmp 9223372036825200000L;
+
+        if $b1 != 0 goto label1;
+
+        return "infinity";
+
+     label1:
+        $l2 = virtualinvoke r0.<java.sql.Date: long getTime()>();
+
+        $b3 = $l2 cmp -9223372036832400000L;
+
+        if $b3 != 0 goto label2;
+
+        return "-infinity";
+
+     label2:
+        r10 = specialinvoke r1.<org.postgresql.jdbc.TimestampUtils: java.util.Calendar setupCalendar(java.util.Calendar)>(r9);
+
+        virtualinvoke r10.<java.util.Calendar: void setTime(java.util.Date)>(r0);
+
+        $r2 = r1.<org.postgresql.jdbc.TimestampUtils: java.lang.StringBuilder sbuf>;
+
+        virtualinvoke $r2.<java.lang.StringBuilder: void setLength(int)>(0);
+
+        $r3 = r1.<org.postgresql.jdbc.TimestampUtils: java.lang.StringBuilder sbuf>;
+
+        staticinvoke <org.postgresql.jdbc.TimestampUtils: void appendDate(java.lang.StringBuilder,java.util.Calendar)>($r3, r10);
+
+        $r4 = r1.<org.postgresql.jdbc.TimestampUtils: java.lang.StringBuilder sbuf>;
+
+        staticinvoke <org.postgresql.jdbc.TimestampUtils: void appendEra(java.lang.StringBuilder,java.util.Calendar)>($r4, r10);
+
+        if z0 == false goto label3;
+
+        $r7 = r1.<org.postgresql.jdbc.TimestampUtils: java.lang.StringBuilder sbuf>;
+
+        virtualinvoke $r7.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(32);
+
+        $r8 = r1.<org.postgresql.jdbc.TimestampUtils: java.lang.StringBuilder sbuf>;
+
+        specialinvoke r1.<org.postgresql.jdbc.TimestampUtils: void appendTimeZone(java.lang.StringBuilder,java.util.Calendar)>($r8, r10);
+
+     label3:
+        $r5 = r1.<org.postgresql.jdbc.TimestampUtils: java.lang.StringBuilder sbuf>;
+
+        $r6 = virtualinvoke $r5.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        return $r6;
+    }
+
+    public synchronized java.lang.String toString(java.util.Calendar, java.sql.Time)
+    {
+        java.util.Calendar r1;
+        java.sql.Time r2;
+        org.postgresql.jdbc.TimestampUtils r0;
+        java.lang.String $r3;
+
+        r0 := @this: org.postgresql.jdbc.TimestampUtils;
+
+        r1 := @parameter0: java.util.Calendar;
+
+        r2 := @parameter1: java.sql.Time;
+
+        $r3 = virtualinvoke r0.<org.postgresql.jdbc.TimestampUtils: java.lang.String toString(java.util.Calendar,java.sql.Time,boolean)>(r1, r2, 1);
+
+        return $r3;
+    }
+
+    public synchronized java.lang.String toString(java.util.Calendar, java.sql.Time, boolean)
+    {
+        java.sql.Time r1;
+        java.util.Calendar r7, r8;
+        int $i0, $i1;
+        java.lang.StringBuilder $r2, $r3, $r4, $r6;
+        org.postgresql.jdbc.TimestampUtils r0;
+        java.lang.String $r5;
+        boolean z0;
+
+        r0 := @this: org.postgresql.jdbc.TimestampUtils;
+
+        r7 := @parameter0: java.util.Calendar;
+
+        r1 := @parameter1: java.sql.Time;
+
+        z0 := @parameter2: boolean;
+
+        r8 = specialinvoke r0.<org.postgresql.jdbc.TimestampUtils: java.util.Calendar setupCalendar(java.util.Calendar)>(r7);
+
+        virtualinvoke r8.<java.util.Calendar: void setTime(java.util.Date)>(r1);
+
+        $r2 = r0.<org.postgresql.jdbc.TimestampUtils: java.lang.StringBuilder sbuf>;
+
+        virtualinvoke $r2.<java.lang.StringBuilder: void setLength(int)>(0);
+
+        $r3 = r0.<org.postgresql.jdbc.TimestampUtils: java.lang.StringBuilder sbuf>;
+
+        $i0 = virtualinvoke r8.<java.util.Calendar: int get(int)>(14);
+
+        $i1 = $i0 * 1000000;
+
+        staticinvoke <org.postgresql.jdbc.TimestampUtils: void appendTime(java.lang.StringBuilder,java.util.Calendar,int)>($r3, r8, $i1);
+
+        if z0 == false goto label1;
+
+        $r6 = r0.<org.postgresql.jdbc.TimestampUtils: java.lang.StringBuilder sbuf>;
+
+        specialinvoke r0.<org.postgresql.jdbc.TimestampUtils: void appendTimeZone(java.lang.StringBuilder,java.util.Calendar)>($r6, r8);
+
+     label1:
+        $r4 = r0.<org.postgresql.jdbc.TimestampUtils: java.lang.StringBuilder sbuf>;
+
+        $r5 = virtualinvoke $r4.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        return $r5;
+    }
+
+    private static void appendDate(java.lang.StringBuilder, java.util.Calendar)
+    {
+        java.util.Calendar r0;
+        int i0, $i1, i2, i3;
+        java.lang.StringBuilder r1;
+
+        r1 := @parameter0: java.lang.StringBuilder;
+
+        r0 := @parameter1: java.util.Calendar;
+
+        i0 = virtualinvoke r0.<java.util.Calendar: int get(int)>(1);
+
+        $i1 = virtualinvoke r0.<java.util.Calendar: int get(int)>(2);
+
+        i2 = $i1 + 1;
+
+        i3 = virtualinvoke r0.<java.util.Calendar: int get(int)>(5);
+
+        staticinvoke <org.postgresql.jdbc.TimestampUtils: void appendDate(java.lang.StringBuilder,int,int,int)>(r1, i0, i2, i3);
+
+        return;
+    }
+
+    private static void appendDate(java.lang.StringBuilder, int, int, int)
+    {
+        char[][] $r1, $r3;
+        int i0, i1, $i2, $i3, i4, i5, i6;
+        char[] $r2, $r4, $r5;
+        java.lang.StringBuilder r0;
+
+        r0 := @parameter0: java.lang.StringBuilder;
+
+        i1 := @parameter1: int;
+
+        i5 := @parameter2: int;
+
+        i6 := @parameter3: int;
+
+        i0 = virtualinvoke r0.<java.lang.StringBuilder: int length()>();
+
+        virtualinvoke r0.<java.lang.StringBuilder: java.lang.StringBuilder append(int)>(i1);
+
+        $i2 = virtualinvoke r0.<java.lang.StringBuilder: int length()>();
+
+        $i3 = $i2 - i0;
+
+        i4 = 4 - $i3;
+
+        if i4 <= 0 goto label1;
+
+        $r5 = <org.postgresql.jdbc.TimestampUtils: char[] ZEROS>;
+
+        virtualinvoke r0.<java.lang.StringBuilder: java.lang.StringBuilder insert(int,char[],int,int)>(i0, $r5, 0, i4);
+
+     label1:
+        virtualinvoke r0.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(45);
+
+        $r1 = <org.postgresql.jdbc.TimestampUtils: char[][] NUMBERS>;
+
+        $r2 = $r1[i5];
+
+        virtualinvoke r0.<java.lang.StringBuilder: java.lang.StringBuilder append(char[])>($r2);
+
+        virtualinvoke r0.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(45);
+
+        $r3 = <org.postgresql.jdbc.TimestampUtils: char[][] NUMBERS>;
+
+        $r4 = $r3[i6];
+
+        virtualinvoke r0.<java.lang.StringBuilder: java.lang.StringBuilder append(char[])>($r4);
+
+        return;
+    }
+
+    private static void appendTime(java.lang.StringBuilder, java.util.Calendar, int)
+    {
+        java.util.Calendar r0;
+        int i0, i1, i2, i3;
+        java.lang.StringBuilder r1;
+
+        r1 := @parameter0: java.lang.StringBuilder;
+
+        r0 := @parameter1: java.util.Calendar;
+
+        i3 := @parameter2: int;
+
+        i0 = virtualinvoke r0.<java.util.Calendar: int get(int)>(11);
+
+        i1 = virtualinvoke r0.<java.util.Calendar: int get(int)>(12);
+
+        i2 = virtualinvoke r0.<java.util.Calendar: int get(int)>(13);
+
+        staticinvoke <org.postgresql.jdbc.TimestampUtils: void appendTime(java.lang.StringBuilder,int,int,int,int)>(r1, i0, i1, i2, i3);
+
+        return;
+    }
+
+    private static void appendTime(java.lang.StringBuilder, int, int, int, int)
+    {
+        char[][] $r1, $r3, $r5;
+        int i0, i1, i2, i3, i4, $i5, $i6, $i7, i8, $i9, i10, $i12, $i14;
+        char $c11;
+        char[] $r2, $r4, $r6, $r7;
+        java.lang.StringBuilder r0;
+
+        r0 := @parameter0: java.lang.StringBuilder;
+
+        i0 := @parameter1: int;
+
+        i1 := @parameter2: int;
+
+        i2 := @parameter3: int;
+
+        i3 := @parameter4: int;
+
+        $r1 = <org.postgresql.jdbc.TimestampUtils: char[][] NUMBERS>;
+
+        $r2 = $r1[i0];
+
+        virtualinvoke r0.<java.lang.StringBuilder: java.lang.StringBuilder append(char[])>($r2);
+
+        virtualinvoke r0.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(58);
+
+        $r3 = <org.postgresql.jdbc.TimestampUtils: char[][] NUMBERS>;
+
+        $r4 = $r3[i1];
+
+        virtualinvoke r0.<java.lang.StringBuilder: java.lang.StringBuilder append(char[])>($r4);
+
+        virtualinvoke r0.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(58);
+
+        $r5 = <org.postgresql.jdbc.TimestampUtils: char[][] NUMBERS>;
+
+        $r6 = $r5[i2];
+
+        virtualinvoke r0.<java.lang.StringBuilder: java.lang.StringBuilder append(char[])>($r6);
+
+        if i3 >= 1000 goto label1;
+
+        return;
+
+     label1:
+        virtualinvoke r0.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(46);
+
+        i4 = virtualinvoke r0.<java.lang.StringBuilder: int length()>();
+
+        $i5 = i3 / 1000;
+
+        virtualinvoke r0.<java.lang.StringBuilder: java.lang.StringBuilder append(int)>($i5);
+
+        $i6 = virtualinvoke r0.<java.lang.StringBuilder: int length()>();
+
+        $i7 = $i6 - i4;
+
+        i8 = 6 - $i7;
+
+        if i8 <= 0 goto label2;
+
+        $r7 = <org.postgresql.jdbc.TimestampUtils: char[] ZEROS>;
+
+        virtualinvoke r0.<java.lang.StringBuilder: java.lang.StringBuilder insert(int,char[],int,int)>(i4, $r7, 0, i8);
+
+     label2:
+        $i9 = virtualinvoke r0.<java.lang.StringBuilder: int length()>();
+
+        i10 = $i9 - 1;
+
+     label3:
+        $c11 = virtualinvoke r0.<java.lang.StringBuilder: char charAt(int)>(i10);
+
+        $i12 = (int) $c11;
+
+        if $i12 != 48 goto label4;
+
+        virtualinvoke r0.<java.lang.StringBuilder: java.lang.StringBuilder deleteCharAt(int)>(i10);
+
+        $i14 = (int) -1;
+
+        i10 = i10 + $i14;
+
+        goto label3;
+
+     label4:
+        return;
+    }
+
+    private void appendTimeZone(java.lang.StringBuilder, java.util.Calendar)
+    {
+        java.util.Calendar r0;
+        int $i0, $i1, $i2, i3;
+        java.lang.StringBuilder r2;
+        org.postgresql.jdbc.TimestampUtils r1;
+
+        r1 := @this: org.postgresql.jdbc.TimestampUtils;
+
+        r2 := @parameter0: java.lang.StringBuilder;
+
+        r0 := @parameter1: java.util.Calendar;
+
+        $i1 = virtualinvoke r0.<java.util.Calendar: int get(int)>(15);
+
+        $i0 = virtualinvoke r0.<java.util.Calendar: int get(int)>(16);
+
+        $i2 = $i1 + $i0;
+
+        i3 = $i2 / 1000;
+
+        specialinvoke r1.<org.postgresql.jdbc.TimestampUtils: void appendTimeZone(java.lang.StringBuilder,int)>(r2, i3);
+
+        return;
+    }
+
+    private void appendTimeZone(java.lang.StringBuilder, int)
+    {
+        char[][] $r1, $r3, $r5;
+        int i0, i1, $i2, i3, $i4, $i5, $i6, i7, $i8, $i9, $i10, $i11, i12;
+        org.postgresql.jdbc.TimestampUtils r7;
+        java.lang.String $r8;
+        char[] $r2, $r4, $r6;
+        java.lang.StringBuilder r0;
+
+        r7 := @this: org.postgresql.jdbc.TimestampUtils;
+
+        r0 := @parameter0: java.lang.StringBuilder;
+
+        i0 := @parameter1: int;
+
+        i1 = staticinvoke <java.lang.Math: int abs(int)>(i0);
+
+        $i2 = i1 / 60;
+
+        i3 = $i2 / 60;
+
+        $i4 = i3 * 60;
+
+        $i5 = $i4 * 60;
+
+        $i6 = i1 - $i5;
+
+        i7 = $i6 / 60;
+
+        $i8 = i3 * 60;
+
+        $i9 = $i8 * 60;
+
+        $i11 = i1 - $i9;
+
+        $i10 = i7 * 60;
+
+        i12 = $i11 - $i10;
+
+        if i0 < 0 goto label1;
+
+        $r8 = "+";
+
+        goto label2;
+
+     label1:
+        $r8 = "-";
+
+     label2:
+        virtualinvoke r0.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r8);
+
+        $r1 = <org.postgresql.jdbc.TimestampUtils: char[][] NUMBERS>;
+
+        $r2 = $r1[i3];
+
+        virtualinvoke r0.<java.lang.StringBuilder: java.lang.StringBuilder append(char[])>($r2);
+
+        if i7 != 0 goto label3;
+
+        if i12 != 0 goto label3;
+
+        return;
+
+     label3:
+        virtualinvoke r0.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(58);
+
+        $r3 = <org.postgresql.jdbc.TimestampUtils: char[][] NUMBERS>;
+
+        $r4 = $r3[i7];
+
+        virtualinvoke r0.<java.lang.StringBuilder: java.lang.StringBuilder append(char[])>($r4);
+
+        if i12 == false goto label4;
+
+        virtualinvoke r0.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(58);
+
+        $r5 = <org.postgresql.jdbc.TimestampUtils: char[][] NUMBERS>;
+
+        $r6 = $r5[i12];
+
+        virtualinvoke r0.<java.lang.StringBuilder: java.lang.StringBuilder append(char[])>($r6);
+
+     label4:
+        return;
+    }
+
+    private static void appendEra(java.lang.StringBuilder, java.util.Calendar)
+    {
+        int $i0;
+        java.lang.StringBuilder r1;
+        java.util.Calendar r0;
+
+        r1 := @parameter0: java.lang.StringBuilder;
+
+        r0 := @parameter1: java.util.Calendar;
+
+        $i0 = virtualinvoke r0.<java.util.Calendar: int get(int)>(0);
+
+        if $i0 != 0 goto label1;
+
+        virtualinvoke r1.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(" BC");
+
+     label1:
+        return;
+    }
+
+    public synchronized java.lang.String toString(java.time.LocalDate)
+    {
+        java.time.LocalDate r0, $r1, $r2;
+        java.lang.StringBuilder $r4, $r5, $r6, $r7;
+        org.postgresql.jdbc.TimestampUtils r3;
+        java.lang.String $r8;
+        boolean $z0, $z1;
+
+        r3 := @this: org.postgresql.jdbc.TimestampUtils;
+
+        r0 := @parameter0: java.time.LocalDate;
+
+        $r1 = <java.time.LocalDate: java.time.LocalDate MAX>;
+
+        $z0 = virtualinvoke $r1.<java.time.LocalDate: boolean equals(java.lang.Object)>(r0);
+
+        if $z0 == false goto label1;
+
+        return "infinity";
+
+     label1:
+        $r2 = <org.postgresql.jdbc.TimestampUtils: java.time.LocalDate MIN_LOCAL_DATE>;
+
+        $z1 = virtualinvoke r0.<java.time.LocalDate: boolean isBefore(java.time.chrono.ChronoLocalDate)>($r2);
+
+        if $z1 == false goto label2;
+
+        return "-infinity";
+
+     label2:
+        $r4 = r3.<org.postgresql.jdbc.TimestampUtils: java.lang.StringBuilder sbuf>;
+
+        virtualinvoke $r4.<java.lang.StringBuilder: void setLength(int)>(0);
+
+        $r5 = r3.<org.postgresql.jdbc.TimestampUtils: java.lang.StringBuilder sbuf>;
+
+        staticinvoke <org.postgresql.jdbc.TimestampUtils: void appendDate(java.lang.StringBuilder,java.time.LocalDate)>($r5, r0);
+
+        $r6 = r3.<org.postgresql.jdbc.TimestampUtils: java.lang.StringBuilder sbuf>;
+
+        staticinvoke <org.postgresql.jdbc.TimestampUtils: void appendEra(java.lang.StringBuilder,java.time.LocalDate)>($r6, r0);
+
+        $r7 = r3.<org.postgresql.jdbc.TimestampUtils: java.lang.StringBuilder sbuf>;
+
+        $r8 = virtualinvoke $r7.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        return $r8;
+    }
+
+    public synchronized java.lang.String toString(java.time.LocalTime)
+    {
+        java.time.Duration $r6;
+        java.time.LocalTime $r2, r7;
+        int i0;
+        java.lang.StringBuilder $r1, $r3, $r4;
+        org.postgresql.jdbc.TimestampUtils r0;
+        java.lang.String $r5;
+        boolean $z0, $z1;
+
+        r0 := @this: org.postgresql.jdbc.TimestampUtils;
+
+        r7 := @parameter0: java.time.LocalTime;
+
+        $r1 = r0.<org.postgresql.jdbc.TimestampUtils: java.lang.StringBuilder sbuf>;
+
+        virtualinvoke $r1.<java.lang.StringBuilder: void setLength(int)>(0);
+
+        $r2 = <org.postgresql.jdbc.TimestampUtils: java.time.LocalTime MAX_TIME>;
+
+        $z0 = virtualinvoke r7.<java.time.LocalTime: boolean isAfter(java.time.LocalTime)>($r2);
+
+        if $z0 == false goto label1;
+
+        return "24:00:00";
+
+     label1:
+        i0 = virtualinvoke r7.<java.time.LocalTime: int getNano()>();
+
+        $z1 = staticinvoke <org.postgresql.jdbc.TimestampUtils: boolean nanosExceed499(int)>(i0);
+
+        if $z1 == false goto label2;
+
+        $r6 = <org.postgresql.jdbc.TimestampUtils: java.time.Duration ONE_MICROSECOND>;
+
+        r7 = virtualinvoke r7.<java.time.LocalTime: java.time.LocalTime plus(java.time.temporal.TemporalAmount)>($r6);
+
+     label2:
+        $r3 = r0.<org.postgresql.jdbc.TimestampUtils: java.lang.StringBuilder sbuf>;
+
+        staticinvoke <org.postgresql.jdbc.TimestampUtils: void appendTime(java.lang.StringBuilder,java.time.LocalTime)>($r3, r7);
+
+        $r4 = r0.<org.postgresql.jdbc.TimestampUtils: java.lang.StringBuilder sbuf>;
+
+        $r5 = virtualinvoke $r4.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        return $r5;
+    }
+
+    public synchronized java.lang.String toString(java.time.OffsetTime)
+    {
+        java.time.Duration $r9;
+        java.time.LocalTime r2, $r3;
+        int i0;
+        org.postgresql.jdbc.TimestampUtils r0;
+        java.time.ZoneOffset $r6, $r12;
+        java.lang.String $r8, $r14;
+        boolean $z0, $z1;
+        java.time.OffsetTime r15;
+        java.lang.StringBuilder $r1, $r4, $r5, $r7, $r10, $r11, $r13;
+
+        r0 := @this: org.postgresql.jdbc.TimestampUtils;
+
+        r15 := @parameter0: java.time.OffsetTime;
+
+        $r1 = r0.<org.postgresql.jdbc.TimestampUtils: java.lang.StringBuilder sbuf>;
+
+        virtualinvoke $r1.<java.lang.StringBuilder: void setLength(int)>(0);
+
+        r2 = virtualinvoke r15.<java.time.OffsetTime: java.time.LocalTime toLocalTime()>();
+
+        $r3 = <org.postgresql.jdbc.TimestampUtils: java.time.LocalTime MAX_TIME>;
+
+        $z0 = virtualinvoke r2.<java.time.LocalTime: boolean isAfter(java.time.LocalTime)>($r3);
+
+        if $z0 == false goto label1;
+
+        $r10 = r0.<org.postgresql.jdbc.TimestampUtils: java.lang.StringBuilder sbuf>;
+
+        virtualinvoke $r10.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("24:00:00");
+
+        $r11 = r0.<org.postgresql.jdbc.TimestampUtils: java.lang.StringBuilder sbuf>;
+
+        $r12 = virtualinvoke r15.<java.time.OffsetTime: java.time.ZoneOffset getOffset()>();
+
+        specialinvoke r0.<org.postgresql.jdbc.TimestampUtils: void appendTimeZone(java.lang.StringBuilder,java.time.ZoneOffset)>($r11, $r12);
+
+        $r13 = r0.<org.postgresql.jdbc.TimestampUtils: java.lang.StringBuilder sbuf>;
+
+        $r14 = virtualinvoke $r13.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        return $r14;
+
+     label1:
+        i0 = virtualinvoke r15.<java.time.OffsetTime: int getNano()>();
+
+        $z1 = staticinvoke <org.postgresql.jdbc.TimestampUtils: boolean nanosExceed499(int)>(i0);
+
+        if $z1 == false goto label2;
+
+        $r9 = <org.postgresql.jdbc.TimestampUtils: java.time.Duration ONE_MICROSECOND>;
+
+        r15 = virtualinvoke r15.<java.time.OffsetTime: java.time.OffsetTime plus(java.time.temporal.TemporalAmount)>($r9);
+
+     label2:
+        $r4 = r0.<org.postgresql.jdbc.TimestampUtils: java.lang.StringBuilder sbuf>;
+
+        staticinvoke <org.postgresql.jdbc.TimestampUtils: void appendTime(java.lang.StringBuilder,java.time.LocalTime)>($r4, r2);
+
+        $r5 = r0.<org.postgresql.jdbc.TimestampUtils: java.lang.StringBuilder sbuf>;
+
+        $r6 = virtualinvoke r15.<java.time.OffsetTime: java.time.ZoneOffset getOffset()>();
+
+        specialinvoke r0.<org.postgresql.jdbc.TimestampUtils: void appendTimeZone(java.lang.StringBuilder,java.time.ZoneOffset)>($r5, $r6);
+
+        $r7 = r0.<org.postgresql.jdbc.TimestampUtils: java.lang.StringBuilder sbuf>;
+
+        $r8 = virtualinvoke $r7.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        return $r8;
+    }
+
+    public synchronized java.lang.String toString(java.time.OffsetDateTime)
+    {
+        java.time.LocalDateTime $r14;
+        java.time.Duration $r13;
+        int i0;
+        java.time.LocalTime $r7;
+        org.postgresql.jdbc.TimestampUtils r2;
+        java.time.ZoneOffset $r9;
+        java.lang.String $r12;
+        boolean $z0, $z1, $z2;
+        java.time.OffsetDateTime $r0, $r1, r16;
+        java.time.LocalDate $r15;
+        java.lang.StringBuilder $r3, $r4, $r5, $r6, $r8, $r10, $r11;
+
+        r2 := @this: org.postgresql.jdbc.TimestampUtils;
+
+        r16 := @parameter0: java.time.OffsetDateTime;
+
+        $r0 = <org.postgresql.jdbc.TimestampUtils: java.time.OffsetDateTime MAX_OFFSET_DATETIME>;
+
+        $z0 = virtualinvoke r16.<java.time.OffsetDateTime: boolean isAfter(java.time.OffsetDateTime)>($r0);
+
+        if $z0 == false goto label1;
+
+        return "infinity";
+
+     label1:
+        $r1 = <org.postgresql.jdbc.TimestampUtils: java.time.OffsetDateTime MIN_OFFSET_DATETIME>;
+
+        $z1 = virtualinvoke r16.<java.time.OffsetDateTime: boolean isBefore(java.time.OffsetDateTime)>($r1);
+
+        if $z1 == false goto label2;
+
+        return "-infinity";
+
+     label2:
+        $r3 = r2.<org.postgresql.jdbc.TimestampUtils: java.lang.StringBuilder sbuf>;
+
+        virtualinvoke $r3.<java.lang.StringBuilder: void setLength(int)>(0);
+
+        i0 = virtualinvoke r16.<java.time.OffsetDateTime: int getNano()>();
+
+        $z2 = staticinvoke <org.postgresql.jdbc.TimestampUtils: boolean nanosExceed499(int)>(i0);
+
+        if $z2 == false goto label3;
+
+        $r13 = <org.postgresql.jdbc.TimestampUtils: java.time.Duration ONE_MICROSECOND>;
+
+        r16 = virtualinvoke r16.<java.time.OffsetDateTime: java.time.OffsetDateTime plus(java.time.temporal.TemporalAmount)>($r13);
+
+     label3:
+        $r14 = virtualinvoke r16.<java.time.OffsetDateTime: java.time.LocalDateTime toLocalDateTime()>();
+
+        $r15 = virtualinvoke $r14.<java.time.LocalDateTime: java.time.LocalDate toLocalDate()>();
+
+        $r4 = r2.<org.postgresql.jdbc.TimestampUtils: java.lang.StringBuilder sbuf>;
+
+        staticinvoke <org.postgresql.jdbc.TimestampUtils: void appendDate(java.lang.StringBuilder,java.time.LocalDate)>($r4, $r15);
+
+        $r5 = r2.<org.postgresql.jdbc.TimestampUtils: java.lang.StringBuilder sbuf>;
+
+        virtualinvoke $r5.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(32);
+
+        $r6 = r2.<org.postgresql.jdbc.TimestampUtils: java.lang.StringBuilder sbuf>;
+
+        $r7 = virtualinvoke $r14.<java.time.LocalDateTime: java.time.LocalTime toLocalTime()>();
+
+        staticinvoke <org.postgresql.jdbc.TimestampUtils: void appendTime(java.lang.StringBuilder,java.time.LocalTime)>($r6, $r7);
+
+        $r8 = r2.<org.postgresql.jdbc.TimestampUtils: java.lang.StringBuilder sbuf>;
+
+        $r9 = virtualinvoke r16.<java.time.OffsetDateTime: java.time.ZoneOffset getOffset()>();
+
+        specialinvoke r2.<org.postgresql.jdbc.TimestampUtils: void appendTimeZone(java.lang.StringBuilder,java.time.ZoneOffset)>($r8, $r9);
+
+        $r10 = r2.<org.postgresql.jdbc.TimestampUtils: java.lang.StringBuilder sbuf>;
+
+        staticinvoke <org.postgresql.jdbc.TimestampUtils: void appendEra(java.lang.StringBuilder,java.time.LocalDate)>($r10, $r15);
+
+        $r11 = r2.<org.postgresql.jdbc.TimestampUtils: java.lang.StringBuilder sbuf>;
+
+        $r12 = virtualinvoke $r11.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        return $r12;
+    }
+
+    public synchronized java.lang.String toString(java.time.LocalDateTime)
+    {
+        java.util.TimeZone $r4;
+        java.time.ZonedDateTime r6;
+        java.time.LocalDateTime r0, $r1, $r2;
+        java.time.ZoneId $r5;
+        java.time.OffsetDateTime $r7;
+        org.postgresql.jdbc.TimestampUtils r3;
+        java.lang.String $r8;
+        boolean $z0, $z1;
+
+        r3 := @this: org.postgresql.jdbc.TimestampUtils;
+
+        r0 := @parameter0: java.time.LocalDateTime;
+
+        $r1 = <org.postgresql.jdbc.TimestampUtils: java.time.LocalDateTime MAX_LOCAL_DATETIME>;
+
+        $z0 = virtualinvoke r0.<java.time.LocalDateTime: boolean isAfter(java.time.chrono.ChronoLocalDateTime)>($r1);
+
+        if $z0 == false goto label1;
+
+        return "infinity";
+
+     label1:
+        $r2 = <org.postgresql.jdbc.TimestampUtils: java.time.LocalDateTime MIN_LOCAL_DATETIME>;
+
+        $z1 = virtualinvoke r0.<java.time.LocalDateTime: boolean isBefore(java.time.chrono.ChronoLocalDateTime)>($r2);
+
+        if $z1 == false goto label2;
+
+        return "-infinity";
+
+     label2:
+        $r4 = specialinvoke r3.<org.postgresql.jdbc.TimestampUtils: java.util.TimeZone getDefaultTz()>();
+
+        $r5 = virtualinvoke $r4.<java.util.TimeZone: java.time.ZoneId toZoneId()>();
+
+        r6 = virtualinvoke r0.<java.time.LocalDateTime: java.time.ZonedDateTime atZone(java.time.ZoneId)>($r5);
+
+        $r7 = virtualinvoke r6.<java.time.ZonedDateTime: java.time.OffsetDateTime toOffsetDateTime()>();
+
+        $r8 = virtualinvoke r3.<org.postgresql.jdbc.TimestampUtils: java.lang.String toString(java.time.OffsetDateTime)>($r7);
+
+        return $r8;
+    }
+
+    private static void appendDate(java.lang.StringBuilder, java.time.LocalDate)
+    {
+        java.time.temporal.ChronoField $r1;
+        java.time.LocalDate r0;
+        int i0, i1, i2;
+        java.lang.StringBuilder r2;
+
+        r2 := @parameter0: java.lang.StringBuilder;
+
+        r0 := @parameter1: java.time.LocalDate;
+
+        $r1 = <java.time.temporal.ChronoField: java.time.temporal.ChronoField YEAR_OF_ERA>;
+
+        i0 = virtualinvoke r0.<java.time.LocalDate: int get(java.time.temporal.TemporalField)>($r1);
+
+        i1 = virtualinvoke r0.<java.time.LocalDate: int getMonthValue()>();
+
+        i2 = virtualinvoke r0.<java.time.LocalDate: int getDayOfMonth()>();
+
+        staticinvoke <org.postgresql.jdbc.TimestampUtils: void appendDate(java.lang.StringBuilder,int,int,int)>(r2, i0, i1, i2);
+
+        return;
+    }
+
+    private static void appendTime(java.lang.StringBuilder, java.time.LocalTime)
+    {
+        java.time.LocalTime r0;
+        int i0, i1, i2, i3;
+        java.lang.StringBuilder r1;
+
+        r1 := @parameter0: java.lang.StringBuilder;
+
+        r0 := @parameter1: java.time.LocalTime;
+
+        i0 = virtualinvoke r0.<java.time.LocalTime: int getHour()>();
+
+        i1 = virtualinvoke r0.<java.time.LocalTime: int getMinute()>();
+
+        i2 = virtualinvoke r0.<java.time.LocalTime: int getSecond()>();
+
+        i3 = virtualinvoke r0.<java.time.LocalTime: int getNano()>();
+
+        staticinvoke <org.postgresql.jdbc.TimestampUtils: void appendTime(java.lang.StringBuilder,int,int,int,int)>(r1, i0, i1, i2, i3);
+
+        return;
+    }
+
+    private void appendTimeZone(java.lang.StringBuilder, java.time.ZoneOffset)
+    {
+        int i0;
+        java.lang.StringBuilder r2;
+        java.time.ZoneOffset r0;
+        org.postgresql.jdbc.TimestampUtils r1;
+
+        r1 := @this: org.postgresql.jdbc.TimestampUtils;
+
+        r2 := @parameter0: java.lang.StringBuilder;
+
+        r0 := @parameter1: java.time.ZoneOffset;
+
+        i0 = virtualinvoke r0.<java.time.ZoneOffset: int getTotalSeconds()>();
+
+        specialinvoke r1.<org.postgresql.jdbc.TimestampUtils: void appendTimeZone(java.lang.StringBuilder,int)>(r2, i0);
+
+        return;
+    }
+
+    private static void appendEra(java.lang.StringBuilder, java.time.LocalDate)
+    {
+        java.time.temporal.ChronoField $r1;
+        java.time.LocalDate r0;
+        int $i0, $i1;
+        java.time.chrono.IsoEra $r2;
+        java.lang.StringBuilder r3;
+
+        r3 := @parameter0: java.lang.StringBuilder;
+
+        r0 := @parameter1: java.time.LocalDate;
+
+        $r1 = <java.time.temporal.ChronoField: java.time.temporal.ChronoField ERA>;
+
+        $i1 = virtualinvoke r0.<java.time.LocalDate: int get(java.time.temporal.TemporalField)>($r1);
+
+        $r2 = <java.time.chrono.IsoEra: java.time.chrono.IsoEra BCE>;
+
+        $i0 = virtualinvoke $r2.<java.time.chrono.IsoEra: int getValue()>();
+
+        if $i1 != $i0 goto label1;
+
+        virtualinvoke r3.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(" BC");
+
+     label1:
+        return;
+    }
+
+    private static int skipWhitespace(char[], int)
+    {
+        int i0, i1, i3;
+        char[] r0;
+        char $c2;
+        boolean $z0;
+
+        r0 := @parameter0: char[];
+
+        i1 := @parameter1: int;
+
+        i0 = lengthof r0;
+
+        i3 = i1;
+
+     label1:
+        if i3 >= i0 goto label3;
+
+        $c2 = r0[i3];
+
+        $z0 = staticinvoke <java.lang.Character: boolean isSpace(char)>($c2);
+
+        if $z0 != 0 goto label2;
+
+        return i3;
+
+     label2:
+        i3 = i3 + 1;
+
+        goto label1;
+
+     label3:
+        return i0;
+    }
+
+    private static int firstNonDigit(char[], int)
+    {
+        int i0, i1, i3;
+        char[] r0;
+        char $c2;
+        boolean $z0;
+
+        r0 := @parameter0: char[];
+
+        i1 := @parameter1: int;
+
+        i0 = lengthof r0;
+
+        i3 = i1;
+
+     label1:
+        if i3 >= i0 goto label3;
+
+        $c2 = r0[i3];
+
+        $z0 = staticinvoke <java.lang.Character: boolean isDigit(char)>($c2);
+
+        if $z0 != 0 goto label2;
+
+        return i3;
+
+     label2:
+        i3 = i3 + 1;
+
+        goto label1;
+
+     label3:
+        return i0;
+    }
+
+    private static int number(char[], int, int)
+    {
+        char $c2;
+        java.lang.NumberFormatException $r2;
+        int i0, i1, $i3, $i4, i5, i6, $i7;
+        char[] r0;
+
+        r0 := @parameter0: char[];
+
+        i0 := @parameter1: int;
+
+        i1 := @parameter2: int;
+
+        if i0 < i1 goto label1;
+
+        $r2 = new java.lang.NumberFormatException;
+
+        specialinvoke $r2.<java.lang.NumberFormatException: void <init>()>();
+
+        throw $r2;
+
+     label1:
+        i5 = 0;
+
+        i6 = i0;
+
+     label2:
+        if i6 >= i1 goto label3;
+
+        $i4 = 10 * i5;
+
+        $c2 = r0[i6];
+
+        $i7 = (int) $c2;
+
+        $i3 = $i7 - 48;
+
+        i5 = $i4 + $i3;
+
+        i6 = i6 + 1;
+
+        goto label2;
+
+     label3:
+        return i5;
+    }
+
+    private static char charAt(char[], int)
+    {
+        int i0, $i1;
+        char[] r0;
+        char $c2;
+
+        r0 := @parameter0: char[];
+
+        i0 := @parameter1: int;
+
+        if i0 < 0 goto label1;
+
+        $i1 = lengthof r0;
+
+        if i0 >= $i1 goto label1;
+
+        $c2 = r0[i0];
+
+        return $c2;
+
+     label1:
+        return 0;
+    }
+
+    public java.sql.Date toDateBin(java.util.TimeZone, byte[]) throws org.postgresql.util.PSQLException
+    {
+        byte[] r0;
+        java.lang.Object[] $r3;
+        long $l2, $l3, $l6, $l7, l8;
+        org.postgresql.util.PSQLException $r8;
+        byte $b4, $b5;
+        int $i0, i1, $i9, $i10;
+        org.postgresql.jdbc.TimestampUtils r1;
+        java.lang.String $r5;
+        java.util.TimeZone r6;
+        org.postgresql.util.PSQLState $r4;
+        java.sql.Date $r9;
+
+        r1 := @this: org.postgresql.jdbc.TimestampUtils;
+
+        r6 := @parameter0: java.util.TimeZone;
+
+        r0 := @parameter1: byte[];
+
+        $i0 = lengthof r0;
+
+        if $i0 == 4 goto label1;
+
+        $r8 = new org.postgresql.util.PSQLException;
+
+        $r3 = newarray (java.lang.Object)[1];
+
+        $r3[0] = "date";
+
+        $r5 = staticinvoke <org.postgresql.util.GT: java.lang.String tr(java.lang.String,java.lang.Object[])>("Unsupported binary encoding of {0}.", $r3);
+
+        $r4 = <org.postgresql.util.PSQLState: org.postgresql.util.PSQLState BAD_DATETIME_FORMAT>;
+
+        specialinvoke $r8.<org.postgresql.util.PSQLException: void <init>(java.lang.String,org.postgresql.util.PSQLState)>($r5, $r4);
+
+        throw $r8;
+
+     label1:
+        i1 = staticinvoke <org.postgresql.util.ByteConverter: int int4(byte[],int)>(r0, 0);
+
+        if r6 != null goto label2;
+
+        r6 = specialinvoke r1.<org.postgresql.jdbc.TimestampUtils: java.util.TimeZone getDefaultTz()>();
+
+     label2:
+        $l2 = (long) i1;
+
+        $l3 = $l2 * 86400L;
+
+        $l6 = staticinvoke <org.postgresql.jdbc.TimestampUtils: long toJavaSecs(long)>($l3);
+
+        $l7 = $l6 * 1000L;
+
+        $b4 = $l7 cmp -185543533774800000L;
+
+        $i9 = (int) $b4;
+
+        if $i9 > 0 goto label3;
+
+        l8 = -9223372036832400000L;
+
+        goto label5;
+
+     label3:
+        $b5 = $l7 cmp 185543533774800000L;
+
+        $i10 = (int) $b5;
+
+        if $i10 < 0 goto label4;
+
+        l8 = 9223372036825200000L;
+
+        goto label5;
+
+     label4:
+        l8 = specialinvoke r1.<org.postgresql.jdbc.TimestampUtils: long guessTimestamp(long,java.util.TimeZone)>($l7, r6);
+
+     label5:
+        $r9 = new java.sql.Date;
+
+        specialinvoke $r9.<java.sql.Date: void <init>(long)>(l8);
+
+        return $r9;
+    }
+
+    private java.util.TimeZone getDefaultTz()
+    {
+        java.util.TimeZone $r4, $r5, $r7, r9, $r10;
+        java.lang.reflect.Field $r0, $r2;
+        java.lang.Exception $r8;
+        java.lang.Object $r3, $r6;
+        org.postgresql.jdbc.TimestampUtils r1;
+
+        r1 := @this: org.postgresql.jdbc.TimestampUtils;
+
+        $r0 = <org.postgresql.jdbc.TimestampUtils: java.lang.reflect.Field DEFAULT_TIME_ZONE_FIELD>;
+
+        if $r0 == null goto label6;
+
+     label1:
+        $r2 = <org.postgresql.jdbc.TimestampUtils: java.lang.reflect.Field DEFAULT_TIME_ZONE_FIELD>;
+
+        $r3 = virtualinvoke $r2.<java.lang.reflect.Field: java.lang.Object get(java.lang.Object)>(null);
+
+        r9 = (java.util.TimeZone) $r3;
+
+        $r4 = r1.<org.postgresql.jdbc.TimestampUtils: java.util.TimeZone prevDefaultZoneFieldValue>;
+
+        if r9 != $r4 goto label3;
+
+        $r5 = r1.<org.postgresql.jdbc.TimestampUtils: java.util.TimeZone defaultTimeZoneCache>;
+
+        $r6 = staticinvoke <org.postgresql.util.internal.Nullness: java.lang.Object castNonNull(java.lang.Object)>($r5);
+
+        $r7 = (java.util.TimeZone) $r6;
+
+     label2:
+        return $r7;
+
+     label3:
+        r1.<org.postgresql.jdbc.TimestampUtils: java.util.TimeZone prevDefaultZoneFieldValue> = r9;
+
+     label4:
+        goto label6;
+
+     label5:
+        $r8 := @caughtexception;
+
+     label6:
+        $r10 = staticinvoke <java.util.TimeZone: java.util.TimeZone getDefault()>();
+
+        r1.<org.postgresql.jdbc.TimestampUtils: java.util.TimeZone defaultTimeZoneCache> = $r10;
+
+        return $r10;
+
+        catch java.lang.Exception from label1 to label2 with label5;
+        catch java.lang.Exception from label3 to label4 with label5;
+    }
+
+    public boolean hasFastDefaultTimeZone()
+    {
+        org.postgresql.jdbc.TimestampUtils r1;
+        java.lang.reflect.Field $r0;
+        boolean $z0;
+
+        r1 := @this: org.postgresql.jdbc.TimestampUtils;
+
+        $r0 = <org.postgresql.jdbc.TimestampUtils: java.lang.reflect.Field DEFAULT_TIME_ZONE_FIELD>;
+
+        if $r0 == null goto label1;
+
+        $z0 = 1;
+
+        goto label2;
+
+     label1:
+        $z0 = 0;
+
+     label2:
+        return $z0;
+    }
+
+    public java.sql.Time toTimeBin(java.util.TimeZone, byte[]) throws org.postgresql.util.PSQLException
+    {
+        byte[] r0;
+        java.lang.Object[] $r5;
+        java.sql.Time $r2, $r10;
+        long $l2, $l3, l5, l6, l9;
+        org.postgresql.util.PSQLException $r9;
+        int $i0, $i1, $i4, i7, i8, $i11;
+        org.postgresql.jdbc.TimestampUtils r1;
+        java.lang.String $r7;
+        boolean $z0;
+        double $d0, d1;
+        java.util.TimeZone r8;
+        org.postgresql.util.PSQLState $r6;
+
+        r1 := @this: org.postgresql.jdbc.TimestampUtils;
+
+        r8 := @parameter0: java.util.TimeZone;
+
+        r0 := @parameter1: byte[];
+
+        $i0 = lengthof r0;
+
+        if $i0 == 8 goto label1;
+
+        $i4 = lengthof r0;
+
+        if $i4 == 12 goto label1;
+
+        $r9 = new org.postgresql.util.PSQLException;
+
+        $r5 = newarray (java.lang.Object)[1];
+
+        $r5[0] = "time";
+
+        $r7 = staticinvoke <org.postgresql.util.GT: java.lang.String tr(java.lang.String,java.lang.Object[])>("Unsupported binary encoding of {0}.", $r5);
+
+        $r6 = <org.postgresql.util.PSQLState: org.postgresql.util.PSQLState BAD_DATETIME_FORMAT>;
+
+        specialinvoke $r9.<org.postgresql.util.PSQLException: void <init>(java.lang.String,org.postgresql.util.PSQLState)>($r7, $r6);
+
+        throw $r9;
+
+     label1:
+        $z0 = r1.<org.postgresql.jdbc.TimestampUtils: boolean usesDouble>;
+
+        if $z0 == false goto label2;
+
+        d1 = staticinvoke <org.postgresql.util.ByteConverter: double float8(byte[],int)>(r0, 0);
+
+        $d0 = d1 * 1000.0;
+
+        l5 = (long) $d0;
+
+        goto label3;
+
+     label2:
+        l6 = staticinvoke <org.postgresql.util.ByteConverter: long int8(byte[],int)>(r0, 0);
+
+        l5 = l6 / 1000L;
+
+     label3:
+        $i1 = lengthof r0;
+
+        if $i1 != 12 goto label4;
+
+        i7 = staticinvoke <org.postgresql.util.ByteConverter: int int4(byte[],int)>(r0, 8);
+
+        $i11 = (int) -1000;
+
+        i8 = i7 * $i11;
+
+        $l3 = (long) i8;
+
+        l9 = l5 - $l3;
+
+        $r10 = new java.sql.Time;
+
+        specialinvoke $r10.<java.sql.Time: void <init>(long)>(l9);
+
+        return $r10;
+
+     label4:
+        if r8 != null goto label5;
+
+        r8 = specialinvoke r1.<org.postgresql.jdbc.TimestampUtils: java.util.TimeZone getDefaultTz()>();
+
+     label5:
+        $l2 = specialinvoke r1.<org.postgresql.jdbc.TimestampUtils: long guessTimestamp(long,java.util.TimeZone)>(l5, r8);
+
+        $r2 = virtualinvoke r1.<org.postgresql.jdbc.TimestampUtils: java.sql.Time convertToTime(long,java.util.TimeZone)>($l2, r8);
+
+        return $r2;
+    }
+
+    public java.time.LocalTime toLocalTimeBin(byte[]) throws org.postgresql.util.PSQLException
+    {
+        byte[] r0;
+        java.lang.Object[] $r4;
+        long $l1, l2;
+        org.postgresql.util.PSQLState $r5;
+        org.postgresql.util.PSQLException $r3;
+        int $i0;
+        java.time.LocalTime $r2;
+        org.postgresql.jdbc.TimestampUtils r1;
+        java.lang.String $r6;
+        boolean $z0;
+        double d0, $d1;
+
+        r1 := @this: org.postgresql.jdbc.TimestampUtils;
+
+        r0 := @parameter0: byte[];
+
+        $i0 = lengthof r0;
+
+        if $i0 == 8 goto label1;
+
+        $r3 = new org.postgresql.util.PSQLException;
+
+        $r4 = newarray (java.lang.Object)[1];
+
+        $r4[0] = "time";
+
+        $r6 = staticinvoke <org.postgresql.util.GT: java.lang.String tr(java.lang.String,java.lang.Object[])>("Unsupported binary encoding of {0}.", $r4);
+
+        $r5 = <org.postgresql.util.PSQLState: org.postgresql.util.PSQLState BAD_DATETIME_FORMAT>;
+
+        specialinvoke $r3.<org.postgresql.util.PSQLException: void <init>(java.lang.String,org.postgresql.util.PSQLState)>($r6, $r5);
+
+        throw $r3;
+
+     label1:
+        $z0 = r1.<org.postgresql.jdbc.TimestampUtils: boolean usesDouble>;
+
+        if $z0 == false goto label2;
+
+        d0 = staticinvoke <org.postgresql.util.ByteConverter: double float8(byte[],int)>(r0, 0);
+
+        $d1 = d0 * 1000000.0;
+
+        l2 = (long) $d1;
+
+        goto label3;
+
+     label2:
+        l2 = staticinvoke <org.postgresql.util.ByteConverter: long int8(byte[],int)>(r0, 0);
+
+     label3:
+        $l1 = staticinvoke <java.lang.Math: long multiplyExact(long,long)>(l2, 1000L);
+
+        $r2 = staticinvoke <java.time.LocalTime: java.time.LocalTime ofNanoOfDay(long)>($l1);
+
+        return $r2;
+    }
+
+    public java.sql.Timestamp toTimestampBin(java.util.TimeZone, byte[], boolean) throws org.postgresql.util.PSQLException
+    {
+        byte[] r2;
+        java.util.TimeZone r1;
+        java.sql.Timestamp $r8, $r9, $r10;
+        long $l0;
+        org.postgresql.jdbc.TimestampUtils$Infinity $r4, $r5, $r6, $r7;
+        org.postgresql.jdbc.TimestampUtils$ParsedBinaryTimestamp r3;
+        int $i1;
+        org.postgresql.jdbc.TimestampUtils r0;
+        boolean z0;
+
+        r0 := @this: org.postgresql.jdbc.TimestampUtils;
+
+        r1 := @parameter0: java.util.TimeZone;
+
+        r2 := @parameter1: byte[];
+
+        z0 := @parameter2: boolean;
+
+        r3 = specialinvoke r0.<org.postgresql.jdbc.TimestampUtils: org.postgresql.jdbc.TimestampUtils$ParsedBinaryTimestamp toParsedTimestampBin(java.util.TimeZone,byte[],boolean)>(r1, r2, z0);
+
+        $r5 = r3.<org.postgresql.jdbc.TimestampUtils$ParsedBinaryTimestamp: org.postgresql.jdbc.TimestampUtils$Infinity infinity>;
+
+        $r4 = <org.postgresql.jdbc.TimestampUtils$Infinity: org.postgresql.jdbc.TimestampUtils$Infinity POSITIVE>;
+
+        if $r5 != $r4 goto label1;
+
+        $r10 = new java.sql.Timestamp;
+
+        specialinvoke $r10.<java.sql.Timestamp: void <init>(long)>(9223372036825200000L);
+
+        return $r10;
+
+     label1:
+        $r7 = r3.<org.postgresql.jdbc.TimestampUtils$ParsedBinaryTimestamp: org.postgresql.jdbc.TimestampUtils$Infinity infinity>;
+
+        $r6 = <org.postgresql.jdbc.TimestampUtils$Infinity: org.postgresql.jdbc.TimestampUtils$Infinity NEGATIVE>;
+
+        if $r7 != $r6 goto label2;
+
+        $r9 = new java.sql.Timestamp;
+
+        specialinvoke $r9.<java.sql.Timestamp: void <init>(long)>(-9223372036832400000L);
+
+        return $r9;
+
+     label2:
+        $r8 = new java.sql.Timestamp;
+
+        $l0 = r3.<org.postgresql.jdbc.TimestampUtils$ParsedBinaryTimestamp: long millis>;
+
+        specialinvoke $r8.<java.sql.Timestamp: void <init>(long)>($l0);
+
+        $i1 = r3.<org.postgresql.jdbc.TimestampUtils$ParsedBinaryTimestamp: int nanos>;
+
+        virtualinvoke $r8.<java.sql.Timestamp: void setNanos(int)>($i1);
+
+        return $r8;
+    }
+
+    private org.postgresql.jdbc.TimestampUtils$ParsedBinaryTimestamp toParsedTimestampBinPlain(byte[]) throws org.postgresql.util.PSQLException
+    {
+        byte[] r0;
+        org.postgresql.jdbc.TimestampUtils$Infinity $r4, $r6, $r8, $r10;
+        byte $b1, $b2, $b7, $b8;
+        boolean $z0;
+        java.lang.Object[] $r12;
+        long $l3, $l4, $l6, l9, l11;
+        org.postgresql.util.PSQLException $r11;
+        org.postgresql.jdbc.TimestampUtils$ParsedBinaryTimestamp $r2, $r3, $r5, $r7, $r9;
+        int $i0, $i5, i10;
+        org.postgresql.jdbc.TimestampUtils r1;
+        java.lang.String $r14;
+        double $d0, $d1, $d2, d3;
+        org.postgresql.util.PSQLState $r13;
+
+        r1 := @this: org.postgresql.jdbc.TimestampUtils;
+
+        r0 := @parameter0: byte[];
+
+        $i0 = lengthof r0;
+
+        if $i0 == 8 goto label1;
+
+        $r11 = new org.postgresql.util.PSQLException;
+
+        $r12 = newarray (java.lang.Object)[1];
+
+        $r12[0] = "timestamp";
+
+        $r14 = staticinvoke <org.postgresql.util.GT: java.lang.String tr(java.lang.String,java.lang.Object[])>("Unsupported binary encoding of {0}.", $r12);
+
+        $r13 = <org.postgresql.util.PSQLState: org.postgresql.util.PSQLState BAD_DATETIME_FORMAT>;
+
+        specialinvoke $r11.<org.postgresql.util.PSQLException: void <init>(java.lang.String,org.postgresql.util.PSQLState)>($r14, $r13);
+
+        throw $r11;
+
+     label1:
+        $z0 = r1.<org.postgresql.jdbc.TimestampUtils: boolean usesDouble>;
+
+        if $z0 == false goto label4;
+
+        d3 = staticinvoke <org.postgresql.util.ByteConverter: double float8(byte[],int)>(r0, 0);
+
+        $b7 = d3 cmpl #Infinity;
+
+        if $b7 != 0 goto label2;
+
+        $r9 = new org.postgresql.jdbc.TimestampUtils$ParsedBinaryTimestamp;
+
+        specialinvoke $r9.<org.postgresql.jdbc.TimestampUtils$ParsedBinaryTimestamp: void <init>(org.postgresql.jdbc.TimestampUtils$1)>(null);
+
+        $r10 = <org.postgresql.jdbc.TimestampUtils$Infinity: org.postgresql.jdbc.TimestampUtils$Infinity POSITIVE>;
+
+        $r9.<org.postgresql.jdbc.TimestampUtils$ParsedBinaryTimestamp: org.postgresql.jdbc.TimestampUtils$Infinity infinity> = $r10;
+
+        return $r9;
+
+     label2:
+        $b8 = d3 cmpl #-Infinity;
+
+        if $b8 != 0 goto label3;
+
+        $r7 = new org.postgresql.jdbc.TimestampUtils$ParsedBinaryTimestamp;
+
+        specialinvoke $r7.<org.postgresql.jdbc.TimestampUtils$ParsedBinaryTimestamp: void <init>(org.postgresql.jdbc.TimestampUtils$1)>(null);
+
+        $r8 = <org.postgresql.jdbc.TimestampUtils$Infinity: org.postgresql.jdbc.TimestampUtils$Infinity NEGATIVE>;
+
+        $r7.<org.postgresql.jdbc.TimestampUtils$ParsedBinaryTimestamp: org.postgresql.jdbc.TimestampUtils$Infinity infinity> = $r8;
+
+        return $r7;
+
+     label3:
+        l9 = (long) d3;
+
+        $d0 = (double) l9;
+
+        $d1 = d3 - $d0;
+
+        $d2 = $d1 * 1000000.0;
+
+        i10 = (int) $d2;
+
+        goto label7;
+
+     label4:
+        l11 = staticinvoke <org.postgresql.util.ByteConverter: long int8(byte[],int)>(r0, 0);
+
+        $b1 = l11 cmp 9223372036854775807L;
+
+        if $b1 != 0 goto label5;
+
+        $r5 = new org.postgresql.jdbc.TimestampUtils$ParsedBinaryTimestamp;
+
+        specialinvoke $r5.<org.postgresql.jdbc.TimestampUtils$ParsedBinaryTimestamp: void <init>(org.postgresql.jdbc.TimestampUtils$1)>(null);
+
+        $r6 = <org.postgresql.jdbc.TimestampUtils$Infinity: org.postgresql.jdbc.TimestampUtils$Infinity POSITIVE>;
+
+        $r5.<org.postgresql.jdbc.TimestampUtils$ParsedBinaryTimestamp: org.postgresql.jdbc.TimestampUtils$Infinity infinity> = $r6;
+
+        return $r5;
+
+     label5:
+        $b2 = l11 cmp -9223372036854775808L;
+
+        if $b2 != 0 goto label6;
+
+        $r3 = new org.postgresql.jdbc.TimestampUtils$ParsedBinaryTimestamp;
+
+        specialinvoke $r3.<org.postgresql.jdbc.TimestampUtils$ParsedBinaryTimestamp: void <init>(org.postgresql.jdbc.TimestampUtils$1)>(null);
+
+        $r4 = <org.postgresql.jdbc.TimestampUtils$Infinity: org.postgresql.jdbc.TimestampUtils$Infinity NEGATIVE>;
+
+        $r3.<org.postgresql.jdbc.TimestampUtils$ParsedBinaryTimestamp: org.postgresql.jdbc.TimestampUtils$Infinity infinity> = $r4;
+
+        return $r3;
+
+     label6:
+        l9 = l11 / 1000000L;
+
+        $l3 = l9 * 1000000L;
+
+        $l4 = l11 - $l3;
+
+        i10 = (int) $l4;
+
+     label7:
+        if i10 >= 0 goto label8;
+
+        l9 = l9 - 1L;
+
+        i10 = i10 + 1000000;
+
+     label8:
+        $i5 = i10 * 1000;
+
+        $l6 = l9 * 1000L;
+
+        $r2 = new org.postgresql.jdbc.TimestampUtils$ParsedBinaryTimestamp;
+
+        specialinvoke $r2.<org.postgresql.jdbc.TimestampUtils$ParsedBinaryTimestamp: void <init>(org.postgresql.jdbc.TimestampUtils$1)>(null);
+
+        $r2.<org.postgresql.jdbc.TimestampUtils$ParsedBinaryTimestamp: long millis> = $l6;
+
+        $r2.<org.postgresql.jdbc.TimestampUtils$ParsedBinaryTimestamp: int nanos> = $i5;
+
+        return $r2;
+    }
+
+    private org.postgresql.jdbc.TimestampUtils$ParsedBinaryTimestamp toParsedTimestampBin(java.util.TimeZone, byte[], boolean) throws org.postgresql.util.PSQLException
+    {
+        byte[] r1;
+        java.util.TimeZone r4;
+        long $l0, l1, l2, l3;
+        org.postgresql.jdbc.TimestampUtils$Infinity $r3;
+        org.postgresql.jdbc.TimestampUtils$ParsedBinaryTimestamp r2;
+        org.postgresql.jdbc.TimestampUtils r0;
+        boolean z0;
+
+        r0 := @this: org.postgresql.jdbc.TimestampUtils;
+
+        r4 := @parameter0: java.util.TimeZone;
+
+        r1 := @parameter1: byte[];
+
+        z0 := @parameter2: boolean;
+
+        r2 = specialinvoke r0.<org.postgresql.jdbc.TimestampUtils: org.postgresql.jdbc.TimestampUtils$ParsedBinaryTimestamp toParsedTimestampBinPlain(byte[])>(r1);
+
+        $r3 = r2.<org.postgresql.jdbc.TimestampUtils$ParsedBinaryTimestamp: org.postgresql.jdbc.TimestampUtils$Infinity infinity>;
+
+        if $r3 == null goto label1;
+
+        return r2;
+
+     label1:
+        $l0 = r2.<org.postgresql.jdbc.TimestampUtils$ParsedBinaryTimestamp: long millis>;
+
+        l1 = $l0 / 1000L;
+
+        l2 = staticinvoke <org.postgresql.jdbc.TimestampUtils: long toJavaSecs(long)>(l1);
+
+        l3 = l2 * 1000L;
+
+        if z0 != 0 goto label2;
+
+        l3 = specialinvoke r0.<org.postgresql.jdbc.TimestampUtils: long guessTimestamp(long,java.util.TimeZone)>(l3, r4);
+
+     label2:
+        r2.<org.postgresql.jdbc.TimestampUtils$ParsedBinaryTimestamp: long millis> = l3;
+
+        return r2;
+    }
+
+    private org.postgresql.jdbc.TimestampUtils$ParsedBinaryTimestamp toProlepticParsedTimestampBin(byte[]) throws org.postgresql.util.PSQLException
+    {
+        byte[] r1;
+        long $l0, $l1, l2, l3, l4;
+        org.postgresql.jdbc.TimestampUtils$Infinity $r3;
+        org.postgresql.jdbc.TimestampUtils$ParsedBinaryTimestamp r2;
+        java.time.Duration $r4;
+        org.postgresql.jdbc.TimestampUtils r0;
+
+        r0 := @this: org.postgresql.jdbc.TimestampUtils;
+
+        r1 := @parameter0: byte[];
+
+        r2 = specialinvoke r0.<org.postgresql.jdbc.TimestampUtils: org.postgresql.jdbc.TimestampUtils$ParsedBinaryTimestamp toParsedTimestampBinPlain(byte[])>(r1);
+
+        $r3 = r2.<org.postgresql.jdbc.TimestampUtils$ParsedBinaryTimestamp: org.postgresql.jdbc.TimestampUtils$Infinity infinity>;
+
+        if $r3 == null goto label1;
+
+        return r2;
+
+     label1:
+        $l0 = r2.<org.postgresql.jdbc.TimestampUtils$ParsedBinaryTimestamp: long millis>;
+
+        l3 = $l0 / 1000L;
+
+        $r4 = <org.postgresql.jdbc.TimestampUtils: java.time.Duration PG_EPOCH_DIFF>;
+
+        $l1 = virtualinvoke $r4.<java.time.Duration: long getSeconds()>();
+
+        l4 = l3 + $l1;
+
+        l2 = l4 * 1000L;
+
+        r2.<org.postgresql.jdbc.TimestampUtils$ParsedBinaryTimestamp: long millis> = l2;
+
+        return r2;
+    }
+
+    public java.time.LocalDateTime toLocalDateTimeBin(byte[]) throws org.postgresql.util.PSQLException
+    {
+        byte[] r1;
+        java.time.LocalDateTime $r8, $r9, $r10;
+        long $l0, $l2;
+        org.postgresql.jdbc.TimestampUtils$Infinity $r3, $r4, $r5, $r6;
+        org.postgresql.jdbc.TimestampUtils$ParsedBinaryTimestamp r2;
+        int $i1;
+        org.postgresql.jdbc.TimestampUtils r0;
+        java.time.ZoneOffset $r7;
+
+        r0 := @this: org.postgresql.jdbc.TimestampUtils;
+
+        r1 := @parameter0: byte[];
+
+        r2 = specialinvoke r0.<org.postgresql.jdbc.TimestampUtils: org.postgresql.jdbc.TimestampUtils$ParsedBinaryTimestamp toProlepticParsedTimestampBin(byte[])>(r1);
+
+        $r4 = r2.<org.postgresql.jdbc.TimestampUtils$ParsedBinaryTimestamp: org.postgresql.jdbc.TimestampUtils$Infinity infinity>;
+
+        $r3 = <org.postgresql.jdbc.TimestampUtils$Infinity: org.postgresql.jdbc.TimestampUtils$Infinity POSITIVE>;
+
+        if $r4 != $r3 goto label1;
+
+        $r10 = <java.time.LocalDateTime: java.time.LocalDateTime MAX>;
+
+        return $r10;
+
+     label1:
+        $r6 = r2.<org.postgresql.jdbc.TimestampUtils$ParsedBinaryTimestamp: org.postgresql.jdbc.TimestampUtils$Infinity infinity>;
+
+        $r5 = <org.postgresql.jdbc.TimestampUtils$Infinity: org.postgresql.jdbc.TimestampUtils$Infinity NEGATIVE>;
+
+        if $r6 != $r5 goto label2;
+
+        $r9 = <java.time.LocalDateTime: java.time.LocalDateTime MIN>;
+
+        return $r9;
+
+     label2:
+        $l0 = r2.<org.postgresql.jdbc.TimestampUtils$ParsedBinaryTimestamp: long millis>;
+
+        $l2 = $l0 / 1000L;
+
+        $i1 = r2.<org.postgresql.jdbc.TimestampUtils$ParsedBinaryTimestamp: int nanos>;
+
+        $r7 = <java.time.ZoneOffset: java.time.ZoneOffset UTC>;
+
+        $r8 = staticinvoke <java.time.LocalDateTime: java.time.LocalDateTime ofEpochSecond(long,int,java.time.ZoneOffset)>($l2, $i1, $r7);
+
+        return $r8;
+    }
+
+    public java.time.LocalDate toLocalDateBin(byte[]) throws org.postgresql.util.PSQLException
+    {
+        byte[] r0;
+        java.lang.Object[] $r6;
+        long $l2, $l3, $l4;
+        org.postgresql.util.PSQLState $r7;
+        org.postgresql.util.PSQLException $r5;
+        java.time.Duration $r1;
+        java.time.LocalDate $r2, $r3, $r4;
+        int $i0, i1;
+        java.lang.String $r8;
+        org.postgresql.jdbc.TimestampUtils r9;
+
+        r9 := @this: org.postgresql.jdbc.TimestampUtils;
+
+        r0 := @parameter0: byte[];
+
+        $i0 = lengthof r0;
+
+        if $i0 == 4 goto label1;
+
+        $r5 = new org.postgresql.util.PSQLException;
+
+        $r6 = newarray (java.lang.Object)[1];
+
+        $r6[0] = "date";
+
+        $r8 = staticinvoke <org.postgresql.util.GT: java.lang.String tr(java.lang.String,java.lang.Object[])>("Unsupported binary encoding of {0}.", $r6);
+
+        $r7 = <org.postgresql.util.PSQLState: org.postgresql.util.PSQLState BAD_DATETIME_FORMAT>;
+
+        specialinvoke $r5.<org.postgresql.util.PSQLException: void <init>(java.lang.String,org.postgresql.util.PSQLState)>($r8, $r7);
+
+        throw $r5;
+
+     label1:
+        i1 = staticinvoke <org.postgresql.util.ByteConverter: int int4(byte[],int)>(r0, 0);
+
+        if i1 != 2147483647 goto label2;
+
+        $r4 = <java.time.LocalDate: java.time.LocalDate MAX>;
+
+        return $r4;
+
+     label2:
+        if i1 != -2147483648 goto label3;
+
+        $r3 = <java.time.LocalDate: java.time.LocalDate MIN>;
+
+        return $r3;
+
+     label3:
+        $r1 = <org.postgresql.jdbc.TimestampUtils: java.time.Duration PG_EPOCH_DIFF>;
+
+        $l3 = virtualinvoke $r1.<java.time.Duration: long toDays()>();
+
+        $l2 = (long) i1;
+
+        $l4 = $l3 + $l2;
+
+        $r2 = staticinvoke <java.time.LocalDate: java.time.LocalDate ofEpochDay(long)>($l4);
+
+        return $r2;
+    }
+
+    private long guessTimestamp(long, java.util.TimeZone)
+    {
+        long l0, $l9, $l11, $l12;
+        java.util.Calendar r2;
+        int i1, i2, i3, i4, i5, i6, i7, i8, $i10;
+        java.lang.String $r0;
+        org.postgresql.jdbc.TimestampUtils r1;
+        boolean $z0;
+        java.util.TimeZone $r3, r4;
+
+        r1 := @this: org.postgresql.jdbc.TimestampUtils;
+
+        l0 := @parameter0: long;
+
+        r4 := @parameter1: java.util.TimeZone;
+
+        if r4 != null goto label1;
+
+        r4 = specialinvoke r1.<org.postgresql.jdbc.TimestampUtils: java.util.TimeZone getDefaultTz()>();
+
+     label1:
+        $r0 = virtualinvoke r4.<java.util.TimeZone: java.lang.String getID()>();
+
+        $z0 = staticinvoke <org.postgresql.jdbc.TimestampUtils: boolean isSimpleTimeZone(java.lang.String)>($r0);
+
+        if $z0 == false goto label2;
+
+        $i10 = virtualinvoke r4.<java.util.TimeZone: int getRawOffset()>();
+
+        $l11 = (long) $i10;
+
+        $l12 = l0 - $l11;
+
+        return $l12;
+
+     label2:
+        r2 = r1.<org.postgresql.jdbc.TimestampUtils: java.util.Calendar calendarWithUserTz>;
+
+        $r3 = <org.postgresql.jdbc.TimestampUtils: java.util.TimeZone UTC_TIMEZONE>;
+
+        virtualinvoke r2.<java.util.Calendar: void setTimeZone(java.util.TimeZone)>($r3);
+
+        virtualinvoke r2.<java.util.Calendar: void setTimeInMillis(long)>(l0);
+
+        i1 = virtualinvoke r2.<java.util.Calendar: int get(int)>(0);
+
+        i2 = virtualinvoke r2.<java.util.Calendar: int get(int)>(1);
+
+        i3 = virtualinvoke r2.<java.util.Calendar: int get(int)>(2);
+
+        i4 = virtualinvoke r2.<java.util.Calendar: int get(int)>(5);
+
+        i5 = virtualinvoke r2.<java.util.Calendar: int get(int)>(11);
+
+        i6 = virtualinvoke r2.<java.util.Calendar: int get(int)>(12);
+
+        i7 = virtualinvoke r2.<java.util.Calendar: int get(int)>(13);
+
+        i8 = virtualinvoke r2.<java.util.Calendar: int get(int)>(14);
+
+        virtualinvoke r2.<java.util.Calendar: void setTimeZone(java.util.TimeZone)>(r4);
+
+        virtualinvoke r2.<java.util.Calendar: void set(int,int)>(0, i1);
+
+        virtualinvoke r2.<java.util.Calendar: void set(int,int)>(1, i2);
+
+        virtualinvoke r2.<java.util.Calendar: void set(int,int)>(2, i3);
+
+        virtualinvoke r2.<java.util.Calendar: void set(int,int)>(5, i4);
+
+        virtualinvoke r2.<java.util.Calendar: void set(int,int)>(11, i5);
+
+        virtualinvoke r2.<java.util.Calendar: void set(int,int)>(12, i6);
+
+        virtualinvoke r2.<java.util.Calendar: void set(int,int)>(13, i7);
+
+        virtualinvoke r2.<java.util.Calendar: void set(int,int)>(14, i8);
+
+        $l9 = virtualinvoke r2.<java.util.Calendar: long getTimeInMillis()>();
+
+        return $l9;
+    }
+
+    private static boolean isSimpleTimeZone(java.lang.String)
+    {
+        java.lang.String r0;
+        boolean $z0, $z1, $z2;
+
+        r0 := @parameter0: java.lang.String;
+
+        $z0 = virtualinvoke r0.<java.lang.String: boolean startsWith(java.lang.String)>("GMT");
+
+        if $z0 != 0 goto label1;
+
+        $z1 = virtualinvoke r0.<java.lang.String: boolean startsWith(java.lang.String)>("UTC");
+
+        if $z1 == false goto label2;
+
+     label1:
+        $z2 = 1;
+
+        goto label3;
+
+     label2:
+        $z2 = 0;
+
+     label3:
+        return $z2;
+    }
+
+    public java.sql.Date convertToDate(long, java.util.TimeZone)
+    {
+        long $l2, $l3, $l4, $l5, l6, l8, l9, l10;
+        java.util.Calendar r6;
+        byte $b0, $b1;
+        int i7, $i11, $i12;
+        java.lang.String $r1;
+        org.postgresql.jdbc.TimestampUtils r2;
+        boolean $z0;
+        java.util.TimeZone r5;
+        java.sql.Date $r7, $r8, $r9;
+
+        r2 := @this: org.postgresql.jdbc.TimestampUtils;
+
+        l6 := @parameter0: long;
+
+        r5 := @parameter1: java.util.TimeZone;
+
+        $b0 = l6 cmp -9223372036832400000L;
+
+        $i11 = (int) $b0;
+
+        if $i11 <= 0 goto label1;
+
+        $b1 = l6 cmp 9223372036825200000L;
+
+        $i12 = (int) $b1;
+
+        if $i12 < 0 goto label2;
+
+     label1:
+        $r7 = new java.sql.Date;
+
+        specialinvoke $r7.<java.sql.Date: void <init>(long)>(l6);
+
+        return $r7;
+
+     label2:
+        if r5 != null goto label3;
+
+        r5 = specialinvoke r2.<org.postgresql.jdbc.TimestampUtils: java.util.TimeZone getDefaultTz()>();
+
+     label3:
+        $r1 = virtualinvoke r5.<java.util.TimeZone: java.lang.String getID()>();
+
+        $z0 = staticinvoke <org.postgresql.jdbc.TimestampUtils: boolean isSimpleTimeZone(java.lang.String)>($r1);
+
+        if $z0 == false goto label4;
+
+        i7 = virtualinvoke r5.<java.util.TimeZone: int getRawOffset()>();
+
+        $l3 = (long) i7;
+
+        l8 = l6 + $l3;
+
+        $l4 = staticinvoke <org.postgresql.jdbc.TimestampUtils: long floorDiv(long,long)>(l8, 86400000L);
+
+        l9 = $l4 * 86400000L;
+
+        $l5 = (long) i7;
+
+        l10 = l9 - $l5;
+
+        $r8 = new java.sql.Date;
+
+        specialinvoke $r8.<java.sql.Date: void <init>(long)>(l10);
+
+        return $r8;
+
+     label4:
+        r6 = r2.<org.postgresql.jdbc.TimestampUtils: java.util.Calendar calendarWithUserTz>;
+
+        virtualinvoke r6.<java.util.Calendar: void setTimeZone(java.util.TimeZone)>(r5);
+
+        virtualinvoke r6.<java.util.Calendar: void setTimeInMillis(long)>(l6);
+
+        virtualinvoke r6.<java.util.Calendar: void set(int,int)>(11, 0);
+
+        virtualinvoke r6.<java.util.Calendar: void set(int,int)>(12, 0);
+
+        virtualinvoke r6.<java.util.Calendar: void set(int,int)>(13, 0);
+
+        virtualinvoke r6.<java.util.Calendar: void set(int,int)>(14, 0);
+
+        $r9 = new java.sql.Date;
+
+        $l2 = virtualinvoke r6.<java.util.Calendar: long getTimeInMillis()>();
+
+        specialinvoke $r9.<java.sql.Date: void <init>(long)>($l2);
+
+        return $r9;
+    }
+
+    public java.sql.Time convertToTime(long, java.util.TimeZone)
+    {
+        java.sql.Time $r2, $r3;
+        java.util.TimeZone r4;
+        long $l0, $l1, $l2, l3, l5, l6, l7;
+        java.util.Calendar r5;
+        int i4;
+        java.lang.String $r0;
+        org.postgresql.jdbc.TimestampUtils r1;
+        boolean $z0;
+
+        r1 := @this: org.postgresql.jdbc.TimestampUtils;
+
+        l3 := @parameter0: long;
+
+        r4 := @parameter1: java.util.TimeZone;
+
+        if r4 != null goto label1;
+
+        r4 = specialinvoke r1.<org.postgresql.jdbc.TimestampUtils: java.util.TimeZone getDefaultTz()>();
+
+     label1:
+        $r0 = virtualinvoke r4.<java.util.TimeZone: java.lang.String getID()>();
+
+        $z0 = staticinvoke <org.postgresql.jdbc.TimestampUtils: boolean isSimpleTimeZone(java.lang.String)>($r0);
+
+        if $z0 == false goto label2;
+
+        i4 = virtualinvoke r4.<java.util.TimeZone: int getRawOffset()>();
+
+        $l1 = (long) i4;
+
+        l5 = l3 + $l1;
+
+        l6 = staticinvoke <org.postgresql.jdbc.TimestampUtils: long floorMod(long,long)>(l5, 86400000L);
+
+        $l2 = (long) i4;
+
+        l7 = l6 - $l2;
+
+        $r3 = new java.sql.Time;
+
+        specialinvoke $r3.<java.sql.Time: void <init>(long)>(l7);
+
+        return $r3;
+
+     label2:
+        r5 = r1.<org.postgresql.jdbc.TimestampUtils: java.util.Calendar calendarWithUserTz>;
+
+        virtualinvoke r5.<java.util.Calendar: void setTimeZone(java.util.TimeZone)>(r4);
+
+        virtualinvoke r5.<java.util.Calendar: void setTimeInMillis(long)>(l3);
+
+        virtualinvoke r5.<java.util.Calendar: void set(int,int)>(0, 1);
+
+        virtualinvoke r5.<java.util.Calendar: void set(int,int)>(1, 1970);
+
+        virtualinvoke r5.<java.util.Calendar: void set(int,int)>(2, 0);
+
+        virtualinvoke r5.<java.util.Calendar: void set(int,int)>(5, 1);
+
+        $r2 = new java.sql.Time;
+
+        $l0 = virtualinvoke r5.<java.util.Calendar: long getTimeInMillis()>();
+
+        specialinvoke $r2.<java.sql.Time: void <init>(long)>($l0);
+
+        return $r2;
+    }
+
+    public java.lang.String timeToString(java.util.Date, boolean)
+    {
+        java.sql.Time $r4;
+        java.util.Date r0;
+        java.util.TimeZone $r10;
+        java.sql.Timestamp $r6;
+        java.sql.Date $r2;
+        org.postgresql.core.Provider $r8;
+        java.util.Calendar r11;
+        java.lang.Object $r9;
+        org.postgresql.jdbc.TimestampUtils r1;
+        java.lang.String $r3, $r5, $r7;
+        boolean z0, $z1, $z2;
+
+        r1 := @this: org.postgresql.jdbc.TimestampUtils;
+
+        r0 := @parameter0: java.util.Date;
+
+        z0 := @parameter1: boolean;
+
+        r11 = null;
+
+        if z0 == false goto label1;
+
+        r11 = r1.<org.postgresql.jdbc.TimestampUtils: java.util.Calendar calendarWithUserTz>;
+
+        $r8 = r1.<org.postgresql.jdbc.TimestampUtils: org.postgresql.core.Provider timeZoneProvider>;
+
+        $r9 = interfaceinvoke $r8.<org.postgresql.core.Provider: java.lang.Object get()>();
+
+        $r10 = (java.util.TimeZone) $r9;
+
+        virtualinvoke r11.<java.util.Calendar: void setTimeZone(java.util.TimeZone)>($r10);
+
+     label1:
+        $z1 = r0 instanceof java.sql.Timestamp;
+
+        if $z1 == false goto label2;
+
+        $r6 = (java.sql.Timestamp) r0;
+
+        $r7 = virtualinvoke r1.<org.postgresql.jdbc.TimestampUtils: java.lang.String toString(java.util.Calendar,java.sql.Timestamp,boolean)>(r11, $r6, z0);
+
+        return $r7;
+
+     label2:
+        $z2 = r0 instanceof java.sql.Time;
+
+        if $z2 == false goto label3;
+
+        $r4 = (java.sql.Time) r0;
+
+        $r5 = virtualinvoke r1.<org.postgresql.jdbc.TimestampUtils: java.lang.String toString(java.util.Calendar,java.sql.Time,boolean)>(r11, $r4, z0);
+
+        return $r5;
+
+     label3:
+        $r2 = (java.sql.Date) r0;
+
+        $r3 = virtualinvoke r1.<org.postgresql.jdbc.TimestampUtils: java.lang.String toString(java.util.Calendar,java.sql.Date,boolean)>(r11, $r2, z0);
+
+        return $r3;
+    }
+
+    private static long toJavaSecs(long)
+    {
+        long $l0, $l3, $l4, $l6, $l7, l8, l9;
+        byte $b1, $b2;
+        java.time.Duration $r0;
+        int $i5, i10, i11, i12, $i13, $i14, $i16;
+
+        l8 := @parameter0: long;
+
+        $r0 = <org.postgresql.jdbc.TimestampUtils: java.time.Duration PG_EPOCH_DIFF>;
+
+        $l0 = virtualinvoke $r0.<java.time.Duration: long getSeconds()>();
+
+        l9 = l8 + $l0;
+
+        $b1 = l9 cmp -12219292800L;
+
+        $i13 = (int) $b1;
+
+        if $i13 >= 0 goto label1;
+
+        l9 = l9 + 864000L;
+
+        $b2 = l9 cmp -14825808000L;
+
+        $i14 = (int) $b2;
+
+        if $i14 >= 0 goto label1;
+
+        $l3 = l9 + 14825808000L;
+
+        $l4 = $l3 / 3155760000L;
+
+        i10 = (int) $l4;
+
+        $i16 = (int) -1;
+
+        i11 = i10 + $i16;
+
+        $i5 = i11 / 4;
+
+        i12 = i11 - $i5;
+
+        $l6 = (long) i12;
+
+        $l7 = $l6 * 86400L;
+
+        l9 = l9 + $l7;
+
+     label1:
+        return l9;
+    }
+
+    private static long toPgSecs(long)
+    {
+        long $l0, $l3, $l4, $l6, $l7, l8, l9;
+        byte $b1, $b2;
+        java.time.Duration $r0;
+        int $i5, i10, i11, i12, $i13, $i14;
+
+        l8 := @parameter0: long;
+
+        $r0 = <org.postgresql.jdbc.TimestampUtils: java.time.Duration PG_EPOCH_DIFF>;
+
+        $l0 = virtualinvoke $r0.<java.time.Duration: long getSeconds()>();
+
+        l9 = l8 - $l0;
+
+        $b1 = l9 cmp -13165977600L;
+
+        $i13 = (int) $b1;
+
+        if $i13 >= 0 goto label1;
+
+        l9 = l9 - 864000L;
+
+        $b2 = l9 cmp -15773356800L;
+
+        $i14 = (int) $b2;
+
+        if $i14 >= 0 goto label1;
+
+        $l3 = l9 + 15773356800L;
+
+        $l4 = $l3 / -3155823050L;
+
+        i10 = (int) $l4;
+
+        i11 = i10 + 1;
+
+        $i5 = i11 / 4;
+
+        i12 = i11 - $i5;
+
+        $l6 = (long) i12;
+
+        $l7 = $l6 * 86400L;
+
+        l9 = l9 + $l7;
+
+     label1:
+        return l9;
+    }
+
+    public void toBinDate(java.util.TimeZone, byte[], java.sql.Date) throws org.postgresql.util.PSQLException
+    {
+        byte[] r1;
+        java.util.TimeZone r3;
+        long $l1, $l2, $l3, $l5, $l6, l7;
+        java.sql.Date r0;
+        int $i0, $i4;
+        org.postgresql.jdbc.TimestampUtils r2;
+
+        r2 := @this: org.postgresql.jdbc.TimestampUtils;
+
+        r3 := @parameter0: java.util.TimeZone;
+
+        r1 := @parameter1: byte[];
+
+        r0 := @parameter2: java.sql.Date;
+
+        l7 = virtualinvoke r0.<java.sql.Date: long getTime()>();
+
+        if r3 != null goto label1;
+
+        r3 = specialinvoke r2.<org.postgresql.jdbc.TimestampUtils: java.util.TimeZone getDefaultTz()>();
+
+     label1:
+        $i0 = virtualinvoke r3.<java.util.TimeZone: int getOffset(long)>(l7);
+
+        $l1 = (long) $i0;
+
+        $l5 = l7 + $l1;
+
+        $l2 = $l5 / 1000L;
+
+        $l6 = staticinvoke <org.postgresql.jdbc.TimestampUtils: long toPgSecs(long)>($l2);
+
+        $l3 = $l6 / 86400L;
+
+        $i4 = (int) $l3;
+
+        staticinvoke <org.postgresql.util.ByteConverter: void int4(byte[],int,int)>(r1, 0, $i4);
+
+        return;
+    }
+
+    public static java.util.TimeZone parseBackendTimeZone(java.lang.String)
+    {
+        java.util.TimeZone $r1, r4;
+        java.util.HashMap $r2;
+        java.lang.Object $r3;
+        java.lang.String r0;
+        boolean $z0;
+
+        r0 := @parameter0: java.lang.String;
+
+        $z0 = virtualinvoke r0.<java.lang.String: boolean startsWith(java.lang.String)>("GMT");
+
+        if $z0 == false goto label1;
+
+        $r2 = <org.postgresql.jdbc.TimestampUtils: java.util.HashMap GMT_ZONES>;
+
+        $r3 = virtualinvoke $r2.<java.util.HashMap: java.lang.Object get(java.lang.Object)>(r0);
+
+        r4 = (java.util.TimeZone) $r3;
+
+        if r4 == null goto label1;
+
+        return r4;
+
+     label1:
+        $r1 = staticinvoke <java.util.TimeZone: java.util.TimeZone getTimeZone(java.lang.String)>(r0);
+
+        return $r1;
+    }
+
+    private static long floorDiv(long, long)
+    {
+        long l0, l1, $l2, $l4, l6;
+        byte $b3, $b5;
+        int $i7;
+
+        l0 := @parameter0: long;
+
+        l1 := @parameter1: long;
+
+        l6 = l0 / l1;
+
+        $l2 = l0 ^ l1;
+
+        $b3 = $l2 cmp 0L;
+
+        $i7 = (int) $b3;
+
+        if $i7 >= 0 goto label1;
+
+        $l4 = l6 * l1;
+
+        $b5 = $l4 cmp l0;
+
+        if $b5 == false goto label1;
+
+        l6 = l6 - 1L;
+
+     label1:
+        return l6;
+    }
+
+    private static long floorMod(long, long)
+    {
+        long l0, l1, $l2, $l3, $l4;
+
+        l0 := @parameter0: long;
+
+        l1 := @parameter1: long;
+
+        $l2 = staticinvoke <org.postgresql.jdbc.TimestampUtils: long floorDiv(long,long)>(l0, l1);
+
+        $l3 = $l2 * l1;
+
+        $l4 = l0 - $l3;
+
+        return $l4;
+    }
+
+    static void <clinit>()
+    {
+        char[][] $r29, $r30, $r50, $r57;
+        java.time.Duration $r2, $r4, $r7, $r10, $r26;
+        java.time.ZoneOffset $r18, $r23, $r27;
+        java.lang.Exception $r63;
+        java.lang.StringBuilder $r35, $r36, $r37, $r40, $r41, $r44, $r45, $r52, $r53, $r59, $r60, $r73, $r74, $r75, $r76, $r77;
+        java.time.LocalDateTime $r9, $r11, $r17, $r19, $r24;
+        long $l1;
+        java.lang.String $r38, $r46, $r54, $r58, $r61, $r64, r66, $r67, $r68, $r78;
+        java.lang.reflect.Field r69;
+        char[] $r0, $r51, $r62;
+        java.time.LocalTime $r3, $r5;
+        boolean $z0;
+        java.util.TimeZone $r28, r65, r70;
+        java.time.Instant $r21, $r25;
+        java.time.OffsetDateTime $r6, $r8, $r20;
+        java.time.LocalDate $r14, $r15, $r16, $r22;
+        java.time.chrono.IsoEra $r12;
+        java.time.temporal.ChronoField $r13;
+        java.util.HashMap $r43, $r48, $r55, $r72;
+        int $i0, $i2, $i3, $i4, $i5, $i6, $i7, i8, i9, $i11;
+        org.postgresql.core.JavaVersion $r31, $r32;
+        java.lang.Class $r33;
+        java.lang.Object r71;
+
+        <org.postgresql.jdbc.TimestampUtils: int MAX_NANOS_BEFORE_WRAP_ON_ROUND> = 999999500;
+
+        <org.postgresql.jdbc.TimestampUtils: int ONEDAY> = 86400000;
+
+        $r0 = newarray (char)[9];
+
+        $r0[0] = 48;
+
+        $r0[1] = 48;
+
+        $r0[2] = 48;
+
+        $r0[3] = 48;
+
+        $r0[4] = 48;
+
+        $r0[5] = 48;
+
+        $r0[6] = 48;
+
+        $r0[7] = 48;
+
+        $r0[8] = 48;
+
+        <org.postgresql.jdbc.TimestampUtils: char[] ZEROS> = $r0;
+
+        $r72 = new java.util.HashMap;
+
+        specialinvoke $r72.<java.util.HashMap: void <init>()>();
+
+        <org.postgresql.jdbc.TimestampUtils: java.util.HashMap GMT_ZONES> = $r72;
+
+        $r2 = staticinvoke <java.time.Duration: java.time.Duration ofNanos(long)>(1000L);
+
+        <org.postgresql.jdbc.TimestampUtils: java.time.Duration ONE_MICROSECOND> = $r2;
+
+        $r3 = <java.time.LocalTime: java.time.LocalTime MAX>;
+
+        $r4 = staticinvoke <java.time.Duration: java.time.Duration ofNanos(long)>(500L);
+
+        $r5 = virtualinvoke $r3.<java.time.LocalTime: java.time.LocalTime minus(java.time.temporal.TemporalAmount)>($r4);
+
+        <org.postgresql.jdbc.TimestampUtils: java.time.LocalTime MAX_TIME> = $r5;
+
+        $r6 = <java.time.OffsetDateTime: java.time.OffsetDateTime MAX>;
+
+        $r7 = staticinvoke <java.time.Duration: java.time.Duration ofMillis(long)>(500L);
+
+        $r8 = virtualinvoke $r6.<java.time.OffsetDateTime: java.time.OffsetDateTime minus(java.time.temporal.TemporalAmount)>($r7);
+
+        <org.postgresql.jdbc.TimestampUtils: java.time.OffsetDateTime MAX_OFFSET_DATETIME> = $r8;
+
+        $r9 = <java.time.LocalDateTime: java.time.LocalDateTime MAX>;
+
+        $r10 = staticinvoke <java.time.Duration: java.time.Duration ofMillis(long)>(500L);
+
+        $r11 = virtualinvoke $r9.<java.time.LocalDateTime: java.time.LocalDateTime minus(java.time.temporal.TemporalAmount)>($r10);
+
+        <org.postgresql.jdbc.TimestampUtils: java.time.LocalDateTime MAX_LOCAL_DATETIME> = $r11;
+
+        $r14 = staticinvoke <java.time.LocalDate: java.time.LocalDate of(int,int,int)>(4713, 1, 1);
+
+        $r13 = <java.time.temporal.ChronoField: java.time.temporal.ChronoField ERA>;
+
+        $r12 = <java.time.chrono.IsoEra: java.time.chrono.IsoEra BCE>;
+
+        $i0 = virtualinvoke $r12.<java.time.chrono.IsoEra: int getValue()>();
+
+        $l1 = (long) $i0;
+
+        $r15 = virtualinvoke $r14.<java.time.LocalDate: java.time.LocalDate 'with'(java.time.temporal.TemporalField,long)>($r13, $l1);
+
+        <org.postgresql.jdbc.TimestampUtils: java.time.LocalDate MIN_LOCAL_DATE> = $r15;
+
+        $r16 = <org.postgresql.jdbc.TimestampUtils: java.time.LocalDate MIN_LOCAL_DATE>;
+
+        $r17 = virtualinvoke $r16.<java.time.LocalDate: java.time.LocalDateTime atStartOfDay()>();
+
+        <org.postgresql.jdbc.TimestampUtils: java.time.LocalDateTime MIN_LOCAL_DATETIME> = $r17;
+
+        $r19 = <org.postgresql.jdbc.TimestampUtils: java.time.LocalDateTime MIN_LOCAL_DATETIME>;
+
+        $r18 = <java.time.ZoneOffset: java.time.ZoneOffset UTC>;
+
+        $r20 = virtualinvoke $r19.<java.time.LocalDateTime: java.time.OffsetDateTime atOffset(java.time.ZoneOffset)>($r18);
+
+        <org.postgresql.jdbc.TimestampUtils: java.time.OffsetDateTime MIN_OFFSET_DATETIME> = $r20;
+
+        $r21 = <java.time.Instant: java.time.Instant EPOCH>;
+
+        $r22 = staticinvoke <java.time.LocalDate: java.time.LocalDate of(int,int,int)>(2000, 1, 1);
+
+        $r24 = virtualinvoke $r22.<java.time.LocalDate: java.time.LocalDateTime atStartOfDay()>();
+
+        $r23 = <java.time.ZoneOffset: java.time.ZoneOffset UTC>;
+
+        $r25 = virtualinvoke $r24.<java.time.LocalDateTime: java.time.Instant toInstant(java.time.ZoneOffset)>($r23);
+
+        $r26 = staticinvoke <java.time.Duration: java.time.Duration between(java.time.temporal.Temporal,java.time.temporal.Temporal)>($r21, $r25);
+
+        <org.postgresql.jdbc.TimestampUtils: java.time.Duration PG_EPOCH_DIFF> = $r26;
+
+        $r27 = <java.time.ZoneOffset: java.time.ZoneOffset UTC>;
+
+        $r28 = staticinvoke <java.util.TimeZone: java.util.TimeZone getTimeZone(java.time.ZoneId)>($r27);
+
+        <org.postgresql.jdbc.TimestampUtils: java.util.TimeZone UTC_TIMEZONE> = $r28;
+
+        $r29 = newarray (char[])[64];
+
+        <org.postgresql.jdbc.TimestampUtils: char[][] NUMBERS> = $r29;
+
+        i8 = 0;
+
+     label01:
+        $r30 = <org.postgresql.jdbc.TimestampUtils: char[][] NUMBERS>;
+
+        $i2 = lengthof $r30;
+
+        if i8 >= $i2 goto label04;
+
+        $r57 = <org.postgresql.jdbc.TimestampUtils: char[][] NUMBERS>;
+
+        $i7 = i8;
+
+        $r73 = new java.lang.StringBuilder;
+
+        specialinvoke $r73.<java.lang.StringBuilder: void <init>()>();
+
+        if i8 >= 10 goto label02;
+
+        $r64 = "0";
+
+        goto label03;
+
+     label02:
+        $r64 = "";
+
+     label03:
+        $r59 = virtualinvoke $r73.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r64);
+
+        $r58 = staticinvoke <java.lang.Integer: java.lang.String toString(int)>(i8);
+
+        $r60 = virtualinvoke $r59.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r58);
+
+        $r61 = virtualinvoke $r60.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        $r62 = virtualinvoke $r61.<java.lang.String: char[] toCharArray()>();
+
+        $r57[$i7] = $r62;
+
+        i8 = i8 + 1;
+
+        goto label01;
+
+     label04:
+        $i11 = (int) -12;
+
+        i9 = $i11;
+
+     label05:
+        if i9 > 14 goto label14;
+
+        if i9 != 0 goto label06;
+
+        r65 = staticinvoke <java.util.TimeZone: java.util.TimeZone getTimeZone(java.lang.String)>("GMT");
+
+        r66 = "GMT";
+
+        goto label11;
+
+     label06:
+        $r74 = new java.lang.StringBuilder;
+
+        specialinvoke $r74.<java.lang.StringBuilder: void <init>()>();
+
+        $r35 = virtualinvoke $r74.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("GMT");
+
+        if i9 > 0 goto label07;
+
+        $r67 = "+";
+
+        goto label08;
+
+     label07:
+        $r67 = "-";
+
+     label08:
+        $r36 = virtualinvoke $r35.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r67);
+
+        $i4 = staticinvoke <java.lang.Math: int abs(int)>(i9);
+
+        $r37 = virtualinvoke $r36.<java.lang.StringBuilder: java.lang.StringBuilder append(int)>($i4);
+
+        $r38 = virtualinvoke $r37.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        r65 = staticinvoke <java.util.TimeZone: java.util.TimeZone getTimeZone(java.lang.String)>($r38);
+
+        $r75 = new java.lang.StringBuilder;
+
+        specialinvoke $r75.<java.lang.StringBuilder: void <init>()>();
+
+        $r40 = virtualinvoke $r75.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("GMT");
+
+        if i9 < 0 goto label09;
+
+        $r68 = "+";
+
+        goto label10;
+
+     label09:
+        $r68 = "-";
+
+     label10:
+        $r41 = virtualinvoke $r40.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r68);
+
+        r66 = virtualinvoke $r41.<java.lang.StringBuilder: java.lang.String toString()>();
+
+     label11:
+        if i9 != 0 goto label12;
+
+        $r55 = <org.postgresql.jdbc.TimestampUtils: java.util.HashMap GMT_ZONES>;
+
+        virtualinvoke $r55.<java.util.HashMap: java.lang.Object put(java.lang.Object,java.lang.Object)>(r66, r65);
+
+        goto label13;
+
+     label12:
+        $r43 = <org.postgresql.jdbc.TimestampUtils: java.util.HashMap GMT_ZONES>;
+
+        $r76 = new java.lang.StringBuilder;
+
+        specialinvoke $r76.<java.lang.StringBuilder: void <init>()>();
+
+        $r44 = virtualinvoke $r76.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r66);
+
+        $i5 = staticinvoke <java.lang.Math: int abs(int)>(i9);
+
+        $r45 = virtualinvoke $r44.<java.lang.StringBuilder: java.lang.StringBuilder append(int)>($i5);
+
+        $r46 = virtualinvoke $r45.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        virtualinvoke $r43.<java.util.HashMap: java.lang.Object put(java.lang.Object,java.lang.Object)>($r46, r65);
+
+        $r48 = <org.postgresql.jdbc.TimestampUtils: java.util.HashMap GMT_ZONES>;
+
+        $r77 = new java.lang.StringBuilder;
+
+        specialinvoke $r77.<java.lang.StringBuilder: void <init>()>();
+
+        $r52 = virtualinvoke $r77.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r66);
+
+        $r78 = new java.lang.String;
+
+        $r50 = <org.postgresql.jdbc.TimestampUtils: char[][] NUMBERS>;
+
+        $i6 = staticinvoke <java.lang.Math: int abs(int)>(i9);
+
+        $r51 = $r50[$i6];
+
+        specialinvoke $r78.<java.lang.String: void <init>(char[])>($r51);
+
+        $r53 = virtualinvoke $r52.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r78);
+
+        $r54 = virtualinvoke $r53.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        virtualinvoke $r48.<java.util.HashMap: java.lang.Object put(java.lang.Object,java.lang.Object)>($r54, r65);
+
+     label13:
+        i9 = i9 + 1;
+
+        goto label05;
+
+     label14:
+        r69 = null;
+
+        $r32 = staticinvoke <org.postgresql.core.JavaVersion: org.postgresql.core.JavaVersion getRuntimeVersion()>();
+
+        $r31 = <org.postgresql.core.JavaVersion: org.postgresql.core.JavaVersion v1_8>;
+
+        $i3 = virtualinvoke $r32.<org.postgresql.core.JavaVersion: int compareTo(java.lang.Enum)>($r31);
+
+        if $i3 > 0 goto label16;
+
+        $r33 = class "Ljava/util/TimeZone;";
+
+        r69 = virtualinvoke $r33.<java.lang.Class: java.lang.reflect.Field getDeclaredField(java.lang.String)>("defaultTimeZone");
+
+        virtualinvoke r69.<java.lang.reflect.Field: void setAccessible(boolean)>(1);
+
+        r70 = staticinvoke <java.util.TimeZone: java.util.TimeZone getDefault()>();
+
+        r71 = virtualinvoke r69.<java.lang.reflect.Field: java.lang.Object get(java.lang.Object)>(null);
+
+        if r70 == null goto label15;
+
+        $z0 = virtualinvoke r70.<java.lang.Object: boolean equals(java.lang.Object)>(r71);
+
+        if $z0 != 0 goto label16;
+
+     label15:
+        r69 = null;
+
+     label16:
+        goto label18;
+
+     label17:
+        $r63 := @caughtexception;
+
+        r69 = null;
+
+     label18:
+        <org.postgresql.jdbc.TimestampUtils: java.lang.reflect.Field DEFAULT_TIME_ZONE_FIELD> = r69;
+
+        return;
+
+        catch java.lang.Exception from label14 to label16 with label17;
+    }
+}

@@ -1,0 +1,1438 @@
+public class org.apache.commons.io.input.ReadAheadInputStream extends java.io.InputStream
+{
+    private static final java.lang.ThreadLocal oneByte;
+    private final java.util.concurrent.locks.ReentrantLock stateChangeLock;
+    private java.nio.ByteBuffer activeBuffer;
+    private java.nio.ByteBuffer readAheadBuffer;
+    private boolean endOfStream;
+    private boolean readInProgress;
+    private boolean readAborted;
+    private java.lang.Throwable readException;
+    private boolean isClosed;
+    private boolean isUnderlyingInputStreamBeingClosed;
+    private boolean isReading;
+    private final java.util.concurrent.atomic.AtomicBoolean isWaiting;
+    private final java.io.InputStream underlyingInputStream;
+    private final java.util.concurrent.ExecutorService executorService;
+    private final boolean shutdownExecutorService;
+    private final java.util.concurrent.locks.Condition asyncReadComplete;
+    static final boolean $assertionsDisabled;
+
+    private static java.util.concurrent.ExecutorService newExecutorService()
+    {
+        java.util.concurrent.ThreadFactory $r0;
+        java.util.concurrent.ExecutorService $r1;
+
+        $r0 = staticinvoke <org.apache.commons.io.input.ReadAheadInputStream$newThread__32: java.util.concurrent.ThreadFactory bootstrap$()>();
+
+        $r1 = staticinvoke <java.util.concurrent.Executors: java.util.concurrent.ExecutorService newSingleThreadExecutor(java.util.concurrent.ThreadFactory)>($r0);
+
+        return $r1;
+    }
+
+    public static java.lang.Thread newThread(java.lang.Runnable)
+    {
+        java.lang.Runnable r1;
+        java.lang.Thread $r0;
+
+        r1 := @parameter0: java.lang.Runnable;
+
+        $r0 = new java.lang.Thread;
+
+        specialinvoke $r0.<java.lang.Thread: void <init>(java.lang.Runnable,java.lang.String)>(r1, "commons-io-read-ahead");
+
+        virtualinvoke $r0.<java.lang.Thread: void setDaemon(boolean)>(1);
+
+        return $r0;
+    }
+
+    public void <init>(java.io.InputStream, int)
+    {
+        org.apache.commons.io.input.ReadAheadInputStream r0;
+        int i0;
+        java.util.concurrent.ExecutorService $r2;
+        java.io.InputStream r1;
+
+        r0 := @this: org.apache.commons.io.input.ReadAheadInputStream;
+
+        r1 := @parameter0: java.io.InputStream;
+
+        i0 := @parameter1: int;
+
+        $r2 = staticinvoke <org.apache.commons.io.input.ReadAheadInputStream: java.util.concurrent.ExecutorService newExecutorService()>();
+
+        specialinvoke r0.<org.apache.commons.io.input.ReadAheadInputStream: void <init>(java.io.InputStream,int,java.util.concurrent.ExecutorService,boolean)>(r1, i0, $r2, 1);
+
+        return;
+    }
+
+    public void <init>(java.io.InputStream, int, java.util.concurrent.ExecutorService)
+    {
+        org.apache.commons.io.input.ReadAheadInputStream r0;
+        int i0;
+        java.util.concurrent.ExecutorService r2;
+        java.io.InputStream r1;
+
+        r0 := @this: org.apache.commons.io.input.ReadAheadInputStream;
+
+        r1 := @parameter0: java.io.InputStream;
+
+        i0 := @parameter1: int;
+
+        r2 := @parameter2: java.util.concurrent.ExecutorService;
+
+        specialinvoke r0.<org.apache.commons.io.input.ReadAheadInputStream: void <init>(java.io.InputStream,int,java.util.concurrent.ExecutorService,boolean)>(r1, i0, r2, 0);
+
+        return;
+    }
+
+    private void <init>(java.io.InputStream, int, java.util.concurrent.ExecutorService, boolean)
+    {
+        java.util.concurrent.atomic.AtomicBoolean $r2;
+        java.nio.ByteBuffer $r11, $r12, $r13, $r14;
+        int i0;
+        java.lang.String $r19;
+        java.util.concurrent.ExecutorService r5, $r7;
+        boolean z0;
+        java.util.concurrent.locks.ReentrantLock $r1, $r3;
+        java.lang.IllegalArgumentException $r15;
+        org.apache.commons.io.input.ReadAheadInputStream r0;
+        java.util.concurrent.locks.Condition $r4;
+        java.lang.Object $r6, $r9;
+        java.lang.StringBuilder $r16, $r17, $r18;
+        java.io.InputStream r8, $r10;
+
+        r0 := @this: org.apache.commons.io.input.ReadAheadInputStream;
+
+        r8 := @parameter0: java.io.InputStream;
+
+        i0 := @parameter1: int;
+
+        r5 := @parameter2: java.util.concurrent.ExecutorService;
+
+        z0 := @parameter3: boolean;
+
+        specialinvoke r0.<java.io.InputStream: void <init>()>();
+
+        $r1 = new java.util.concurrent.locks.ReentrantLock;
+
+        specialinvoke $r1.<java.util.concurrent.locks.ReentrantLock: void <init>()>();
+
+        r0.<org.apache.commons.io.input.ReadAheadInputStream: java.util.concurrent.locks.ReentrantLock stateChangeLock> = $r1;
+
+        $r2 = new java.util.concurrent.atomic.AtomicBoolean;
+
+        specialinvoke $r2.<java.util.concurrent.atomic.AtomicBoolean: void <init>(boolean)>(0);
+
+        r0.<org.apache.commons.io.input.ReadAheadInputStream: java.util.concurrent.atomic.AtomicBoolean isWaiting> = $r2;
+
+        $r3 = r0.<org.apache.commons.io.input.ReadAheadInputStream: java.util.concurrent.locks.ReentrantLock stateChangeLock>;
+
+        $r4 = virtualinvoke $r3.<java.util.concurrent.locks.ReentrantLock: java.util.concurrent.locks.Condition newCondition()>();
+
+        r0.<org.apache.commons.io.input.ReadAheadInputStream: java.util.concurrent.locks.Condition asyncReadComplete> = $r4;
+
+        if i0 > 0 goto label1;
+
+        $r15 = new java.lang.IllegalArgumentException;
+
+        $r16 = new java.lang.StringBuilder;
+
+        specialinvoke $r16.<java.lang.StringBuilder: void <init>()>();
+
+        $r17 = virtualinvoke $r16.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("bufferSizeInBytes should be greater than 0, but the value is ");
+
+        $r18 = virtualinvoke $r17.<java.lang.StringBuilder: java.lang.StringBuilder append(int)>(i0);
+
+        $r19 = virtualinvoke $r18.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        specialinvoke $r15.<java.lang.IllegalArgumentException: void <init>(java.lang.String)>($r19);
+
+        throw $r15;
+
+     label1:
+        $r6 = staticinvoke <java.util.Objects: java.lang.Object requireNonNull(java.lang.Object,java.lang.String)>(r5, "executorService");
+
+        $r7 = (java.util.concurrent.ExecutorService) $r6;
+
+        r0.<org.apache.commons.io.input.ReadAheadInputStream: java.util.concurrent.ExecutorService executorService> = $r7;
+
+        $r9 = staticinvoke <java.util.Objects: java.lang.Object requireNonNull(java.lang.Object,java.lang.String)>(r8, "inputStream");
+
+        $r10 = (java.io.InputStream) $r9;
+
+        r0.<org.apache.commons.io.input.ReadAheadInputStream: java.io.InputStream underlyingInputStream> = $r10;
+
+        r0.<org.apache.commons.io.input.ReadAheadInputStream: boolean shutdownExecutorService> = z0;
+
+        $r11 = staticinvoke <java.nio.ByteBuffer: java.nio.ByteBuffer allocate(int)>(i0);
+
+        r0.<org.apache.commons.io.input.ReadAheadInputStream: java.nio.ByteBuffer activeBuffer> = $r11;
+
+        $r12 = staticinvoke <java.nio.ByteBuffer: java.nio.ByteBuffer allocate(int)>(i0);
+
+        r0.<org.apache.commons.io.input.ReadAheadInputStream: java.nio.ByteBuffer readAheadBuffer> = $r12;
+
+        $r13 = r0.<org.apache.commons.io.input.ReadAheadInputStream: java.nio.ByteBuffer activeBuffer>;
+
+        virtualinvoke $r13.<java.nio.ByteBuffer: java.nio.Buffer flip()>();
+
+        $r14 = r0.<org.apache.commons.io.input.ReadAheadInputStream: java.nio.ByteBuffer readAheadBuffer>;
+
+        virtualinvoke $r14.<java.nio.ByteBuffer: java.nio.Buffer flip()>();
+
+        return;
+    }
+
+    public int available() throws java.io.IOException
+    {
+        java.lang.Throwable $r5;
+        java.util.concurrent.locks.ReentrantLock $r1, $r4, $r6;
+        long $l2, $l3, $l4, $l5;
+        java.nio.ByteBuffer $r2, $r3;
+        org.apache.commons.io.input.ReadAheadInputStream r0;
+        int $i0, $i1, i6;
+
+        r0 := @this: org.apache.commons.io.input.ReadAheadInputStream;
+
+        $r1 = r0.<org.apache.commons.io.input.ReadAheadInputStream: java.util.concurrent.locks.ReentrantLock stateChangeLock>;
+
+        virtualinvoke $r1.<java.util.concurrent.locks.ReentrantLock: void lock()>();
+
+     label1:
+        $r2 = r0.<org.apache.commons.io.input.ReadAheadInputStream: java.nio.ByteBuffer activeBuffer>;
+
+        $i0 = virtualinvoke $r2.<java.nio.ByteBuffer: int remaining()>();
+
+        $l3 = (long) $i0;
+
+        $r3 = r0.<org.apache.commons.io.input.ReadAheadInputStream: java.nio.ByteBuffer readAheadBuffer>;
+
+        $i1 = virtualinvoke $r3.<java.nio.ByteBuffer: int remaining()>();
+
+        $l2 = (long) $i1;
+
+        $l4 = $l3 + $l2;
+
+        $l5 = staticinvoke <java.lang.Math: long min(long,long)>(2147483647L, $l4);
+
+        i6 = (int) $l5;
+
+     label2:
+        $r4 = r0.<org.apache.commons.io.input.ReadAheadInputStream: java.util.concurrent.locks.ReentrantLock stateChangeLock>;
+
+        virtualinvoke $r4.<java.util.concurrent.locks.ReentrantLock: void unlock()>();
+
+        return i6;
+
+     label3:
+        $r5 := @caughtexception;
+
+        $r6 = r0.<org.apache.commons.io.input.ReadAheadInputStream: java.util.concurrent.locks.ReentrantLock stateChangeLock>;
+
+        virtualinvoke $r6.<java.util.concurrent.locks.ReentrantLock: void unlock()>();
+
+        throw $r5;
+
+        catch java.lang.Throwable from label1 to label2 with label3;
+    }
+
+    private void checkReadException() throws java.io.IOException
+    {
+        java.lang.Throwable $r1, $r3, $r4;
+        java.io.IOException $r2, $r5;
+        org.apache.commons.io.input.ReadAheadInputStream r0;
+        boolean $z0, $z1;
+
+        r0 := @this: org.apache.commons.io.input.ReadAheadInputStream;
+
+        $z0 = r0.<org.apache.commons.io.input.ReadAheadInputStream: boolean readAborted>;
+
+        if $z0 == false goto label2;
+
+        $r1 = r0.<org.apache.commons.io.input.ReadAheadInputStream: java.lang.Throwable readException>;
+
+        $z1 = $r1 instanceof java.io.IOException;
+
+        if $z1 == false goto label1;
+
+        $r4 = r0.<org.apache.commons.io.input.ReadAheadInputStream: java.lang.Throwable readException>;
+
+        $r5 = (java.io.IOException) $r4;
+
+        throw $r5;
+
+     label1:
+        $r2 = new java.io.IOException;
+
+        $r3 = r0.<org.apache.commons.io.input.ReadAheadInputStream: java.lang.Throwable readException>;
+
+        specialinvoke $r2.<java.io.IOException: void <init>(java.lang.Throwable)>($r3);
+
+        throw $r2;
+
+     label2:
+        return;
+    }
+
+    public void close() throws java.io.IOException
+    {
+        java.lang.Throwable $r8, $r13;
+        java.io.InterruptedIOException $r11;
+        java.lang.String $r12;
+        java.util.concurrent.ExecutorService $r3, $r5;
+        boolean $z0, $z1, $z2, z3, z4, z5;
+        java.util.concurrent.locks.ReentrantLock $r1, $r2, $r7, $r14;
+        java.util.concurrent.TimeUnit $r4;
+        org.apache.commons.io.input.ReadAheadInputStream r0;
+        java.lang.InterruptedException $r10;
+        java.io.InputStream $r6, $r9;
+
+        r0 := @this: org.apache.commons.io.input.ReadAheadInputStream;
+
+        z3 = 0;
+
+        z5 = 0;
+
+        z4 = 0;
+
+        $r1 = r0.<org.apache.commons.io.input.ReadAheadInputStream: java.util.concurrent.locks.ReentrantLock stateChangeLock>;
+
+        virtualinvoke $r1.<java.util.concurrent.locks.ReentrantLock: void lock()>();
+
+     label01:
+        $z0 = r0.<org.apache.commons.io.input.ReadAheadInputStream: boolean isClosed>;
+
+        if $z0 == false goto label03;
+
+     label02:
+        $r7 = r0.<org.apache.commons.io.input.ReadAheadInputStream: java.util.concurrent.locks.ReentrantLock stateChangeLock>;
+
+        virtualinvoke $r7.<java.util.concurrent.locks.ReentrantLock: void unlock()>();
+
+        return;
+
+     label03:
+        r0.<org.apache.commons.io.input.ReadAheadInputStream: boolean isClosed> = 1;
+
+        $z1 = r0.<org.apache.commons.io.input.ReadAheadInputStream: boolean isReading>;
+
+        if $z1 != 0 goto label04;
+
+        z3 = 1;
+
+        z5 = 1;
+
+        z4 = 1;
+
+        r0.<org.apache.commons.io.input.ReadAheadInputStream: boolean isUnderlyingInputStreamBeingClosed> = 1;
+
+     label04:
+        $r2 = r0.<org.apache.commons.io.input.ReadAheadInputStream: java.util.concurrent.locks.ReentrantLock stateChangeLock>;
+
+        virtualinvoke $r2.<java.util.concurrent.locks.ReentrantLock: void unlock()>();
+
+        goto label06;
+
+     label05:
+        $r13 := @caughtexception;
+
+        $r14 = r0.<org.apache.commons.io.input.ReadAheadInputStream: java.util.concurrent.locks.ReentrantLock stateChangeLock>;
+
+        virtualinvoke $r14.<java.util.concurrent.locks.ReentrantLock: void unlock()>();
+
+        throw $r13;
+
+     label06:
+        $z2 = r0.<org.apache.commons.io.input.ReadAheadInputStream: boolean shutdownExecutorService>;
+
+        if $z2 == false goto label13;
+
+     label07:
+        $r3 = r0.<org.apache.commons.io.input.ReadAheadInputStream: java.util.concurrent.ExecutorService executorService>;
+
+        interfaceinvoke $r3.<java.util.concurrent.ExecutorService: java.util.List shutdownNow()>();
+
+        $r5 = r0.<org.apache.commons.io.input.ReadAheadInputStream: java.util.concurrent.ExecutorService executorService>;
+
+        $r4 = <java.util.concurrent.TimeUnit: java.util.concurrent.TimeUnit SECONDS>;
+
+        interfaceinvoke $r5.<java.util.concurrent.ExecutorService: boolean awaitTermination(long,java.util.concurrent.TimeUnit)>(9223372036854775807L, $r4);
+
+     label08:
+        if z4 == false goto label13;
+
+        $r6 = r0.<org.apache.commons.io.input.ReadAheadInputStream: java.io.InputStream underlyingInputStream>;
+
+        virtualinvoke $r6.<java.io.InputStream: void close()>();
+
+        goto label13;
+
+     label09:
+        $r10 := @caughtexception;
+
+        $r11 = new java.io.InterruptedIOException;
+
+        $r12 = virtualinvoke $r10.<java.lang.InterruptedException: java.lang.String getMessage()>();
+
+        specialinvoke $r11.<java.io.InterruptedIOException: void <init>(java.lang.String)>($r12);
+
+        virtualinvoke $r11.<java.io.InterruptedIOException: java.lang.Throwable initCause(java.lang.Throwable)>($r10);
+
+        throw $r11;
+
+     label10:
+        $r8 := @caughtexception;
+
+     label11:
+        if z5 == false goto label12;
+
+        $r9 = r0.<org.apache.commons.io.input.ReadAheadInputStream: java.io.InputStream underlyingInputStream>;
+
+        virtualinvoke $r9.<java.io.InputStream: void close()>();
+
+     label12:
+        throw $r8;
+
+     label13:
+        return;
+
+        catch java.lang.Throwable from label01 to label02 with label05;
+        catch java.lang.Throwable from label03 to label04 with label05;
+        catch java.lang.InterruptedException from label07 to label08 with label09;
+        catch java.lang.Throwable from label07 to label08 with label10;
+        catch java.lang.Throwable from label09 to label11 with label10;
+    }
+
+    private void closeUnderlyingInputStreamIfNecessary()
+    {
+        java.lang.Throwable $r4;
+        java.util.concurrent.locks.ReentrantLock $r1, $r5, $r6;
+        java.io.IOException $r3;
+        org.apache.commons.io.input.ReadAheadInputStream r0;
+        boolean $z0, $z1, z2;
+        java.io.InputStream $r2;
+
+        r0 := @this: org.apache.commons.io.input.ReadAheadInputStream;
+
+        z2 = 0;
+
+        $r1 = r0.<org.apache.commons.io.input.ReadAheadInputStream: java.util.concurrent.locks.ReentrantLock stateChangeLock>;
+
+        virtualinvoke $r1.<java.util.concurrent.locks.ReentrantLock: void lock()>();
+
+     label1:
+        r0.<org.apache.commons.io.input.ReadAheadInputStream: boolean isReading> = 0;
+
+        $z0 = r0.<org.apache.commons.io.input.ReadAheadInputStream: boolean isClosed>;
+
+        if $z0 == false goto label2;
+
+        $z1 = r0.<org.apache.commons.io.input.ReadAheadInputStream: boolean isUnderlyingInputStreamBeingClosed>;
+
+        if $z1 != 0 goto label2;
+
+        z2 = 1;
+
+     label2:
+        $r6 = r0.<org.apache.commons.io.input.ReadAheadInputStream: java.util.concurrent.locks.ReentrantLock stateChangeLock>;
+
+        virtualinvoke $r6.<java.util.concurrent.locks.ReentrantLock: void unlock()>();
+
+        goto label4;
+
+     label3:
+        $r4 := @caughtexception;
+
+        $r5 = r0.<org.apache.commons.io.input.ReadAheadInputStream: java.util.concurrent.locks.ReentrantLock stateChangeLock>;
+
+        virtualinvoke $r5.<java.util.concurrent.locks.ReentrantLock: void unlock()>();
+
+        throw $r4;
+
+     label4:
+        if z2 == false goto label8;
+
+     label5:
+        $r2 = r0.<org.apache.commons.io.input.ReadAheadInputStream: java.io.InputStream underlyingInputStream>;
+
+        virtualinvoke $r2.<java.io.InputStream: void close()>();
+
+     label6:
+        goto label8;
+
+     label7:
+        $r3 := @caughtexception;
+
+     label8:
+        return;
+
+        catch java.lang.Throwable from label1 to label2 with label3;
+        catch java.io.IOException from label5 to label6 with label7;
+    }
+
+    private boolean isEndOfStream()
+    {
+        org.apache.commons.io.input.ReadAheadInputStream r0;
+        java.nio.ByteBuffer $r1, $r2;
+        boolean $z0, $z1, $z2, $z3;
+
+        r0 := @this: org.apache.commons.io.input.ReadAheadInputStream;
+
+        $r1 = r0.<org.apache.commons.io.input.ReadAheadInputStream: java.nio.ByteBuffer activeBuffer>;
+
+        $z0 = virtualinvoke $r1.<java.nio.ByteBuffer: boolean hasRemaining()>();
+
+        if $z0 != 0 goto label1;
+
+        $r2 = r0.<org.apache.commons.io.input.ReadAheadInputStream: java.nio.ByteBuffer readAheadBuffer>;
+
+        $z1 = virtualinvoke $r2.<java.nio.ByteBuffer: boolean hasRemaining()>();
+
+        if $z1 != 0 goto label1;
+
+        $z2 = r0.<org.apache.commons.io.input.ReadAheadInputStream: boolean endOfStream>;
+
+        if $z2 == false goto label1;
+
+        $z3 = 1;
+
+        goto label2;
+
+     label1:
+        $z3 = 0;
+
+     label2:
+        return $z3;
+    }
+
+    public int read() throws java.io.IOException
+    {
+        byte[] r4;
+        java.lang.ThreadLocal $r2;
+        java.nio.ByteBuffer $r1, $r5;
+        org.apache.commons.io.input.ReadAheadInputStream r0;
+        short $s3, $s4, $s5;
+        byte $b1, $b2;
+        int $i0, $i6, $i8;
+        java.lang.Object $r3;
+        boolean $z0;
+
+        r0 := @this: org.apache.commons.io.input.ReadAheadInputStream;
+
+        $r1 = r0.<org.apache.commons.io.input.ReadAheadInputStream: java.nio.ByteBuffer activeBuffer>;
+
+        $z0 = virtualinvoke $r1.<java.nio.ByteBuffer: boolean hasRemaining()>();
+
+        if $z0 == false goto label1;
+
+        $r5 = r0.<org.apache.commons.io.input.ReadAheadInputStream: java.nio.ByteBuffer activeBuffer>;
+
+        $b2 = virtualinvoke $r5.<java.nio.ByteBuffer: byte get()>();
+
+        $s5 = (short) $b2;
+
+        $s3 = $s5 & 255;
+
+        $i6 = (int) $s3;
+
+        return $i6;
+
+     label1:
+        $r2 = <org.apache.commons.io.input.ReadAheadInputStream: java.lang.ThreadLocal oneByte>;
+
+        $r3 = virtualinvoke $r2.<java.lang.ThreadLocal: java.lang.Object get()>();
+
+        r4 = (byte[]) $r3;
+
+        $i0 = virtualinvoke r0.<org.apache.commons.io.input.ReadAheadInputStream: int read(byte[],int,int)>(r4, 0, 1);
+
+        $i8 = (int) -1;
+
+        if $i0 != $i8 goto label2;
+
+        $s4 = -1;
+
+        goto label3;
+
+     label2:
+        $b1 = r4[0];
+
+        $s4 = $b1 & 255;
+
+     label3:
+        return $s4;
+    }
+
+    public int read(byte[], int, int) throws java.io.IOException
+    {
+        java.lang.Throwable $r9;
+        byte[] r0;
+        java.lang.IndexOutOfBoundsException $r12;
+        java.nio.ByteBuffer $r2, $r3, $r4, $r6;
+        int i0, $i1, $i2, $i3, $i4, i5, $i7;
+        boolean $z0, $z1, $z2;
+        java.util.concurrent.locks.ReentrantLock $r5, $r7, $r8, $r10;
+        org.apache.commons.io.input.ReadAheadInputStream r1;
+
+        r1 := @this: org.apache.commons.io.input.ReadAheadInputStream;
+
+        r0 := @parameter0: byte[];
+
+        i0 := @parameter1: int;
+
+        i5 := @parameter2: int;
+
+        if i0 < 0 goto label01;
+
+        if i5 < 0 goto label01;
+
+        $i1 = lengthof r0;
+
+        $i2 = $i1 - i0;
+
+        if i5 <= $i2 goto label02;
+
+     label01:
+        $r12 = new java.lang.IndexOutOfBoundsException;
+
+        specialinvoke $r12.<java.lang.IndexOutOfBoundsException: void <init>()>();
+
+        throw $r12;
+
+     label02:
+        if i5 != 0 goto label03;
+
+        return 0;
+
+     label03:
+        $r2 = r1.<org.apache.commons.io.input.ReadAheadInputStream: java.nio.ByteBuffer activeBuffer>;
+
+        $z0 = virtualinvoke $r2.<java.nio.ByteBuffer: boolean hasRemaining()>();
+
+        if $z0 != 0 goto label10;
+
+        $r5 = r1.<org.apache.commons.io.input.ReadAheadInputStream: java.util.concurrent.locks.ReentrantLock stateChangeLock>;
+
+        virtualinvoke $r5.<java.util.concurrent.locks.ReentrantLock: void lock()>();
+
+     label04:
+        specialinvoke r1.<org.apache.commons.io.input.ReadAheadInputStream: void waitForAsyncReadComplete()>();
+
+        $r6 = r1.<org.apache.commons.io.input.ReadAheadInputStream: java.nio.ByteBuffer readAheadBuffer>;
+
+        $z1 = virtualinvoke $r6.<java.nio.ByteBuffer: boolean hasRemaining()>();
+
+        if $z1 != 0 goto label06;
+
+        specialinvoke r1.<org.apache.commons.io.input.ReadAheadInputStream: void readAsync()>();
+
+        specialinvoke r1.<org.apache.commons.io.input.ReadAheadInputStream: void waitForAsyncReadComplete()>();
+
+        $z2 = specialinvoke r1.<org.apache.commons.io.input.ReadAheadInputStream: boolean isEndOfStream()>();
+
+        if $z2 == false goto label06;
+
+     label05:
+        $r8 = r1.<org.apache.commons.io.input.ReadAheadInputStream: java.util.concurrent.locks.ReentrantLock stateChangeLock>;
+
+        virtualinvoke $r8.<java.util.concurrent.locks.ReentrantLock: void unlock()>();
+
+        $i7 = (int) -1;
+
+        return $i7;
+
+     label06:
+        specialinvoke r1.<org.apache.commons.io.input.ReadAheadInputStream: void swapBuffers()>();
+
+        specialinvoke r1.<org.apache.commons.io.input.ReadAheadInputStream: void readAsync()>();
+
+     label07:
+        $r7 = r1.<org.apache.commons.io.input.ReadAheadInputStream: java.util.concurrent.locks.ReentrantLock stateChangeLock>;
+
+        virtualinvoke $r7.<java.util.concurrent.locks.ReentrantLock: void unlock()>();
+
+        goto label10;
+
+     label08:
+        $r9 := @caughtexception;
+
+     label09:
+        $r10 = r1.<org.apache.commons.io.input.ReadAheadInputStream: java.util.concurrent.locks.ReentrantLock stateChangeLock>;
+
+        virtualinvoke $r10.<java.util.concurrent.locks.ReentrantLock: void unlock()>();
+
+        throw $r9;
+
+     label10:
+        $r3 = r1.<org.apache.commons.io.input.ReadAheadInputStream: java.nio.ByteBuffer activeBuffer>;
+
+        $i3 = virtualinvoke $r3.<java.nio.ByteBuffer: int remaining()>();
+
+        $i4 = staticinvoke <java.lang.Math: int min(int,int)>(i5, $i3);
+
+        $r4 = r1.<org.apache.commons.io.input.ReadAheadInputStream: java.nio.ByteBuffer activeBuffer>;
+
+        virtualinvoke $r4.<java.nio.ByteBuffer: java.nio.ByteBuffer get(byte[],int,int)>(r0, i0, $i4);
+
+        return $i4;
+
+        catch java.lang.Throwable from label04 to label05 with label08;
+        catch java.lang.Throwable from label06 to label07 with label08;
+        catch java.lang.Throwable from label08 to label09 with label08;
+    }
+
+    private void readAsync() throws java.io.IOException
+    {
+        java.lang.Throwable $r10;
+        byte[] r3;
+        java.util.concurrent.locks.ReentrantLock $r1, $r4, $r7, $r11;
+        java.lang.Runnable $r9;
+        java.nio.ByteBuffer $r2, $r5, $r6;
+        org.apache.commons.io.input.ReadAheadInputStream r0;
+        java.util.concurrent.ExecutorService $r8;
+        boolean $z0, $z1;
+
+        r0 := @this: org.apache.commons.io.input.ReadAheadInputStream;
+
+        $r1 = r0.<org.apache.commons.io.input.ReadAheadInputStream: java.util.concurrent.locks.ReentrantLock stateChangeLock>;
+
+        virtualinvoke $r1.<java.util.concurrent.locks.ReentrantLock: void lock()>();
+
+     label1:
+        $r2 = r0.<org.apache.commons.io.input.ReadAheadInputStream: java.nio.ByteBuffer readAheadBuffer>;
+
+        r3 = virtualinvoke $r2.<java.nio.ByteBuffer: byte[] array()>();
+
+        $z0 = r0.<org.apache.commons.io.input.ReadAheadInputStream: boolean endOfStream>;
+
+        if $z0 != 0 goto label2;
+
+        $z1 = r0.<org.apache.commons.io.input.ReadAheadInputStream: boolean readInProgress>;
+
+        if $z1 == false goto label3;
+
+     label2:
+        $r4 = r0.<org.apache.commons.io.input.ReadAheadInputStream: java.util.concurrent.locks.ReentrantLock stateChangeLock>;
+
+        virtualinvoke $r4.<java.util.concurrent.locks.ReentrantLock: void unlock()>();
+
+        return;
+
+     label3:
+        specialinvoke r0.<org.apache.commons.io.input.ReadAheadInputStream: void checkReadException()>();
+
+        $r5 = r0.<org.apache.commons.io.input.ReadAheadInputStream: java.nio.ByteBuffer readAheadBuffer>;
+
+        virtualinvoke $r5.<java.nio.ByteBuffer: java.nio.Buffer position(int)>(0);
+
+        $r6 = r0.<org.apache.commons.io.input.ReadAheadInputStream: java.nio.ByteBuffer readAheadBuffer>;
+
+        virtualinvoke $r6.<java.nio.ByteBuffer: java.nio.Buffer flip()>();
+
+        r0.<org.apache.commons.io.input.ReadAheadInputStream: boolean readInProgress> = 1;
+
+     label4:
+        $r7 = r0.<org.apache.commons.io.input.ReadAheadInputStream: java.util.concurrent.locks.ReentrantLock stateChangeLock>;
+
+        virtualinvoke $r7.<java.util.concurrent.locks.ReentrantLock: void unlock()>();
+
+        goto label6;
+
+     label5:
+        $r10 := @caughtexception;
+
+        $r11 = r0.<org.apache.commons.io.input.ReadAheadInputStream: java.util.concurrent.locks.ReentrantLock stateChangeLock>;
+
+        virtualinvoke $r11.<java.util.concurrent.locks.ReentrantLock: void unlock()>();
+
+        throw $r10;
+
+     label6:
+        $r8 = r0.<org.apache.commons.io.input.ReadAheadInputStream: java.util.concurrent.ExecutorService executorService>;
+
+        $r9 = staticinvoke <org.apache.commons.io.input.ReadAheadInputStream$lambda_readAsync_1__33: java.lang.Runnable bootstrap$(org.apache.commons.io.input.ReadAheadInputStream,byte[])>(r0, r3);
+
+        interfaceinvoke $r8.<java.util.concurrent.ExecutorService: void execute(java.lang.Runnable)>($r9);
+
+        return;
+
+        catch java.lang.Throwable from label1 to label2 with label5;
+        catch java.lang.Throwable from label3 to label4 with label5;
+    }
+
+    private void signalAsyncReadComplete()
+    {
+        java.lang.Throwable $r4;
+        org.apache.commons.io.input.ReadAheadInputStream r0;
+        java.util.concurrent.locks.Condition $r2;
+        java.util.concurrent.locks.ReentrantLock $r1, $r3, $r5;
+
+        r0 := @this: org.apache.commons.io.input.ReadAheadInputStream;
+
+        $r1 = r0.<org.apache.commons.io.input.ReadAheadInputStream: java.util.concurrent.locks.ReentrantLock stateChangeLock>;
+
+        virtualinvoke $r1.<java.util.concurrent.locks.ReentrantLock: void lock()>();
+
+     label1:
+        $r2 = r0.<org.apache.commons.io.input.ReadAheadInputStream: java.util.concurrent.locks.Condition asyncReadComplete>;
+
+        interfaceinvoke $r2.<java.util.concurrent.locks.Condition: void signalAll()>();
+
+     label2:
+        $r3 = r0.<org.apache.commons.io.input.ReadAheadInputStream: java.util.concurrent.locks.ReentrantLock stateChangeLock>;
+
+        virtualinvoke $r3.<java.util.concurrent.locks.ReentrantLock: void unlock()>();
+
+        goto label4;
+
+     label3:
+        $r4 := @caughtexception;
+
+        $r5 = r0.<org.apache.commons.io.input.ReadAheadInputStream: java.util.concurrent.locks.ReentrantLock stateChangeLock>;
+
+        virtualinvoke $r5.<java.util.concurrent.locks.ReentrantLock: void unlock()>();
+
+        throw $r4;
+
+     label4:
+        return;
+
+        catch java.lang.Throwable from label1 to label2 with label3;
+    }
+
+    public long skip(long) throws java.io.IOException
+    {
+        java.lang.Throwable $r6;
+        long l0, $l3, l5;
+        java.nio.ByteBuffer $r1, $r4, $r5;
+        byte $b1, $b4;
+        int $i2, $i6, $i7, $i8, $i9, $i10;
+        java.util.concurrent.locks.ReentrantLock $r2, $r3, $r7;
+        org.apache.commons.io.input.ReadAheadInputStream r0;
+
+        r0 := @this: org.apache.commons.io.input.ReadAheadInputStream;
+
+        l0 := @parameter0: long;
+
+        $b1 = l0 cmp 0L;
+
+        $i9 = (int) $b1;
+
+        if $i9 > 0 goto label1;
+
+        return 0L;
+
+     label1:
+        $r1 = r0.<org.apache.commons.io.input.ReadAheadInputStream: java.nio.ByteBuffer activeBuffer>;
+
+        $i2 = virtualinvoke $r1.<java.nio.ByteBuffer: int remaining()>();
+
+        $l3 = (long) $i2;
+
+        $b4 = l0 cmp $l3;
+
+        $i10 = (int) $b4;
+
+        if $i10 > 0 goto label2;
+
+        $r5 = r0.<org.apache.commons.io.input.ReadAheadInputStream: java.nio.ByteBuffer activeBuffer>;
+
+        $i7 = (int) l0;
+
+        $r4 = r0.<org.apache.commons.io.input.ReadAheadInputStream: java.nio.ByteBuffer activeBuffer>;
+
+        $i6 = virtualinvoke $r4.<java.nio.ByteBuffer: int position()>();
+
+        $i8 = $i7 + $i6;
+
+        virtualinvoke $r5.<java.nio.ByteBuffer: java.nio.Buffer position(int)>($i8);
+
+        return l0;
+
+     label2:
+        $r2 = r0.<org.apache.commons.io.input.ReadAheadInputStream: java.util.concurrent.locks.ReentrantLock stateChangeLock>;
+
+        virtualinvoke $r2.<java.util.concurrent.locks.ReentrantLock: void lock()>();
+
+     label3:
+        l5 = specialinvoke r0.<org.apache.commons.io.input.ReadAheadInputStream: long skipInternal(long)>(l0);
+
+     label4:
+        $r3 = r0.<org.apache.commons.io.input.ReadAheadInputStream: java.util.concurrent.locks.ReentrantLock stateChangeLock>;
+
+        virtualinvoke $r3.<java.util.concurrent.locks.ReentrantLock: void unlock()>();
+
+        goto label7;
+
+     label5:
+        $r6 := @caughtexception;
+
+     label6:
+        $r7 = r0.<org.apache.commons.io.input.ReadAheadInputStream: java.util.concurrent.locks.ReentrantLock stateChangeLock>;
+
+        virtualinvoke $r7.<java.util.concurrent.locks.ReentrantLock: void unlock()>();
+
+        throw $r6;
+
+     label7:
+        return l5;
+
+        catch java.lang.Throwable from label3 to label4 with label5;
+        catch java.lang.Throwable from label5 to label6 with label5;
+    }
+
+    private long skipInternal(long) throws java.io.IOException
+    {
+        java.nio.ByteBuffer $r1, $r2, $r3, $r4, $r6, $r7, $r8, $r9, $r10;
+        byte $b3;
+        boolean $z0, $z1, $z2, $z3;
+        org.apache.commons.io.input.ReadAheadInputStream r0;
+        long l1, $l2, $l4, l5, l6, $l7, $l8;
+        java.lang.AssertionError $r14, $r15;
+        int $i0, $i9, $i10, $i11, i12, i13, i14, $i15;
+        java.util.concurrent.locks.ReentrantLock $r12;
+        java.io.InputStream $r5;
+
+        r0 := @this: org.apache.commons.io.input.ReadAheadInputStream;
+
+        l1 := @parameter0: long;
+
+        $z0 = <org.apache.commons.io.input.ReadAheadInputStream: boolean $assertionsDisabled>;
+
+        if $z0 != 0 goto label1;
+
+        $r12 = r0.<org.apache.commons.io.input.ReadAheadInputStream: java.util.concurrent.locks.ReentrantLock stateChangeLock>;
+
+        $z3 = virtualinvoke $r12.<java.util.concurrent.locks.ReentrantLock: boolean isLocked()>();
+
+        if $z3 != 0 goto label1;
+
+        $r14 = new java.lang.AssertionError;
+
+        specialinvoke $r14.<java.lang.AssertionError: void <init>()>();
+
+        throw $r14;
+
+     label1:
+        specialinvoke r0.<org.apache.commons.io.input.ReadAheadInputStream: void waitForAsyncReadComplete()>();
+
+        $z1 = specialinvoke r0.<org.apache.commons.io.input.ReadAheadInputStream: boolean isEndOfStream()>();
+
+        if $z1 == false goto label2;
+
+        return 0L;
+
+     label2:
+        $i0 = virtualinvoke r0.<org.apache.commons.io.input.ReadAheadInputStream: int available()>();
+
+        $l2 = (long) $i0;
+
+        $b3 = $l2 cmp l1;
+
+        $i15 = (int) $b3;
+
+        if $i15 < 0 goto label4;
+
+        i12 = (int) l1;
+
+        $r6 = r0.<org.apache.commons.io.input.ReadAheadInputStream: java.nio.ByteBuffer activeBuffer>;
+
+        $i9 = virtualinvoke $r6.<java.nio.ByteBuffer: int remaining()>();
+
+        i13 = i12 - $i9;
+
+        $z2 = <org.apache.commons.io.input.ReadAheadInputStream: boolean $assertionsDisabled>;
+
+        if $z2 != 0 goto label3;
+
+        if i13 > 0 goto label3;
+
+        $r15 = new java.lang.AssertionError;
+
+        specialinvoke $r15.<java.lang.AssertionError: void <init>()>();
+
+        throw $r15;
+
+     label3:
+        $r7 = r0.<org.apache.commons.io.input.ReadAheadInputStream: java.nio.ByteBuffer activeBuffer>;
+
+        virtualinvoke $r7.<java.nio.ByteBuffer: java.nio.Buffer position(int)>(0);
+
+        $r8 = r0.<org.apache.commons.io.input.ReadAheadInputStream: java.nio.ByteBuffer activeBuffer>;
+
+        virtualinvoke $r8.<java.nio.ByteBuffer: java.nio.Buffer flip()>();
+
+        $r10 = r0.<org.apache.commons.io.input.ReadAheadInputStream: java.nio.ByteBuffer readAheadBuffer>;
+
+        $r9 = r0.<org.apache.commons.io.input.ReadAheadInputStream: java.nio.ByteBuffer readAheadBuffer>;
+
+        $i10 = virtualinvoke $r9.<java.nio.ByteBuffer: int position()>();
+
+        $i11 = i13 + $i10;
+
+        virtualinvoke $r10.<java.nio.ByteBuffer: java.nio.Buffer position(int)>($i11);
+
+        specialinvoke r0.<org.apache.commons.io.input.ReadAheadInputStream: void swapBuffers()>();
+
+        specialinvoke r0.<org.apache.commons.io.input.ReadAheadInputStream: void readAsync()>();
+
+        return l1;
+
+     label4:
+        i14 = virtualinvoke r0.<org.apache.commons.io.input.ReadAheadInputStream: int available()>();
+
+        $l4 = (long) i14;
+
+        l5 = l1 - $l4;
+
+        $r1 = r0.<org.apache.commons.io.input.ReadAheadInputStream: java.nio.ByteBuffer activeBuffer>;
+
+        virtualinvoke $r1.<java.nio.ByteBuffer: java.nio.Buffer position(int)>(0);
+
+        $r2 = r0.<org.apache.commons.io.input.ReadAheadInputStream: java.nio.ByteBuffer activeBuffer>;
+
+        virtualinvoke $r2.<java.nio.ByteBuffer: java.nio.Buffer flip()>();
+
+        $r3 = r0.<org.apache.commons.io.input.ReadAheadInputStream: java.nio.ByteBuffer readAheadBuffer>;
+
+        virtualinvoke $r3.<java.nio.ByteBuffer: java.nio.Buffer position(int)>(0);
+
+        $r4 = r0.<org.apache.commons.io.input.ReadAheadInputStream: java.nio.ByteBuffer readAheadBuffer>;
+
+        virtualinvoke $r4.<java.nio.ByteBuffer: java.nio.Buffer flip()>();
+
+        $r5 = r0.<org.apache.commons.io.input.ReadAheadInputStream: java.io.InputStream underlyingInputStream>;
+
+        l6 = virtualinvoke $r5.<java.io.InputStream: long skip(long)>(l5);
+
+        specialinvoke r0.<org.apache.commons.io.input.ReadAheadInputStream: void readAsync()>();
+
+        $l7 = (long) i14;
+
+        $l8 = $l7 + l6;
+
+        return $l8;
+    }
+
+    private void swapBuffers()
+    {
+        org.apache.commons.io.input.ReadAheadInputStream r0;
+        java.nio.ByteBuffer r1, $r2;
+
+        r0 := @this: org.apache.commons.io.input.ReadAheadInputStream;
+
+        r1 = r0.<org.apache.commons.io.input.ReadAheadInputStream: java.nio.ByteBuffer activeBuffer>;
+
+        $r2 = r0.<org.apache.commons.io.input.ReadAheadInputStream: java.nio.ByteBuffer readAheadBuffer>;
+
+        r0.<org.apache.commons.io.input.ReadAheadInputStream: java.nio.ByteBuffer activeBuffer> = $r2;
+
+        r0.<org.apache.commons.io.input.ReadAheadInputStream: java.nio.ByteBuffer readAheadBuffer> = r1;
+
+        return;
+    }
+
+    private void waitForAsyncReadComplete() throws java.io.IOException
+    {
+        java.lang.Throwable $r6;
+        java.util.concurrent.locks.ReentrantLock $r1, $r4, $r8;
+        java.util.concurrent.atomic.AtomicBoolean $r2, $r3, $r7;
+        java.io.InterruptedIOException $r10;
+        org.apache.commons.io.input.ReadAheadInputStream r0;
+        java.util.concurrent.locks.Condition $r5;
+        java.lang.InterruptedException $r9;
+        java.lang.String $r11;
+        boolean $z0;
+
+        r0 := @this: org.apache.commons.io.input.ReadAheadInputStream;
+
+        $r1 = r0.<org.apache.commons.io.input.ReadAheadInputStream: java.util.concurrent.locks.ReentrantLock stateChangeLock>;
+
+        virtualinvoke $r1.<java.util.concurrent.locks.ReentrantLock: void lock()>();
+
+     label1:
+        $r2 = r0.<org.apache.commons.io.input.ReadAheadInputStream: java.util.concurrent.atomic.AtomicBoolean isWaiting>;
+
+        virtualinvoke $r2.<java.util.concurrent.atomic.AtomicBoolean: void set(boolean)>(1);
+
+     label2:
+        $z0 = r0.<org.apache.commons.io.input.ReadAheadInputStream: boolean readInProgress>;
+
+        if $z0 == false goto label3;
+
+        $r5 = r0.<org.apache.commons.io.input.ReadAheadInputStream: java.util.concurrent.locks.Condition asyncReadComplete>;
+
+        interfaceinvoke $r5.<java.util.concurrent.locks.Condition: void await()>();
+
+        goto label2;
+
+     label3:
+        $r3 = r0.<org.apache.commons.io.input.ReadAheadInputStream: java.util.concurrent.atomic.AtomicBoolean isWaiting>;
+
+        virtualinvoke $r3.<java.util.concurrent.atomic.AtomicBoolean: void set(boolean)>(0);
+
+        $r4 = r0.<org.apache.commons.io.input.ReadAheadInputStream: java.util.concurrent.locks.ReentrantLock stateChangeLock>;
+
+        virtualinvoke $r4.<java.util.concurrent.locks.ReentrantLock: void unlock()>();
+
+        goto label7;
+
+     label4:
+        $r9 := @caughtexception;
+
+        $r10 = new java.io.InterruptedIOException;
+
+        $r11 = virtualinvoke $r9.<java.lang.InterruptedException: java.lang.String getMessage()>();
+
+        specialinvoke $r10.<java.io.InterruptedIOException: void <init>(java.lang.String)>($r11);
+
+        virtualinvoke $r10.<java.io.InterruptedIOException: java.lang.Throwable initCause(java.lang.Throwable)>($r9);
+
+        throw $r10;
+
+     label5:
+        $r6 := @caughtexception;
+
+     label6:
+        $r7 = r0.<org.apache.commons.io.input.ReadAheadInputStream: java.util.concurrent.atomic.AtomicBoolean isWaiting>;
+
+        virtualinvoke $r7.<java.util.concurrent.atomic.AtomicBoolean: void set(boolean)>(0);
+
+        $r8 = r0.<org.apache.commons.io.input.ReadAheadInputStream: java.util.concurrent.locks.ReentrantLock stateChangeLock>;
+
+        virtualinvoke $r8.<java.util.concurrent.locks.ReentrantLock: void unlock()>();
+
+        throw $r6;
+
+     label7:
+        specialinvoke r0.<org.apache.commons.io.input.ReadAheadInputStream: void checkReadException()>();
+
+        return;
+
+        catch java.lang.InterruptedException from label1 to label3 with label4;
+        catch java.lang.Throwable from label1 to label3 with label5;
+        catch java.lang.Throwable from label4 to label6 with label5;
+    }
+
+    public void lambda$readAsync$1(byte[])
+    {
+        byte[] r3;
+        java.nio.ByteBuffer $r11, $r16, $r24;
+        boolean $z0, $z1, $z2, $z3, $z4, $z5;
+        org.apache.commons.io.input.ReadAheadInputStream r0;
+        java.lang.Throwable $r7, $r9, $r12, $r14, $r18, $r20, r22;
+        java.util.concurrent.atomic.AtomicBoolean $r5;
+        java.lang.Error $r17;
+        int $i0, i1, i2, i3;
+        java.util.concurrent.locks.ReentrantLock $r1, $r2, $r6, $r8, $r10, $r13, $r15, $r19, $r21, $r23, $r25, $r26, $r27;
+        java.io.InputStream $r4;
+
+        r0 := @this: org.apache.commons.io.input.ReadAheadInputStream;
+
+        r3 := @parameter0: byte[];
+
+        $r1 = r0.<org.apache.commons.io.input.ReadAheadInputStream: java.util.concurrent.locks.ReentrantLock stateChangeLock>;
+
+        virtualinvoke $r1.<java.util.concurrent.locks.ReentrantLock: void lock()>();
+
+     label01:
+        $z0 = r0.<org.apache.commons.io.input.ReadAheadInputStream: boolean isClosed>;
+
+        if $z0 == false goto label03;
+
+        r0.<org.apache.commons.io.input.ReadAheadInputStream: boolean readInProgress> = 0;
+
+     label02:
+        $r6 = r0.<org.apache.commons.io.input.ReadAheadInputStream: java.util.concurrent.locks.ReentrantLock stateChangeLock>;
+
+        virtualinvoke $r6.<java.util.concurrent.locks.ReentrantLock: void unlock()>();
+
+        return;
+
+     label03:
+        r0.<org.apache.commons.io.input.ReadAheadInputStream: boolean isReading> = 1;
+
+     label04:
+        $r2 = r0.<org.apache.commons.io.input.ReadAheadInputStream: java.util.concurrent.locks.ReentrantLock stateChangeLock>;
+
+        virtualinvoke $r2.<java.util.concurrent.locks.ReentrantLock: void unlock()>();
+
+        goto label06;
+
+     label05:
+        $r20 := @caughtexception;
+
+        $r21 = r0.<org.apache.commons.io.input.ReadAheadInputStream: java.util.concurrent.locks.ReentrantLock stateChangeLock>;
+
+        virtualinvoke $r21.<java.util.concurrent.locks.ReentrantLock: void unlock()>();
+
+        throw $r20;
+
+     label06:
+        i1 = 0;
+
+        i2 = 0;
+
+        i3 = lengthof r3;
+
+        r22 = null;
+
+     label07:
+        $r4 = r0.<org.apache.commons.io.input.ReadAheadInputStream: java.io.InputStream underlyingInputStream>;
+
+        $i0 = virtualinvoke $r4.<java.io.InputStream: int read(byte[],int,int)>(r3, i2, i3);
+
+        i1 = $i0;
+
+        if $i0 > 0 goto label08;
+
+        goto label09;
+
+     label08:
+        i2 = i2 + $i0;
+
+        i3 = i3 - $i0;
+
+        if i3 <= 0 goto label09;
+
+        $r5 = r0.<org.apache.commons.io.input.ReadAheadInputStream: java.util.concurrent.atomic.AtomicBoolean isWaiting>;
+
+        $z2 = virtualinvoke $r5.<java.util.concurrent.atomic.AtomicBoolean: boolean get()>();
+
+        if $z2 == false goto label07;
+
+     label09:
+        $r23 = r0.<org.apache.commons.io.input.ReadAheadInputStream: java.util.concurrent.locks.ReentrantLock stateChangeLock>;
+
+        virtualinvoke $r23.<java.util.concurrent.locks.ReentrantLock: void lock()>();
+
+     label10:
+        $r24 = r0.<org.apache.commons.io.input.ReadAheadInputStream: java.nio.ByteBuffer readAheadBuffer>;
+
+        virtualinvoke $r24.<java.nio.ByteBuffer: java.nio.Buffer limit(int)>(i2);
+
+        if $i0 < 0 goto label11;
+
+        $z1 = null instanceof java.io.EOFException;
+
+        if $z1 == false goto label12;
+
+     label11:
+        r0.<org.apache.commons.io.input.ReadAheadInputStream: boolean endOfStream> = 1;
+
+        goto label13;
+
+     label12:
+        goto label13;
+
+     label13:
+        r0.<org.apache.commons.io.input.ReadAheadInputStream: boolean readInProgress> = 0;
+
+        specialinvoke r0.<org.apache.commons.io.input.ReadAheadInputStream: void signalAsyncReadComplete()>();
+
+     label14:
+        $r25 = r0.<org.apache.commons.io.input.ReadAheadInputStream: java.util.concurrent.locks.ReentrantLock stateChangeLock>;
+
+        virtualinvoke $r25.<java.util.concurrent.locks.ReentrantLock: void unlock()>();
+
+        goto label17;
+
+     label15:
+        $r18 := @caughtexception;
+
+     label16:
+        $r19 = r0.<org.apache.commons.io.input.ReadAheadInputStream: java.util.concurrent.locks.ReentrantLock stateChangeLock>;
+
+        virtualinvoke $r19.<java.util.concurrent.locks.ReentrantLock: void unlock()>();
+
+        throw $r18;
+
+     label17:
+        specialinvoke r0.<org.apache.commons.io.input.ReadAheadInputStream: void closeUnderlyingInputStreamIfNecessary()>();
+
+        goto label38;
+
+     label18:
+        $r14 := @caughtexception;
+
+        r22 = $r14;
+
+        $z4 = $r14 instanceof java.lang.Error;
+
+        if $z4 == false goto label19;
+
+        $r17 = (java.lang.Error) $r14;
+
+        throw $r17;
+
+     label19:
+        $r15 = r0.<org.apache.commons.io.input.ReadAheadInputStream: java.util.concurrent.locks.ReentrantLock stateChangeLock>;
+
+        virtualinvoke $r15.<java.util.concurrent.locks.ReentrantLock: void lock()>();
+
+     label20:
+        $r16 = r0.<org.apache.commons.io.input.ReadAheadInputStream: java.nio.ByteBuffer readAheadBuffer>;
+
+        virtualinvoke $r16.<java.nio.ByteBuffer: java.nio.Buffer limit(int)>(i2);
+
+        if i1 < 0 goto label21;
+
+        $z5 = $r14 instanceof java.io.EOFException;
+
+        if $z5 == false goto label22;
+
+     label21:
+        r0.<org.apache.commons.io.input.ReadAheadInputStream: boolean endOfStream> = 1;
+
+        goto label23;
+
+     label22:
+        if $r14 == null goto label23;
+
+        r0.<org.apache.commons.io.input.ReadAheadInputStream: boolean readAborted> = 1;
+
+        r0.<org.apache.commons.io.input.ReadAheadInputStream: java.lang.Throwable readException> = $r14;
+
+     label23:
+        r0.<org.apache.commons.io.input.ReadAheadInputStream: boolean readInProgress> = 0;
+
+        specialinvoke r0.<org.apache.commons.io.input.ReadAheadInputStream: void signalAsyncReadComplete()>();
+
+     label24:
+        $r26 = r0.<org.apache.commons.io.input.ReadAheadInputStream: java.util.concurrent.locks.ReentrantLock stateChangeLock>;
+
+        virtualinvoke $r26.<java.util.concurrent.locks.ReentrantLock: void unlock()>();
+
+        goto label27;
+
+     label25:
+        $r12 := @caughtexception;
+
+     label26:
+        $r13 = r0.<org.apache.commons.io.input.ReadAheadInputStream: java.util.concurrent.locks.ReentrantLock stateChangeLock>;
+
+        virtualinvoke $r13.<java.util.concurrent.locks.ReentrantLock: void unlock()>();
+
+        throw $r12;
+
+     label27:
+        specialinvoke r0.<org.apache.commons.io.input.ReadAheadInputStream: void closeUnderlyingInputStreamIfNecessary()>();
+
+        goto label38;
+
+     label28:
+        $r9 := @caughtexception;
+
+     label29:
+        $r10 = r0.<org.apache.commons.io.input.ReadAheadInputStream: java.util.concurrent.locks.ReentrantLock stateChangeLock>;
+
+        virtualinvoke $r10.<java.util.concurrent.locks.ReentrantLock: void lock()>();
+
+     label30:
+        $r11 = r0.<org.apache.commons.io.input.ReadAheadInputStream: java.nio.ByteBuffer readAheadBuffer>;
+
+        virtualinvoke $r11.<java.nio.ByteBuffer: java.nio.Buffer limit(int)>(i2);
+
+        if i1 < 0 goto label31;
+
+        $z3 = r22 instanceof java.io.EOFException;
+
+        if $z3 == false goto label32;
+
+     label31:
+        r0.<org.apache.commons.io.input.ReadAheadInputStream: boolean endOfStream> = 1;
+
+        goto label33;
+
+     label32:
+        if r22 == null goto label33;
+
+        r0.<org.apache.commons.io.input.ReadAheadInputStream: boolean readAborted> = 1;
+
+        r0.<org.apache.commons.io.input.ReadAheadInputStream: java.lang.Throwable readException> = r22;
+
+     label33:
+        r0.<org.apache.commons.io.input.ReadAheadInputStream: boolean readInProgress> = 0;
+
+        specialinvoke r0.<org.apache.commons.io.input.ReadAheadInputStream: void signalAsyncReadComplete()>();
+
+     label34:
+        $r27 = r0.<org.apache.commons.io.input.ReadAheadInputStream: java.util.concurrent.locks.ReentrantLock stateChangeLock>;
+
+        virtualinvoke $r27.<java.util.concurrent.locks.ReentrantLock: void unlock()>();
+
+        goto label37;
+
+     label35:
+        $r7 := @caughtexception;
+
+     label36:
+        $r8 = r0.<org.apache.commons.io.input.ReadAheadInputStream: java.util.concurrent.locks.ReentrantLock stateChangeLock>;
+
+        virtualinvoke $r8.<java.util.concurrent.locks.ReentrantLock: void unlock()>();
+
+        throw $r7;
+
+     label37:
+        specialinvoke r0.<org.apache.commons.io.input.ReadAheadInputStream: void closeUnderlyingInputStreamIfNecessary()>();
+
+        throw $r9;
+
+     label38:
+        return;
+
+        catch java.lang.Throwable from label01 to label02 with label05;
+        catch java.lang.Throwable from label03 to label04 with label05;
+        catch java.lang.Throwable from label10 to label14 with label15;
+        catch java.lang.Throwable from label15 to label16 with label15;
+        catch java.lang.Throwable from label07 to label09 with label18;
+        catch java.lang.Throwable from label20 to label24 with label25;
+        catch java.lang.Throwable from label25 to label26 with label25;
+        catch java.lang.Throwable from label18 to label19 with label28;
+        catch java.lang.Throwable from label30 to label34 with label35;
+        catch java.lang.Throwable from label35 to label36 with label35;
+        catch java.lang.Throwable from label28 to label29 with label28;
+    }
+
+    public static byte[] lambda$static$0()
+    {
+        byte[] $r0;
+
+        $r0 = newarray (byte)[1];
+
+        return $r0;
+    }
+
+    static void <clinit>()
+    {
+        java.lang.ThreadLocal $r2;
+        java.lang.Class $r0;
+        java.util.function.Supplier $r1;
+        boolean $z0, $z1;
+
+        $r0 = class "Lorg/apache/commons/io/input/ReadAheadInputStream;";
+
+        $z0 = virtualinvoke $r0.<java.lang.Class: boolean desiredAssertionStatus()>();
+
+        if $z0 != 0 goto label1;
+
+        $z1 = 1;
+
+        goto label2;
+
+     label1:
+        $z1 = 0;
+
+     label2:
+        <org.apache.commons.io.input.ReadAheadInputStream: boolean $assertionsDisabled> = $z1;
+
+        $r1 = staticinvoke <org.apache.commons.io.input.ReadAheadInputStream$lambda_static_0__34: java.util.function.Supplier bootstrap$()>();
+
+        $r2 = staticinvoke <java.lang.ThreadLocal: java.lang.ThreadLocal withInitial(java.util.function.Supplier)>($r1);
+
+        <org.apache.commons.io.input.ReadAheadInputStream: java.lang.ThreadLocal oneByte> = $r2;
+
+        return;
+    }
+}

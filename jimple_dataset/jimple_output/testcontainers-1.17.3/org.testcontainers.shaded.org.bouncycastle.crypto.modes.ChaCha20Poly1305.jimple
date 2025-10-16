@@ -1,0 +1,1522 @@
+public class org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305 extends java.lang.Object implements org.testcontainers.shaded.org.bouncycastle.crypto.modes.AEADCipher
+{
+    private static final int BUF_SIZE;
+    private static final int KEY_SIZE;
+    private static final int NONCE_SIZE;
+    private static final int MAC_SIZE;
+    private static final byte[] ZEROES;
+    private static final long AAD_LIMIT;
+    private static final long DATA_LIMIT;
+    private final org.testcontainers.shaded.org.bouncycastle.crypto.engines.ChaCha7539Engine chacha20;
+    private final org.testcontainers.shaded.org.bouncycastle.crypto.Mac poly1305;
+    private final byte[] key;
+    private final byte[] nonce;
+    private final byte[] buf;
+    private final byte[] mac;
+    private byte[] initialAAD;
+    private long aadCount;
+    private long dataCount;
+    private int state;
+    private int bufPos;
+
+    public void <init>()
+    {
+        org.testcontainers.shaded.org.bouncycastle.crypto.macs.Poly1305 $r1;
+        org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305 r0;
+
+        r0 := @this: org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305;
+
+        $r1 = new org.testcontainers.shaded.org.bouncycastle.crypto.macs.Poly1305;
+
+        specialinvoke $r1.<org.testcontainers.shaded.org.bouncycastle.crypto.macs.Poly1305: void <init>()>();
+
+        specialinvoke r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: void <init>(org.testcontainers.shaded.org.bouncycastle.crypto.Mac)>($r1);
+
+        return;
+    }
+
+    public void <init>(org.testcontainers.shaded.org.bouncycastle.crypto.Mac)
+    {
+        org.testcontainers.shaded.org.bouncycastle.crypto.Mac r5;
+        byte[] $r1, $r2, $r3, $r4;
+        org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305 r0;
+        java.lang.IllegalArgumentException $r7;
+        java.lang.NullPointerException $r8;
+        org.testcontainers.shaded.org.bouncycastle.crypto.engines.ChaCha7539Engine $r6;
+        int $i0;
+
+        r0 := @this: org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305;
+
+        r5 := @parameter0: org.testcontainers.shaded.org.bouncycastle.crypto.Mac;
+
+        specialinvoke r0.<java.lang.Object: void <init>()>();
+
+        $r1 = newarray (byte)[32];
+
+        r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: byte[] key> = $r1;
+
+        $r2 = newarray (byte)[12];
+
+        r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: byte[] nonce> = $r2;
+
+        $r3 = newarray (byte)[80];
+
+        r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: byte[] buf> = $r3;
+
+        $r4 = newarray (byte)[16];
+
+        r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: byte[] mac> = $r4;
+
+        r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: int state> = 0;
+
+        if null != r5 goto label1;
+
+        $r8 = new java.lang.NullPointerException;
+
+        specialinvoke $r8.<java.lang.NullPointerException: void <init>(java.lang.String)>("\'poly1305\' cannot be null");
+
+        throw $r8;
+
+     label1:
+        $i0 = interfaceinvoke r5.<org.testcontainers.shaded.org.bouncycastle.crypto.Mac: int getMacSize()>();
+
+        if 16 == $i0 goto label2;
+
+        $r7 = new java.lang.IllegalArgumentException;
+
+        specialinvoke $r7.<java.lang.IllegalArgumentException: void <init>(java.lang.String)>("\'poly1305\' must be a 128-bit MAC");
+
+        throw $r7;
+
+     label2:
+        $r6 = new org.testcontainers.shaded.org.bouncycastle.crypto.engines.ChaCha7539Engine;
+
+        specialinvoke $r6.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.ChaCha7539Engine: void <init>()>();
+
+        r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: org.testcontainers.shaded.org.bouncycastle.crypto.engines.ChaCha7539Engine chacha20> = $r6;
+
+        r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: org.testcontainers.shaded.org.bouncycastle.crypto.Mac poly1305> = r5;
+
+        return;
+    }
+
+    public java.lang.String getAlgorithmName()
+    {
+        org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305 r0;
+
+        r0 := @this: org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305;
+
+        return "ChaCha20Poly1305";
+    }
+
+    public void init(boolean, org.testcontainers.shaded.org.bouncycastle.crypto.CipherParameters) throws java.lang.IllegalArgumentException
+    {
+        byte[] $r4, $r6, $r8, $r9, $r10, $r12, $r13, $r17, r25;
+        org.testcontainers.shaded.org.bouncycastle.crypto.params.KeyParameter r24;
+        byte $b5;
+        boolean $z0, $z1, z2, $z3, $z4;
+        org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305 r3;
+        org.testcontainers.shaded.org.bouncycastle.crypto.params.AEADParameters r23;
+        java.lang.StringBuilder $r19, $r20, $r21;
+        org.testcontainers.shaded.org.bouncycastle.crypto.params.ParametersWithIV $r16, r26, r27;
+        org.testcontainers.shaded.org.bouncycastle.crypto.CipherParameters r0, $r2;
+        int $i0, $i1, $i2, $i3, i4;
+        java.lang.String $r22;
+        java.lang.IllegalArgumentException $r1, $r5, $r11, $r14, $r15, $r18;
+        org.testcontainers.shaded.org.bouncycastle.crypto.engines.ChaCha7539Engine $r7;
+
+        r3 := @this: org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305;
+
+        z2 := @parameter0: boolean;
+
+        r0 := @parameter1: org.testcontainers.shaded.org.bouncycastle.crypto.CipherParameters;
+
+        $z0 = r0 instanceof org.testcontainers.shaded.org.bouncycastle.crypto.params.AEADParameters;
+
+        if $z0 == false goto label02;
+
+        r23 = (org.testcontainers.shaded.org.bouncycastle.crypto.params.AEADParameters) r0;
+
+        i4 = virtualinvoke r23.<org.testcontainers.shaded.org.bouncycastle.crypto.params.AEADParameters: int getMacSize()>();
+
+        if 128 == i4 goto label01;
+
+        $r18 = new java.lang.IllegalArgumentException;
+
+        $r19 = new java.lang.StringBuilder;
+
+        specialinvoke $r19.<java.lang.StringBuilder: void <init>()>();
+
+        $r20 = virtualinvoke $r19.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("Invalid value for MAC size: ");
+
+        $r21 = virtualinvoke $r20.<java.lang.StringBuilder: java.lang.StringBuilder append(int)>(i4);
+
+        $r22 = virtualinvoke $r21.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        specialinvoke $r18.<java.lang.IllegalArgumentException: void <init>(java.lang.String)>($r22);
+
+        throw $r18;
+
+     label01:
+        r24 = virtualinvoke r23.<org.testcontainers.shaded.org.bouncycastle.crypto.params.AEADParameters: org.testcontainers.shaded.org.bouncycastle.crypto.params.KeyParameter getKey()>();
+
+        r25 = virtualinvoke r23.<org.testcontainers.shaded.org.bouncycastle.crypto.params.AEADParameters: byte[] getNonce()>();
+
+        $r16 = new org.testcontainers.shaded.org.bouncycastle.crypto.params.ParametersWithIV;
+
+        specialinvoke $r16.<org.testcontainers.shaded.org.bouncycastle.crypto.params.ParametersWithIV: void <init>(org.testcontainers.shaded.org.bouncycastle.crypto.CipherParameters,byte[])>(r24, r25);
+
+        r26 = $r16;
+
+        $r17 = virtualinvoke r23.<org.testcontainers.shaded.org.bouncycastle.crypto.params.AEADParameters: byte[] getAssociatedText()>();
+
+        r3.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: byte[] initialAAD> = $r17;
+
+        goto label04;
+
+     label02:
+        $z1 = r0 instanceof org.testcontainers.shaded.org.bouncycastle.crypto.params.ParametersWithIV;
+
+        if $z1 == false goto label03;
+
+        r27 = (org.testcontainers.shaded.org.bouncycastle.crypto.params.ParametersWithIV) r0;
+
+        $r2 = virtualinvoke r27.<org.testcontainers.shaded.org.bouncycastle.crypto.params.ParametersWithIV: org.testcontainers.shaded.org.bouncycastle.crypto.CipherParameters getParameters()>();
+
+        r24 = (org.testcontainers.shaded.org.bouncycastle.crypto.params.KeyParameter) $r2;
+
+        r25 = virtualinvoke r27.<org.testcontainers.shaded.org.bouncycastle.crypto.params.ParametersWithIV: byte[] getIV()>();
+
+        r26 = r27;
+
+        r3.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: byte[] initialAAD> = null;
+
+        goto label04;
+
+     label03:
+        $r1 = new java.lang.IllegalArgumentException;
+
+        specialinvoke $r1.<java.lang.IllegalArgumentException: void <init>(java.lang.String)>("invalid parameters passed to ChaCha20Poly1305");
+
+        throw $r1;
+
+     label04:
+        if null != r24 goto label05;
+
+        $i3 = r3.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: int state>;
+
+        if 0 != $i3 goto label06;
+
+        $r15 = new java.lang.IllegalArgumentException;
+
+        specialinvoke $r15.<java.lang.IllegalArgumentException: void <init>(java.lang.String)>("Key must be specified in initial init");
+
+        throw $r15;
+
+     label05:
+        $r4 = virtualinvoke r24.<org.testcontainers.shaded.org.bouncycastle.crypto.params.KeyParameter: byte[] getKey()>();
+
+        $i0 = lengthof $r4;
+
+        if 32 == $i0 goto label06;
+
+        $r14 = new java.lang.IllegalArgumentException;
+
+        specialinvoke $r14.<java.lang.IllegalArgumentException: void <init>(java.lang.String)>("Key must be 256 bits");
+
+        throw $r14;
+
+     label06:
+        if null == r25 goto label07;
+
+        $i1 = lengthof r25;
+
+        if 12 == $i1 goto label08;
+
+     label07:
+        $r5 = new java.lang.IllegalArgumentException;
+
+        specialinvoke $r5.<java.lang.IllegalArgumentException: void <init>(java.lang.String)>("Nonce must be 96 bits");
+
+        throw $r5;
+
+     label08:
+        $i2 = r3.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: int state>;
+
+        if 0 == $i2 goto label10;
+
+        if z2 == false goto label10;
+
+        $r10 = r3.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: byte[] nonce>;
+
+        $z3 = staticinvoke <org.testcontainers.shaded.org.bouncycastle.util.Arrays: boolean areEqual(byte[],byte[])>($r10, r25);
+
+        if $z3 == false goto label10;
+
+        if null == r24 goto label09;
+
+        $r12 = r3.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: byte[] key>;
+
+        $r13 = virtualinvoke r24.<org.testcontainers.shaded.org.bouncycastle.crypto.params.KeyParameter: byte[] getKey()>();
+
+        $z4 = staticinvoke <org.testcontainers.shaded.org.bouncycastle.util.Arrays: boolean areEqual(byte[],byte[])>($r12, $r13);
+
+        if $z4 == false goto label10;
+
+     label09:
+        $r11 = new java.lang.IllegalArgumentException;
+
+        specialinvoke $r11.<java.lang.IllegalArgumentException: void <init>(java.lang.String)>("cannot reuse nonce for ChaCha20Poly1305 encryption");
+
+        throw $r11;
+
+     label10:
+        if null == r24 goto label11;
+
+        $r9 = virtualinvoke r24.<org.testcontainers.shaded.org.bouncycastle.crypto.params.KeyParameter: byte[] getKey()>();
+
+        $r8 = r3.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: byte[] key>;
+
+        staticinvoke <java.lang.System: void arraycopy(java.lang.Object,int,java.lang.Object,int,int)>($r9, 0, $r8, 0, 32);
+
+     label11:
+        $r6 = r3.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: byte[] nonce>;
+
+        staticinvoke <java.lang.System: void arraycopy(java.lang.Object,int,java.lang.Object,int,int)>(r25, 0, $r6, 0, 12);
+
+        $r7 = r3.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: org.testcontainers.shaded.org.bouncycastle.crypto.engines.ChaCha7539Engine chacha20>;
+
+        virtualinvoke $r7.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.ChaCha7539Engine: void init(boolean,org.testcontainers.shaded.org.bouncycastle.crypto.CipherParameters)>(1, r26);
+
+        if z2 == false goto label12;
+
+        $b5 = 1;
+
+        goto label13;
+
+     label12:
+        $b5 = 5;
+
+     label13:
+        r3.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: int state> = $b5;
+
+        specialinvoke r3.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: void reset(boolean,boolean)>(1, 0);
+
+        return;
+    }
+
+    public int getOutputSize(int)
+    {
+        java.lang.IllegalStateException $r1;
+        org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305 r0;
+        int i0, $i1, $i2, i3, $i4, $i5, $i6, $i7, $i8;
+        java.lang.StringBuilder $r2, $r3, $r4;
+        java.lang.String $r5;
+
+        r0 := @this: org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305;
+
+        i0 := @parameter0: int;
+
+        $i2 = staticinvoke <java.lang.Math: int max(int,int)>(0, i0);
+
+        $i1 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: int bufPos>;
+
+        i3 = $i2 + $i1;
+
+        $i4 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: int state>;
+
+        tableswitch($i4)
+        {
+            case 1: goto label2;
+            case 2: goto label2;
+            case 3: goto label2;
+            case 4: goto label3;
+            case 5: goto label1;
+            case 6: goto label1;
+            case 7: goto label1;
+            default: goto label3;
+        };
+
+     label1:
+        $i5 = i3 - 16;
+
+        $i6 = staticinvoke <java.lang.Math: int max(int,int)>(0, $i5);
+
+        return $i6;
+
+     label2:
+        $i7 = i3 + 16;
+
+        return $i7;
+
+     label3:
+        $r1 = new java.lang.IllegalStateException;
+
+        $r2 = new java.lang.StringBuilder;
+
+        specialinvoke $r2.<java.lang.StringBuilder: void <init>()>();
+
+        $r3 = virtualinvoke $r2.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("state=");
+
+        $i8 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: int state>;
+
+        $r4 = virtualinvoke $r3.<java.lang.StringBuilder: java.lang.StringBuilder append(int)>($i8);
+
+        $r5 = virtualinvoke $r4.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        specialinvoke $r1.<java.lang.IllegalStateException: void <init>(java.lang.String)>($r5);
+
+        throw $r1;
+    }
+
+    public int getUpdateOutputSize(int)
+    {
+        java.lang.IllegalStateException $r1;
+        org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305 r0;
+        int i0, $i1, $i2, $i3, $i4, $i5, $i6, i7;
+
+        r0 := @this: org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305;
+
+        i0 := @parameter0: int;
+
+        $i2 = staticinvoke <java.lang.Math: int max(int,int)>(0, i0);
+
+        $i1 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: int bufPos>;
+
+        i7 = $i2 + $i1;
+
+        $i3 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: int state>;
+
+        tableswitch($i3)
+        {
+            case 1: goto label2;
+            case 2: goto label2;
+            case 3: goto label2;
+            case 4: goto label3;
+            case 5: goto label1;
+            case 6: goto label1;
+            case 7: goto label1;
+            default: goto label3;
+        };
+
+     label1:
+        $i4 = i7 - 16;
+
+        i7 = staticinvoke <java.lang.Math: int max(int,int)>(0, $i4);
+
+        goto label4;
+
+     label2:
+        goto label4;
+
+     label3:
+        $r1 = new java.lang.IllegalStateException;
+
+        specialinvoke $r1.<java.lang.IllegalStateException: void <init>()>();
+
+        throw $r1;
+
+     label4:
+        $i5 = i7 % 64;
+
+        $i6 = i7 - $i5;
+
+        return $i6;
+    }
+
+    public void processAADByte(byte)
+    {
+        org.testcontainers.shaded.org.bouncycastle.crypto.Mac $r1;
+        byte b2;
+        org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305 r0;
+        long $l0, $l1;
+
+        r0 := @this: org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305;
+
+        b2 := @parameter0: byte;
+
+        specialinvoke r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: void checkAAD()>();
+
+        $l0 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: long aadCount>;
+
+        $l1 = specialinvoke r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: long incrementCount(long,int,long)>($l0, 1, -1L);
+
+        r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: long aadCount> = $l1;
+
+        $r1 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: org.testcontainers.shaded.org.bouncycastle.crypto.Mac poly1305>;
+
+        interfaceinvoke $r1.<org.testcontainers.shaded.org.bouncycastle.crypto.Mac: void update(byte)>(b2);
+
+        return;
+    }
+
+    public void processAADBytes(byte[], int, int)
+    {
+        org.testcontainers.shaded.org.bouncycastle.crypto.Mac $r2;
+        byte[] r0;
+        org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305 r1;
+        long $l4, $l5;
+        java.lang.IllegalArgumentException $r4, $r5;
+        java.lang.NullPointerException $r6;
+        int i0, i1, $i2, $i3;
+        org.testcontainers.shaded.org.bouncycastle.crypto.DataLengthException $r3;
+
+        r1 := @this: org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305;
+
+        r0 := @parameter0: byte[];
+
+        i0 := @parameter1: int;
+
+        i1 := @parameter2: int;
+
+        if null != r0 goto label1;
+
+        $r6 = new java.lang.NullPointerException;
+
+        specialinvoke $r6.<java.lang.NullPointerException: void <init>(java.lang.String)>("\'in\' cannot be null");
+
+        throw $r6;
+
+     label1:
+        if i0 >= 0 goto label2;
+
+        $r5 = new java.lang.IllegalArgumentException;
+
+        specialinvoke $r5.<java.lang.IllegalArgumentException: void <init>(java.lang.String)>("\'inOff\' cannot be negative");
+
+        throw $r5;
+
+     label2:
+        if i1 >= 0 goto label3;
+
+        $r4 = new java.lang.IllegalArgumentException;
+
+        specialinvoke $r4.<java.lang.IllegalArgumentException: void <init>(java.lang.String)>("\'len\' cannot be negative");
+
+        throw $r4;
+
+     label3:
+        $i2 = lengthof r0;
+
+        $i3 = $i2 - i1;
+
+        if i0 <= $i3 goto label4;
+
+        $r3 = new org.testcontainers.shaded.org.bouncycastle.crypto.DataLengthException;
+
+        specialinvoke $r3.<org.testcontainers.shaded.org.bouncycastle.crypto.DataLengthException: void <init>(java.lang.String)>("Input buffer too short");
+
+        throw $r3;
+
+     label4:
+        specialinvoke r1.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: void checkAAD()>();
+
+        if i1 <= 0 goto label5;
+
+        $l4 = r1.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: long aadCount>;
+
+        $l5 = specialinvoke r1.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: long incrementCount(long,int,long)>($l4, i1, -1L);
+
+        r1.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: long aadCount> = $l5;
+
+        $r2 = r1.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: org.testcontainers.shaded.org.bouncycastle.crypto.Mac poly1305>;
+
+        interfaceinvoke $r2.<org.testcontainers.shaded.org.bouncycastle.crypto.Mac: void update(byte[],int,int)>(r0, i0, i1);
+
+     label5:
+        return;
+    }
+
+    public int processByte(byte, byte[], int) throws org.testcontainers.shaded.org.bouncycastle.crypto.DataLengthException
+    {
+        org.testcontainers.shaded.org.bouncycastle.crypto.Mac $r4, $r11;
+        byte[] $r1, $r2, $r3, r5, $r6, $r7, $r8, $r9, $r10;
+        java.lang.IllegalStateException $r12;
+        byte b1;
+        int $i0, $i2, $i3, $i4, $i5, i6, $i7, $i8, $i9;
+        org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305 r0;
+
+        r0 := @this: org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305;
+
+        b1 := @parameter0: byte;
+
+        r5 := @parameter1: byte[];
+
+        i6 := @parameter2: int;
+
+        specialinvoke r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: void checkData()>();
+
+        $i0 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: int state>;
+
+        lookupswitch($i0)
+        {
+            case 3: goto label3;
+            case 7: goto label1;
+            default: goto label5;
+        };
+
+     label1:
+        $r1 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: byte[] buf>;
+
+        $i2 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: int bufPos>;
+
+        $r1[$i2] = b1;
+
+        $i3 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: int bufPos>;
+
+        $i4 = $i3 + 1;
+
+        r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: int bufPos> = $i4;
+
+        $r2 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: byte[] buf>;
+
+        $i5 = lengthof $r2;
+
+        if $i4 != $i5 goto label2;
+
+        $r4 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: org.testcontainers.shaded.org.bouncycastle.crypto.Mac poly1305>;
+
+        $r3 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: byte[] buf>;
+
+        interfaceinvoke $r4.<org.testcontainers.shaded.org.bouncycastle.crypto.Mac: void update(byte[],int,int)>($r3, 0, 64);
+
+        $r6 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: byte[] buf>;
+
+        specialinvoke r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: void processData(byte[],int,int,byte[],int)>($r6, 0, 64, r5, i6);
+
+        $r8 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: byte[] buf>;
+
+        $r7 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: byte[] buf>;
+
+        staticinvoke <java.lang.System: void arraycopy(java.lang.Object,int,java.lang.Object,int,int)>($r8, 64, $r7, 0, 16);
+
+        r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: int bufPos> = 16;
+
+        return 64;
+
+     label2:
+        return 0;
+
+     label3:
+        $r9 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: byte[] buf>;
+
+        $i7 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: int bufPos>;
+
+        $r9[$i7] = b1;
+
+        $i8 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: int bufPos>;
+
+        $i9 = $i8 + 1;
+
+        r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: int bufPos> = $i9;
+
+        if $i9 != 64 goto label4;
+
+        $r10 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: byte[] buf>;
+
+        specialinvoke r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: void processData(byte[],int,int,byte[],int)>($r10, 0, 64, r5, i6);
+
+        $r11 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: org.testcontainers.shaded.org.bouncycastle.crypto.Mac poly1305>;
+
+        interfaceinvoke $r11.<org.testcontainers.shaded.org.bouncycastle.crypto.Mac: void update(byte[],int,int)>(r5, i6, 64);
+
+        r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: int bufPos> = 0;
+
+        return 64;
+
+     label4:
+        return 0;
+
+     label5:
+        $r12 = new java.lang.IllegalStateException;
+
+        specialinvoke $r12.<java.lang.IllegalStateException: void <init>()>();
+
+        throw $r12;
+    }
+
+    public int processBytes(byte[], int, int, byte[], int) throws org.testcontainers.shaded.org.bouncycastle.crypto.DataLengthException
+    {
+        org.testcontainers.shaded.org.bouncycastle.crypto.Mac $r6, $r11, $r14;
+        byte[] r0, r1, $r3, $r4, $r5, $r7, $r8, $r9, $r10, $r12, $r13;
+        java.lang.IllegalStateException $r28;
+        java.lang.NullPointerException $r22, $r23;
+        byte $b5, $b15;
+        org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305 r2;
+        int $i0, $i1, i2, $i3, $i4, $i6, $i7, $i8, $i9, $i10, $i11, $i12, $i13, $i14, $i16, $i17, $i18, i19, i20, i21, i22, $i24, $i26;
+        org.testcontainers.shaded.org.bouncycastle.crypto.DataLengthException $r26;
+        java.lang.IllegalArgumentException $r24, $r25, $r27;
+
+        r2 := @this: org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305;
+
+        r0 := @parameter0: byte[];
+
+        i19 := @parameter1: int;
+
+        i20 := @parameter2: int;
+
+        r1 := @parameter3: byte[];
+
+        i2 := @parameter4: int;
+
+        if null != r0 goto label01;
+
+        $r22 = new java.lang.NullPointerException;
+
+        specialinvoke $r22.<java.lang.NullPointerException: void <init>(java.lang.String)>("\'in\' cannot be null");
+
+        throw $r22;
+
+     label01:
+        if null != r1 goto label02;
+
+        $r23 = new java.lang.NullPointerException;
+
+        specialinvoke $r23.<java.lang.NullPointerException: void <init>(java.lang.String)>("\'out\' cannot be null");
+
+        throw $r23;
+
+     label02:
+        if i19 >= 0 goto label03;
+
+        $r24 = new java.lang.IllegalArgumentException;
+
+        specialinvoke $r24.<java.lang.IllegalArgumentException: void <init>(java.lang.String)>("\'inOff\' cannot be negative");
+
+        throw $r24;
+
+     label03:
+        if i20 >= 0 goto label04;
+
+        $r25 = new java.lang.IllegalArgumentException;
+
+        specialinvoke $r25.<java.lang.IllegalArgumentException: void <init>(java.lang.String)>("\'len\' cannot be negative");
+
+        throw $r25;
+
+     label04:
+        $i0 = lengthof r0;
+
+        $i1 = $i0 - i20;
+
+        if i19 <= $i1 goto label05;
+
+        $r26 = new org.testcontainers.shaded.org.bouncycastle.crypto.DataLengthException;
+
+        specialinvoke $r26.<org.testcontainers.shaded.org.bouncycastle.crypto.DataLengthException: void <init>(java.lang.String)>("Input buffer too short");
+
+        throw $r26;
+
+     label05:
+        if i2 >= 0 goto label06;
+
+        $r27 = new java.lang.IllegalArgumentException;
+
+        specialinvoke $r27.<java.lang.IllegalArgumentException: void <init>(java.lang.String)>("\'outOff\' cannot be negative");
+
+        throw $r27;
+
+     label06:
+        specialinvoke r2.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: void checkData()>();
+
+        i21 = 0;
+
+        $i3 = r2.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: int state>;
+
+        lookupswitch($i3)
+        {
+            case 3: goto label11;
+            case 7: goto label07;
+            default: goto label15;
+        };
+
+     label07:
+        i22 = 0;
+
+     label08:
+        if i22 >= i20 goto label10;
+
+        $r3 = r2.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: byte[] buf>;
+
+        $i6 = r2.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: int bufPos>;
+
+        $i4 = i19 + i22;
+
+        $b5 = r0[$i4];
+
+        $r3[$i6] = $b5;
+
+        $i7 = r2.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: int bufPos>;
+
+        $i8 = $i7 + 1;
+
+        r2.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: int bufPos> = $i8;
+
+        $r4 = r2.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: byte[] buf>;
+
+        $i9 = lengthof $r4;
+
+        if $i8 != $i9 goto label09;
+
+        $r6 = r2.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: org.testcontainers.shaded.org.bouncycastle.crypto.Mac poly1305>;
+
+        $r5 = r2.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: byte[] buf>;
+
+        interfaceinvoke $r6.<org.testcontainers.shaded.org.bouncycastle.crypto.Mac: void update(byte[],int,int)>($r5, 0, 64);
+
+        $r7 = r2.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: byte[] buf>;
+
+        $i10 = i2 + i21;
+
+        specialinvoke r2.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: void processData(byte[],int,int,byte[],int)>($r7, 0, 64, r1, $i10);
+
+        $r9 = r2.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: byte[] buf>;
+
+        $r8 = r2.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: byte[] buf>;
+
+        staticinvoke <java.lang.System: void arraycopy(java.lang.Object,int,java.lang.Object,int,int)>($r9, 64, $r8, 0, 16);
+
+        r2.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: int bufPos> = 16;
+
+        i21 = i21 + 64;
+
+     label09:
+        i22 = i22 + 1;
+
+        goto label08;
+
+     label10:
+        goto label16;
+
+     label11:
+        $i11 = r2.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: int bufPos>;
+
+        if $i11 == false goto label13;
+
+     label12:
+        if i20 <= 0 goto label13;
+
+        $i24 = (int) -1;
+
+        i20 = i20 + $i24;
+
+        $r12 = r2.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: byte[] buf>;
+
+        $i16 = r2.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: int bufPos>;
+
+        $i14 = i19;
+
+        i19 = i19 + 1;
+
+        $b15 = r0[$i14];
+
+        $r12[$i16] = $b15;
+
+        $i17 = r2.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: int bufPos>;
+
+        $i18 = $i17 + 1;
+
+        r2.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: int bufPos> = $i18;
+
+        if $i18 != 64 goto label12;
+
+        $r13 = r2.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: byte[] buf>;
+
+        specialinvoke r2.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: void processData(byte[],int,int,byte[],int)>($r13, 0, 64, r1, i2);
+
+        $r14 = r2.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: org.testcontainers.shaded.org.bouncycastle.crypto.Mac poly1305>;
+
+        interfaceinvoke $r14.<org.testcontainers.shaded.org.bouncycastle.crypto.Mac: void update(byte[],int,int)>(r1, i2, 64);
+
+        r2.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: int bufPos> = 0;
+
+        i21 = 64;
+
+        goto label13;
+
+     label13:
+        if i20 < 64 goto label14;
+
+        $i12 = i2 + i21;
+
+        specialinvoke r2.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: void processData(byte[],int,int,byte[],int)>(r0, i19, 64, r1, $i12);
+
+        $r11 = r2.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: org.testcontainers.shaded.org.bouncycastle.crypto.Mac poly1305>;
+
+        $i13 = i2 + i21;
+
+        interfaceinvoke $r11.<org.testcontainers.shaded.org.bouncycastle.crypto.Mac: void update(byte[],int,int)>(r1, $i13, 64);
+
+        i19 = i19 + 64;
+
+        $i26 = (int) -64;
+
+        i20 = i20 + $i26;
+
+        i21 = i21 + 64;
+
+        goto label13;
+
+     label14:
+        if i20 <= 0 goto label16;
+
+        $r10 = r2.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: byte[] buf>;
+
+        staticinvoke <java.lang.System: void arraycopy(java.lang.Object,int,java.lang.Object,int,int)>(r0, i19, $r10, 0, i20);
+
+        r2.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: int bufPos> = i20;
+
+        goto label16;
+
+     label15:
+        $r28 = new java.lang.IllegalStateException;
+
+        specialinvoke $r28.<java.lang.IllegalStateException: void <init>()>();
+
+        throw $r28;
+
+     label16:
+        return i21;
+    }
+
+    public int doFinal(byte[], int) throws java.lang.IllegalStateException, org.testcontainers.shaded.org.bouncycastle.crypto.InvalidCipherTextException
+    {
+        org.testcontainers.shaded.org.bouncycastle.crypto.Mac $r7, $r13;
+        byte[] r0, $r2, $r3, $r4, $r6, $r8, $r11, $r12;
+        java.lang.IllegalStateException $r15;
+        java.lang.NullPointerException $r17;
+        boolean $z0;
+        org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305 r1;
+        org.testcontainers.shaded.org.bouncycastle.crypto.OutputLengthException $r9, $r14;
+        int i0, $i1, $i2, $i3, $i4, $i5, $i6, $i7, $i8, $i9, $i10, $i11, $i12, $i13, i14;
+        org.testcontainers.shaded.org.bouncycastle.crypto.InvalidCipherTextException $r5, $r10;
+        java.lang.IllegalArgumentException $r16;
+
+        r1 := @this: org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305;
+
+        r0 := @parameter0: byte[];
+
+        i0 := @parameter1: int;
+
+        if null != r0 goto label01;
+
+        $r17 = new java.lang.NullPointerException;
+
+        specialinvoke $r17.<java.lang.NullPointerException: void <init>(java.lang.String)>("\'out\' cannot be null");
+
+        throw $r17;
+
+     label01:
+        if i0 >= 0 goto label02;
+
+        $r16 = new java.lang.IllegalArgumentException;
+
+        specialinvoke $r16.<java.lang.IllegalArgumentException: void <init>(java.lang.String)>("\'outOff\' cannot be negative");
+
+        throw $r16;
+
+     label02:
+        specialinvoke r1.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: void checkData()>();
+
+        $r2 = r1.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: byte[] mac>;
+
+        staticinvoke <org.testcontainers.shaded.org.bouncycastle.util.Arrays: void clear(byte[])>($r2);
+
+        $i1 = r1.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: int state>;
+
+        lookupswitch($i1)
+        {
+            case 3: goto label07;
+            case 7: goto label03;
+            default: goto label10;
+        };
+
+     label03:
+        $i2 = r1.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: int bufPos>;
+
+        if $i2 >= 16 goto label04;
+
+        $r10 = new org.testcontainers.shaded.org.bouncycastle.crypto.InvalidCipherTextException;
+
+        specialinvoke $r10.<org.testcontainers.shaded.org.bouncycastle.crypto.InvalidCipherTextException: void <init>(java.lang.String)>("data too short");
+
+        throw $r10;
+
+     label04:
+        $i3 = r1.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: int bufPos>;
+
+        i14 = $i3 - 16;
+
+        $i4 = lengthof r0;
+
+        $i5 = $i4 - i14;
+
+        if i0 <= $i5 goto label05;
+
+        $r9 = new org.testcontainers.shaded.org.bouncycastle.crypto.OutputLengthException;
+
+        specialinvoke $r9.<org.testcontainers.shaded.org.bouncycastle.crypto.OutputLengthException: void <init>(java.lang.String)>("Output buffer too short");
+
+        throw $r9;
+
+     label05:
+        if i14 <= 0 goto label06;
+
+        $r7 = r1.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: org.testcontainers.shaded.org.bouncycastle.crypto.Mac poly1305>;
+
+        $r6 = r1.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: byte[] buf>;
+
+        interfaceinvoke $r7.<org.testcontainers.shaded.org.bouncycastle.crypto.Mac: void update(byte[],int,int)>($r6, 0, i14);
+
+        $r8 = r1.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: byte[] buf>;
+
+        specialinvoke r1.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: void processData(byte[],int,int,byte[],int)>($r8, 0, i14, r0, i0);
+
+     label06:
+        specialinvoke r1.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: void finishData(int)>(8);
+
+        $r4 = r1.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: byte[] mac>;
+
+        $r3 = r1.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: byte[] buf>;
+
+        $z0 = staticinvoke <org.testcontainers.shaded.org.bouncycastle.util.Arrays: boolean constantTimeAreEqual(int,byte[],int,byte[],int)>(16, $r4, 0, $r3, i14);
+
+        if $z0 != 0 goto label11;
+
+        $r5 = new org.testcontainers.shaded.org.bouncycastle.crypto.InvalidCipherTextException;
+
+        specialinvoke $r5.<org.testcontainers.shaded.org.bouncycastle.crypto.InvalidCipherTextException: void <init>(java.lang.String)>("mac check in ChaCha20Poly1305 failed");
+
+        throw $r5;
+
+     label07:
+        $i6 = r1.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: int bufPos>;
+
+        i14 = $i6 + 16;
+
+        $i7 = lengthof r0;
+
+        $i8 = $i7 - i14;
+
+        if i0 <= $i8 goto label08;
+
+        $r14 = new org.testcontainers.shaded.org.bouncycastle.crypto.OutputLengthException;
+
+        specialinvoke $r14.<org.testcontainers.shaded.org.bouncycastle.crypto.OutputLengthException: void <init>(java.lang.String)>("Output buffer too short");
+
+        throw $r14;
+
+     label08:
+        $i9 = r1.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: int bufPos>;
+
+        if $i9 <= 0 goto label09;
+
+        $r12 = r1.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: byte[] buf>;
+
+        $i12 = r1.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: int bufPos>;
+
+        specialinvoke r1.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: void processData(byte[],int,int,byte[],int)>($r12, 0, $i12, r0, i0);
+
+        $r13 = r1.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: org.testcontainers.shaded.org.bouncycastle.crypto.Mac poly1305>;
+
+        $i13 = r1.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: int bufPos>;
+
+        interfaceinvoke $r13.<org.testcontainers.shaded.org.bouncycastle.crypto.Mac: void update(byte[],int,int)>(r0, i0, $i13);
+
+     label09:
+        specialinvoke r1.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: void finishData(int)>(4);
+
+        $r11 = r1.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: byte[] mac>;
+
+        $i10 = r1.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: int bufPos>;
+
+        $i11 = i0 + $i10;
+
+        staticinvoke <java.lang.System: void arraycopy(java.lang.Object,int,java.lang.Object,int,int)>($r11, 0, r0, $i11, 16);
+
+        goto label11;
+
+     label10:
+        $r15 = new java.lang.IllegalStateException;
+
+        specialinvoke $r15.<java.lang.IllegalStateException: void <init>()>();
+
+        throw $r15;
+
+     label11:
+        specialinvoke r1.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: void reset(boolean,boolean)>(0, 1);
+
+        return i14;
+    }
+
+    public byte[] getMac()
+    {
+        byte[] $r1, $r2;
+        org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305 r0;
+
+        r0 := @this: org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305;
+
+        $r1 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: byte[] mac>;
+
+        $r2 = staticinvoke <org.testcontainers.shaded.org.bouncycastle.util.Arrays: byte[] clone(byte[])>($r1);
+
+        return $r2;
+    }
+
+    public void reset()
+    {
+        org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305 r0;
+
+        r0 := @this: org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305;
+
+        specialinvoke r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: void reset(boolean,boolean)>(1, 1);
+
+        return;
+    }
+
+    private void checkAAD()
+    {
+        java.lang.IllegalStateException $r1, $r2;
+        org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305 r0;
+        int $i0;
+
+        r0 := @this: org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305;
+
+        $i0 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: int state>;
+
+        tableswitch($i0)
+        {
+            case 1: goto label2;
+            case 2: goto label3;
+            case 3: goto label5;
+            case 4: goto label4;
+            case 5: goto label1;
+            case 6: goto label3;
+            default: goto label5;
+        };
+
+     label1:
+        r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: int state> = 6;
+
+        goto label6;
+
+     label2:
+        r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: int state> = 2;
+
+        goto label6;
+
+     label3:
+        goto label6;
+
+     label4:
+        $r1 = new java.lang.IllegalStateException;
+
+        specialinvoke $r1.<java.lang.IllegalStateException: void <init>(java.lang.String)>("ChaCha20Poly1305 cannot be reused for encryption");
+
+        throw $r1;
+
+     label5:
+        $r2 = new java.lang.IllegalStateException;
+
+        specialinvoke $r2.<java.lang.IllegalStateException: void <init>()>();
+
+        throw $r2;
+
+     label6:
+        return;
+    }
+
+    private void checkData()
+    {
+        java.lang.IllegalStateException $r1, $r2;
+        org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305 r0;
+        int $i0;
+
+        r0 := @this: org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305;
+
+        $i0 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: int state>;
+
+        tableswitch($i0)
+        {
+            case 1: goto label2;
+            case 2: goto label2;
+            case 3: goto label3;
+            case 4: goto label4;
+            case 5: goto label1;
+            case 6: goto label1;
+            case 7: goto label3;
+            default: goto label5;
+        };
+
+     label1:
+        specialinvoke r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: void finishAAD(int)>(7);
+
+        goto label6;
+
+     label2:
+        specialinvoke r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: void finishAAD(int)>(3);
+
+        goto label6;
+
+     label3:
+        goto label6;
+
+     label4:
+        $r1 = new java.lang.IllegalStateException;
+
+        specialinvoke $r1.<java.lang.IllegalStateException: void <init>(java.lang.String)>("ChaCha20Poly1305 cannot be reused for encryption");
+
+        throw $r1;
+
+     label5:
+        $r2 = new java.lang.IllegalStateException;
+
+        specialinvoke $r2.<java.lang.IllegalStateException: void <init>()>();
+
+        throw $r2;
+
+     label6:
+        return;
+    }
+
+    private void finishAAD(int)
+    {
+        int i1;
+        long $l0;
+        org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305 r0;
+
+        r0 := @this: org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305;
+
+        i1 := @parameter0: int;
+
+        $l0 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: long aadCount>;
+
+        specialinvoke r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: void padMAC(long)>($l0);
+
+        r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: int state> = i1;
+
+        return;
+    }
+
+    private void finishData(int)
+    {
+        org.testcontainers.shaded.org.bouncycastle.crypto.Mac $r2, $r4;
+        byte[] r1, $r3;
+        org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305 r0;
+        long $l0, $l1, $l2;
+        int i3;
+
+        r0 := @this: org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305;
+
+        i3 := @parameter0: int;
+
+        $l0 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: long dataCount>;
+
+        specialinvoke r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: void padMAC(long)>($l0);
+
+        r1 = newarray (byte)[16];
+
+        $l1 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: long aadCount>;
+
+        staticinvoke <org.testcontainers.shaded.org.bouncycastle.util.Pack: void longToLittleEndian(long,byte[],int)>($l1, r1, 0);
+
+        $l2 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: long dataCount>;
+
+        staticinvoke <org.testcontainers.shaded.org.bouncycastle.util.Pack: void longToLittleEndian(long,byte[],int)>($l2, r1, 8);
+
+        $r2 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: org.testcontainers.shaded.org.bouncycastle.crypto.Mac poly1305>;
+
+        interfaceinvoke $r2.<org.testcontainers.shaded.org.bouncycastle.crypto.Mac: void update(byte[],int,int)>(r1, 0, 16);
+
+        $r4 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: org.testcontainers.shaded.org.bouncycastle.crypto.Mac poly1305>;
+
+        $r3 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: byte[] mac>;
+
+        interfaceinvoke $r4.<org.testcontainers.shaded.org.bouncycastle.crypto.Mac: int doFinal(byte[],int)>($r3, 0);
+
+        r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: int state> = i3;
+
+        return;
+    }
+
+    private long incrementCount(long, int, long)
+    {
+        java.lang.IllegalStateException $r2;
+        org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305 r1;
+        long l0, l1, $l3, $l4, $l5, $l6, $l8, $l9;
+        byte $b7;
+        int i2, $i10;
+
+        r1 := @this: org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305;
+
+        l0 := @parameter0: long;
+
+        i2 := @parameter1: int;
+
+        l1 := @parameter2: long;
+
+        $l6 = l0 + -9223372036854775808L;
+
+        $l3 = (long) i2;
+
+        $l4 = l1 - $l3;
+
+        $l5 = $l4 + -9223372036854775808L;
+
+        $b7 = $l6 cmp $l5;
+
+        $i10 = (int) $b7;
+
+        if $i10 <= 0 goto label1;
+
+        $r2 = new java.lang.IllegalStateException;
+
+        specialinvoke $r2.<java.lang.IllegalStateException: void <init>(java.lang.String)>("Limit exceeded");
+
+        throw $r2;
+
+     label1:
+        $l8 = (long) i2;
+
+        $l9 = l0 + $l8;
+
+        return $l9;
+    }
+
+    private void initMAC()
+    {
+        org.testcontainers.shaded.org.bouncycastle.crypto.Mac $r4;
+        java.lang.Throwable $r5;
+        byte[] r0;
+        org.testcontainers.shaded.org.bouncycastle.crypto.params.KeyParameter $r3;
+        org.testcontainers.shaded.org.bouncycastle.crypto.engines.ChaCha7539Engine $r2;
+        org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305 r1;
+
+        r1 := @this: org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305;
+
+        r0 = newarray (byte)[64];
+
+     label1:
+        $r2 = r1.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: org.testcontainers.shaded.org.bouncycastle.crypto.engines.ChaCha7539Engine chacha20>;
+
+        virtualinvoke $r2.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.ChaCha7539Engine: int processBytes(byte[],int,int,byte[],int)>(r0, 0, 64, r0, 0);
+
+        $r4 = r1.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: org.testcontainers.shaded.org.bouncycastle.crypto.Mac poly1305>;
+
+        $r3 = new org.testcontainers.shaded.org.bouncycastle.crypto.params.KeyParameter;
+
+        specialinvoke $r3.<org.testcontainers.shaded.org.bouncycastle.crypto.params.KeyParameter: void <init>(byte[],int,int)>(r0, 0, 32);
+
+        interfaceinvoke $r4.<org.testcontainers.shaded.org.bouncycastle.crypto.Mac: void init(org.testcontainers.shaded.org.bouncycastle.crypto.CipherParameters)>($r3);
+
+     label2:
+        staticinvoke <org.testcontainers.shaded.org.bouncycastle.util.Arrays: void clear(byte[])>(r0);
+
+        goto label4;
+
+     label3:
+        $r5 := @caughtexception;
+
+        staticinvoke <org.testcontainers.shaded.org.bouncycastle.util.Arrays: void clear(byte[])>(r0);
+
+        throw $r5;
+
+     label4:
+        return;
+
+        catch java.lang.Throwable from label1 to label2 with label3;
+    }
+
+    private void padMAC(long)
+    {
+        org.testcontainers.shaded.org.bouncycastle.crypto.Mac $r2;
+        byte[] $r1;
+        org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305 r0;
+        int $i1, i2, $i3;
+        long l0;
+
+        r0 := @this: org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305;
+
+        l0 := @parameter0: long;
+
+        $i1 = (int) l0;
+
+        i2 = $i1 % 16;
+
+        if 0 == i2 goto label1;
+
+        $r2 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: org.testcontainers.shaded.org.bouncycastle.crypto.Mac poly1305>;
+
+        $r1 = <org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: byte[] ZEROES>;
+
+        $i3 = 16 - i2;
+
+        interfaceinvoke $r2.<org.testcontainers.shaded.org.bouncycastle.crypto.Mac: void update(byte[],int,int)>($r1, 0, $i3);
+
+     label1:
+        return;
+    }
+
+    private void processData(byte[], int, int, byte[], int)
+    {
+        byte[] r0, r2;
+        org.testcontainers.shaded.org.bouncycastle.crypto.OutputLengthException $r4;
+        org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305 r1;
+        long $l5, $l6;
+        org.testcontainers.shaded.org.bouncycastle.crypto.engines.ChaCha7539Engine $r3;
+        int i0, i1, $i2, $i3, i4;
+
+        r1 := @this: org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305;
+
+        r2 := @parameter0: byte[];
+
+        i4 := @parameter1: int;
+
+        i1 := @parameter2: int;
+
+        r0 := @parameter3: byte[];
+
+        i0 := @parameter4: int;
+
+        $i2 = lengthof r0;
+
+        $i3 = $i2 - i1;
+
+        if i0 <= $i3 goto label1;
+
+        $r4 = new org.testcontainers.shaded.org.bouncycastle.crypto.OutputLengthException;
+
+        specialinvoke $r4.<org.testcontainers.shaded.org.bouncycastle.crypto.OutputLengthException: void <init>(java.lang.String)>("Output buffer too short");
+
+        throw $r4;
+
+     label1:
+        $r3 = r1.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: org.testcontainers.shaded.org.bouncycastle.crypto.engines.ChaCha7539Engine chacha20>;
+
+        virtualinvoke $r3.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.ChaCha7539Engine: int processBytes(byte[],int,int,byte[],int)>(r2, i4, i1, r0, i0);
+
+        $l5 = r1.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: long dataCount>;
+
+        $l6 = specialinvoke r1.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: long incrementCount(long,int,long)>($l5, i1, 274877906880L);
+
+        r1.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: long dataCount> = $l6;
+
+        return;
+    }
+
+    private void reset(boolean, boolean)
+    {
+        byte[] $r1, $r2, $r3, $r4, $r7;
+        java.lang.IllegalStateException $r6;
+        org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305 r0;
+        org.testcontainers.shaded.org.bouncycastle.crypto.engines.ChaCha7539Engine $r5;
+        int $i0, $i1;
+        boolean z0, z1;
+
+        r0 := @this: org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305;
+
+        z0 := @parameter0: boolean;
+
+        z1 := @parameter1: boolean;
+
+        $r1 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: byte[] buf>;
+
+        staticinvoke <org.testcontainers.shaded.org.bouncycastle.util.Arrays: void clear(byte[])>($r1);
+
+        if z0 == false goto label1;
+
+        $r7 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: byte[] mac>;
+
+        staticinvoke <org.testcontainers.shaded.org.bouncycastle.util.Arrays: void clear(byte[])>($r7);
+
+     label1:
+        r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: long aadCount> = 0L;
+
+        r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: long dataCount> = 0L;
+
+        r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: int bufPos> = 0;
+
+        $i0 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: int state>;
+
+        tableswitch($i0)
+        {
+            case 1: goto label2;
+            case 2: goto label4;
+            case 3: goto label4;
+            case 4: goto label4;
+            case 5: goto label2;
+            case 6: goto label3;
+            case 7: goto label3;
+            case 8: goto label3;
+            default: goto label5;
+        };
+
+     label2:
+        goto label6;
+
+     label3:
+        r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: int state> = 5;
+
+        goto label6;
+
+     label4:
+        r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: int state> = 4;
+
+        return;
+
+     label5:
+        $r6 = new java.lang.IllegalStateException;
+
+        specialinvoke $r6.<java.lang.IllegalStateException: void <init>()>();
+
+        throw $r6;
+
+     label6:
+        if z1 == false goto label7;
+
+        $r5 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: org.testcontainers.shaded.org.bouncycastle.crypto.engines.ChaCha7539Engine chacha20>;
+
+        virtualinvoke $r5.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.ChaCha7539Engine: void reset()>();
+
+     label7:
+        specialinvoke r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: void initMAC()>();
+
+        $r2 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: byte[] initialAAD>;
+
+        if null == $r2 goto label8;
+
+        $r4 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: byte[] initialAAD>;
+
+        $r3 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: byte[] initialAAD>;
+
+        $i1 = lengthof $r3;
+
+        virtualinvoke r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: void processAADBytes(byte[],int,int)>($r4, 0, $i1);
+
+     label8:
+        return;
+    }
+
+    static void <clinit>()
+    {
+        byte[] $r0;
+
+        <org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: long DATA_LIMIT> = 274877906880L;
+
+        <org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: long AAD_LIMIT> = -1L;
+
+        <org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: int MAC_SIZE> = 16;
+
+        <org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: int NONCE_SIZE> = 12;
+
+        <org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: int KEY_SIZE> = 32;
+
+        <org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: int BUF_SIZE> = 64;
+
+        $r0 = newarray (byte)[15];
+
+        <org.testcontainers.shaded.org.bouncycastle.crypto.modes.ChaCha20Poly1305: byte[] ZEROES> = $r0;
+
+        return;
+    }
+}

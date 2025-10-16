@@ -1,0 +1,977 @@
+public final class okhttp3.internal.connection.RealConnectionPool extends java.lang.Object
+{
+    private final long keepAliveDurationNs;
+    private final okhttp3.internal.concurrent.TaskQueue cleanupQueue;
+    private final okhttp3.internal.connection.RealConnectionPool$cleanupTask$1 cleanupTask;
+    private final java.util.concurrent.ConcurrentLinkedQueue connections;
+    private final int maxIdleConnections;
+    public static final okhttp3.internal.connection.RealConnectionPool$Companion Companion;
+
+    public final int idleConnectionCount()
+    {
+        java.lang.Throwable $r7;
+        okhttp3.internal.connection.RealConnectionPool r0;
+        java.util.Iterator $r6;
+        java.util.Collection $r5;
+        java.lang.Iterable $r2;
+        java.util.List $r4;
+        int $i0, i1;
+        java.lang.Object r3;
+        okhttp3.internal.connection.RealConnection r8;
+        java.util.concurrent.ConcurrentLinkedQueue $r1;
+        boolean $z0, $z1, $z2, z3;
+
+        r0 := @this: okhttp3.internal.connection.RealConnectionPool;
+
+        $r1 = r0.<okhttp3.internal.connection.RealConnectionPool: java.util.concurrent.ConcurrentLinkedQueue connections>;
+
+        $r2 = (java.lang.Iterable) $r1;
+
+        $z0 = $r2 instanceof java.util.Collection;
+
+        if $z0 == false goto label01;
+
+        $r5 = (java.util.Collection) $r2;
+
+        $z1 = interfaceinvoke $r5.<java.util.Collection: boolean isEmpty()>();
+
+        if $z1 == false goto label01;
+
+        $i0 = 0;
+
+        goto label10;
+
+     label01:
+        i1 = 0;
+
+        $r6 = interfaceinvoke $r2.<java.lang.Iterable: java.util.Iterator iterator()>();
+
+     label02:
+        $z2 = interfaceinvoke $r6.<java.util.Iterator: boolean hasNext()>();
+
+        if $z2 == false goto label09;
+
+        r3 = interfaceinvoke $r6.<java.util.Iterator: java.lang.Object next()>();
+
+        r8 = (okhttp3.internal.connection.RealConnection) r3;
+
+        staticinvoke <kotlin.jvm.internal.Intrinsics: void checkNotNullExpressionValue(java.lang.Object,java.lang.String)>(r8, "it");
+
+        entermonitor r8;
+
+     label03:
+        $r4 = virtualinvoke r8.<okhttp3.internal.connection.RealConnection: java.util.List getCalls()>();
+
+        z3 = interfaceinvoke $r4.<java.util.List: boolean isEmpty()>();
+
+     label04:
+        exitmonitor r8;
+
+        goto label07;
+
+     label05:
+        $r7 := @caughtexception;
+
+     label06:
+        exitmonitor r8;
+
+        throw $r7;
+
+     label07:
+        if z3 == false goto label08;
+
+        i1 = i1 + 1;
+
+        if i1 >= 0 goto label08;
+
+        staticinvoke <kotlin.collections.CollectionsKt: void throwCountOverflow()>();
+
+     label08:
+        goto label02;
+
+     label09:
+        $i0 = i1;
+
+     label10:
+        return $i0;
+
+        catch java.lang.Throwable from label03 to label04 with label05;
+        catch java.lang.Throwable from label05 to label06 with label05;
+    }
+
+    public final int connectionCount()
+    {
+        int $i0;
+        okhttp3.internal.connection.RealConnectionPool r0;
+        java.util.concurrent.ConcurrentLinkedQueue $r1;
+
+        r0 := @this: okhttp3.internal.connection.RealConnectionPool;
+
+        $r1 = r0.<okhttp3.internal.connection.RealConnectionPool: java.util.concurrent.ConcurrentLinkedQueue connections>;
+
+        $i0 = virtualinvoke $r1.<java.util.concurrent.ConcurrentLinkedQueue: int size()>();
+
+        return $i0;
+    }
+
+    public final boolean callAcquirePooledConnection(okhttp3.Address, okhttp3.internal.connection.RealCall, java.util.List, boolean)
+    {
+        java.lang.Throwable $r9;
+        okhttp3.internal.connection.RealConnectionPool r2;
+        java.util.Iterator r4;
+        okhttp3.Address r0;
+        okhttp3.internal.connection.RealCall r1;
+        java.util.List r7;
+        kotlin.Unit $r8;
+        java.lang.Object $r5;
+        okhttp3.internal.connection.RealConnection r6;
+        java.util.concurrent.ConcurrentLinkedQueue $r3;
+        boolean $z0, z1, $z2, $z3;
+
+        r2 := @this: okhttp3.internal.connection.RealConnectionPool;
+
+        r0 := @parameter0: okhttp3.Address;
+
+        r1 := @parameter1: okhttp3.internal.connection.RealCall;
+
+        r7 := @parameter2: java.util.List;
+
+        z1 := @parameter3: boolean;
+
+        staticinvoke <kotlin.jvm.internal.Intrinsics: void checkNotNullParameter(java.lang.Object,java.lang.String)>(r0, "address");
+
+        staticinvoke <kotlin.jvm.internal.Intrinsics: void checkNotNullParameter(java.lang.Object,java.lang.String)>(r1, "call");
+
+        $r3 = r2.<okhttp3.internal.connection.RealConnectionPool: java.util.concurrent.ConcurrentLinkedQueue connections>;
+
+        r4 = virtualinvoke $r3.<java.util.concurrent.ConcurrentLinkedQueue: java.util.Iterator iterator()>();
+
+     label01:
+        $z0 = interfaceinvoke r4.<java.util.Iterator: boolean hasNext()>();
+
+        if $z0 == false goto label11;
+
+        $r5 = interfaceinvoke r4.<java.util.Iterator: java.lang.Object next()>();
+
+        r6 = (okhttp3.internal.connection.RealConnection) $r5;
+
+        staticinvoke <kotlin.jvm.internal.Intrinsics: void checkNotNullExpressionValue(java.lang.Object,java.lang.String)>(r6, "connection");
+
+        entermonitor r6;
+
+     label02:
+        if z1 == false goto label03;
+
+        $z3 = virtualinvoke r6.<okhttp3.internal.connection.RealConnection: boolean isMultiplexed$okhttp()>();
+
+        if $z3 != 0 goto label03;
+
+        goto label06;
+
+     label03:
+        $z2 = virtualinvoke r6.<okhttp3.internal.connection.RealConnection: boolean isEligible$okhttp(okhttp3.Address,java.util.List)>(r0, r7);
+
+        if $z2 != 0 goto label04;
+
+        goto label06;
+
+     label04:
+        virtualinvoke r1.<okhttp3.internal.connection.RealCall: void acquireConnectionNoEvents(okhttp3.internal.connection.RealConnection)>(r6);
+
+     label05:
+        exitmonitor r6;
+
+        return 1;
+
+     label06:
+        $r8 = <kotlin.Unit: kotlin.Unit INSTANCE>;
+
+     label07:
+        exitmonitor r6;
+
+        goto label10;
+
+     label08:
+        $r9 := @caughtexception;
+
+     label09:
+        exitmonitor r6;
+
+        throw $r9;
+
+     label10:
+        goto label01;
+
+     label11:
+        return 0;
+
+        catch java.lang.Throwable from label02 to label05 with label08;
+        catch java.lang.Throwable from label06 to label07 with label08;
+        catch java.lang.Throwable from label08 to label09 with label08;
+    }
+
+    public final void put(okhttp3.internal.connection.RealConnection)
+    {
+        java.lang.Throwable $r15;
+        okhttp3.internal.connection.RealConnectionPool r1;
+        okhttp3.internal.concurrent.TaskQueue $r5;
+        okhttp3.internal.connection.RealConnectionPool$cleanupTask$1 $r3;
+        java.lang.AssertionError $r6;
+        java.lang.Thread $r8;
+        java.lang.String $r9, $r14;
+        boolean $z0, $z1;
+        okhttp3.internal.concurrent.Task $r4;
+        java.lang.StringBuilder $r7, $r10, $r11, $r12, $r13;
+        okhttp3.internal.connection.RealConnection r0;
+        java.util.concurrent.ConcurrentLinkedQueue $r2;
+
+        r1 := @this: okhttp3.internal.connection.RealConnectionPool;
+
+        r0 := @parameter0: okhttp3.internal.connection.RealConnection;
+
+        staticinvoke <kotlin.jvm.internal.Intrinsics: void checkNotNullParameter(java.lang.Object,java.lang.String)>(r0, "connection");
+
+        $z0 = <okhttp3.internal.Util: boolean assertionsEnabled>;
+
+        if $z0 == false goto label1;
+
+        $z1 = staticinvoke <java.lang.Thread: boolean holdsLock(java.lang.Object)>(r0);
+
+        if $z1 != 0 goto label1;
+
+        $r6 = new java.lang.AssertionError;
+
+        $r7 = new java.lang.StringBuilder;
+
+        specialinvoke $r7.<java.lang.StringBuilder: void <init>()>();
+
+        $r10 = virtualinvoke $r7.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("Thread ");
+
+        $r8 = staticinvoke <java.lang.Thread: java.lang.Thread currentThread()>();
+
+        staticinvoke <kotlin.jvm.internal.Intrinsics: void checkNotNullExpressionValue(java.lang.Object,java.lang.String)>($r8, "Thread.currentThread()");
+
+        $r9 = virtualinvoke $r8.<java.lang.Thread: java.lang.String getName()>();
+
+        $r11 = virtualinvoke $r10.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r9);
+
+        $r12 = virtualinvoke $r11.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(" MUST hold lock on ");
+
+        $r13 = virtualinvoke $r12.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.Object)>(r0);
+
+        $r14 = virtualinvoke $r13.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        specialinvoke $r6.<java.lang.AssertionError: void <init>(java.lang.Object)>($r14);
+
+        $r15 = (java.lang.Throwable) $r6;
+
+        throw $r15;
+
+     label1:
+        $r2 = r1.<okhttp3.internal.connection.RealConnectionPool: java.util.concurrent.ConcurrentLinkedQueue connections>;
+
+        virtualinvoke $r2.<java.util.concurrent.ConcurrentLinkedQueue: boolean add(java.lang.Object)>(r0);
+
+        $r5 = r1.<okhttp3.internal.connection.RealConnectionPool: okhttp3.internal.concurrent.TaskQueue cleanupQueue>;
+
+        $r3 = r1.<okhttp3.internal.connection.RealConnectionPool: okhttp3.internal.connection.RealConnectionPool$cleanupTask$1 cleanupTask>;
+
+        $r4 = (okhttp3.internal.concurrent.Task) $r3;
+
+        staticinvoke <okhttp3.internal.concurrent.TaskQueue: void schedule$default(okhttp3.internal.concurrent.TaskQueue,okhttp3.internal.concurrent.Task,long,int,java.lang.Object)>($r5, $r4, 0L, 2, null);
+
+        return;
+    }
+
+    public final boolean connectionBecameIdle(okhttp3.internal.connection.RealConnection)
+    {
+        java.lang.Throwable $r17;
+        okhttp3.internal.connection.RealConnectionPool r1;
+        okhttp3.internal.concurrent.TaskQueue $r4, $r7;
+        okhttp3.internal.connection.RealConnectionPool$cleanupTask$1 $r5;
+        java.lang.AssertionError $r8;
+        java.lang.Thread $r10;
+        int $i0;
+        java.lang.String $r11, $r16;
+        boolean $z0, $z1, $z2, $z3, $z4;
+        okhttp3.internal.concurrent.Task $r6;
+        java.lang.StringBuilder $r9, $r12, $r13, $r14, $r15;
+        okhttp3.internal.connection.RealConnection r0;
+        java.util.concurrent.ConcurrentLinkedQueue $r2, $r3;
+
+        r1 := @this: okhttp3.internal.connection.RealConnectionPool;
+
+        r0 := @parameter0: okhttp3.internal.connection.RealConnection;
+
+        staticinvoke <kotlin.jvm.internal.Intrinsics: void checkNotNullParameter(java.lang.Object,java.lang.String)>(r0, "connection");
+
+        $z0 = <okhttp3.internal.Util: boolean assertionsEnabled>;
+
+        if $z0 == false goto label1;
+
+        $z3 = staticinvoke <java.lang.Thread: boolean holdsLock(java.lang.Object)>(r0);
+
+        if $z3 != 0 goto label1;
+
+        $r8 = new java.lang.AssertionError;
+
+        $r9 = new java.lang.StringBuilder;
+
+        specialinvoke $r9.<java.lang.StringBuilder: void <init>()>();
+
+        $r12 = virtualinvoke $r9.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("Thread ");
+
+        $r10 = staticinvoke <java.lang.Thread: java.lang.Thread currentThread()>();
+
+        staticinvoke <kotlin.jvm.internal.Intrinsics: void checkNotNullExpressionValue(java.lang.Object,java.lang.String)>($r10, "Thread.currentThread()");
+
+        $r11 = virtualinvoke $r10.<java.lang.Thread: java.lang.String getName()>();
+
+        $r13 = virtualinvoke $r12.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r11);
+
+        $r14 = virtualinvoke $r13.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(" MUST hold lock on ");
+
+        $r15 = virtualinvoke $r14.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.Object)>(r0);
+
+        $r16 = virtualinvoke $r15.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        specialinvoke $r8.<java.lang.AssertionError: void <init>(java.lang.Object)>($r16);
+
+        $r17 = (java.lang.Throwable) $r8;
+
+        throw $r17;
+
+     label1:
+        $z1 = virtualinvoke r0.<okhttp3.internal.connection.RealConnection: boolean getNoNewExchanges()>();
+
+        if $z1 != 0 goto label2;
+
+        $i0 = r1.<okhttp3.internal.connection.RealConnectionPool: int maxIdleConnections>;
+
+        if $i0 != 0 goto label4;
+
+     label2:
+        virtualinvoke r0.<okhttp3.internal.connection.RealConnection: void setNoNewExchanges(boolean)>(1);
+
+        $r2 = r1.<okhttp3.internal.connection.RealConnectionPool: java.util.concurrent.ConcurrentLinkedQueue connections>;
+
+        virtualinvoke $r2.<java.util.concurrent.ConcurrentLinkedQueue: boolean remove(java.lang.Object)>(r0);
+
+        $r3 = r1.<okhttp3.internal.connection.RealConnectionPool: java.util.concurrent.ConcurrentLinkedQueue connections>;
+
+        $z2 = virtualinvoke $r3.<java.util.concurrent.ConcurrentLinkedQueue: boolean isEmpty()>();
+
+        if $z2 == false goto label3;
+
+        $r4 = r1.<okhttp3.internal.connection.RealConnectionPool: okhttp3.internal.concurrent.TaskQueue cleanupQueue>;
+
+        virtualinvoke $r4.<okhttp3.internal.concurrent.TaskQueue: void cancelAll()>();
+
+     label3:
+        $z4 = 1;
+
+        goto label5;
+
+     label4:
+        $r7 = r1.<okhttp3.internal.connection.RealConnectionPool: okhttp3.internal.concurrent.TaskQueue cleanupQueue>;
+
+        $r5 = r1.<okhttp3.internal.connection.RealConnectionPool: okhttp3.internal.connection.RealConnectionPool$cleanupTask$1 cleanupTask>;
+
+        $r6 = (okhttp3.internal.concurrent.Task) $r5;
+
+        staticinvoke <okhttp3.internal.concurrent.TaskQueue: void schedule$default(okhttp3.internal.concurrent.TaskQueue,okhttp3.internal.concurrent.Task,long,int,java.lang.Object)>($r7, $r6, 0L, 2, null);
+
+        $z4 = 0;
+
+     label5:
+        return $z4;
+    }
+
+    public final void evictAll()
+    {
+        java.lang.Throwable $r8;
+        java.net.Socket $r9;
+        okhttp3.internal.connection.RealConnectionPool r0;
+        java.util.Iterator $r2;
+        okhttp3.internal.concurrent.TaskQueue $r4;
+        java.util.List $r7;
+        java.lang.Object $r5;
+        okhttp3.internal.connection.RealConnection r6;
+        java.util.concurrent.ConcurrentLinkedQueue $r1, $r3;
+        boolean $z0, $z1, $z2;
+
+        r0 := @this: okhttp3.internal.connection.RealConnectionPool;
+
+        $r1 = r0.<okhttp3.internal.connection.RealConnectionPool: java.util.concurrent.ConcurrentLinkedQueue connections>;
+
+        $r2 = virtualinvoke $r1.<java.util.concurrent.ConcurrentLinkedQueue: java.util.Iterator iterator()>();
+
+        staticinvoke <kotlin.jvm.internal.Intrinsics: void checkNotNullExpressionValue(java.lang.Object,java.lang.String)>($r2, "connections.iterator()");
+
+     label01:
+        $z0 = interfaceinvoke $r2.<java.util.Iterator: boolean hasNext()>();
+
+        if $z0 == false goto label09;
+
+        $r5 = interfaceinvoke $r2.<java.util.Iterator: java.lang.Object next()>();
+
+        r6 = (okhttp3.internal.connection.RealConnection) $r5;
+
+        staticinvoke <kotlin.jvm.internal.Intrinsics: void checkNotNullExpressionValue(java.lang.Object,java.lang.String)>(r6, "connection");
+
+        entermonitor r6;
+
+     label02:
+        $r7 = virtualinvoke r6.<okhttp3.internal.connection.RealConnection: java.util.List getCalls()>();
+
+        $z2 = interfaceinvoke $r7.<java.util.List: boolean isEmpty()>();
+
+        if $z2 == false goto label03;
+
+        interfaceinvoke $r2.<java.util.Iterator: void remove()>();
+
+        virtualinvoke r6.<okhttp3.internal.connection.RealConnection: void setNoNewExchanges(boolean)>(1);
+
+        $r9 = virtualinvoke r6.<okhttp3.internal.connection.RealConnection: java.net.Socket socket()>();
+
+        goto label04;
+
+     label03:
+        $r9 = null;
+
+     label04:
+        exitmonitor r6;
+
+        goto label07;
+
+     label05:
+        $r8 := @caughtexception;
+
+     label06:
+        exitmonitor r6;
+
+        throw $r8;
+
+     label07:
+        if $r9 == null goto label08;
+
+        staticinvoke <okhttp3.internal.Util: void closeQuietly(java.net.Socket)>($r9);
+
+        goto label08;
+
+     label08:
+        goto label01;
+
+     label09:
+        $r3 = r0.<okhttp3.internal.connection.RealConnectionPool: java.util.concurrent.ConcurrentLinkedQueue connections>;
+
+        $z1 = virtualinvoke $r3.<java.util.concurrent.ConcurrentLinkedQueue: boolean isEmpty()>();
+
+        if $z1 == false goto label10;
+
+        $r4 = r0.<okhttp3.internal.connection.RealConnectionPool: okhttp3.internal.concurrent.TaskQueue cleanupQueue>;
+
+        virtualinvoke $r4.<okhttp3.internal.concurrent.TaskQueue: void cancelAll()>();
+
+     label10:
+        return;
+
+        catch java.lang.Throwable from label02 to label04 with label05;
+        catch java.lang.Throwable from label05 to label06 with label05;
+    }
+
+    public final long cleanup(long)
+    {
+        okhttp3.internal.connection.RealConnectionPool r0;
+        okhttp3.internal.concurrent.TaskQueue $r6;
+        byte $b1, $b5, $b13;
+        boolean $z0, $z1, $z2, $z3;
+        java.util.Collection $r7;
+        java.util.List $r2;
+        kotlin.Unit $r14;
+        okhttp3.internal.connection.RealConnection r11, r13, r15;
+        java.util.concurrent.ConcurrentLinkedQueue $r1, $r3, $r5;
+        java.lang.Throwable $r9, $r10;
+        java.net.Socket $r4;
+        long $l0, $l2, l3, $l4, $l7, $l8, $l9, $l11, l12, l16;
+        int $i6, $i10, i14, i15, i17, $i18, $i19;
+        java.util.Iterator r12;
+        java.lang.Object $r8;
+
+        r0 := @this: okhttp3.internal.connection.RealConnectionPool;
+
+        l3 := @parameter0: long;
+
+        i14 = 0;
+
+        i15 = 0;
+
+        r11 = (okhttp3.internal.connection.RealConnection) null;
+
+        l16 = -9223372036854775808L;
+
+        $r1 = r0.<okhttp3.internal.connection.RealConnectionPool: java.util.concurrent.ConcurrentLinkedQueue connections>;
+
+        r12 = virtualinvoke $r1.<java.util.concurrent.ConcurrentLinkedQueue: java.util.Iterator iterator()>();
+
+     label01:
+        $z0 = interfaceinvoke r12.<java.util.Iterator: boolean hasNext()>();
+
+        if $z0 == false goto label09;
+
+        $r8 = interfaceinvoke r12.<java.util.Iterator: java.lang.Object next()>();
+
+        r13 = (okhttp3.internal.connection.RealConnection) $r8;
+
+        staticinvoke <kotlin.jvm.internal.Intrinsics: void checkNotNullExpressionValue(java.lang.Object,java.lang.String)>(r13, "connection");
+
+        entermonitor r13;
+
+     label02:
+        $i10 = specialinvoke r0.<okhttp3.internal.connection.RealConnectionPool: int pruneAndGetAllocationCount(okhttp3.internal.connection.RealConnection,long)>(r13, l3);
+
+        if $i10 <= 0 goto label03;
+
+        i17 = i14;
+
+        i14 = i14 + 1;
+
+        staticinvoke <java.lang.Integer: java.lang.Integer valueOf(int)>(i17);
+
+        goto label05;
+
+     label03:
+        i15 = i15 + 1;
+
+        $l11 = virtualinvoke r13.<okhttp3.internal.connection.RealConnection: long getIdleAtNs$okhttp()>();
+
+        l12 = l3 - $l11;
+
+        $b13 = l12 cmp l16;
+
+        $i18 = (int) $b13;
+
+        if $i18 <= 0 goto label04;
+
+        l16 = l12;
+
+        r11 = r13;
+
+        $r14 = <kotlin.Unit: kotlin.Unit INSTANCE>;
+
+        goto label05;
+
+     label04:
+        $r14 = <kotlin.Unit: kotlin.Unit INSTANCE>;
+
+     label05:
+        exitmonitor r13;
+
+        goto label08;
+
+     label06:
+        $r10 := @caughtexception;
+
+     label07:
+        exitmonitor r13;
+
+        throw $r10;
+
+     label08:
+        goto label01;
+
+     label09:
+        $l0 = r0.<okhttp3.internal.connection.RealConnectionPool: long keepAliveDurationNs>;
+
+        $b1 = l16 cmp $l0;
+
+        $i19 = (int) $b1;
+
+        if $i19 >= 0 goto label10;
+
+        $i6 = r0.<okhttp3.internal.connection.RealConnectionPool: int maxIdleConnections>;
+
+        if i15 <= $i6 goto label23;
+
+     label10:
+        staticinvoke <kotlin.jvm.internal.Intrinsics: void checkNotNull(java.lang.Object)>(r11);
+
+        r15 = r11;
+
+        entermonitor r11;
+
+     label11:
+        $r2 = virtualinvoke r11.<okhttp3.internal.connection.RealConnection: java.util.List getCalls()>();
+
+        $r7 = (java.util.Collection) $r2;
+
+        $z1 = interfaceinvoke $r7.<java.util.Collection: boolean isEmpty()>();
+
+        if $z1 != 0 goto label12;
+
+        $z3 = 1;
+
+        goto label13;
+
+     label12:
+        $z3 = 0;
+
+     label13:
+        if $z3 == false goto label15;
+
+     label14:
+        exitmonitor r15;
+
+        return 0L;
+
+     label15:
+        $l2 = virtualinvoke r15.<okhttp3.internal.connection.RealConnection: long getIdleAtNs$okhttp()>();
+
+        $l4 = $l2 + l16;
+
+        $b5 = $l4 cmp l3;
+
+        if $b5 == false goto label17;
+
+     label16:
+        exitmonitor r15;
+
+        return 0L;
+
+     label17:
+        virtualinvoke r15.<okhttp3.internal.connection.RealConnection: void setNoNewExchanges(boolean)>(1);
+
+        $r3 = r0.<okhttp3.internal.connection.RealConnectionPool: java.util.concurrent.ConcurrentLinkedQueue connections>;
+
+        virtualinvoke $r3.<java.util.concurrent.ConcurrentLinkedQueue: boolean remove(java.lang.Object)>(r11);
+
+     label18:
+        exitmonitor r15;
+
+        goto label21;
+
+     label19:
+        $r9 := @caughtexception;
+
+     label20:
+        exitmonitor r15;
+
+        throw $r9;
+
+     label21:
+        $r4 = virtualinvoke r15.<okhttp3.internal.connection.RealConnection: java.net.Socket socket()>();
+
+        staticinvoke <okhttp3.internal.Util: void closeQuietly(java.net.Socket)>($r4);
+
+        $r5 = r0.<okhttp3.internal.connection.RealConnectionPool: java.util.concurrent.ConcurrentLinkedQueue connections>;
+
+        $z2 = virtualinvoke $r5.<java.util.concurrent.ConcurrentLinkedQueue: boolean isEmpty()>();
+
+        if $z2 == false goto label22;
+
+        $r6 = r0.<okhttp3.internal.connection.RealConnectionPool: okhttp3.internal.concurrent.TaskQueue cleanupQueue>;
+
+        virtualinvoke $r6.<okhttp3.internal.concurrent.TaskQueue: void cancelAll()>();
+
+     label22:
+        return 0L;
+
+     label23:
+        if i15 <= 0 goto label24;
+
+        $l8 = r0.<okhttp3.internal.connection.RealConnectionPool: long keepAliveDurationNs>;
+
+        $l9 = $l8 - l16;
+
+        return $l9;
+
+     label24:
+        if i14 <= 0 goto label25;
+
+        $l7 = r0.<okhttp3.internal.connection.RealConnectionPool: long keepAliveDurationNs>;
+
+        return $l7;
+
+     label25:
+        return -1L;
+
+        catch java.lang.Throwable from label02 to label05 with label06;
+        catch java.lang.Throwable from label06 to label07 with label06;
+        catch java.lang.Throwable from label11 to label14 with label19;
+        catch java.lang.Throwable from label15 to label16 with label19;
+        catch java.lang.Throwable from label17 to label18 with label19;
+        catch java.lang.Throwable from label19 to label20 with label19;
+    }
+
+    private final int pruneAndGetAllocationCount(okhttp3.internal.connection.RealConnection, long)
+    {
+        okhttp3.internal.connection.RealConnectionPool r17;
+        java.lang.NullPointerException $r18;
+        okhttp3.Address $r7;
+        okhttp3.Route $r6;
+        java.lang.Thread $r22;
+        boolean $z0, $z1, $z2;
+        okhttp3.internal.platform.Platform$Companion $r14;
+        java.lang.ref.Reference r2;
+        java.util.List $r19;
+        java.lang.StringBuilder $r5, $r9, $r10, $r11, $r12, $r21, $r24, $r25, $r26, $r27;
+        okhttp3.HttpUrl $r8;
+        okhttp3.internal.connection.RealConnection r0;
+        okhttp3.internal.platform.Platform $r16;
+        java.lang.Throwable $r29;
+        long l1, $l2, $l3;
+        java.lang.AssertionError $r20;
+        int $i0, $i4, $i5;
+        java.lang.String r13, $r23, $r28;
+        okhttp3.internal.connection.RealCall$CallReference r4;
+        java.lang.Object $r1, $r3, $r15;
+
+        r17 := @this: okhttp3.internal.connection.RealConnectionPool;
+
+        r0 := @parameter0: okhttp3.internal.connection.RealConnection;
+
+        l1 := @parameter1: long;
+
+        $z0 = <okhttp3.internal.Util: boolean assertionsEnabled>;
+
+        if $z0 == false goto label1;
+
+        $z2 = staticinvoke <java.lang.Thread: boolean holdsLock(java.lang.Object)>(r0);
+
+        if $z2 != 0 goto label1;
+
+        $r20 = new java.lang.AssertionError;
+
+        $r21 = new java.lang.StringBuilder;
+
+        specialinvoke $r21.<java.lang.StringBuilder: void <init>()>();
+
+        $r24 = virtualinvoke $r21.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("Thread ");
+
+        $r22 = staticinvoke <java.lang.Thread: java.lang.Thread currentThread()>();
+
+        staticinvoke <kotlin.jvm.internal.Intrinsics: void checkNotNullExpressionValue(java.lang.Object,java.lang.String)>($r22, "Thread.currentThread()");
+
+        $r23 = virtualinvoke $r22.<java.lang.Thread: java.lang.String getName()>();
+
+        $r25 = virtualinvoke $r24.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r23);
+
+        $r26 = virtualinvoke $r25.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(" MUST hold lock on ");
+
+        $r27 = virtualinvoke $r26.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.Object)>(r0);
+
+        $r28 = virtualinvoke $r27.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        specialinvoke $r20.<java.lang.AssertionError: void <init>(java.lang.Object)>($r28);
+
+        $r29 = (java.lang.Throwable) $r20;
+
+        throw $r29;
+
+     label1:
+        $r19 = virtualinvoke r0.<okhttp3.internal.connection.RealConnection: java.util.List getCalls()>();
+
+        $i4 = 0;
+
+     label2:
+        $i5 = interfaceinvoke $r19.<java.util.List: int size()>();
+
+        if $i4 >= $i5 goto label6;
+
+        $r1 = interfaceinvoke $r19.<java.util.List: java.lang.Object get(int)>($i4);
+
+        r2 = (java.lang.ref.Reference) $r1;
+
+        $r3 = virtualinvoke r2.<java.lang.ref.Reference: java.lang.Object get()>();
+
+        if $r3 == null goto label3;
+
+        $i4 = $i4 + 1;
+
+        goto label2;
+
+     label3:
+        if r2 != null goto label4;
+
+        $r18 = new java.lang.NullPointerException;
+
+        specialinvoke $r18.<java.lang.NullPointerException: void <init>(java.lang.String)>("null cannot be cast to non-null type okhttp3.internal.connection.RealCall.CallReference");
+
+        throw $r18;
+
+     label4:
+        r4 = (okhttp3.internal.connection.RealCall$CallReference) r2;
+
+        $r5 = new java.lang.StringBuilder;
+
+        specialinvoke $r5.<java.lang.StringBuilder: void <init>()>();
+
+        $r9 = virtualinvoke $r5.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("A connection to ");
+
+        $r6 = virtualinvoke r0.<okhttp3.internal.connection.RealConnection: okhttp3.Route route()>();
+
+        $r7 = virtualinvoke $r6.<okhttp3.Route: okhttp3.Address address()>();
+
+        $r8 = virtualinvoke $r7.<okhttp3.Address: okhttp3.HttpUrl url()>();
+
+        $r10 = virtualinvoke $r9.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.Object)>($r8);
+
+        $r11 = virtualinvoke $r10.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(" was leaked. ");
+
+        $r12 = virtualinvoke $r11.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("Did you forget to close a response body?");
+
+        r13 = virtualinvoke $r12.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        $r14 = <okhttp3.internal.platform.Platform: okhttp3.internal.platform.Platform$Companion Companion>;
+
+        $r16 = virtualinvoke $r14.<okhttp3.internal.platform.Platform$Companion: okhttp3.internal.platform.Platform get()>();
+
+        $r15 = virtualinvoke r4.<okhttp3.internal.connection.RealCall$CallReference: java.lang.Object getCallStackTrace()>();
+
+        virtualinvoke $r16.<okhttp3.internal.platform.Platform: void logCloseableLeak(java.lang.String,java.lang.Object)>(r13, $r15);
+
+        interfaceinvoke $r19.<java.util.List: java.lang.Object remove(int)>($i4);
+
+        virtualinvoke r0.<okhttp3.internal.connection.RealConnection: void setNoNewExchanges(boolean)>(1);
+
+        $z1 = interfaceinvoke $r19.<java.util.List: boolean isEmpty()>();
+
+        if $z1 == false goto label5;
+
+        $l2 = r17.<okhttp3.internal.connection.RealConnectionPool: long keepAliveDurationNs>;
+
+        $l3 = l1 - $l2;
+
+        virtualinvoke r0.<okhttp3.internal.connection.RealConnection: void setIdleAtNs$okhttp(long)>($l3);
+
+        return 0;
+
+     label5:
+        goto label2;
+
+     label6:
+        $i0 = interfaceinvoke $r19.<java.util.List: int size()>();
+
+        return $i0;
+    }
+
+    public void <init>(okhttp3.internal.concurrent.TaskRunner, int, long, java.util.concurrent.TimeUnit)
+    {
+        java.lang.Throwable $r16;
+        okhttp3.internal.connection.RealConnectionPool r2;
+        okhttp3.internal.concurrent.TaskQueue $r3;
+        long l1, $l2;
+        okhttp3.internal.connection.RealConnectionPool$cleanupTask$1 $r19;
+        byte $b3;
+        int i0, $i4;
+        java.lang.String $r6, $r9, $r15, r17;
+        boolean $z0;
+        java.lang.IllegalArgumentException $r22;
+        java.util.concurrent.TimeUnit r1;
+        java.lang.StringBuilder $r7, $r8, $r12, $r13, $r18, $r21;
+        okhttp3.internal.concurrent.TaskRunner r0;
+        java.util.concurrent.ConcurrentLinkedQueue $r20;
+
+        r2 := @this: okhttp3.internal.connection.RealConnectionPool;
+
+        r0 := @parameter0: okhttp3.internal.concurrent.TaskRunner;
+
+        i0 := @parameter1: int;
+
+        l1 := @parameter2: long;
+
+        r1 := @parameter3: java.util.concurrent.TimeUnit;
+
+        staticinvoke <kotlin.jvm.internal.Intrinsics: void checkNotNullParameter(java.lang.Object,java.lang.String)>(r0, "taskRunner");
+
+        staticinvoke <kotlin.jvm.internal.Intrinsics: void checkNotNullParameter(java.lang.Object,java.lang.String)>(r1, "timeUnit");
+
+        specialinvoke r2.<java.lang.Object: void <init>()>();
+
+        r2.<okhttp3.internal.connection.RealConnectionPool: int maxIdleConnections> = i0;
+
+        $l2 = virtualinvoke r1.<java.util.concurrent.TimeUnit: long toNanos(long)>(l1);
+
+        r2.<okhttp3.internal.connection.RealConnectionPool: long keepAliveDurationNs> = $l2;
+
+        $r3 = virtualinvoke r0.<okhttp3.internal.concurrent.TaskRunner: okhttp3.internal.concurrent.TaskQueue newQueue()>();
+
+        r2.<okhttp3.internal.connection.RealConnectionPool: okhttp3.internal.concurrent.TaskQueue cleanupQueue> = $r3;
+
+        $r19 = new okhttp3.internal.connection.RealConnectionPool$cleanupTask$1;
+
+        $r18 = new java.lang.StringBuilder;
+
+        specialinvoke $r18.<java.lang.StringBuilder: void <init>()>();
+
+        $r6 = <okhttp3.internal.Util: java.lang.String okHttpName>;
+
+        $r7 = virtualinvoke $r18.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r6);
+
+        $r8 = virtualinvoke $r7.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(" ConnectionPool");
+
+        $r9 = virtualinvoke $r8.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        specialinvoke $r19.<okhttp3.internal.connection.RealConnectionPool$cleanupTask$1: void <init>(okhttp3.internal.connection.RealConnectionPool,java.lang.String)>(r2, $r9);
+
+        r2.<okhttp3.internal.connection.RealConnectionPool: okhttp3.internal.connection.RealConnectionPool$cleanupTask$1 cleanupTask> = $r19;
+
+        $r20 = new java.util.concurrent.ConcurrentLinkedQueue;
+
+        specialinvoke $r20.<java.util.concurrent.ConcurrentLinkedQueue: void <init>()>();
+
+        r2.<okhttp3.internal.connection.RealConnectionPool: java.util.concurrent.ConcurrentLinkedQueue connections> = $r20;
+
+        $b3 = l1 cmp 0L;
+
+        $i4 = (int) $b3;
+
+        if $i4 <= 0 goto label1;
+
+        $z0 = 1;
+
+        goto label2;
+
+     label1:
+        $z0 = 0;
+
+     label2:
+        if $z0 != 0 goto label3;
+
+        $r21 = new java.lang.StringBuilder;
+
+        specialinvoke $r21.<java.lang.StringBuilder: void <init>()>();
+
+        $r12 = virtualinvoke $r21.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("keepAliveDuration <= 0: ");
+
+        $r13 = virtualinvoke $r12.<java.lang.StringBuilder: java.lang.StringBuilder append(long)>(l1);
+
+        r17 = virtualinvoke $r13.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        $r22 = new java.lang.IllegalArgumentException;
+
+        $r15 = virtualinvoke r17.<java.lang.Object: java.lang.String toString()>();
+
+        specialinvoke $r22.<java.lang.IllegalArgumentException: void <init>(java.lang.String)>($r15);
+
+        $r16 = (java.lang.Throwable) $r22;
+
+        throw $r16;
+
+     label3:
+        return;
+    }
+
+    static void <clinit>()
+    {
+        okhttp3.internal.connection.RealConnectionPool$Companion $r0;
+
+        $r0 = new okhttp3.internal.connection.RealConnectionPool$Companion;
+
+        specialinvoke $r0.<okhttp3.internal.connection.RealConnectionPool$Companion: void <init>(kotlin.jvm.internal.DefaultConstructorMarker)>(null);
+
+        <okhttp3.internal.connection.RealConnectionPool: okhttp3.internal.connection.RealConnectionPool$Companion Companion> = $r0;
+
+        return;
+    }
+}

@@ -1,0 +1,568 @@
+public class org.postgresql.jre7.sasl.ScramAuthenticator extends java.lang.Object
+{
+    private static final java.util.logging.Logger LOGGER;
+    private final java.lang.String user;
+    private final java.lang.String password;
+    private final org.postgresql.core.PGStream pgStream;
+    private org.postgresql.shaded.com.ongres.scram.client.ScramClient scramClient;
+    private org.postgresql.shaded.com.ongres.scram.client.ScramSession scramSession;
+    private org.postgresql.shaded.com.ongres.scram.client.ScramSession$ClientFinalProcessor clientFinalProcessor;
+    static final boolean $assertionsDisabled;
+
+    private void sendAuthenticationMessage(int, org.postgresql.jre7.sasl.ScramAuthenticator$BodySender) throws java.io.IOException
+    {
+        org.postgresql.core.PGStream $r1, $r2, $r4, $r5;
+        org.postgresql.jre7.sasl.ScramAuthenticator$BodySender r3;
+        org.postgresql.jre7.sasl.ScramAuthenticator r0;
+        int i0, $i1;
+
+        r0 := @this: org.postgresql.jre7.sasl.ScramAuthenticator;
+
+        i0 := @parameter0: int;
+
+        r3 := @parameter1: org.postgresql.jre7.sasl.ScramAuthenticator$BodySender;
+
+        $r1 = r0.<org.postgresql.jre7.sasl.ScramAuthenticator: org.postgresql.core.PGStream pgStream>;
+
+        virtualinvoke $r1.<org.postgresql.core.PGStream: void sendChar(int)>(112);
+
+        $r2 = r0.<org.postgresql.jre7.sasl.ScramAuthenticator: org.postgresql.core.PGStream pgStream>;
+
+        $i1 = 4 + i0;
+
+        virtualinvoke $r2.<org.postgresql.core.PGStream: void sendInteger4(int)>($i1);
+
+        $r4 = r0.<org.postgresql.jre7.sasl.ScramAuthenticator: org.postgresql.core.PGStream pgStream>;
+
+        interfaceinvoke r3.<org.postgresql.jre7.sasl.ScramAuthenticator$BodySender: void sendBody(org.postgresql.core.PGStream)>($r4);
+
+        $r5 = r0.<org.postgresql.jre7.sasl.ScramAuthenticator: org.postgresql.core.PGStream pgStream>;
+
+        virtualinvoke $r5.<org.postgresql.core.PGStream: void flush()>();
+
+        return;
+    }
+
+    public void <init>(java.lang.String, java.lang.String, org.postgresql.core.PGStream)
+    {
+        org.postgresql.core.PGStream r3;
+        org.postgresql.jre7.sasl.ScramAuthenticator r0;
+        java.lang.String r1, r2;
+
+        r0 := @this: org.postgresql.jre7.sasl.ScramAuthenticator;
+
+        r1 := @parameter0: java.lang.String;
+
+        r2 := @parameter1: java.lang.String;
+
+        r3 := @parameter2: org.postgresql.core.PGStream;
+
+        specialinvoke r0.<java.lang.Object: void <init>()>();
+
+        r0.<org.postgresql.jre7.sasl.ScramAuthenticator: java.lang.String user> = r1;
+
+        r0.<org.postgresql.jre7.sasl.ScramAuthenticator: java.lang.String password> = r2;
+
+        r0.<org.postgresql.jre7.sasl.ScramAuthenticator: org.postgresql.core.PGStream pgStream> = r3;
+
+        return;
+    }
+
+    public void processServerMechanismsAndInit() throws java.io.IOException, org.postgresql.util.PSQLException
+    {
+        org.postgresql.shaded.com.ongres.scram.common.ScramMechanism $r20;
+        org.postgresql.shaded.com.ongres.scram.client.ScramSession $r17;
+        boolean $z0, $z1;
+        org.postgresql.core.PGStream $r2, $r4, $r5;
+        org.postgresql.jre7.sasl.ScramAuthenticator r1;
+        org.postgresql.shaded.com.ongres.scram.client.ScramClient$Builder $r13;
+        java.util.logging.Logger $r16, $r18;
+        java.lang.Object[] $r10, $r23, $r29;
+        java.lang.String[] $r9, $r11;
+        java.lang.AssertionError $r26;
+        org.postgresql.util.PSQLException $r22, $r28;
+        java.util.ArrayList $r0;
+        java.util.logging.Level $r15, $r19;
+        org.postgresql.shaded.com.ongres.scram.client.ScramClient$ChannelBinding $r6;
+        org.postgresql.shaded.com.ongres.scram.client.ScramClient$PreBuilder2 $r12;
+        org.postgresql.shaded.com.ongres.scram.client.ScramClient$PreBuilder1 $r8;
+        int $i0, i1, $i2;
+        org.postgresql.shaded.com.ongres.scram.client.ScramClient r14;
+        java.lang.String $r3, $r21, $r25, $r31;
+        org.postgresql.util.PSQLState $r24, $r30;
+        java.lang.IllegalArgumentException $r27;
+        org.postgresql.shaded.com.ongres.scram.common.stringprep.StringPreparations $r7;
+
+        r1 := @this: org.postgresql.jre7.sasl.ScramAuthenticator;
+
+        $r0 = new java.util.ArrayList;
+
+        specialinvoke $r0.<java.util.ArrayList: void <init>()>();
+
+     label1:
+        $r2 = r1.<org.postgresql.jre7.sasl.ScramAuthenticator: org.postgresql.core.PGStream pgStream>;
+
+        $r3 = virtualinvoke $r2.<org.postgresql.core.PGStream: java.lang.String receiveString()>();
+
+        interfaceinvoke $r0.<java.util.List: boolean add(java.lang.Object)>($r3);
+
+        $r4 = r1.<org.postgresql.jre7.sasl.ScramAuthenticator: org.postgresql.core.PGStream pgStream>;
+
+        $i0 = virtualinvoke $r4.<org.postgresql.core.PGStream: int peekChar()>();
+
+        if $i0 != 0 goto label1;
+
+        $r5 = r1.<org.postgresql.jre7.sasl.ScramAuthenticator: org.postgresql.core.PGStream pgStream>;
+
+        i1 = virtualinvoke $r5.<org.postgresql.core.PGStream: int receiveChar()>();
+
+        $z0 = <org.postgresql.jre7.sasl.ScramAuthenticator: boolean $assertionsDisabled>;
+
+        if $z0 != 0 goto label2;
+
+        if i1 == false goto label2;
+
+        $r26 = new java.lang.AssertionError;
+
+        specialinvoke $r26.<java.lang.AssertionError: void <init>()>();
+
+        throw $r26;
+
+     label2:
+        $i2 = interfaceinvoke $r0.<java.util.List: int size()>();
+
+        if $i2 >= 1 goto label3;
+
+        $r22 = new org.postgresql.util.PSQLException;
+
+        $r23 = newarray (java.lang.Object)[0];
+
+        $r25 = staticinvoke <org.postgresql.util.GT: java.lang.String tr(java.lang.String,java.lang.Object[])>("No SCRAM mechanism(s) advertised by the server", $r23);
+
+        $r24 = <org.postgresql.util.PSQLState: org.postgresql.util.PSQLState CONNECTION_REJECTED>;
+
+        specialinvoke $r22.<org.postgresql.util.PSQLException: void <init>(java.lang.String,org.postgresql.util.PSQLState)>($r25, $r24);
+
+        throw $r22;
+
+     label3:
+        $r6 = <org.postgresql.shaded.com.ongres.scram.client.ScramClient$ChannelBinding: org.postgresql.shaded.com.ongres.scram.client.ScramClient$ChannelBinding NO>;
+
+        $r8 = staticinvoke <org.postgresql.shaded.com.ongres.scram.client.ScramClient: org.postgresql.shaded.com.ongres.scram.client.ScramClient$PreBuilder1 channelBinding(org.postgresql.shaded.com.ongres.scram.client.ScramClient$ChannelBinding)>($r6);
+
+        $r7 = <org.postgresql.shaded.com.ongres.scram.common.stringprep.StringPreparations: org.postgresql.shaded.com.ongres.scram.common.stringprep.StringPreparations SASL_PREPARATION>;
+
+        $r12 = virtualinvoke $r8.<org.postgresql.shaded.com.ongres.scram.client.ScramClient$PreBuilder1: org.postgresql.shaded.com.ongres.scram.client.ScramClient$PreBuilder2 stringPreparation(org.postgresql.shaded.com.ongres.scram.common.stringprep.StringPreparation)>($r7);
+
+        $r9 = newarray (java.lang.String)[0];
+
+        $r10 = interfaceinvoke $r0.<java.util.List: java.lang.Object[] toArray(java.lang.Object[])>($r9);
+
+        $r11 = (java.lang.String[]) $r10;
+
+        $r13 = virtualinvoke $r12.<org.postgresql.shaded.com.ongres.scram.client.ScramClient$PreBuilder2: org.postgresql.shaded.com.ongres.scram.client.ScramClient$Builder selectMechanismBasedOnServerAdvertised(java.lang.String[])>($r11);
+
+        r14 = virtualinvoke $r13.<org.postgresql.shaded.com.ongres.scram.client.ScramClient$Builder: org.postgresql.shaded.com.ongres.scram.client.ScramClient setup()>();
+
+     label4:
+        goto label6;
+
+     label5:
+        $r27 := @caughtexception;
+
+        $r28 = new org.postgresql.util.PSQLException;
+
+        $r29 = newarray (java.lang.Object)[1];
+
+        $r29[0] = $r27;
+
+        $r31 = staticinvoke <org.postgresql.util.GT: java.lang.String tr(java.lang.String,java.lang.Object[])>("Invalid or unsupported by client SCRAM mechanisms", $r29);
+
+        $r30 = <org.postgresql.util.PSQLState: org.postgresql.util.PSQLState CONNECTION_REJECTED>;
+
+        specialinvoke $r28.<org.postgresql.util.PSQLException: void <init>(java.lang.String,org.postgresql.util.PSQLState)>($r31, $r30);
+
+        throw $r28;
+
+     label6:
+        $r16 = <org.postgresql.jre7.sasl.ScramAuthenticator: java.util.logging.Logger LOGGER>;
+
+        $r15 = <java.util.logging.Level: java.util.logging.Level FINEST>;
+
+        $z1 = virtualinvoke $r16.<java.util.logging.Logger: boolean isLoggable(java.util.logging.Level)>($r15);
+
+        if $z1 == false goto label7;
+
+        $r18 = <org.postgresql.jre7.sasl.ScramAuthenticator: java.util.logging.Logger LOGGER>;
+
+        $r19 = <java.util.logging.Level: java.util.logging.Level FINEST>;
+
+        $r20 = virtualinvoke r14.<org.postgresql.shaded.com.ongres.scram.client.ScramClient: org.postgresql.shaded.com.ongres.scram.common.ScramMechanism getScramMechanism()>();
+
+        $r21 = interfaceinvoke $r20.<org.postgresql.shaded.com.ongres.scram.common.ScramMechanism: java.lang.String getName()>();
+
+        virtualinvoke $r18.<java.util.logging.Logger: void log(java.util.logging.Level,java.lang.String,java.lang.Object)>($r19, " Using SCRAM mechanism {0}", $r21);
+
+     label7:
+        r1.<org.postgresql.jre7.sasl.ScramAuthenticator: org.postgresql.shaded.com.ongres.scram.client.ScramClient scramClient> = r14;
+
+        $r17 = virtualinvoke r14.<org.postgresql.shaded.com.ongres.scram.client.ScramClient: org.postgresql.shaded.com.ongres.scram.client.ScramSession scramSession(java.lang.String)>("*");
+
+        r1.<org.postgresql.jre7.sasl.ScramAuthenticator: org.postgresql.shaded.com.ongres.scram.client.ScramSession scramSession> = $r17;
+
+        return;
+
+        catch java.lang.IllegalArgumentException from label3 to label4 with label5;
+    }
+
+    public void sendScramClientFirstMessage() throws java.io.IOException
+    {
+        byte[] r13, r15;
+        org.postgresql.shaded.com.ongres.scram.common.ScramMechanism $r10;
+        org.postgresql.shaded.com.ongres.scram.client.ScramSession r1, $r3;
+        org.postgresql.jre7.sasl.ScramAuthenticator$1 $r16;
+        java.util.logging.Level $r5;
+        java.nio.charset.Charset $r12, $r14;
+        int $i0, $i1, $i2, $i3, $i4;
+        org.postgresql.shaded.com.ongres.scram.client.ScramClient r7, $r9;
+        java.lang.String r4, r11;
+        org.postgresql.jre7.sasl.ScramAuthenticator r0;
+        java.util.logging.Logger $r6;
+        java.lang.Object $r2, $r8;
+
+        r0 := @this: org.postgresql.jre7.sasl.ScramAuthenticator;
+
+        r1 = r0.<org.postgresql.jre7.sasl.ScramAuthenticator: org.postgresql.shaded.com.ongres.scram.client.ScramSession scramSession>;
+
+        $r2 = staticinvoke <org.postgresql.util.internal.Nullness: java.lang.Object castNonNull(java.lang.Object)>(r1);
+
+        $r3 = (org.postgresql.shaded.com.ongres.scram.client.ScramSession) $r2;
+
+        r4 = virtualinvoke $r3.<org.postgresql.shaded.com.ongres.scram.client.ScramSession: java.lang.String clientFirstMessage()>();
+
+        $r6 = <org.postgresql.jre7.sasl.ScramAuthenticator: java.util.logging.Logger LOGGER>;
+
+        $r5 = <java.util.logging.Level: java.util.logging.Level FINEST>;
+
+        virtualinvoke $r6.<java.util.logging.Logger: void log(java.util.logging.Level,java.lang.String,java.lang.Object)>($r5, " FE=> SASLInitialResponse( {0} )", r4);
+
+        r7 = r0.<org.postgresql.jre7.sasl.ScramAuthenticator: org.postgresql.shaded.com.ongres.scram.client.ScramClient scramClient>;
+
+        $r8 = staticinvoke <org.postgresql.util.internal.Nullness: java.lang.Object castNonNull(java.lang.Object)>(r7);
+
+        $r9 = (org.postgresql.shaded.com.ongres.scram.client.ScramClient) $r8;
+
+        $r10 = virtualinvoke $r9.<org.postgresql.shaded.com.ongres.scram.client.ScramClient: org.postgresql.shaded.com.ongres.scram.common.ScramMechanism getScramMechanism()>();
+
+        r11 = interfaceinvoke $r10.<org.postgresql.shaded.com.ongres.scram.common.ScramMechanism: java.lang.String getName()>();
+
+        $r12 = <java.nio.charset.StandardCharsets: java.nio.charset.Charset UTF_8>;
+
+        r13 = virtualinvoke r11.<java.lang.String: byte[] getBytes(java.nio.charset.Charset)>($r12);
+
+        $r14 = <java.nio.charset.StandardCharsets: java.nio.charset.Charset UTF_8>;
+
+        r15 = virtualinvoke r4.<java.lang.String: byte[] getBytes(java.nio.charset.Charset)>($r14);
+
+        $i0 = lengthof r13;
+
+        $i1 = $i0 + 1;
+
+        $i3 = $i1 + 4;
+
+        $i2 = lengthof r15;
+
+        $i4 = $i3 + $i2;
+
+        $r16 = new org.postgresql.jre7.sasl.ScramAuthenticator$1;
+
+        specialinvoke $r16.<org.postgresql.jre7.sasl.ScramAuthenticator$1: void <init>(org.postgresql.jre7.sasl.ScramAuthenticator,byte[],byte[])>(r0, r13, r15);
+
+        specialinvoke r0.<org.postgresql.jre7.sasl.ScramAuthenticator: void sendAuthenticationMessage(int,org.postgresql.jre7.sasl.ScramAuthenticator$BodySender)>($i4, $r16);
+
+        return;
+    }
+
+    public void processServerFirstMessage(int) throws java.io.IOException, org.postgresql.util.PSQLException
+    {
+        byte[] $r22;
+        org.postgresql.shaded.com.ongres.scram.client.ScramSession r5;
+        java.lang.Integer $r20;
+        org.postgresql.shaded.com.ongres.scram.client.ScramSession$ServerFirstProcessor r6;
+        boolean $z0;
+        org.postgresql.core.PGStream $r1;
+        org.postgresql.jre7.sasl.ScramAuthenticator r0;
+        java.util.logging.Logger $r4, $r8, $r13, $r17;
+        org.postgresql.shaded.com.ongres.scram.client.ScramSession$ClientFinalProcessor $r10, $r11;
+        java.lang.Object[] $r16, $r24, $r29;
+        org.postgresql.util.PSQLException $r23, $r28;
+        java.util.logging.Level $r3, $r7, $r12, $r18;
+        org.postgresql.jre7.sasl.ScramAuthenticator$2 $r15;
+        java.nio.charset.Charset $r14;
+        int i0, $i1, $i2;
+        java.lang.String r2, $r9, $r19, $r21, $r26, $r31;
+        org.postgresql.util.PSQLState $r25, $r30;
+        org.postgresql.shaded.com.ongres.scram.common.exception.ScramException $r27;
+
+        r0 := @this: org.postgresql.jre7.sasl.ScramAuthenticator;
+
+        i0 := @parameter0: int;
+
+        $r1 = r0.<org.postgresql.jre7.sasl.ScramAuthenticator: org.postgresql.core.PGStream pgStream>;
+
+        r2 = virtualinvoke $r1.<org.postgresql.core.PGStream: java.lang.String receiveString(int)>(i0);
+
+        $r4 = <org.postgresql.jre7.sasl.ScramAuthenticator: java.util.logging.Logger LOGGER>;
+
+        $r3 = <java.util.logging.Level: java.util.logging.Level FINEST>;
+
+        virtualinvoke $r4.<java.util.logging.Logger: void log(java.util.logging.Level,java.lang.String,java.lang.Object)>($r3, " <=BE AuthenticationSASLContinue( {0} )", r2);
+
+        r5 = r0.<org.postgresql.jre7.sasl.ScramAuthenticator: org.postgresql.shaded.com.ongres.scram.client.ScramSession scramSession>;
+
+        if r5 != null goto label1;
+
+        $r23 = new org.postgresql.util.PSQLException;
+
+        $r24 = newarray (java.lang.Object)[0];
+
+        $r26 = staticinvoke <org.postgresql.util.GT: java.lang.String tr(java.lang.String,java.lang.Object[])>("SCRAM session does not exist", $r24);
+
+        $r25 = <org.postgresql.util.PSQLState: org.postgresql.util.PSQLState UNKNOWN_STATE>;
+
+        specialinvoke $r23.<org.postgresql.util.PSQLException: void <init>(java.lang.String,org.postgresql.util.PSQLState)>($r26, $r25);
+
+        throw $r23;
+
+     label1:
+        r6 = virtualinvoke r5.<org.postgresql.shaded.com.ongres.scram.client.ScramSession: org.postgresql.shaded.com.ongres.scram.client.ScramSession$ServerFirstProcessor receiveServerFirstMessage(java.lang.String)>(r2);
+
+     label2:
+        goto label4;
+
+     label3:
+        $r27 := @caughtexception;
+
+        $r28 = new org.postgresql.util.PSQLException;
+
+        $r29 = newarray (java.lang.Object)[1];
+
+        $r29[0] = r2;
+
+        $r31 = staticinvoke <org.postgresql.util.GT: java.lang.String tr(java.lang.String,java.lang.Object[])>("Invalid server-first-message: {0}", $r29);
+
+        $r30 = <org.postgresql.util.PSQLState: org.postgresql.util.PSQLState CONNECTION_REJECTED>;
+
+        specialinvoke $r28.<org.postgresql.util.PSQLException: void <init>(java.lang.String,org.postgresql.util.PSQLState,java.lang.Throwable)>($r31, $r30, $r27);
+
+        throw $r28;
+
+     label4:
+        $r8 = <org.postgresql.jre7.sasl.ScramAuthenticator: java.util.logging.Logger LOGGER>;
+
+        $r7 = <java.util.logging.Level: java.util.logging.Level FINEST>;
+
+        $z0 = virtualinvoke $r8.<java.util.logging.Logger: boolean isLoggable(java.util.logging.Level)>($r7);
+
+        if $z0 == false goto label5;
+
+        $r17 = <org.postgresql.jre7.sasl.ScramAuthenticator: java.util.logging.Logger LOGGER>;
+
+        $r18 = <java.util.logging.Level: java.util.logging.Level FINEST>;
+
+        $r16 = newarray (java.lang.Object)[2];
+
+        $r19 = virtualinvoke r6.<org.postgresql.shaded.com.ongres.scram.client.ScramSession$ServerFirstProcessor: java.lang.String getSalt()>();
+
+        $r16[0] = $r19;
+
+        $i2 = virtualinvoke r6.<org.postgresql.shaded.com.ongres.scram.client.ScramSession$ServerFirstProcessor: int getIteration()>();
+
+        $r20 = staticinvoke <java.lang.Integer: java.lang.Integer valueOf(int)>($i2);
+
+        $r16[1] = $r20;
+
+        virtualinvoke $r17.<java.util.logging.Logger: void log(java.util.logging.Level,java.lang.String,java.lang.Object[])>($r18, " <=BE AuthenticationSASLContinue(salt={0}, iterations={1})", $r16);
+
+     label5:
+        $r9 = r0.<org.postgresql.jre7.sasl.ScramAuthenticator: java.lang.String password>;
+
+        $r10 = virtualinvoke r6.<org.postgresql.shaded.com.ongres.scram.client.ScramSession$ServerFirstProcessor: org.postgresql.shaded.com.ongres.scram.client.ScramSession$ClientFinalProcessor clientFinalProcessor(java.lang.String)>($r9);
+
+        r0.<org.postgresql.jre7.sasl.ScramAuthenticator: org.postgresql.shaded.com.ongres.scram.client.ScramSession$ClientFinalProcessor clientFinalProcessor> = $r10;
+
+        $r11 = r0.<org.postgresql.jre7.sasl.ScramAuthenticator: org.postgresql.shaded.com.ongres.scram.client.ScramSession$ClientFinalProcessor clientFinalProcessor>;
+
+        $r21 = virtualinvoke $r11.<org.postgresql.shaded.com.ongres.scram.client.ScramSession$ClientFinalProcessor: java.lang.String clientFinalMessage()>();
+
+        $r13 = <org.postgresql.jre7.sasl.ScramAuthenticator: java.util.logging.Logger LOGGER>;
+
+        $r12 = <java.util.logging.Level: java.util.logging.Level FINEST>;
+
+        virtualinvoke $r13.<java.util.logging.Logger: void log(java.util.logging.Level,java.lang.String,java.lang.Object)>($r12, " FE=> SASLResponse( {0} )", $r21);
+
+        $r14 = <java.nio.charset.StandardCharsets: java.nio.charset.Charset UTF_8>;
+
+        $r22 = virtualinvoke $r21.<java.lang.String: byte[] getBytes(java.nio.charset.Charset)>($r14);
+
+        $i1 = lengthof $r22;
+
+        $r15 = new org.postgresql.jre7.sasl.ScramAuthenticator$2;
+
+        specialinvoke $r15.<org.postgresql.jre7.sasl.ScramAuthenticator$2: void <init>(org.postgresql.jre7.sasl.ScramAuthenticator,byte[])>(r0, $r22);
+
+        specialinvoke r0.<org.postgresql.jre7.sasl.ScramAuthenticator: void sendAuthenticationMessage(int,org.postgresql.jre7.sasl.ScramAuthenticator$BodySender)>($i1, $r15);
+
+        return;
+
+        catch org.postgresql.shaded.com.ongres.scram.common.exception.ScramException from label1 to label2 with label3;
+    }
+
+    public void verifyServerSignature(int) throws java.io.IOException, org.postgresql.util.PSQLException
+    {
+        java.lang.Object[] $r7, $r12, $r17, $r24;
+        org.postgresql.util.PSQLException $r6, $r11, $r16, $r23;
+        java.util.logging.Level $r3;
+        int i0;
+        org.postgresql.shaded.com.ongres.scram.common.exception.ScramInvalidServerSignatureException $r10;
+        java.lang.String r2, $r9, $r14, $r19, $r21, $r26;
+        org.postgresql.core.PGStream $r1;
+        org.postgresql.shaded.com.ongres.scram.common.exception.ScramServerErrorException $r15;
+        org.postgresql.jre7.sasl.ScramAuthenticator r0;
+        org.postgresql.shaded.com.ongres.scram.common.exception.ScramParseException $r22;
+        org.postgresql.util.PSQLState $r8, $r13, $r20, $r25;
+        java.util.logging.Logger $r4;
+        org.postgresql.shaded.com.ongres.scram.common.message.ServerFinalMessage$Error $r18;
+        org.postgresql.shaded.com.ongres.scram.client.ScramSession$ClientFinalProcessor r5;
+
+        r0 := @this: org.postgresql.jre7.sasl.ScramAuthenticator;
+
+        i0 := @parameter0: int;
+
+        $r1 = r0.<org.postgresql.jre7.sasl.ScramAuthenticator: org.postgresql.core.PGStream pgStream>;
+
+        r2 = virtualinvoke $r1.<org.postgresql.core.PGStream: java.lang.String receiveString(int)>(i0);
+
+        $r4 = <org.postgresql.jre7.sasl.ScramAuthenticator: java.util.logging.Logger LOGGER>;
+
+        $r3 = <java.util.logging.Level: java.util.logging.Level FINEST>;
+
+        virtualinvoke $r4.<java.util.logging.Logger: void log(java.util.logging.Level,java.lang.String,java.lang.Object)>($r3, " <=BE AuthenticationSASLFinal( {0} )", r2);
+
+        r5 = r0.<org.postgresql.jre7.sasl.ScramAuthenticator: org.postgresql.shaded.com.ongres.scram.client.ScramSession$ClientFinalProcessor clientFinalProcessor>;
+
+        if r5 != null goto label1;
+
+        $r6 = new org.postgresql.util.PSQLException;
+
+        $r7 = newarray (java.lang.Object)[0];
+
+        $r9 = staticinvoke <org.postgresql.util.GT: java.lang.String tr(java.lang.String,java.lang.Object[])>("SCRAM client final processor does not exist", $r7);
+
+        $r8 = <org.postgresql.util.PSQLState: org.postgresql.util.PSQLState UNKNOWN_STATE>;
+
+        specialinvoke $r6.<org.postgresql.util.PSQLException: void <init>(java.lang.String,org.postgresql.util.PSQLState)>($r9, $r8);
+
+        throw $r6;
+
+     label1:
+        virtualinvoke r5.<org.postgresql.shaded.com.ongres.scram.client.ScramSession$ClientFinalProcessor: void receiveServerFinalMessage(java.lang.String)>(r2);
+
+     label2:
+        goto label6;
+
+     label3:
+        $r22 := @caughtexception;
+
+        $r23 = new org.postgresql.util.PSQLException;
+
+        $r24 = newarray (java.lang.Object)[1];
+
+        $r24[0] = r2;
+
+        $r26 = staticinvoke <org.postgresql.util.GT: java.lang.String tr(java.lang.String,java.lang.Object[])>("Invalid server-final-message: {0}", $r24);
+
+        $r25 = <org.postgresql.util.PSQLState: org.postgresql.util.PSQLState CONNECTION_REJECTED>;
+
+        specialinvoke $r23.<org.postgresql.util.PSQLException: void <init>(java.lang.String,org.postgresql.util.PSQLState,java.lang.Throwable)>($r26, $r25, $r22);
+
+        throw $r23;
+
+     label4:
+        $r15 := @caughtexception;
+
+        $r16 = new org.postgresql.util.PSQLException;
+
+        $r17 = newarray (java.lang.Object)[1];
+
+        $r18 = virtualinvoke $r15.<org.postgresql.shaded.com.ongres.scram.common.exception.ScramServerErrorException: org.postgresql.shaded.com.ongres.scram.common.message.ServerFinalMessage$Error getError()>();
+
+        $r19 = virtualinvoke $r18.<org.postgresql.shaded.com.ongres.scram.common.message.ServerFinalMessage$Error: java.lang.String getErrorMessage()>();
+
+        $r17[0] = $r19;
+
+        $r21 = staticinvoke <org.postgresql.util.GT: java.lang.String tr(java.lang.String,java.lang.Object[])>("SCRAM authentication failed, server returned error: {0}", $r17);
+
+        $r20 = <org.postgresql.util.PSQLState: org.postgresql.util.PSQLState CONNECTION_REJECTED>;
+
+        specialinvoke $r16.<org.postgresql.util.PSQLException: void <init>(java.lang.String,org.postgresql.util.PSQLState,java.lang.Throwable)>($r21, $r20, $r15);
+
+        throw $r16;
+
+     label5:
+        $r10 := @caughtexception;
+
+        $r11 = new org.postgresql.util.PSQLException;
+
+        $r12 = newarray (java.lang.Object)[0];
+
+        $r14 = staticinvoke <org.postgresql.util.GT: java.lang.String tr(java.lang.String,java.lang.Object[])>("Invalid server SCRAM signature", $r12);
+
+        $r13 = <org.postgresql.util.PSQLState: org.postgresql.util.PSQLState CONNECTION_REJECTED>;
+
+        specialinvoke $r11.<org.postgresql.util.PSQLException: void <init>(java.lang.String,org.postgresql.util.PSQLState,java.lang.Throwable)>($r14, $r13, $r10);
+
+        throw $r11;
+
+     label6:
+        return;
+
+        catch org.postgresql.shaded.com.ongres.scram.common.exception.ScramParseException from label1 to label2 with label3;
+        catch org.postgresql.shaded.com.ongres.scram.common.exception.ScramServerErrorException from label1 to label2 with label4;
+        catch org.postgresql.shaded.com.ongres.scram.common.exception.ScramInvalidServerSignatureException from label1 to label2 with label5;
+    }
+
+    static void <clinit>()
+    {
+        java.lang.Class $r0, $r1;
+        java.lang.String $r2;
+        java.util.logging.Logger $r3;
+        boolean $z0, $z1;
+
+        $r0 = class "Lorg/postgresql/jre7/sasl/ScramAuthenticator;";
+
+        $z0 = virtualinvoke $r0.<java.lang.Class: boolean desiredAssertionStatus()>();
+
+        if $z0 != 0 goto label1;
+
+        $z1 = 1;
+
+        goto label2;
+
+     label1:
+        $z1 = 0;
+
+     label2:
+        <org.postgresql.jre7.sasl.ScramAuthenticator: boolean $assertionsDisabled> = $z1;
+
+        $r1 = class "Lorg/postgresql/jre7/sasl/ScramAuthenticator;";
+
+        $r2 = virtualinvoke $r1.<java.lang.Class: java.lang.String getName()>();
+
+        $r3 = staticinvoke <java.util.logging.Logger: java.util.logging.Logger getLogger(java.lang.String)>($r2);
+
+        <org.postgresql.jre7.sasl.ScramAuthenticator: java.util.logging.Logger LOGGER> = $r3;
+
+        return;
+    }
+}

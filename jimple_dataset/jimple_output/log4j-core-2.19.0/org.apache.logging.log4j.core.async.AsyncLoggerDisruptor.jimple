@@ -1,0 +1,942 @@
+class org.apache.logging.log4j.core.async.AsyncLoggerDisruptor extends org.apache.logging.log4j.core.AbstractLifeCycle
+{
+    private static final int SLEEP_MILLIS_BETWEEN_DRAIN_ATTEMPTS;
+    private static final int MAX_DRAIN_ATTEMPTS_BEFORE_SHUTDOWN;
+    private final java.lang.Object queueFullEnqueueLock;
+    private volatile com.lmax.disruptor.dsl.Disruptor disruptor;
+    private java.lang.String contextName;
+    private final java.util.function.Supplier waitStrategyFactorySupplier;
+    private boolean useThreadLocalTranslator;
+    private long backgroundThreadId;
+    private org.apache.logging.log4j.core.async.AsyncQueueFullPolicy asyncQueueFullPolicy;
+    private int ringBufferSize;
+    private com.lmax.disruptor.WaitStrategy waitStrategy;
+
+    void <init>(java.lang.String, java.util.function.Supplier)
+    {
+        org.apache.logging.log4j.core.async.AsyncLoggerDisruptor r0;
+        java.lang.Object $r1, $r4;
+        java.lang.String r2;
+        java.util.function.Supplier r3, $r5;
+
+        r0 := @this: org.apache.logging.log4j.core.async.AsyncLoggerDisruptor;
+
+        r2 := @parameter0: java.lang.String;
+
+        r3 := @parameter1: java.util.function.Supplier;
+
+        specialinvoke r0.<org.apache.logging.log4j.core.AbstractLifeCycle: void <init>()>();
+
+        $r1 = new java.lang.Object;
+
+        specialinvoke $r1.<java.lang.Object: void <init>()>();
+
+        r0.<org.apache.logging.log4j.core.async.AsyncLoggerDisruptor: java.lang.Object queueFullEnqueueLock> = $r1;
+
+        r0.<org.apache.logging.log4j.core.async.AsyncLoggerDisruptor: boolean useThreadLocalTranslator> = 1;
+
+        r0.<org.apache.logging.log4j.core.async.AsyncLoggerDisruptor: java.lang.String contextName> = r2;
+
+        $r4 = staticinvoke <java.util.Objects: java.lang.Object requireNonNull(java.lang.Object,java.lang.String)>(r3, "waitStrategyFactorySupplier");
+
+        $r5 = (java.util.function.Supplier) $r4;
+
+        r0.<org.apache.logging.log4j.core.async.AsyncLoggerDisruptor: java.util.function.Supplier waitStrategyFactorySupplier> = $r5;
+
+        return;
+    }
+
+    com.lmax.disruptor.WaitStrategy getWaitStrategy()
+    {
+        org.apache.logging.log4j.core.async.AsyncLoggerDisruptor r0;
+        com.lmax.disruptor.WaitStrategy $r1;
+
+        r0 := @this: org.apache.logging.log4j.core.async.AsyncLoggerDisruptor;
+
+        $r1 = r0.<org.apache.logging.log4j.core.async.AsyncLoggerDisruptor: com.lmax.disruptor.WaitStrategy waitStrategy>;
+
+        return $r1;
+    }
+
+    public java.lang.String getContextName()
+    {
+        org.apache.logging.log4j.core.async.AsyncLoggerDisruptor r0;
+        java.lang.String $r1;
+
+        r0 := @this: org.apache.logging.log4j.core.async.AsyncLoggerDisruptor;
+
+        $r1 = r0.<org.apache.logging.log4j.core.async.AsyncLoggerDisruptor: java.lang.String contextName>;
+
+        return $r1;
+    }
+
+    public void setContextName(java.lang.String)
+    {
+        org.apache.logging.log4j.core.async.AsyncLoggerDisruptor r0;
+        java.lang.String r1;
+
+        r0 := @this: org.apache.logging.log4j.core.async.AsyncLoggerDisruptor;
+
+        r1 := @parameter0: java.lang.String;
+
+        r0.<org.apache.logging.log4j.core.async.AsyncLoggerDisruptor: java.lang.String contextName> = r1;
+
+        return;
+    }
+
+    com.lmax.disruptor.dsl.Disruptor getDisruptor()
+    {
+        org.apache.logging.log4j.core.async.AsyncLoggerDisruptor r0;
+        com.lmax.disruptor.dsl.Disruptor $r1;
+
+        r0 := @this: org.apache.logging.log4j.core.async.AsyncLoggerDisruptor;
+
+        $r1 = r0.<org.apache.logging.log4j.core.async.AsyncLoggerDisruptor: com.lmax.disruptor.dsl.Disruptor disruptor>;
+
+        return $r1;
+    }
+
+    public synchronized void start()
+    {
+        org.apache.logging.log4j.core.async.AsyncLoggerDisruptor$1 $r42;
+        org.apache.logging.log4j.core.async.AsyncWaitStrategyFactory r6;
+        java.lang.Integer $r32;
+        org.apache.logging.log4j.core.async.RingBufferLogEvent$Factory $r19;
+        boolean $z0, $z1;
+        org.apache.logging.log4j.core.async.RingBufferLogEventHandler[] $r22;
+        com.lmax.disruptor.WaitStrategy $r7, $r17, $r29;
+        org.apache.logging.log4j.Logger $r3, $r26, $r35, $r37, $r39;
+        com.lmax.disruptor.ExceptionHandler r20;
+        java.lang.StringBuilder $r11, $r12, $r13, $r41;
+        java.util.function.Supplier $r4;
+        com.lmax.disruptor.EventHandler[] $r45;
+        org.apache.logging.log4j.core.async.AsyncLoggerDisruptor r0;
+        org.apache.logging.log4j.core.async.RingBufferLogEventHandler $r44;
+        int $i0, $i1, $i2;
+        java.lang.String $r2, $r10, $r14, $r27, $r31, $r34, $r36, $r38, $r40;
+        com.lmax.disruptor.RingBuffer $r28;
+        com.lmax.disruptor.dsl.ProducerType $r18;
+        org.apache.logging.log4j.core.async.AsyncQueueFullPolicy $r15;
+        java.lang.Object $r5;
+        java.lang.Class $r30;
+        com.lmax.disruptor.dsl.Disruptor $r1, $r21, $r24, $r25, $r33, $r43;
+
+        r0 := @this: org.apache.logging.log4j.core.async.AsyncLoggerDisruptor;
+
+        $r1 = r0.<org.apache.logging.log4j.core.async.AsyncLoggerDisruptor: com.lmax.disruptor.dsl.Disruptor disruptor>;
+
+        if $r1 == null goto label1;
+
+        $r39 = <org.apache.logging.log4j.core.async.AsyncLoggerDisruptor: org.apache.logging.log4j.Logger LOGGER>;
+
+        $r38 = r0.<org.apache.logging.log4j.core.async.AsyncLoggerDisruptor: java.lang.String contextName>;
+
+        interfaceinvoke $r39.<org.apache.logging.log4j.Logger: void trace(java.lang.String,java.lang.Object)>("[{}] AsyncLoggerDisruptor not starting new disruptor for this context, using existing object.", $r38);
+
+        return;
+
+     label1:
+        $z0 = virtualinvoke r0.<org.apache.logging.log4j.core.async.AsyncLoggerDisruptor: boolean isStarting()>();
+
+        if $z0 == false goto label2;
+
+        $r37 = <org.apache.logging.log4j.core.async.AsyncLoggerDisruptor: org.apache.logging.log4j.Logger LOGGER>;
+
+        $r36 = r0.<org.apache.logging.log4j.core.async.AsyncLoggerDisruptor: java.lang.String contextName>;
+
+        interfaceinvoke $r37.<org.apache.logging.log4j.Logger: void trace(java.lang.String,java.lang.Object)>("[{}] AsyncLoggerDisruptor is already starting.", $r36);
+
+        return;
+
+     label2:
+        virtualinvoke r0.<org.apache.logging.log4j.core.async.AsyncLoggerDisruptor: void setStarting()>();
+
+        $r3 = <org.apache.logging.log4j.core.async.AsyncLoggerDisruptor: org.apache.logging.log4j.Logger LOGGER>;
+
+        $r2 = r0.<org.apache.logging.log4j.core.async.AsyncLoggerDisruptor: java.lang.String contextName>;
+
+        interfaceinvoke $r3.<org.apache.logging.log4j.Logger: void trace(java.lang.String,java.lang.Object)>("[{}] AsyncLoggerDisruptor creating new disruptor for this context.", $r2);
+
+        $i0 = staticinvoke <org.apache.logging.log4j.core.async.DisruptorUtil: int calculateRingBufferSize(java.lang.String)>("AsyncLogger.RingBufferSize");
+
+        r0.<org.apache.logging.log4j.core.async.AsyncLoggerDisruptor: int ringBufferSize> = $i0;
+
+        $r4 = r0.<org.apache.logging.log4j.core.async.AsyncLoggerDisruptor: java.util.function.Supplier waitStrategyFactorySupplier>;
+
+        $r5 = interfaceinvoke $r4.<java.util.function.Supplier: java.lang.Object get()>();
+
+        r6 = (org.apache.logging.log4j.core.async.AsyncWaitStrategyFactory) $r5;
+
+        $r7 = staticinvoke <org.apache.logging.log4j.core.async.DisruptorUtil: com.lmax.disruptor.WaitStrategy createWaitStrategy(java.lang.String,org.apache.logging.log4j.core.async.AsyncWaitStrategyFactory)>("AsyncLogger.WaitStrategy", r6);
+
+        r0.<org.apache.logging.log4j.core.async.AsyncLoggerDisruptor: com.lmax.disruptor.WaitStrategy waitStrategy> = $r7;
+
+        $r42 = new org.apache.logging.log4j.core.async.AsyncLoggerDisruptor$1;
+
+        $r41 = new java.lang.StringBuilder;
+
+        specialinvoke $r41.<java.lang.StringBuilder: void <init>()>();
+
+        $r11 = virtualinvoke $r41.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("AsyncLogger[");
+
+        $r10 = r0.<org.apache.logging.log4j.core.async.AsyncLoggerDisruptor: java.lang.String contextName>;
+
+        $r12 = virtualinvoke $r11.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r10);
+
+        $r13 = virtualinvoke $r12.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("]");
+
+        $r14 = virtualinvoke $r13.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        specialinvoke $r42.<org.apache.logging.log4j.core.async.AsyncLoggerDisruptor$1: void <init>(org.apache.logging.log4j.core.async.AsyncLoggerDisruptor,java.lang.String,boolean,int)>(r0, $r14, 1, 5);
+
+        $r15 = staticinvoke <org.apache.logging.log4j.core.async.AsyncQueueFullPolicyFactory: org.apache.logging.log4j.core.async.AsyncQueueFullPolicy create()>();
+
+        r0.<org.apache.logging.log4j.core.async.AsyncLoggerDisruptor: org.apache.logging.log4j.core.async.AsyncQueueFullPolicy asyncQueueFullPolicy> = $r15;
+
+        $r43 = new com.lmax.disruptor.dsl.Disruptor;
+
+        $r19 = <org.apache.logging.log4j.core.async.RingBufferLogEvent: org.apache.logging.log4j.core.async.RingBufferLogEvent$Factory FACTORY>;
+
+        $i1 = r0.<org.apache.logging.log4j.core.async.AsyncLoggerDisruptor: int ringBufferSize>;
+
+        $r18 = <com.lmax.disruptor.dsl.ProducerType: com.lmax.disruptor.dsl.ProducerType MULTI>;
+
+        $r17 = r0.<org.apache.logging.log4j.core.async.AsyncLoggerDisruptor: com.lmax.disruptor.WaitStrategy waitStrategy>;
+
+        specialinvoke $r43.<com.lmax.disruptor.dsl.Disruptor: void <init>(com.lmax.disruptor.EventFactory,int,java.util.concurrent.ThreadFactory,com.lmax.disruptor.dsl.ProducerType,com.lmax.disruptor.WaitStrategy)>($r19, $i1, $r42, $r18, $r17);
+
+        r0.<org.apache.logging.log4j.core.async.AsyncLoggerDisruptor: com.lmax.disruptor.dsl.Disruptor disruptor> = $r43;
+
+        r20 = staticinvoke <org.apache.logging.log4j.core.async.DisruptorUtil: com.lmax.disruptor.ExceptionHandler getAsyncLoggerExceptionHandler()>();
+
+        $r21 = r0.<org.apache.logging.log4j.core.async.AsyncLoggerDisruptor: com.lmax.disruptor.dsl.Disruptor disruptor>;
+
+        virtualinvoke $r21.<com.lmax.disruptor.dsl.Disruptor: void setDefaultExceptionHandler(com.lmax.disruptor.ExceptionHandler)>(r20);
+
+        $r22 = newarray (org.apache.logging.log4j.core.async.RingBufferLogEventHandler)[1];
+
+        $r44 = new org.apache.logging.log4j.core.async.RingBufferLogEventHandler;
+
+        specialinvoke $r44.<org.apache.logging.log4j.core.async.RingBufferLogEventHandler: void <init>()>();
+
+        $r22[0] = $r44;
+
+        $r24 = r0.<org.apache.logging.log4j.core.async.AsyncLoggerDisruptor: com.lmax.disruptor.dsl.Disruptor disruptor>;
+
+        $r45 = (com.lmax.disruptor.EventHandler[]) $r22;
+
+        virtualinvoke $r24.<com.lmax.disruptor.dsl.Disruptor: com.lmax.disruptor.dsl.EventHandlerGroup handleEventsWith(com.lmax.disruptor.EventHandler[])>($r45);
+
+        $r26 = <org.apache.logging.log4j.core.async.AsyncLoggerDisruptor: org.apache.logging.log4j.Logger LOGGER>;
+
+        $r27 = r0.<org.apache.logging.log4j.core.async.AsyncLoggerDisruptor: java.lang.String contextName>;
+
+        $r25 = r0.<org.apache.logging.log4j.core.async.AsyncLoggerDisruptor: com.lmax.disruptor.dsl.Disruptor disruptor>;
+
+        $r28 = virtualinvoke $r25.<com.lmax.disruptor.dsl.Disruptor: com.lmax.disruptor.RingBuffer getRingBuffer()>();
+
+        $i2 = virtualinvoke $r28.<com.lmax.disruptor.RingBuffer: int getBufferSize()>();
+
+        $r32 = staticinvoke <java.lang.Integer: java.lang.Integer valueOf(int)>($i2);
+
+        $r29 = r0.<org.apache.logging.log4j.core.async.AsyncLoggerDisruptor: com.lmax.disruptor.WaitStrategy waitStrategy>;
+
+        $r30 = virtualinvoke $r29.<java.lang.Object: java.lang.Class getClass()>();
+
+        $r31 = virtualinvoke $r30.<java.lang.Class: java.lang.String getSimpleName()>();
+
+        interfaceinvoke $r26.<org.apache.logging.log4j.Logger: void debug(java.lang.String,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object)>("[{}] Starting AsyncLogger disruptor for this context with ringbufferSize={}, waitStrategy={}, exceptionHandler={}...", $r27, $r32, $r31, r20);
+
+        $r33 = r0.<org.apache.logging.log4j.core.async.AsyncLoggerDisruptor: com.lmax.disruptor.dsl.Disruptor disruptor>;
+
+        virtualinvoke $r33.<com.lmax.disruptor.dsl.Disruptor: com.lmax.disruptor.RingBuffer start()>();
+
+        $r35 = <org.apache.logging.log4j.core.async.AsyncLoggerDisruptor: org.apache.logging.log4j.Logger LOGGER>;
+
+        $r34 = r0.<org.apache.logging.log4j.core.async.AsyncLoggerDisruptor: java.lang.String contextName>;
+
+        $z1 = r0.<org.apache.logging.log4j.core.async.AsyncLoggerDisruptor: boolean useThreadLocalTranslator>;
+
+        if $z1 == false goto label3;
+
+        $r40 = "threadlocal";
+
+        goto label4;
+
+     label3:
+        $r40 = "vararg";
+
+     label4:
+        interfaceinvoke $r35.<org.apache.logging.log4j.Logger: void trace(java.lang.String,java.lang.Object,java.lang.Object)>("[{}] AsyncLoggers use a {} translator", $r34, $r40);
+
+        specialinvoke r0.<org.apache.logging.log4j.core.AbstractLifeCycle: void start()>();
+
+        return;
+    }
+
+    public boolean stop(long, java.util.concurrent.TimeUnit)
+    {
+        java.lang.Throwable $r14;
+        long l0, $l1, $l3;
+        org.apache.logging.log4j.core.async.AsyncLoggerDisruptor r0;
+        byte $b2;
+        java.lang.Long $r11, $r17;
+        int i4, $i5;
+        java.lang.String $r2, $r5, $r12, $r16;
+        boolean $z0;
+        java.util.concurrent.TimeUnit r4;
+        org.apache.logging.log4j.Logger $r3, $r6, $r9, $r13, $r15;
+        java.lang.InterruptedException $r18;
+        org.apache.logging.log4j.core.async.AsyncQueueFullPolicy $r7, $r8, $r10;
+        com.lmax.disruptor.dsl.Disruptor r1;
+
+        r0 := @this: org.apache.logging.log4j.core.async.AsyncLoggerDisruptor;
+
+        l0 := @parameter0: long;
+
+        r4 := @parameter1: java.util.concurrent.TimeUnit;
+
+        r1 = virtualinvoke r0.<org.apache.logging.log4j.core.async.AsyncLoggerDisruptor: com.lmax.disruptor.dsl.Disruptor getDisruptor()>();
+
+        if r1 != null goto label01;
+
+        $r13 = <org.apache.logging.log4j.core.async.AsyncLoggerDisruptor: org.apache.logging.log4j.Logger LOGGER>;
+
+        $r12 = r0.<org.apache.logging.log4j.core.async.AsyncLoggerDisruptor: java.lang.String contextName>;
+
+        interfaceinvoke $r13.<org.apache.logging.log4j.Logger: void trace(java.lang.String,java.lang.Object)>("[{}] AsyncLoggerDisruptor: disruptor for this context already shut down.", $r12);
+
+        return 1;
+
+     label01:
+        virtualinvoke r0.<org.apache.logging.log4j.core.async.AsyncLoggerDisruptor: void setStopping()>();
+
+        $r3 = <org.apache.logging.log4j.core.async.AsyncLoggerDisruptor: org.apache.logging.log4j.Logger LOGGER>;
+
+        $r2 = r0.<org.apache.logging.log4j.core.async.AsyncLoggerDisruptor: java.lang.String contextName>;
+
+        interfaceinvoke $r3.<org.apache.logging.log4j.Logger: void debug(java.lang.String,java.lang.Object)>("[{}] AsyncLoggerDisruptor: shutting down disruptor for this context.", $r2);
+
+        r0.<org.apache.logging.log4j.core.async.AsyncLoggerDisruptor: com.lmax.disruptor.dsl.Disruptor disruptor> = null;
+
+        i4 = 0;
+
+     label02:
+        $z0 = staticinvoke <org.apache.logging.log4j.core.async.AsyncLoggerDisruptor: boolean hasBacklog(com.lmax.disruptor.dsl.Disruptor)>(r1);
+
+        if $z0 == false goto label07;
+
+        if i4 >= 200 goto label07;
+
+     label03:
+        staticinvoke <java.lang.Thread: void sleep(long)>(50L);
+
+     label04:
+        goto label06;
+
+     label05:
+        $r18 := @caughtexception;
+
+     label06:
+        i4 = i4 + 1;
+
+        goto label02;
+
+     label07:
+        virtualinvoke r1.<com.lmax.disruptor.dsl.Disruptor: void shutdown(long,java.util.concurrent.TimeUnit)>(l0, r4);
+
+     label08:
+        goto label10;
+
+     label09:
+        $r14 := @caughtexception;
+
+        $r15 = <org.apache.logging.log4j.core.async.AsyncLoggerDisruptor: org.apache.logging.log4j.Logger LOGGER>;
+
+        $r16 = r0.<org.apache.logging.log4j.core.async.AsyncLoggerDisruptor: java.lang.String contextName>;
+
+        $r17 = staticinvoke <java.lang.Long: java.lang.Long valueOf(long)>(l0);
+
+        interfaceinvoke $r15.<org.apache.logging.log4j.Logger: void warn(java.lang.String,java.lang.Object,java.lang.Object,java.lang.Object)>("[{}] AsyncLoggerDisruptor: shutdown timed out after {} {}", $r16, $r17, r4);
+
+        virtualinvoke r1.<com.lmax.disruptor.dsl.Disruptor: void halt()>();
+
+     label10:
+        $r6 = <org.apache.logging.log4j.core.async.AsyncLoggerDisruptor: org.apache.logging.log4j.Logger LOGGER>;
+
+        $r5 = r0.<org.apache.logging.log4j.core.async.AsyncLoggerDisruptor: java.lang.String contextName>;
+
+        interfaceinvoke $r6.<org.apache.logging.log4j.Logger: void trace(java.lang.String,java.lang.Object)>("[{}] AsyncLoggerDisruptor: disruptor has been shut down.", $r5);
+
+        $r7 = r0.<org.apache.logging.log4j.core.async.AsyncLoggerDisruptor: org.apache.logging.log4j.core.async.AsyncQueueFullPolicy asyncQueueFullPolicy>;
+
+        $l1 = staticinvoke <org.apache.logging.log4j.core.async.DiscardingAsyncQueueFullPolicy: long getDiscardCount(org.apache.logging.log4j.core.async.AsyncQueueFullPolicy)>($r7);
+
+        $b2 = $l1 cmp 0L;
+
+        $i5 = (int) $b2;
+
+        if $i5 <= 0 goto label11;
+
+        $r9 = <org.apache.logging.log4j.core.async.AsyncLoggerDisruptor: org.apache.logging.log4j.Logger LOGGER>;
+
+        $r10 = r0.<org.apache.logging.log4j.core.async.AsyncLoggerDisruptor: org.apache.logging.log4j.core.async.AsyncQueueFullPolicy asyncQueueFullPolicy>;
+
+        $r8 = r0.<org.apache.logging.log4j.core.async.AsyncLoggerDisruptor: org.apache.logging.log4j.core.async.AsyncQueueFullPolicy asyncQueueFullPolicy>;
+
+        $l3 = staticinvoke <org.apache.logging.log4j.core.async.DiscardingAsyncQueueFullPolicy: long getDiscardCount(org.apache.logging.log4j.core.async.AsyncQueueFullPolicy)>($r8);
+
+        $r11 = staticinvoke <java.lang.Long: java.lang.Long valueOf(long)>($l3);
+
+        interfaceinvoke $r9.<org.apache.logging.log4j.Logger: void trace(java.lang.String,java.lang.Object,java.lang.Object)>("AsyncLoggerDisruptor: {} discarded {} events.", $r10, $r11);
+
+     label11:
+        virtualinvoke r0.<org.apache.logging.log4j.core.async.AsyncLoggerDisruptor: void setStopped()>();
+
+        return 1;
+
+        catch java.lang.InterruptedException from label03 to label04 with label05;
+        catch com.lmax.disruptor.TimeoutException from label07 to label08 with label09;
+    }
+
+    private static boolean hasBacklog(com.lmax.disruptor.dsl.Disruptor)
+    {
+        com.lmax.disruptor.RingBuffer r1;
+        int $i0;
+        com.lmax.disruptor.dsl.Disruptor r0;
+        boolean $z0, $z1;
+
+        r0 := @parameter0: com.lmax.disruptor.dsl.Disruptor;
+
+        r1 = virtualinvoke r0.<com.lmax.disruptor.dsl.Disruptor: com.lmax.disruptor.RingBuffer getRingBuffer()>();
+
+        $i0 = virtualinvoke r1.<com.lmax.disruptor.RingBuffer: int getBufferSize()>();
+
+        $z0 = virtualinvoke r1.<com.lmax.disruptor.RingBuffer: boolean hasAvailableCapacity(int)>($i0);
+
+        if $z0 != 0 goto label1;
+
+        $z1 = 1;
+
+        goto label2;
+
+     label1:
+        $z1 = 0;
+
+     label2:
+        return $z1;
+    }
+
+    public org.apache.logging.log4j.core.jmx.RingBufferAdmin createRingBufferAdmin(java.lang.String)
+    {
+        org.apache.logging.log4j.core.async.AsyncLoggerDisruptor r0;
+        com.lmax.disruptor.RingBuffer $r5;
+        java.lang.String r3;
+        com.lmax.disruptor.dsl.Disruptor $r1, $r2;
+        org.apache.logging.log4j.core.jmx.RingBufferAdmin $r4;
+
+        r0 := @this: org.apache.logging.log4j.core.async.AsyncLoggerDisruptor;
+
+        r3 := @parameter0: java.lang.String;
+
+        $r1 = r0.<org.apache.logging.log4j.core.async.AsyncLoggerDisruptor: com.lmax.disruptor.dsl.Disruptor disruptor>;
+
+        if $r1 != null goto label1;
+
+        $r5 = null;
+
+        goto label2;
+
+     label1:
+        $r2 = r0.<org.apache.logging.log4j.core.async.AsyncLoggerDisruptor: com.lmax.disruptor.dsl.Disruptor disruptor>;
+
+        $r5 = virtualinvoke $r2.<com.lmax.disruptor.dsl.Disruptor: com.lmax.disruptor.RingBuffer getRingBuffer()>();
+
+     label2:
+        $r4 = staticinvoke <org.apache.logging.log4j.core.jmx.RingBufferAdmin: org.apache.logging.log4j.core.jmx.RingBufferAdmin forAsyncLogger(com.lmax.disruptor.RingBuffer,java.lang.String)>($r5, r3);
+
+        return $r4;
+    }
+
+    org.apache.logging.log4j.core.async.EventRoute getEventRoute(org.apache.logging.log4j.Level)
+    {
+        org.apache.logging.log4j.core.async.AsyncLoggerDisruptor r0;
+        org.apache.logging.log4j.core.async.AsyncQueueFullPolicy $r2;
+        int i0;
+        org.apache.logging.log4j.Level r1;
+        long $l1;
+        org.apache.logging.log4j.core.async.EventRoute $r3, $r4;
+
+        r0 := @this: org.apache.logging.log4j.core.async.AsyncLoggerDisruptor;
+
+        r1 := @parameter0: org.apache.logging.log4j.Level;
+
+        i0 = specialinvoke r0.<org.apache.logging.log4j.core.async.AsyncLoggerDisruptor: int remainingDisruptorCapacity()>();
+
+        if i0 >= 0 goto label1;
+
+        $r4 = <org.apache.logging.log4j.core.async.EventRoute: org.apache.logging.log4j.core.async.EventRoute DISCARD>;
+
+        return $r4;
+
+     label1:
+        $r2 = r0.<org.apache.logging.log4j.core.async.AsyncLoggerDisruptor: org.apache.logging.log4j.core.async.AsyncQueueFullPolicy asyncQueueFullPolicy>;
+
+        $l1 = r0.<org.apache.logging.log4j.core.async.AsyncLoggerDisruptor: long backgroundThreadId>;
+
+        $r3 = interfaceinvoke $r2.<org.apache.logging.log4j.core.async.AsyncQueueFullPolicy: org.apache.logging.log4j.core.async.EventRoute getRoute(long,org.apache.logging.log4j.Level)>($l1, r1);
+
+        return $r3;
+    }
+
+    private int remainingDisruptorCapacity()
+    {
+        org.apache.logging.log4j.core.async.AsyncLoggerDisruptor r0;
+        com.lmax.disruptor.RingBuffer $r2;
+        int $i1, $i3;
+        long $l0;
+        com.lmax.disruptor.dsl.Disruptor r1;
+        boolean $z0;
+
+        r0 := @this: org.apache.logging.log4j.core.async.AsyncLoggerDisruptor;
+
+        r1 = r0.<org.apache.logging.log4j.core.async.AsyncLoggerDisruptor: com.lmax.disruptor.dsl.Disruptor disruptor>;
+
+        $z0 = specialinvoke r0.<org.apache.logging.log4j.core.async.AsyncLoggerDisruptor: boolean hasLog4jBeenShutDown(com.lmax.disruptor.dsl.Disruptor)>(r1);
+
+        if $z0 == false goto label1;
+
+        $i3 = (int) -1;
+
+        return $i3;
+
+     label1:
+        $r2 = virtualinvoke r1.<com.lmax.disruptor.dsl.Disruptor: com.lmax.disruptor.RingBuffer getRingBuffer()>();
+
+        $l0 = virtualinvoke $r2.<com.lmax.disruptor.RingBuffer: long remainingCapacity()>();
+
+        $i1 = (int) $l0;
+
+        return $i1;
+    }
+
+    private boolean hasLog4jBeenShutDown(com.lmax.disruptor.dsl.Disruptor)
+    {
+        org.apache.logging.log4j.core.async.AsyncLoggerDisruptor r2;
+        org.apache.logging.log4j.Logger $r1;
+        com.lmax.disruptor.dsl.Disruptor r0;
+
+        r2 := @this: org.apache.logging.log4j.core.async.AsyncLoggerDisruptor;
+
+        r0 := @parameter0: com.lmax.disruptor.dsl.Disruptor;
+
+        if r0 != null goto label1;
+
+        $r1 = <org.apache.logging.log4j.core.async.AsyncLoggerDisruptor: org.apache.logging.log4j.Logger LOGGER>;
+
+        interfaceinvoke $r1.<org.apache.logging.log4j.Logger: void warn(java.lang.String)>("Ignoring log event after log4j was shut down");
+
+        return 1;
+
+     label1:
+        return 0;
+    }
+
+    boolean tryPublish(org.apache.logging.log4j.core.async.RingBufferLogEventTranslator)
+    {
+        org.apache.logging.log4j.core.async.AsyncLoggerDisruptor r0;
+        com.lmax.disruptor.RingBuffer $r3;
+        com.lmax.disruptor.dsl.Disruptor $r1;
+        org.apache.logging.log4j.core.async.RingBufferLogEventTranslator r2;
+        java.lang.NullPointerException $r4;
+        boolean $z0;
+
+        r0 := @this: org.apache.logging.log4j.core.async.AsyncLoggerDisruptor;
+
+        r2 := @parameter0: org.apache.logging.log4j.core.async.RingBufferLogEventTranslator;
+
+     label1:
+        $r1 = r0.<org.apache.logging.log4j.core.async.AsyncLoggerDisruptor: com.lmax.disruptor.dsl.Disruptor disruptor>;
+
+        $r3 = virtualinvoke $r1.<com.lmax.disruptor.dsl.Disruptor: com.lmax.disruptor.RingBuffer getRingBuffer()>();
+
+        $z0 = virtualinvoke $r3.<com.lmax.disruptor.RingBuffer: boolean tryPublishEvent(com.lmax.disruptor.EventTranslator)>(r2);
+
+     label2:
+        return $z0;
+
+     label3:
+        $r4 := @caughtexception;
+
+        specialinvoke r0.<org.apache.logging.log4j.core.async.AsyncLoggerDisruptor: void logWarningOnNpeFromDisruptorPublish(org.apache.logging.log4j.core.async.RingBufferLogEventTranslator)>(r2);
+
+        return 0;
+
+        catch java.lang.NullPointerException from label1 to label2 with label3;
+    }
+
+    void enqueueLogMessageWhenQueueFull(org.apache.logging.log4j.core.async.RingBufferLogEventTranslator)
+    {
+        java.lang.Throwable $r6;
+        org.apache.logging.log4j.core.async.RingBufferLogEventTranslator r1;
+        java.lang.NullPointerException $r5;
+        org.apache.logging.log4j.core.async.AsyncLoggerDisruptor r0;
+        java.lang.Object $r3;
+        com.lmax.disruptor.dsl.Disruptor $r2, $r4;
+        boolean $z0;
+
+        r0 := @this: org.apache.logging.log4j.core.async.AsyncLoggerDisruptor;
+
+        r1 := @parameter0: org.apache.logging.log4j.core.async.RingBufferLogEventTranslator;
+
+     label01:
+        $z0 = specialinvoke r0.<org.apache.logging.log4j.core.async.AsyncLoggerDisruptor: boolean synchronizeEnqueueWhenQueueFull()>();
+
+        if $z0 == false goto label07;
+
+        $r3 = r0.<org.apache.logging.log4j.core.async.AsyncLoggerDisruptor: java.lang.Object queueFullEnqueueLock>;
+
+        entermonitor $r3;
+
+     label02:
+        $r4 = r0.<org.apache.logging.log4j.core.async.AsyncLoggerDisruptor: com.lmax.disruptor.dsl.Disruptor disruptor>;
+
+        virtualinvoke $r4.<com.lmax.disruptor.dsl.Disruptor: void publishEvent(com.lmax.disruptor.EventTranslator)>(r1);
+
+        exitmonitor $r3;
+
+     label03:
+        goto label06;
+
+     label04:
+        $r6 := @caughtexception;
+
+        exitmonitor $r3;
+
+     label05:
+        throw $r6;
+
+     label06:
+        goto label08;
+
+     label07:
+        $r2 = r0.<org.apache.logging.log4j.core.async.AsyncLoggerDisruptor: com.lmax.disruptor.dsl.Disruptor disruptor>;
+
+        virtualinvoke $r2.<com.lmax.disruptor.dsl.Disruptor: void publishEvent(com.lmax.disruptor.EventTranslator)>(r1);
+
+     label08:
+        goto label10;
+
+     label09:
+        $r5 := @caughtexception;
+
+        specialinvoke r0.<org.apache.logging.log4j.core.async.AsyncLoggerDisruptor: void logWarningOnNpeFromDisruptorPublish(org.apache.logging.log4j.core.async.RingBufferLogEventTranslator)>(r1);
+
+     label10:
+        return;
+
+        catch java.lang.Throwable from label02 to label03 with label04;
+        catch java.lang.Throwable from label04 to label05 with label04;
+        catch java.lang.NullPointerException from label01 to label08 with label09;
+    }
+
+    void enqueueLogMessageWhenQueueFull(com.lmax.disruptor.EventTranslatorVararg, org.apache.logging.log4j.core.async.AsyncLogger, java.lang.StackTraceElement, java.lang.String, org.apache.logging.log4j.Level, org.apache.logging.log4j.Marker, org.apache.logging.log4j.message.Message, java.lang.Throwable)
+    {
+        java.lang.Throwable r10, $r17;
+        java.lang.Object[] $r3, $r14;
+        org.apache.logging.log4j.Level r7;
+        java.lang.NullPointerException $r16;
+        org.apache.logging.log4j.core.async.AsyncLoggerDisruptor r0;
+        com.lmax.disruptor.EventTranslatorVararg r2;
+        org.apache.logging.log4j.message.Message r9;
+        org.apache.logging.log4j.core.async.AsyncLogger r4;
+        java.lang.StackTraceElement r5;
+        java.lang.String r6;
+        org.apache.logging.log4j.Marker r8;
+        boolean $z0;
+        com.lmax.disruptor.RingBuffer $r11, $r15;
+        java.lang.Object $r12;
+        com.lmax.disruptor.dsl.Disruptor $r1, $r13;
+
+        r0 := @this: org.apache.logging.log4j.core.async.AsyncLoggerDisruptor;
+
+        r2 := @parameter0: com.lmax.disruptor.EventTranslatorVararg;
+
+        r4 := @parameter1: org.apache.logging.log4j.core.async.AsyncLogger;
+
+        r5 := @parameter2: java.lang.StackTraceElement;
+
+        r6 := @parameter3: java.lang.String;
+
+        r7 := @parameter4: org.apache.logging.log4j.Level;
+
+        r8 := @parameter5: org.apache.logging.log4j.Marker;
+
+        r9 := @parameter6: org.apache.logging.log4j.message.Message;
+
+        r10 := @parameter7: java.lang.Throwable;
+
+     label01:
+        $z0 = specialinvoke r0.<org.apache.logging.log4j.core.async.AsyncLoggerDisruptor: boolean synchronizeEnqueueWhenQueueFull()>();
+
+        if $z0 == false goto label07;
+
+        $r12 = r0.<org.apache.logging.log4j.core.async.AsyncLoggerDisruptor: java.lang.Object queueFullEnqueueLock>;
+
+        entermonitor $r12;
+
+     label02:
+        $r13 = r0.<org.apache.logging.log4j.core.async.AsyncLoggerDisruptor: com.lmax.disruptor.dsl.Disruptor disruptor>;
+
+        $r15 = virtualinvoke $r13.<com.lmax.disruptor.dsl.Disruptor: com.lmax.disruptor.RingBuffer getRingBuffer()>();
+
+        $r14 = newarray (java.lang.Object)[7];
+
+        $r14[0] = r4;
+
+        $r14[1] = r5;
+
+        $r14[2] = r6;
+
+        $r14[3] = r7;
+
+        $r14[4] = r8;
+
+        $r14[5] = r9;
+
+        $r14[6] = r10;
+
+        virtualinvoke $r15.<com.lmax.disruptor.RingBuffer: void publishEvent(com.lmax.disruptor.EventTranslatorVararg,java.lang.Object[])>(r2, $r14);
+
+        exitmonitor $r12;
+
+     label03:
+        goto label06;
+
+     label04:
+        $r17 := @caughtexception;
+
+        exitmonitor $r12;
+
+     label05:
+        throw $r17;
+
+     label06:
+        goto label08;
+
+     label07:
+        $r1 = r0.<org.apache.logging.log4j.core.async.AsyncLoggerDisruptor: com.lmax.disruptor.dsl.Disruptor disruptor>;
+
+        $r11 = virtualinvoke $r1.<com.lmax.disruptor.dsl.Disruptor: com.lmax.disruptor.RingBuffer getRingBuffer()>();
+
+        $r3 = newarray (java.lang.Object)[7];
+
+        $r3[0] = r4;
+
+        $r3[1] = r5;
+
+        $r3[2] = r6;
+
+        $r3[3] = r7;
+
+        $r3[4] = r8;
+
+        $r3[5] = r9;
+
+        $r3[6] = r10;
+
+        virtualinvoke $r11.<com.lmax.disruptor.RingBuffer: void publishEvent(com.lmax.disruptor.EventTranslatorVararg,java.lang.Object[])>(r2, $r3);
+
+     label08:
+        goto label10;
+
+     label09:
+        $r16 := @caughtexception;
+
+        specialinvoke r0.<org.apache.logging.log4j.core.async.AsyncLoggerDisruptor: void logWarningOnNpeFromDisruptorPublish(org.apache.logging.log4j.Level,java.lang.String,org.apache.logging.log4j.message.Message,java.lang.Throwable)>(r7, r6, r9, r10);
+
+     label10:
+        return;
+
+        catch java.lang.Throwable from label02 to label03 with label04;
+        catch java.lang.Throwable from label04 to label05 with label04;
+        catch java.lang.NullPointerException from label01 to label08 with label09;
+    }
+
+    private boolean synchronizeEnqueueWhenQueueFull()
+    {
+        long $l0, $l1;
+        org.apache.logging.log4j.core.async.AsyncLoggerDisruptor r0;
+        byte $b2;
+        java.lang.Thread $r1, $r2;
+        boolean $z0, $z1, $z2;
+
+        r0 := @this: org.apache.logging.log4j.core.async.AsyncLoggerDisruptor;
+
+        $z0 = <org.apache.logging.log4j.core.async.DisruptorUtil: boolean ASYNC_LOGGER_SYNCHRONIZE_ENQUEUE_WHEN_QUEUE_FULL>;
+
+        if $z0 == false goto label1;
+
+        $l0 = r0.<org.apache.logging.log4j.core.async.AsyncLoggerDisruptor: long backgroundThreadId>;
+
+        $r1 = staticinvoke <java.lang.Thread: java.lang.Thread currentThread()>();
+
+        $l1 = virtualinvoke $r1.<java.lang.Thread: long getId()>();
+
+        $b2 = $l0 cmp $l1;
+
+        if $b2 == false goto label1;
+
+        $r2 = staticinvoke <java.lang.Thread: java.lang.Thread currentThread()>();
+
+        $z1 = $r2 instanceof org.apache.logging.log4j.core.util.Log4jThread;
+
+        if $z1 != 0 goto label1;
+
+        $z2 = 1;
+
+        goto label2;
+
+     label1:
+        $z2 = 0;
+
+     label2:
+        return $z2;
+    }
+
+    private void logWarningOnNpeFromDisruptorPublish(org.apache.logging.log4j.core.async.RingBufferLogEventTranslator)
+    {
+        java.lang.Throwable $r2;
+        org.apache.logging.log4j.core.async.AsyncLoggerDisruptor r0;
+        org.apache.logging.log4j.message.Message $r3;
+        org.apache.logging.log4j.Level $r5;
+        java.lang.String $r4;
+        org.apache.logging.log4j.core.async.RingBufferLogEventTranslator r1;
+
+        r0 := @this: org.apache.logging.log4j.core.async.AsyncLoggerDisruptor;
+
+        r1 := @parameter0: org.apache.logging.log4j.core.async.RingBufferLogEventTranslator;
+
+        $r5 = r1.<org.apache.logging.log4j.core.async.RingBufferLogEventTranslator: org.apache.logging.log4j.Level level>;
+
+        $r4 = r1.<org.apache.logging.log4j.core.async.RingBufferLogEventTranslator: java.lang.String loggerName>;
+
+        $r3 = r1.<org.apache.logging.log4j.core.async.RingBufferLogEventTranslator: org.apache.logging.log4j.message.Message message>;
+
+        $r2 = r1.<org.apache.logging.log4j.core.async.RingBufferLogEventTranslator: java.lang.Throwable thrown>;
+
+        specialinvoke r0.<org.apache.logging.log4j.core.async.AsyncLoggerDisruptor: void logWarningOnNpeFromDisruptorPublish(org.apache.logging.log4j.Level,java.lang.String,org.apache.logging.log4j.message.Message,java.lang.Throwable)>($r5, $r4, $r3, $r2);
+
+        return;
+    }
+
+    private void logWarningOnNpeFromDisruptorPublish(org.apache.logging.log4j.Level, java.lang.String, org.apache.logging.log4j.message.Message, java.lang.Throwable)
+    {
+        java.lang.Throwable r6;
+        org.apache.logging.log4j.Level r1;
+        org.apache.logging.log4j.core.async.AsyncLoggerDisruptor r0;
+        org.apache.logging.log4j.Logger $r4;
+        org.apache.logging.log4j.message.Message r3;
+        java.lang.Object $r8;
+        java.lang.String r2, $r5, $r7;
+
+        r0 := @this: org.apache.logging.log4j.core.async.AsyncLoggerDisruptor;
+
+        r1 := @parameter0: org.apache.logging.log4j.Level;
+
+        r2 := @parameter1: java.lang.String;
+
+        r3 := @parameter2: org.apache.logging.log4j.message.Message;
+
+        r6 := @parameter3: java.lang.Throwable;
+
+        $r4 = <org.apache.logging.log4j.core.async.AsyncLoggerDisruptor: org.apache.logging.log4j.Logger LOGGER>;
+
+        $r5 = r0.<org.apache.logging.log4j.core.async.AsyncLoggerDisruptor: java.lang.String contextName>;
+
+        $r7 = interfaceinvoke r3.<org.apache.logging.log4j.message.Message: java.lang.String getFormattedMessage()>();
+
+        if r6 != null goto label1;
+
+        $r8 = "";
+
+        goto label2;
+
+     label1:
+        $r8 = staticinvoke <org.apache.logging.log4j.core.util.Throwables: java.util.List toStringList(java.lang.Throwable)>(r6);
+
+     label2:
+        interfaceinvoke $r4.<org.apache.logging.log4j.Logger: void warn(java.lang.String,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object)>("[{}] Ignoring log event after log4j was shut down: {} [{}] {}{}", $r5, r1, r2, $r7, $r8);
+
+        return;
+    }
+
+    public boolean isUseThreadLocals()
+    {
+        org.apache.logging.log4j.core.async.AsyncLoggerDisruptor r0;
+        boolean $z0;
+
+        r0 := @this: org.apache.logging.log4j.core.async.AsyncLoggerDisruptor;
+
+        $z0 = r0.<org.apache.logging.log4j.core.async.AsyncLoggerDisruptor: boolean useThreadLocalTranslator>;
+
+        return $z0;
+    }
+
+    public void setUseThreadLocals(boolean)
+    {
+        org.apache.logging.log4j.core.async.AsyncLoggerDisruptor r0;
+        org.apache.logging.log4j.Logger $r2;
+        java.lang.String $r1, $r3;
+        boolean z0, $z1;
+
+        r0 := @this: org.apache.logging.log4j.core.async.AsyncLoggerDisruptor;
+
+        z0 := @parameter0: boolean;
+
+        r0.<org.apache.logging.log4j.core.async.AsyncLoggerDisruptor: boolean useThreadLocalTranslator> = z0;
+
+        $r2 = <org.apache.logging.log4j.core.async.AsyncLoggerDisruptor: org.apache.logging.log4j.Logger LOGGER>;
+
+        $r1 = r0.<org.apache.logging.log4j.core.async.AsyncLoggerDisruptor: java.lang.String contextName>;
+
+        $z1 = r0.<org.apache.logging.log4j.core.async.AsyncLoggerDisruptor: boolean useThreadLocalTranslator>;
+
+        if $z1 == false goto label1;
+
+        $r3 = "threadlocal";
+
+        goto label2;
+
+     label1:
+        $r3 = "vararg";
+
+     label2:
+        interfaceinvoke $r2.<org.apache.logging.log4j.Logger: void trace(java.lang.String,java.lang.Object,java.lang.Object)>("[{}] AsyncLoggers have been modified to use a {} translator", $r1, $r3);
+
+        return;
+    }
+
+    static long access$002(org.apache.logging.log4j.core.async.AsyncLoggerDisruptor, long)
+    {
+        org.apache.logging.log4j.core.async.AsyncLoggerDisruptor r0;
+        long l0;
+
+        r0 := @parameter0: org.apache.logging.log4j.core.async.AsyncLoggerDisruptor;
+
+        l0 := @parameter1: long;
+
+        r0.<org.apache.logging.log4j.core.async.AsyncLoggerDisruptor: long backgroundThreadId> = l0;
+
+        return l0;
+    }
+
+    public static void <clinit>()
+    {
+        <org.apache.logging.log4j.core.async.AsyncLoggerDisruptor: int MAX_DRAIN_ATTEMPTS_BEFORE_SHUTDOWN> = 200;
+
+        <org.apache.logging.log4j.core.async.AsyncLoggerDisruptor: int SLEEP_MILLIS_BETWEEN_DRAIN_ATTEMPTS> = 50;
+
+        return;
+    }
+}

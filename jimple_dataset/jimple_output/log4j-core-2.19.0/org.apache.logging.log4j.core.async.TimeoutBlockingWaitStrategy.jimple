@@ -1,0 +1,237 @@
+class org.apache.logging.log4j.core.async.TimeoutBlockingWaitStrategy extends java.lang.Object implements com.lmax.disruptor.WaitStrategy
+{
+    private final java.lang.Object mutex;
+    private final long timeoutInNanos;
+    private static final int ONE_MILLISECOND_IN_NANOSECONDS;
+
+    public void <init>(long, java.util.concurrent.TimeUnit)
+    {
+        java.util.concurrent.TimeUnit r2;
+        org.apache.logging.log4j.core.async.TimeoutBlockingWaitStrategy r0;
+        java.lang.Object $r1;
+        long l0, $l1;
+
+        r0 := @this: org.apache.logging.log4j.core.async.TimeoutBlockingWaitStrategy;
+
+        l0 := @parameter0: long;
+
+        r2 := @parameter1: java.util.concurrent.TimeUnit;
+
+        specialinvoke r0.<java.lang.Object: void <init>()>();
+
+        $r1 = new java.lang.Object;
+
+        specialinvoke $r1.<java.lang.Object: void <init>()>();
+
+        r0.<org.apache.logging.log4j.core.async.TimeoutBlockingWaitStrategy: java.lang.Object mutex> = $r1;
+
+        $l1 = virtualinvoke r2.<java.util.concurrent.TimeUnit: long toNanos(long)>(l0);
+
+        r0.<org.apache.logging.log4j.core.async.TimeoutBlockingWaitStrategy: long timeoutInNanos> = $l1;
+
+        return;
+    }
+
+    public long waitFor(long, com.lmax.disruptor.Sequence, com.lmax.disruptor.Sequence, com.lmax.disruptor.SequenceBarrier) throws com.lmax.disruptor.AlertException, java.lang.InterruptedException, com.lmax.disruptor.TimeoutException
+    {
+        java.lang.Throwable $r7, $r8;
+        long l0, $l1, $l3, l6, $l7;
+        byte $b2, $b4, $b5, $b8;
+        org.apache.logging.log4j.core.async.TimeoutBlockingWaitStrategy r0;
+        int $i9, $i10, $i11, $i12;
+        com.lmax.disruptor.Sequence r1, r2;
+        com.lmax.disruptor.TimeoutException $r6;
+        java.lang.Object $r4, $r5;
+        com.lmax.disruptor.SequenceBarrier r3;
+
+        r0 := @this: org.apache.logging.log4j.core.async.TimeoutBlockingWaitStrategy;
+
+        l0 := @parameter0: long;
+
+        r1 := @parameter1: com.lmax.disruptor.Sequence;
+
+        r2 := @parameter2: com.lmax.disruptor.Sequence;
+
+        r3 := @parameter3: com.lmax.disruptor.SequenceBarrier;
+
+        l6 = r0.<org.apache.logging.log4j.core.async.TimeoutBlockingWaitStrategy: long timeoutInNanos>;
+
+        $l1 = virtualinvoke r1.<com.lmax.disruptor.Sequence: long get()>();
+
+        $b2 = $l1 cmp l0;
+
+        $i9 = (int) $b2;
+
+        if $i9 >= 0 goto label6;
+
+        $r4 = r0.<org.apache.logging.log4j.core.async.TimeoutBlockingWaitStrategy: java.lang.Object mutex>;
+
+        entermonitor $r4;
+
+     label1:
+        $l3 = virtualinvoke r1.<com.lmax.disruptor.Sequence: long get()>();
+
+        $b4 = $l3 cmp l0;
+
+        $i10 = (int) $b4;
+
+        if $i10 >= 0 goto label2;
+
+        interfaceinvoke r3.<com.lmax.disruptor.SequenceBarrier: void checkAlert()>();
+
+        $r5 = r0.<org.apache.logging.log4j.core.async.TimeoutBlockingWaitStrategy: java.lang.Object mutex>;
+
+        l6 = staticinvoke <org.apache.logging.log4j.core.async.TimeoutBlockingWaitStrategy: long awaitNanos(java.lang.Object,long)>($r5, l6);
+
+        $b5 = l6 cmp 0L;
+
+        $i11 = (int) $b5;
+
+        if $i11 > 0 goto label1;
+
+        $r6 = <com.lmax.disruptor.TimeoutException: com.lmax.disruptor.TimeoutException INSTANCE>;
+
+        $r8 = (java.lang.Throwable) $r6;
+
+        throw $r8;
+
+     label2:
+        exitmonitor $r4;
+
+     label3:
+        goto label6;
+
+     label4:
+        $r7 := @caughtexception;
+
+        exitmonitor $r4;
+
+     label5:
+        throw $r7;
+
+     label6:
+        $l7 = virtualinvoke r2.<com.lmax.disruptor.Sequence: long get()>();
+
+        $b8 = $l7 cmp l0;
+
+        $i12 = (int) $b8;
+
+        if $i12 >= 0 goto label7;
+
+        interfaceinvoke r3.<com.lmax.disruptor.SequenceBarrier: void checkAlert()>();
+
+        goto label6;
+
+     label7:
+        return $l7;
+
+        catch java.lang.Throwable from label1 to label3 with label4;
+        catch java.lang.Throwable from label4 to label5 with label4;
+    }
+
+    public void signalAllWhenBlocking()
+    {
+        java.lang.Throwable $r3;
+        org.apache.logging.log4j.core.async.TimeoutBlockingWaitStrategy r0;
+        java.lang.Object $r1, $r2;
+
+        r0 := @this: org.apache.logging.log4j.core.async.TimeoutBlockingWaitStrategy;
+
+        $r1 = r0.<org.apache.logging.log4j.core.async.TimeoutBlockingWaitStrategy: java.lang.Object mutex>;
+
+        entermonitor $r1;
+
+     label1:
+        $r2 = r0.<org.apache.logging.log4j.core.async.TimeoutBlockingWaitStrategy: java.lang.Object mutex>;
+
+        virtualinvoke $r2.<java.lang.Object: void notifyAll()>();
+
+        exitmonitor $r1;
+
+     label2:
+        goto label5;
+
+     label3:
+        $r3 := @caughtexception;
+
+        exitmonitor $r1;
+
+     label4:
+        throw $r3;
+
+     label5:
+        return;
+
+        catch java.lang.Throwable from label1 to label2 with label3;
+        catch java.lang.Throwable from label3 to label4 with label3;
+    }
+
+    public java.lang.String toString()
+    {
+        long $l0;
+        org.apache.logging.log4j.core.async.TimeoutBlockingWaitStrategy r1;
+        java.lang.StringBuilder $r0, $r3, $r4, $r5, $r6, $r7;
+        java.lang.Object $r2;
+        java.lang.String $r8;
+
+        r1 := @this: org.apache.logging.log4j.core.async.TimeoutBlockingWaitStrategy;
+
+        $r0 = new java.lang.StringBuilder;
+
+        specialinvoke $r0.<java.lang.StringBuilder: void <init>()>();
+
+        $r3 = virtualinvoke $r0.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("TimeoutBlockingWaitStrategy{mutex=");
+
+        $r2 = r1.<org.apache.logging.log4j.core.async.TimeoutBlockingWaitStrategy: java.lang.Object mutex>;
+
+        $r4 = virtualinvoke $r3.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.Object)>($r2);
+
+        $r5 = virtualinvoke $r4.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(", timeoutInNanos=");
+
+        $l0 = r1.<org.apache.logging.log4j.core.async.TimeoutBlockingWaitStrategy: long timeoutInNanos>;
+
+        $r6 = virtualinvoke $r5.<java.lang.StringBuilder: java.lang.StringBuilder append(long)>($l0);
+
+        $r7 = virtualinvoke $r6.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(125);
+
+        $r8 = virtualinvoke $r7.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        return $r8;
+    }
+
+    private static long awaitNanos(java.lang.Object, long) throws java.lang.InterruptedException
+    {
+        long l0, l1, l2, l3, l5, $l6, $l7;
+        int $i4;
+        java.lang.Object r0;
+
+        r0 := @parameter0: java.lang.Object;
+
+        l0 := @parameter1: long;
+
+        l1 = l0 / 1000000L;
+
+        l2 = l0 % 1000000L;
+
+        l3 = staticinvoke <java.lang.System: long nanoTime()>();
+
+        $i4 = (int) l2;
+
+        virtualinvoke r0.<java.lang.Object: void wait(long,int)>(l1, $i4);
+
+        l5 = staticinvoke <java.lang.System: long nanoTime()>();
+
+        $l6 = l5 - l3;
+
+        $l7 = l0 - $l6;
+
+        return $l7;
+    }
+
+    public static void <clinit>()
+    {
+        <org.apache.logging.log4j.core.async.TimeoutBlockingWaitStrategy: int ONE_MILLISECOND_IN_NANOSECONDS> = 1000000;
+
+        return;
+    }
+}

@@ -1,0 +1,1127 @@
+public class org.h2.mvstore.db.MVSpatialIndex extends org.h2.mvstore.db.MVIndex implements org.h2.index.SpatialIndex
+{
+    final org.h2.mvstore.db.MVTable mvTable;
+    private final org.h2.mvstore.tx.TransactionMap dataMap;
+    private final org.h2.mvstore.rtree.MVRTreeMap spatialMap;
+
+    public void <init>(org.h2.engine.Database, org.h2.mvstore.db.MVTable, int, java.lang.String, org.h2.table.IndexColumn[], int, org.h2.index.IndexType)
+    {
+        org.h2.mvstore.tx.TransactionMap $r22, $r23;
+        org.h2.message.DbException $r34, $r35, $r36, $r37, $r38;
+        org.h2.mvstore.tx.Transaction $r27;
+        org.h2.mvstore.db.MVTable r1, $r20;
+        org.h2.mvstore.MVMap $r18, $r24;
+        org.h2.engine.Database $r8, r15;
+        org.h2.mvstore.db.NullValueDataType $r13;
+        boolean $z0, $z1, $z2, $z3;
+        org.h2.table.IndexColumn[] r3;
+        org.h2.value.TypeInfo $r7;
+        org.h2.table.IndexColumn r5;
+        java.lang.StringBuilder $r9, $r10, $r11, $r28, $r31, $r32;
+        org.h2.mvstore.rtree.MVRTreeMap $r19, $r21;
+        org.h2.table.Column $r6, $r29;
+        org.h2.mvstore.MVStore $r17;
+        org.h2.mvstore.db.MVSpatialIndex r0;
+        org.h2.mvstore.tx.VersionedValueType $r12;
+        org.h2.index.IndexType r4;
+        int i0, i1, $i2, $i3, $i4, $i5, $i6, $i7, $i8, $i9, $i10;
+        java.lang.String r2, $r25, $r30, $r33;
+        org.h2.mvstore.rtree.MVRTreeMap$Builder $r14, $r26;
+        org.h2.mvstore.db.Store $r16;
+
+        r0 := @this: org.h2.mvstore.db.MVSpatialIndex;
+
+        r15 := @parameter0: org.h2.engine.Database;
+
+        r1 := @parameter1: org.h2.mvstore.db.MVTable;
+
+        i0 := @parameter2: int;
+
+        r2 := @parameter3: java.lang.String;
+
+        r3 := @parameter4: org.h2.table.IndexColumn[];
+
+        i1 := @parameter5: int;
+
+        r4 := @parameter6: org.h2.index.IndexType;
+
+        specialinvoke r0.<org.h2.mvstore.db.MVIndex: void <init>(org.h2.table.Table,int,java.lang.String,org.h2.table.IndexColumn[],int,org.h2.index.IndexType)>(r1, i0, r2, r3, i1, r4);
+
+        $i2 = lengthof r3;
+
+        if $i2 == 1 goto label1;
+
+        $r38 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException getUnsupportedException(java.lang.String)>("Can only index one column");
+
+        throw $r38;
+
+     label1:
+        r5 = r3[0];
+
+        $i3 = r5.<org.h2.table.IndexColumn: int sortType>;
+
+        $i4 = $i3 & 1;
+
+        if $i4 == false goto label2;
+
+        $r37 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException getUnsupportedException(java.lang.String)>("Cannot index in descending order");
+
+        throw $r37;
+
+     label2:
+        $i5 = r5.<org.h2.table.IndexColumn: int sortType>;
+
+        $i6 = $i5 & 2;
+
+        if $i6 == false goto label3;
+
+        $r36 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException getUnsupportedException(java.lang.String)>("Nulls first is not supported");
+
+        throw $r36;
+
+     label3:
+        $i7 = r5.<org.h2.table.IndexColumn: int sortType>;
+
+        $i8 = $i7 & 4;
+
+        if $i8 == false goto label4;
+
+        $r35 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException getUnsupportedException(java.lang.String)>("Nulls last is not supported");
+
+        throw $r35;
+
+     label4:
+        $r6 = r5.<org.h2.table.IndexColumn: org.h2.table.Column column>;
+
+        $r7 = virtualinvoke $r6.<org.h2.table.Column: org.h2.value.TypeInfo getType()>();
+
+        $i9 = virtualinvoke $r7.<org.h2.value.TypeInfo: int getValueType()>();
+
+        if $i9 == 37 goto label5;
+
+        $r28 = new java.lang.StringBuilder;
+
+        specialinvoke $r28.<java.lang.StringBuilder: void <init>()>();
+
+        $r31 = virtualinvoke $r28.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("Spatial index on non-geometry column, ");
+
+        $r29 = r5.<org.h2.table.IndexColumn: org.h2.table.Column column>;
+
+        $r30 = virtualinvoke $r29.<org.h2.table.Column: java.lang.String getCreateSQL()>();
+
+        $r32 = virtualinvoke $r31.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r30);
+
+        $r33 = virtualinvoke $r32.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        $r34 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException getUnsupportedException(java.lang.String)>($r33);
+
+        throw $r34;
+
+     label5:
+        r0.<org.h2.mvstore.db.MVSpatialIndex: org.h2.mvstore.db.MVTable mvTable> = r1;
+
+        $r8 = r0.<org.h2.mvstore.db.MVSpatialIndex: org.h2.engine.Database database>;
+
+        $z0 = virtualinvoke $r8.<org.h2.engine.Database: boolean isStarting()>();
+
+        if $z0 != 0 goto label6;
+
+        staticinvoke <org.h2.mvstore.db.MVSpatialIndex: void checkIndexColumnTypes(org.h2.table.IndexColumn[])>(r3);
+
+     label6:
+        $r9 = new java.lang.StringBuilder;
+
+        specialinvoke $r9.<java.lang.StringBuilder: void <init>()>();
+
+        $r10 = virtualinvoke $r9.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("index.");
+
+        $i10 = virtualinvoke r0.<org.h2.mvstore.db.MVSpatialIndex: int getId()>();
+
+        $r11 = virtualinvoke $r10.<java.lang.StringBuilder: java.lang.StringBuilder append(int)>($i10);
+
+        $r25 = virtualinvoke $r11.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        $r12 = new org.h2.mvstore.tx.VersionedValueType;
+
+        $r13 = <org.h2.mvstore.db.NullValueDataType: org.h2.mvstore.db.NullValueDataType INSTANCE>;
+
+        specialinvoke $r12.<org.h2.mvstore.tx.VersionedValueType: void <init>(org.h2.mvstore.type.DataType)>($r13);
+
+        $r14 = new org.h2.mvstore.rtree.MVRTreeMap$Builder;
+
+        specialinvoke $r14.<org.h2.mvstore.rtree.MVRTreeMap$Builder: void <init>()>();
+
+        $r26 = virtualinvoke $r14.<org.h2.mvstore.rtree.MVRTreeMap$Builder: org.h2.mvstore.rtree.MVRTreeMap$Builder valueType(org.h2.mvstore.type.DataType)>($r12);
+
+        $r16 = virtualinvoke r15.<org.h2.engine.Database: org.h2.mvstore.db.Store getStore()>();
+
+        $r17 = virtualinvoke $r16.<org.h2.mvstore.db.Store: org.h2.mvstore.MVStore getMvStore()>();
+
+        $r18 = virtualinvoke $r17.<org.h2.mvstore.MVStore: org.h2.mvstore.MVMap openMap(java.lang.String,org.h2.mvstore.MVMap$MapBuilder)>($r25, $r26);
+
+        $r19 = (org.h2.mvstore.rtree.MVRTreeMap) $r18;
+
+        r0.<org.h2.mvstore.db.MVSpatialIndex: org.h2.mvstore.rtree.MVRTreeMap spatialMap> = $r19;
+
+        $r20 = r0.<org.h2.mvstore.db.MVSpatialIndex: org.h2.mvstore.db.MVTable mvTable>;
+
+        $r27 = virtualinvoke $r20.<org.h2.mvstore.db.MVTable: org.h2.mvstore.tx.Transaction getTransactionBegin()>();
+
+        $r21 = r0.<org.h2.mvstore.db.MVSpatialIndex: org.h2.mvstore.rtree.MVRTreeMap spatialMap>;
+
+        $r22 = virtualinvoke $r27.<org.h2.mvstore.tx.Transaction: org.h2.mvstore.tx.TransactionMap openMapX(org.h2.mvstore.MVMap)>($r21);
+
+        r0.<org.h2.mvstore.db.MVSpatialIndex: org.h2.mvstore.tx.TransactionMap dataMap> = $r22;
+
+        $r23 = r0.<org.h2.mvstore.db.MVSpatialIndex: org.h2.mvstore.tx.TransactionMap dataMap>;
+
+        $r24 = $r23.<org.h2.mvstore.tx.TransactionMap: org.h2.mvstore.MVMap map>;
+
+        $z1 = virtualinvoke r1.<org.h2.mvstore.db.MVTable: boolean isPersistData()>();
+
+        if $z1 == false goto label7;
+
+        $z2 = virtualinvoke r4.<org.h2.index.IndexType: boolean isPersistent()>();
+
+        if $z2 != 0 goto label8;
+
+     label7:
+        $z3 = 1;
+
+        goto label9;
+
+     label8:
+        $z3 = 0;
+
+     label9:
+        virtualinvoke $r24.<org.h2.mvstore.MVMap: void setVolatile(boolean)>($z3);
+
+        virtualinvoke $r27.<org.h2.mvstore.tx.Transaction: void commit()>();
+
+        return;
+    }
+
+    public void addRowsToBuffer(java.util.List, java.lang.String)
+    {
+        java.util.List r2;
+        org.h2.mvstore.db.MVSpatialIndex r1;
+        java.lang.RuntimeException $r0;
+        java.lang.String r3;
+
+        r1 := @this: org.h2.mvstore.db.MVSpatialIndex;
+
+        r2 := @parameter0: java.util.List;
+
+        r3 := @parameter1: java.lang.String;
+
+        $r0 = staticinvoke <org.h2.message.DbException: java.lang.RuntimeException getInternalError()>();
+
+        throw $r0;
+    }
+
+    public void addBufferedRows(java.util.List)
+    {
+        java.util.List r2;
+        java.lang.RuntimeException $r0;
+        org.h2.mvstore.db.MVSpatialIndex r1;
+
+        r1 := @this: org.h2.mvstore.db.MVSpatialIndex;
+
+        r2 := @parameter0: java.util.List;
+
+        $r0 = staticinvoke <org.h2.message.DbException: java.lang.RuntimeException getInternalError()>();
+
+        throw $r0;
+    }
+
+    public void close(org.h2.engine.SessionLocal)
+    {
+        org.h2.engine.SessionLocal r1;
+        org.h2.mvstore.db.MVSpatialIndex r0;
+
+        r0 := @this: org.h2.mvstore.db.MVSpatialIndex;
+
+        r1 := @parameter0: org.h2.engine.SessionLocal;
+
+        return;
+    }
+
+    public void add(org.h2.engine.SessionLocal, org.h2.result.Row)
+    {
+        org.h2.mvstore.tx.TransactionMap r2;
+        org.h2.message.DbException $r12, $r14, $r19, $r22;
+        org.h2.mvstore.db.MVTable $r21;
+        org.h2.result.Row r3;
+        org.h2.mvstore.rtree.Spatial r24, r26;
+        boolean $z0, $z1, $z2, $z3, $z4, $z5;
+        org.h2.mvstore.db.MVSpatialIndex$SpatialKeyIterator $r7, $r16;
+        org.h2.mvstore.db.SpatialKey r4;
+        org.h2.engine.SessionLocal r1;
+        org.h2.value.ValueNull $r5;
+        org.h2.mvstore.rtree.MVRTreeMap $r6, $r15;
+        org.h2.mvstore.db.MVSpatialIndex r0;
+        int $i0, $i1;
+        java.lang.String $r11, $r13, $r18;
+        org.h2.table.Table $r10;
+        org.h2.mvstore.MVStoreException $r20;
+        org.h2.mvstore.rtree.MVRTreeMap$RTreeCursor r23, r25;
+        java.lang.Object $r8, $r9, $r17;
+
+        r0 := @this: org.h2.mvstore.db.MVSpatialIndex;
+
+        r1 := @parameter0: org.h2.engine.SessionLocal;
+
+        r3 := @parameter1: org.h2.result.Row;
+
+        r2 = specialinvoke r0.<org.h2.mvstore.db.MVSpatialIndex: org.h2.mvstore.tx.TransactionMap getMap(org.h2.engine.SessionLocal)>(r1);
+
+        r4 = specialinvoke r0.<org.h2.mvstore.db.MVSpatialIndex: org.h2.mvstore.db.SpatialKey getKey(org.h2.result.SearchRow)>(r3);
+
+        $z0 = virtualinvoke r4.<org.h2.mvstore.db.SpatialKey: boolean isNull()>();
+
+        if $z0 == false goto label01;
+
+        return;
+
+     label01:
+        $i0 = r0.<org.h2.mvstore.db.MVSpatialIndex: int uniqueColumnColumn>;
+
+        if $i0 <= 0 goto label04;
+
+        $r15 = r0.<org.h2.mvstore.db.MVSpatialIndex: org.h2.mvstore.rtree.MVRTreeMap spatialMap>;
+
+        r23 = virtualinvoke $r15.<org.h2.mvstore.rtree.MVRTreeMap: org.h2.mvstore.rtree.MVRTreeMap$RTreeCursor findContainedKeys(org.h2.mvstore.rtree.Spatial)>(r4);
+
+        $r16 = new org.h2.mvstore.db.MVSpatialIndex$SpatialKeyIterator;
+
+        specialinvoke $r16.<org.h2.mvstore.db.MVSpatialIndex$SpatialKeyIterator: void <init>(org.h2.mvstore.tx.TransactionMap,java.util.Iterator,boolean)>(r2, r23, 0);
+
+     label02:
+        $z3 = interfaceinvoke $r16.<java.util.Iterator: boolean hasNext()>();
+
+        if $z3 == false goto label04;
+
+        $r17 = interfaceinvoke $r16.<java.util.Iterator: java.lang.Object next()>();
+
+        r24 = (org.h2.mvstore.rtree.Spatial) $r17;
+
+        $z4 = interfaceinvoke r24.<org.h2.mvstore.rtree.Spatial: boolean equalsIgnoringId(org.h2.mvstore.rtree.Spatial)>(r4);
+
+        if $z4 == false goto label03;
+
+        $r18 = virtualinvoke r4.<org.h2.mvstore.db.SpatialKey: java.lang.String toString()>();
+
+        $r19 = virtualinvoke r0.<org.h2.mvstore.db.MVSpatialIndex: org.h2.message.DbException getDuplicateKeyException(java.lang.String)>($r18);
+
+        throw $r19;
+
+     label03:
+        goto label02;
+
+     label04:
+        $r5 = <org.h2.value.ValueNull: org.h2.value.ValueNull INSTANCE>;
+
+        virtualinvoke r2.<org.h2.mvstore.tx.TransactionMap: java.lang.Object put(java.lang.Object,java.lang.Object)>(r4, $r5);
+
+     label05:
+        goto label07;
+
+     label06:
+        $r20 := @caughtexception;
+
+        $r21 = r0.<org.h2.mvstore.db.MVSpatialIndex: org.h2.mvstore.db.MVTable mvTable>;
+
+        $r22 = virtualinvoke $r21.<org.h2.mvstore.db.MVTable: org.h2.message.DbException convertException(org.h2.mvstore.MVStoreException)>($r20);
+
+        throw $r22;
+
+     label07:
+        $i1 = r0.<org.h2.mvstore.db.MVSpatialIndex: int uniqueColumnColumn>;
+
+        if $i1 <= 0 goto label12;
+
+        $r6 = r0.<org.h2.mvstore.db.MVSpatialIndex: org.h2.mvstore.rtree.MVRTreeMap spatialMap>;
+
+        r25 = virtualinvoke $r6.<org.h2.mvstore.rtree.MVRTreeMap: org.h2.mvstore.rtree.MVRTreeMap$RTreeCursor findContainedKeys(org.h2.mvstore.rtree.Spatial)>(r4);
+
+        $r7 = new org.h2.mvstore.db.MVSpatialIndex$SpatialKeyIterator;
+
+        specialinvoke $r7.<org.h2.mvstore.db.MVSpatialIndex$SpatialKeyIterator: void <init>(org.h2.mvstore.tx.TransactionMap,java.util.Iterator,boolean)>(r2, r25, 1);
+
+     label08:
+        $z5 = interfaceinvoke $r7.<java.util.Iterator: boolean hasNext()>();
+
+        if $z5 == false goto label12;
+
+        $r8 = interfaceinvoke $r7.<java.util.Iterator: java.lang.Object next()>();
+
+        r26 = (org.h2.mvstore.rtree.Spatial) $r8;
+
+        $z1 = interfaceinvoke r26.<org.h2.mvstore.rtree.Spatial: boolean equalsIgnoringId(org.h2.mvstore.rtree.Spatial)>(r4);
+
+        if $z1 == false goto label11;
+
+        $z2 = virtualinvoke r2.<org.h2.mvstore.tx.TransactionMap: boolean isSameTransaction(java.lang.Object)>(r26);
+
+        if $z2 == false goto label09;
+
+        goto label08;
+
+     label09:
+        virtualinvoke r2.<org.h2.mvstore.tx.TransactionMap: java.lang.Object remove(java.lang.Object)>(r4);
+
+        $r9 = virtualinvoke r2.<org.h2.mvstore.tx.TransactionMap: java.lang.Object getImmediate(java.lang.Object)>(r26);
+
+        if $r9 == null goto label10;
+
+        $r13 = virtualinvoke r26.<java.lang.Object: java.lang.String toString()>();
+
+        $r14 = virtualinvoke r0.<org.h2.mvstore.db.MVSpatialIndex: org.h2.message.DbException getDuplicateKeyException(java.lang.String)>($r13);
+
+        throw $r14;
+
+     label10:
+        $r10 = r0.<org.h2.mvstore.db.MVSpatialIndex: org.h2.table.Table table>;
+
+        $r11 = virtualinvoke $r10.<org.h2.table.Table: java.lang.String getName()>();
+
+        $r12 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException get(int,java.lang.String)>(90131, $r11);
+
+        throw $r12;
+
+     label11:
+        goto label08;
+
+     label12:
+        return;
+
+        catch org.h2.mvstore.MVStoreException from label04 to label05 with label06;
+    }
+
+    public void remove(org.h2.engine.SessionLocal, org.h2.result.Row)
+    {
+        org.h2.mvstore.tx.TransactionMap r4;
+        long $l0;
+        org.h2.message.DbException $r10, $r13;
+        org.h2.mvstore.db.MVSpatialIndex r0;
+        org.h2.mvstore.db.MVTable $r12;
+        org.h2.result.Row r1;
+        java.lang.String $r9;
+        org.h2.value.Value r14;
+        boolean $z0;
+        org.h2.mvstore.db.SpatialKey r2;
+        org.h2.engine.SessionLocal r3;
+        org.h2.mvstore.MVStoreException $r11;
+        java.lang.Object $r5;
+        java.lang.StringBuilder $r6, $r7, $r8;
+
+        r0 := @this: org.h2.mvstore.db.MVSpatialIndex;
+
+        r3 := @parameter0: org.h2.engine.SessionLocal;
+
+        r1 := @parameter1: org.h2.result.Row;
+
+        r2 = specialinvoke r0.<org.h2.mvstore.db.MVSpatialIndex: org.h2.mvstore.db.SpatialKey getKey(org.h2.result.SearchRow)>(r1);
+
+        $z0 = virtualinvoke r2.<org.h2.mvstore.db.SpatialKey: boolean isNull()>();
+
+        if $z0 == false goto label1;
+
+        return;
+
+     label1:
+        r4 = specialinvoke r0.<org.h2.mvstore.db.MVSpatialIndex: org.h2.mvstore.tx.TransactionMap getMap(org.h2.engine.SessionLocal)>(r3);
+
+     label2:
+        $r5 = virtualinvoke r4.<org.h2.mvstore.tx.TransactionMap: java.lang.Object remove(java.lang.Object)>(r2);
+
+        r14 = (org.h2.value.Value) $r5;
+
+        if r14 != null goto label3;
+
+        $r6 = new java.lang.StringBuilder;
+
+        specialinvoke $r6.<java.lang.StringBuilder: void <init>()>();
+
+        $r7 = virtualinvoke r0.<org.h2.mvstore.db.MVSpatialIndex: java.lang.StringBuilder getSQL(java.lang.StringBuilder,int)>($r6, 3);
+
+        $r8 = virtualinvoke $r7.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(": ");
+
+        $l0 = virtualinvoke r1.<org.h2.result.Row: long getKey()>();
+
+        virtualinvoke $r8.<java.lang.StringBuilder: java.lang.StringBuilder append(long)>($l0);
+
+        $r9 = virtualinvoke $r6.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        $r10 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException get(int,java.lang.String)>(90112, $r9);
+
+        throw $r10;
+
+     label3:
+        goto label5;
+
+     label4:
+        $r11 := @caughtexception;
+
+        $r12 = r0.<org.h2.mvstore.db.MVSpatialIndex: org.h2.mvstore.db.MVTable mvTable>;
+
+        $r13 = virtualinvoke $r12.<org.h2.mvstore.db.MVTable: org.h2.message.DbException convertException(org.h2.mvstore.MVStoreException)>($r11);
+
+        throw $r13;
+
+     label5:
+        return;
+
+        catch org.h2.mvstore.MVStoreException from label2 to label3 with label4;
+    }
+
+    public org.h2.index.Cursor find(org.h2.engine.SessionLocal, org.h2.result.SearchRow, org.h2.result.SearchRow)
+    {
+        org.h2.mvstore.tx.TransactionMap r4;
+        java.util.Iterator r2;
+        org.h2.mvstore.rtree.MVRTreeMap $r1;
+        org.h2.engine.SessionLocal r3;
+        org.h2.mvstore.db.MVSpatialIndex r0;
+        org.h2.mvstore.db.MVTable $r7;
+        org.h2.result.SearchRow r8, r9;
+        org.h2.mvstore.db.MVSpatialIndex$MVStoreCursor $r6;
+        org.h2.mvstore.db.MVSpatialIndex$SpatialKeyIterator $r5;
+
+        r0 := @this: org.h2.mvstore.db.MVSpatialIndex;
+
+        r3 := @parameter0: org.h2.engine.SessionLocal;
+
+        r8 := @parameter1: org.h2.result.SearchRow;
+
+        r9 := @parameter2: org.h2.result.SearchRow;
+
+        $r1 = r0.<org.h2.mvstore.db.MVSpatialIndex: org.h2.mvstore.rtree.MVRTreeMap spatialMap>;
+
+        r2 = virtualinvoke $r1.<org.h2.mvstore.rtree.MVRTreeMap: java.util.Iterator keyIterator(java.lang.Object)>(null);
+
+        r4 = specialinvoke r0.<org.h2.mvstore.db.MVSpatialIndex: org.h2.mvstore.tx.TransactionMap getMap(org.h2.engine.SessionLocal)>(r3);
+
+        $r5 = new org.h2.mvstore.db.MVSpatialIndex$SpatialKeyIterator;
+
+        specialinvoke $r5.<org.h2.mvstore.db.MVSpatialIndex$SpatialKeyIterator: void <init>(org.h2.mvstore.tx.TransactionMap,java.util.Iterator,boolean)>(r4, r2, 0);
+
+        $r6 = new org.h2.mvstore.db.MVSpatialIndex$MVStoreCursor;
+
+        $r7 = r0.<org.h2.mvstore.db.MVSpatialIndex: org.h2.mvstore.db.MVTable mvTable>;
+
+        specialinvoke $r6.<org.h2.mvstore.db.MVSpatialIndex$MVStoreCursor: void <init>(org.h2.engine.SessionLocal,java.util.Iterator,org.h2.mvstore.db.MVTable)>(r3, $r5, $r7);
+
+        return $r6;
+    }
+
+    public org.h2.index.Cursor findByGeometry(org.h2.engine.SessionLocal, org.h2.result.SearchRow, org.h2.result.SearchRow, org.h2.result.SearchRow)
+    {
+        org.h2.mvstore.db.SpatialKey $r3;
+        org.h2.mvstore.tx.TransactionMap r6;
+        org.h2.mvstore.rtree.MVRTreeMap $r2;
+        org.h2.engine.SessionLocal r5;
+        org.h2.index.Cursor $r12;
+        org.h2.mvstore.db.MVSpatialIndex r1;
+        org.h2.mvstore.db.MVTable $r9;
+        org.h2.mvstore.rtree.MVRTreeMap$RTreeCursor r4;
+        org.h2.result.SearchRow r0, r10, r11;
+        org.h2.mvstore.db.MVSpatialIndex$MVStoreCursor $r8;
+        org.h2.mvstore.db.MVSpatialIndex$SpatialKeyIterator $r7;
+
+        r1 := @this: org.h2.mvstore.db.MVSpatialIndex;
+
+        r5 := @parameter0: org.h2.engine.SessionLocal;
+
+        r10 := @parameter1: org.h2.result.SearchRow;
+
+        r11 := @parameter2: org.h2.result.SearchRow;
+
+        r0 := @parameter3: org.h2.result.SearchRow;
+
+        if r0 != null goto label1;
+
+        $r12 = virtualinvoke r1.<org.h2.mvstore.db.MVSpatialIndex: org.h2.index.Cursor find(org.h2.engine.SessionLocal,org.h2.result.SearchRow,org.h2.result.SearchRow)>(r5, r10, r11);
+
+        return $r12;
+
+     label1:
+        $r2 = r1.<org.h2.mvstore.db.MVSpatialIndex: org.h2.mvstore.rtree.MVRTreeMap spatialMap>;
+
+        $r3 = specialinvoke r1.<org.h2.mvstore.db.MVSpatialIndex: org.h2.mvstore.db.SpatialKey getKey(org.h2.result.SearchRow)>(r0);
+
+        r4 = virtualinvoke $r2.<org.h2.mvstore.rtree.MVRTreeMap: org.h2.mvstore.rtree.MVRTreeMap$RTreeCursor findIntersectingKeys(org.h2.mvstore.rtree.Spatial)>($r3);
+
+        r6 = specialinvoke r1.<org.h2.mvstore.db.MVSpatialIndex: org.h2.mvstore.tx.TransactionMap getMap(org.h2.engine.SessionLocal)>(r5);
+
+        $r7 = new org.h2.mvstore.db.MVSpatialIndex$SpatialKeyIterator;
+
+        specialinvoke $r7.<org.h2.mvstore.db.MVSpatialIndex$SpatialKeyIterator: void <init>(org.h2.mvstore.tx.TransactionMap,java.util.Iterator,boolean)>(r6, r4, 0);
+
+        $r8 = new org.h2.mvstore.db.MVSpatialIndex$MVStoreCursor;
+
+        $r9 = r1.<org.h2.mvstore.db.MVSpatialIndex: org.h2.mvstore.db.MVTable mvTable>;
+
+        specialinvoke $r8.<org.h2.mvstore.db.MVSpatialIndex$MVStoreCursor: void <init>(org.h2.engine.SessionLocal,java.util.Iterator,org.h2.mvstore.db.MVTable)>(r5, $r7, $r9);
+
+        return $r8;
+    }
+
+    public org.h2.value.Value getBounds(org.h2.engine.SessionLocal)
+    {
+        org.h2.mvstore.db.SpatialKey $r3;
+        org.h2.mvstore.tx.TransactionMap $r7;
+        org.h2.mvstore.rtree.MVRTreeMap $r2;
+        float[] $r4;
+        org.h2.engine.SessionLocal r5;
+        org.h2.mvstore.db.MVSpatialIndex r1;
+        int[] $r6;
+        int $i0;
+        org.h2.mvstore.Page $r8;
+        org.h2.mvstore.db.MVSpatialIndex$FindBoundsCursor $r0;
+        org.h2.value.Value $r9;
+        boolean $z0;
+
+        r1 := @this: org.h2.mvstore.db.MVSpatialIndex;
+
+        r5 := @parameter0: org.h2.engine.SessionLocal;
+
+        $r0 = new org.h2.mvstore.db.MVSpatialIndex$FindBoundsCursor;
+
+        $r2 = r1.<org.h2.mvstore.db.MVSpatialIndex: org.h2.mvstore.rtree.MVRTreeMap spatialMap>;
+
+        $r8 = virtualinvoke $r2.<org.h2.mvstore.rtree.MVRTreeMap: org.h2.mvstore.Page getRootPage()>();
+
+        $r3 = new org.h2.mvstore.db.SpatialKey;
+
+        $r4 = newarray (float)[0];
+
+        specialinvoke $r3.<org.h2.mvstore.db.SpatialKey: void <init>(long,float[])>(0L, $r4);
+
+        $r7 = specialinvoke r1.<org.h2.mvstore.db.MVSpatialIndex: org.h2.mvstore.tx.TransactionMap getMap(org.h2.engine.SessionLocal)>(r5);
+
+        $r6 = r1.<org.h2.mvstore.db.MVSpatialIndex: int[] columnIds>;
+
+        $i0 = $r6[0];
+
+        specialinvoke $r0.<org.h2.mvstore.db.MVSpatialIndex$FindBoundsCursor: void <init>(org.h2.mvstore.db.MVSpatialIndex,org.h2.mvstore.Page,org.h2.mvstore.rtree.Spatial,org.h2.engine.SessionLocal,org.h2.mvstore.tx.TransactionMap,int)>(r1, $r8, $r3, r5, $r7, $i0);
+
+     label1:
+        $z0 = virtualinvoke $r0.<org.h2.mvstore.db.MVSpatialIndex$FindBoundsCursor: boolean hasNext()>();
+
+        if $z0 == false goto label2;
+
+        virtualinvoke $r0.<org.h2.mvstore.db.MVSpatialIndex$FindBoundsCursor: org.h2.mvstore.rtree.Spatial next()>();
+
+        goto label1;
+
+     label2:
+        $r9 = virtualinvoke $r0.<org.h2.mvstore.db.MVSpatialIndex$FindBoundsCursor: org.h2.value.Value getBounds()>();
+
+        return $r9;
+    }
+
+    public org.h2.value.Value getEstimatedBounds(org.h2.engine.SessionLocal)
+    {
+        byte $b1, $b2, $b3, $b4;
+        org.h2.mvstore.rtree.Spatial r9, r10;
+        org.h2.engine.SessionLocal r8;
+        org.h2.value.ValueNull $r3;
+        float f0, f1, f2, f3, f4, f5, f6, f7;
+        org.h2.mvstore.Page r2;
+        double[] $r5;
+        org.h2.mvstore.rtree.MVRTreeMap $r1;
+        org.h2.mvstore.db.MVSpatialIndex r0;
+        int i0, i5, $i6, $i7, $i8, $i9;
+        org.h2.value.Value $r6;
+        double $d0, $d1, $d2, $d3;
+        java.lang.Object $r4, $r7;
+
+        r0 := @this: org.h2.mvstore.db.MVSpatialIndex;
+
+        r8 := @parameter0: org.h2.engine.SessionLocal;
+
+        $r1 = r0.<org.h2.mvstore.db.MVSpatialIndex: org.h2.mvstore.rtree.MVRTreeMap spatialMap>;
+
+        r2 = virtualinvoke $r1.<org.h2.mvstore.rtree.MVRTreeMap: org.h2.mvstore.Page getRootPage()>();
+
+        i0 = virtualinvoke r2.<org.h2.mvstore.Page: int getKeyCount()>();
+
+        if i0 <= 0 goto label7;
+
+        $r4 = virtualinvoke r2.<org.h2.mvstore.Page: java.lang.Object getKey(int)>(0);
+
+        r9 = (org.h2.mvstore.rtree.Spatial) $r4;
+
+        f4 = interfaceinvoke r9.<org.h2.mvstore.rtree.Spatial: float min(int)>(0);
+
+        f5 = interfaceinvoke r9.<org.h2.mvstore.rtree.Spatial: float max(int)>(0);
+
+        f6 = interfaceinvoke r9.<org.h2.mvstore.rtree.Spatial: float min(int)>(1);
+
+        f7 = interfaceinvoke r9.<org.h2.mvstore.rtree.Spatial: float max(int)>(1);
+
+        i5 = 1;
+
+     label1:
+        if i5 >= i0 goto label6;
+
+        $r7 = virtualinvoke r2.<org.h2.mvstore.Page: java.lang.Object getKey(int)>(i5);
+
+        r10 = (org.h2.mvstore.rtree.Spatial) $r7;
+
+        f0 = interfaceinvoke r10.<org.h2.mvstore.rtree.Spatial: float min(int)>(0);
+
+        f1 = interfaceinvoke r10.<org.h2.mvstore.rtree.Spatial: float max(int)>(0);
+
+        f2 = interfaceinvoke r10.<org.h2.mvstore.rtree.Spatial: float min(int)>(1);
+
+        f3 = interfaceinvoke r10.<org.h2.mvstore.rtree.Spatial: float max(int)>(1);
+
+        $b1 = f0 cmpg f4;
+
+        $i6 = (int) $b1;
+
+        if $i6 >= 0 goto label2;
+
+        f4 = f0;
+
+     label2:
+        $b2 = f1 cmpl f5;
+
+        $i7 = (int) $b2;
+
+        if $i7 <= 0 goto label3;
+
+        f5 = f1;
+
+     label3:
+        $b3 = f2 cmpg f6;
+
+        $i8 = (int) $b3;
+
+        if $i8 >= 0 goto label4;
+
+        f6 = f2;
+
+     label4:
+        $b4 = f3 cmpl f7;
+
+        $i9 = (int) $b4;
+
+        if $i9 <= 0 goto label5;
+
+        f7 = f3;
+
+     label5:
+        i5 = i5 + 1;
+
+        goto label1;
+
+     label6:
+        $r5 = newarray (double)[4];
+
+        $d0 = (double) f4;
+
+        $r5[0] = $d0;
+
+        $d1 = (double) f5;
+
+        $r5[1] = $d1;
+
+        $d2 = (double) f6;
+
+        $r5[2] = $d2;
+
+        $d3 = (double) f7;
+
+        $r5[3] = $d3;
+
+        $r6 = staticinvoke <org.h2.value.ValueGeometry: org.h2.value.Value fromEnvelope(double[])>($r5);
+
+        return $r6;
+
+     label7:
+        $r3 = <org.h2.value.ValueNull: org.h2.value.ValueNull INSTANCE>;
+
+        return $r3;
+    }
+
+    private org.h2.mvstore.db.SpatialKey getKey(org.h2.result.SearchRow)
+    {
+        double[] $r8;
+        float[] $r6, $r10;
+        long $l1, $l2;
+        org.h2.mvstore.db.MVSpatialIndex r1;
+        int[] $r2;
+        int $i0;
+        org.h2.result.SearchRow r0;
+        org.h2.value.Value r3;
+        double $d0, $d1, $d2, $d3;
+        org.h2.mvstore.db.SpatialKey $r5, $r9;
+        org.h2.value.ValueGeometry $r7;
+        org.h2.value.ValueNull $r4;
+        float $f0, $f1, $f2, $f3;
+
+        r1 := @this: org.h2.mvstore.db.MVSpatialIndex;
+
+        r0 := @parameter0: org.h2.result.SearchRow;
+
+        $r2 = r1.<org.h2.mvstore.db.MVSpatialIndex: int[] columnIds>;
+
+        $i0 = $r2[0];
+
+        r3 = virtualinvoke r0.<org.h2.result.SearchRow: org.h2.value.Value getValue(int)>($i0);
+
+        $r4 = <org.h2.value.ValueNull: org.h2.value.ValueNull INSTANCE>;
+
+        if r3 == $r4 goto label1;
+
+        $r7 = virtualinvoke r3.<org.h2.value.Value: org.h2.value.ValueGeometry convertToGeometry(org.h2.value.ExtTypeInfoGeometry)>(null);
+
+        $r8 = virtualinvoke $r7.<org.h2.value.ValueGeometry: double[] getEnvelopeNoCopy()>();
+
+        if $r8 != null goto label2;
+
+     label1:
+        $r5 = new org.h2.mvstore.db.SpatialKey;
+
+        $l1 = virtualinvoke r0.<org.h2.result.SearchRow: long getKey()>();
+
+        $r6 = newarray (float)[0];
+
+        specialinvoke $r5.<org.h2.mvstore.db.SpatialKey: void <init>(long,float[])>($l1, $r6);
+
+        return $r5;
+
+     label2:
+        $r9 = new org.h2.mvstore.db.SpatialKey;
+
+        $l2 = virtualinvoke r0.<org.h2.result.SearchRow: long getKey()>();
+
+        $r10 = newarray (float)[4];
+
+        $d0 = $r8[0];
+
+        $f0 = (float) $d0;
+
+        $r10[0] = $f0;
+
+        $d1 = $r8[1];
+
+        $f1 = (float) $d1;
+
+        $r10[1] = $f1;
+
+        $d2 = $r8[2];
+
+        $f2 = (float) $d2;
+
+        $r10[2] = $f2;
+
+        $d3 = $r8[3];
+
+        $f3 = (float) $d3;
+
+        $r10[3] = $f3;
+
+        specialinvoke $r9.<org.h2.mvstore.db.SpatialKey: void <init>(long,float[])>($l2, $r10);
+
+        return $r9;
+    }
+
+    public org.h2.mvstore.db.MVTable getTable()
+    {
+        org.h2.mvstore.db.MVSpatialIndex r0;
+        org.h2.mvstore.db.MVTable $r1;
+
+        r0 := @this: org.h2.mvstore.db.MVSpatialIndex;
+
+        $r1 = r0.<org.h2.mvstore.db.MVSpatialIndex: org.h2.mvstore.db.MVTable mvTable>;
+
+        return $r1;
+    }
+
+    public double getCost(org.h2.engine.SessionLocal, int[], org.h2.table.TableFilter[], int, org.h2.result.SortOrder, org.h2.command.query.AllColumnsForPlan)
+    {
+        org.h2.result.SortOrder r5;
+        long $l0;
+        org.h2.engine.SessionLocal r3;
+        org.h2.mvstore.db.MVSpatialIndex r1;
+        int[] r0;
+        org.h2.command.query.AllColumnsForPlan r6;
+        org.h2.table.TableFilter[] r4;
+        int i1;
+        org.h2.table.Column[] $r2;
+        double $d0;
+
+        r1 := @this: org.h2.mvstore.db.MVSpatialIndex;
+
+        r3 := @parameter0: org.h2.engine.SessionLocal;
+
+        r0 := @parameter1: int[];
+
+        r4 := @parameter2: org.h2.table.TableFilter[];
+
+        i1 := @parameter3: int;
+
+        r5 := @parameter4: org.h2.result.SortOrder;
+
+        r6 := @parameter5: org.h2.command.query.AllColumnsForPlan;
+
+        $r2 = r1.<org.h2.mvstore.db.MVSpatialIndex: org.h2.table.Column[] columns>;
+
+        $l0 = staticinvoke <org.h2.mvstore.db.MVSpatialIndex: long getCostRangeIndex(int[],org.h2.table.Column[])>(r0, $r2);
+
+        $d0 = (double) $l0;
+
+        return $d0;
+    }
+
+    public static long getCostRangeIndex(int[], org.h2.table.Column[])
+    {
+        org.h2.table.Column r1;
+        int[] r2;
+        int $i0, i1, i2, i3, $i4, i5;
+        org.h2.table.Column[] r0;
+
+        r2 := @parameter0: int[];
+
+        r0 := @parameter1: org.h2.table.Column[];
+
+        $i0 = lengthof r0;
+
+        if $i0 != 0 goto label1;
+
+        return 9223372036854775807L;
+
+     label1:
+        i1 = lengthof r0;
+
+        i5 = 0;
+
+     label2:
+        if i5 >= i1 goto label4;
+
+        r1 = r0[i5];
+
+        i2 = virtualinvoke r1.<org.h2.table.Column: int getColumnId()>();
+
+        i3 = r2[i2];
+
+        $i4 = i3 & 16;
+
+        if $i4 == 16 goto label3;
+
+        return 9223372036854775807L;
+
+     label3:
+        i5 = i5 + 1;
+
+        goto label2;
+
+     label4:
+        return 2L;
+    }
+
+    public void remove(org.h2.engine.SessionLocal)
+    {
+        org.h2.mvstore.tx.Transaction r3;
+        org.h2.mvstore.tx.TransactionMap r2;
+        org.h2.mvstore.db.MVSpatialIndex r0;
+        org.h2.engine.SessionLocal r1;
+        boolean $z0;
+
+        r0 := @this: org.h2.mvstore.db.MVSpatialIndex;
+
+        r1 := @parameter0: org.h2.engine.SessionLocal;
+
+        r2 = specialinvoke r0.<org.h2.mvstore.db.MVSpatialIndex: org.h2.mvstore.tx.TransactionMap getMap(org.h2.engine.SessionLocal)>(r1);
+
+        $z0 = virtualinvoke r2.<org.h2.mvstore.tx.TransactionMap: boolean isClosed()>();
+
+        if $z0 != 0 goto label1;
+
+        r3 = virtualinvoke r1.<org.h2.engine.SessionLocal: org.h2.mvstore.tx.Transaction getTransaction()>();
+
+        virtualinvoke r3.<org.h2.mvstore.tx.Transaction: void removeMap(org.h2.mvstore.tx.TransactionMap)>(r2);
+
+     label1:
+        return;
+    }
+
+    public void truncate(org.h2.engine.SessionLocal)
+    {
+        org.h2.mvstore.tx.TransactionMap r2;
+        org.h2.engine.SessionLocal r1;
+        org.h2.mvstore.db.MVSpatialIndex r0;
+
+        r0 := @this: org.h2.mvstore.db.MVSpatialIndex;
+
+        r1 := @parameter0: org.h2.engine.SessionLocal;
+
+        r2 = specialinvoke r0.<org.h2.mvstore.db.MVSpatialIndex: org.h2.mvstore.tx.TransactionMap getMap(org.h2.engine.SessionLocal)>(r1);
+
+        virtualinvoke r2.<org.h2.mvstore.tx.TransactionMap: void clear()>();
+
+        return;
+    }
+
+    public boolean needRebuild()
+    {
+        org.h2.mvstore.tx.TransactionMap $r1;
+        long $l0;
+        java.lang.String[] $r3;
+        org.h2.message.DbException $r4;
+        org.h2.mvstore.MVStoreException $r2;
+        org.h2.mvstore.db.MVSpatialIndex r0;
+        byte $b1;
+        boolean $z0;
+
+        r0 := @this: org.h2.mvstore.db.MVSpatialIndex;
+
+     label1:
+        $r1 = r0.<org.h2.mvstore.db.MVSpatialIndex: org.h2.mvstore.tx.TransactionMap dataMap>;
+
+        $l0 = virtualinvoke $r1.<org.h2.mvstore.tx.TransactionMap: long sizeAsLongMax()>();
+
+        $b1 = $l0 cmp 0L;
+
+        if $b1 != 0 goto label2;
+
+        $z0 = 1;
+
+        goto label3;
+
+     label2:
+        $z0 = 0;
+
+     label3:
+        return $z0;
+
+     label4:
+        $r2 := @caughtexception;
+
+        $r3 = newarray (java.lang.String)[0];
+
+        $r4 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException get(int,java.lang.Throwable,java.lang.String[])>(90007, $r2, $r3);
+
+        throw $r4;
+
+        catch org.h2.mvstore.MVStoreException from label1 to label3 with label4;
+    }
+
+    public long getRowCount(org.h2.engine.SessionLocal)
+    {
+        org.h2.mvstore.tx.TransactionMap r2;
+        org.h2.mvstore.db.MVSpatialIndex r0;
+        long $l0;
+        org.h2.engine.SessionLocal r1;
+
+        r0 := @this: org.h2.mvstore.db.MVSpatialIndex;
+
+        r1 := @parameter0: org.h2.engine.SessionLocal;
+
+        r2 = specialinvoke r0.<org.h2.mvstore.db.MVSpatialIndex: org.h2.mvstore.tx.TransactionMap getMap(org.h2.engine.SessionLocal)>(r1);
+
+        $l0 = virtualinvoke r2.<org.h2.mvstore.tx.TransactionMap: long sizeAsLong()>();
+
+        return $l0;
+    }
+
+    public long getRowCountApproximation(org.h2.engine.SessionLocal)
+    {
+        org.h2.mvstore.tx.TransactionMap $r1;
+        org.h2.mvstore.MVStoreException $r2;
+        org.h2.mvstore.db.MVSpatialIndex r0;
+        long $l0;
+        java.lang.String[] $r3;
+        org.h2.message.DbException $r4;
+        org.h2.engine.SessionLocal r5;
+
+        r0 := @this: org.h2.mvstore.db.MVSpatialIndex;
+
+        r5 := @parameter0: org.h2.engine.SessionLocal;
+
+     label1:
+        $r1 = r0.<org.h2.mvstore.db.MVSpatialIndex: org.h2.mvstore.tx.TransactionMap dataMap>;
+
+        $l0 = virtualinvoke $r1.<org.h2.mvstore.tx.TransactionMap: long sizeAsLongMax()>();
+
+     label2:
+        return $l0;
+
+     label3:
+        $r2 := @caughtexception;
+
+        $r3 = newarray (java.lang.String)[0];
+
+        $r4 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException get(int,java.lang.Throwable,java.lang.String[])>(90007, $r2, $r3);
+
+        throw $r4;
+
+        catch org.h2.mvstore.MVStoreException from label1 to label2 with label3;
+    }
+
+    public long getDiskSpaceUsed()
+    {
+        org.h2.mvstore.db.MVSpatialIndex r0;
+
+        r0 := @this: org.h2.mvstore.db.MVSpatialIndex;
+
+        return 0L;
+    }
+
+    private org.h2.mvstore.tx.TransactionMap getMap(org.h2.engine.SessionLocal)
+    {
+        org.h2.mvstore.tx.Transaction r1;
+        org.h2.mvstore.tx.TransactionMap $r3, $r4, $r5;
+        org.h2.mvstore.db.MVSpatialIndex r2;
+        org.h2.engine.SessionLocal r0;
+
+        r2 := @this: org.h2.mvstore.db.MVSpatialIndex;
+
+        r0 := @parameter0: org.h2.engine.SessionLocal;
+
+        if r0 != null goto label1;
+
+        $r5 = r2.<org.h2.mvstore.db.MVSpatialIndex: org.h2.mvstore.tx.TransactionMap dataMap>;
+
+        return $r5;
+
+     label1:
+        r1 = virtualinvoke r0.<org.h2.engine.SessionLocal: org.h2.mvstore.tx.Transaction getTransaction()>();
+
+        $r3 = r2.<org.h2.mvstore.db.MVSpatialIndex: org.h2.mvstore.tx.TransactionMap dataMap>;
+
+        $r4 = virtualinvoke $r3.<org.h2.mvstore.tx.TransactionMap: org.h2.mvstore.tx.TransactionMap getInstance(org.h2.mvstore.tx.Transaction)>(r1);
+
+        return $r4;
+    }
+
+    public org.h2.mvstore.MVMap getMVMap()
+    {
+        org.h2.mvstore.tx.TransactionMap $r1;
+        org.h2.mvstore.db.MVSpatialIndex r0;
+        org.h2.mvstore.MVMap $r2;
+
+        r0 := @this: org.h2.mvstore.db.MVSpatialIndex;
+
+        $r1 = r0.<org.h2.mvstore.db.MVSpatialIndex: org.h2.mvstore.tx.TransactionMap dataMap>;
+
+        $r2 = $r1.<org.h2.mvstore.tx.TransactionMap: org.h2.mvstore.MVMap map>;
+
+        return $r2;
+    }
+
+    public volatile org.h2.table.Table getTable()
+    {
+        org.h2.mvstore.db.MVSpatialIndex r0;
+        org.h2.mvstore.db.MVTable $r1;
+
+        r0 := @this: org.h2.mvstore.db.MVSpatialIndex;
+
+        $r1 = virtualinvoke r0.<org.h2.mvstore.db.MVSpatialIndex: org.h2.mvstore.db.MVTable getTable()>();
+
+        return $r1;
+    }
+}

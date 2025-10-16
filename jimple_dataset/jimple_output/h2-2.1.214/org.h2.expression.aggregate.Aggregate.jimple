@@ -1,0 +1,4836 @@
+public class org.h2.expression.aggregate.Aggregate extends org.h2.expression.aggregate.AbstractAggregate implements org.h2.expression.ExpressionWithFlags
+{
+    private static final int ADDITIONAL_SUM_PRECISION;
+    private static final int ADDITIONAL_AVG_SCALE;
+    private static final java.util.HashMap AGGREGATES;
+    private final org.h2.expression.aggregate.AggregateType aggregateType;
+    private java.util.ArrayList orderByList;
+    private org.h2.result.SortOrder orderBySort;
+    private java.lang.Object extraArguments;
+    private int flags;
+
+    public void <init>(org.h2.expression.aggregate.AggregateType, org.h2.expression.Expression[], org.h2.command.query.Select, boolean)
+    {
+        org.h2.expression.Expression[] r2;
+        org.h2.expression.aggregate.AggregateType r3, $r4;
+        org.h2.command.query.Select r1;
+        org.h2.expression.aggregate.Aggregate r0;
+        java.lang.RuntimeException $r5;
+        boolean z0;
+
+        r0 := @this: org.h2.expression.aggregate.Aggregate;
+
+        r3 := @parameter0: org.h2.expression.aggregate.AggregateType;
+
+        r2 := @parameter1: org.h2.expression.Expression[];
+
+        r1 := @parameter2: org.h2.command.query.Select;
+
+        z0 := @parameter3: boolean;
+
+        specialinvoke r0.<org.h2.expression.aggregate.AbstractAggregate: void <init>(org.h2.command.query.Select,org.h2.expression.Expression[],boolean)>(r1, r2, z0);
+
+        if z0 == false goto label1;
+
+        $r4 = <org.h2.expression.aggregate.AggregateType: org.h2.expression.aggregate.AggregateType COUNT_ALL>;
+
+        if r3 != $r4 goto label1;
+
+        $r5 = staticinvoke <org.h2.message.DbException: java.lang.RuntimeException getInternalError()>();
+
+        throw $r5;
+
+     label1:
+        r0.<org.h2.expression.aggregate.Aggregate: org.h2.expression.aggregate.AggregateType aggregateType> = r3;
+
+        return;
+    }
+
+    private static void addAggregate(java.lang.String, org.h2.expression.aggregate.AggregateType)
+    {
+        java.util.HashMap $r2;
+        java.lang.String r0;
+        org.h2.expression.aggregate.AggregateType r1;
+
+        r0 := @parameter0: java.lang.String;
+
+        r1 := @parameter1: org.h2.expression.aggregate.AggregateType;
+
+        $r2 = <org.h2.expression.aggregate.Aggregate: java.util.HashMap AGGREGATES>;
+
+        virtualinvoke $r2.<java.util.HashMap: java.lang.Object put(java.lang.Object,java.lang.Object)>(r0, r1);
+
+        return;
+    }
+
+    public static org.h2.expression.aggregate.AggregateType getAggregateType(java.lang.String)
+    {
+        org.h2.expression.aggregate.AggregateType $r3;
+        java.util.HashMap $r1;
+        java.lang.Object $r2;
+        java.lang.String r0;
+
+        r0 := @parameter0: java.lang.String;
+
+        $r1 = <org.h2.expression.aggregate.Aggregate: java.util.HashMap AGGREGATES>;
+
+        $r2 = virtualinvoke $r1.<java.util.HashMap: java.lang.Object get(java.lang.Object)>(r0);
+
+        $r3 = (org.h2.expression.aggregate.AggregateType) $r2;
+
+        return $r3;
+    }
+
+    public void setOrderByList(java.util.ArrayList)
+    {
+        org.h2.expression.aggregate.Aggregate r0;
+        java.util.ArrayList r1;
+
+        r0 := @this: org.h2.expression.aggregate.Aggregate;
+
+        r1 := @parameter0: java.util.ArrayList;
+
+        r0.<org.h2.expression.aggregate.Aggregate: java.util.ArrayList orderByList> = r1;
+
+        return;
+    }
+
+    public org.h2.expression.aggregate.AggregateType getAggregateType()
+    {
+        org.h2.expression.aggregate.Aggregate r0;
+        org.h2.expression.aggregate.AggregateType $r1;
+
+        r0 := @this: org.h2.expression.aggregate.Aggregate;
+
+        $r1 = r0.<org.h2.expression.aggregate.Aggregate: org.h2.expression.aggregate.AggregateType aggregateType>;
+
+        return $r1;
+    }
+
+    public void setExtraArguments(java.lang.Object)
+    {
+        java.lang.Object r1;
+        org.h2.expression.aggregate.Aggregate r0;
+
+        r0 := @this: org.h2.expression.aggregate.Aggregate;
+
+        r1 := @parameter0: java.lang.Object;
+
+        r0.<org.h2.expression.aggregate.Aggregate: java.lang.Object extraArguments> = r1;
+
+        return;
+    }
+
+    public java.lang.Object getExtraArguments()
+    {
+        java.lang.Object $r1;
+        org.h2.expression.aggregate.Aggregate r0;
+
+        r0 := @this: org.h2.expression.aggregate.Aggregate;
+
+        $r1 = r0.<org.h2.expression.aggregate.Aggregate: java.lang.Object extraArguments>;
+
+        return $r1;
+    }
+
+    public void setFlags(int)
+    {
+        int i0;
+        org.h2.expression.aggregate.Aggregate r0;
+
+        r0 := @this: org.h2.expression.aggregate.Aggregate;
+
+        i0 := @parameter0: int;
+
+        r0.<org.h2.expression.aggregate.Aggregate: int flags> = i0;
+
+        return;
+    }
+
+    public int getFlags()
+    {
+        int $i0;
+        org.h2.expression.aggregate.Aggregate r0;
+
+        r0 := @this: org.h2.expression.aggregate.Aggregate;
+
+        $i0 = r0.<org.h2.expression.aggregate.Aggregate: int flags>;
+
+        return $i0;
+    }
+
+    private void sortWithOrderBy(org.h2.value.Value[])
+    {
+        org.h2.command.query.Select $r3;
+        org.h2.engine.Database $r5;
+        org.h2.result.SortOrder r1;
+        org.h2.value.Value[] r2;
+        org.h2.expression.aggregate.Aggregate r0;
+        org.h2.engine.SessionLocal $r4;
+        java.util.Comparator $r6;
+
+        r0 := @this: org.h2.expression.aggregate.Aggregate;
+
+        r2 := @parameter0: org.h2.value.Value[];
+
+        r1 = r0.<org.h2.expression.aggregate.Aggregate: org.h2.result.SortOrder orderBySort>;
+
+        if r1 == null goto label1;
+
+        $r6 = staticinvoke <org.h2.expression.aggregate.Aggregate$lambda_sortWithOrderBy_0__19: java.util.Comparator bootstrap$(org.h2.result.SortOrder)>(r1);
+
+        goto label2;
+
+     label1:
+        $r3 = r0.<org.h2.expression.aggregate.Aggregate: org.h2.command.query.Select select>;
+
+        $r4 = virtualinvoke $r3.<org.h2.command.query.Select: org.h2.engine.SessionLocal getSession()>();
+
+        $r5 = virtualinvoke $r4.<org.h2.engine.SessionLocal: org.h2.engine.Database getDatabase()>();
+
+        $r6 = virtualinvoke $r5.<org.h2.engine.Database: org.h2.value.CompareMode getCompareMode()>();
+
+     label2:
+        staticinvoke <java.util.Arrays: void sort(java.lang.Object[],java.util.Comparator)>(r2, $r6);
+
+        return;
+    }
+
+    protected void updateAggregate(org.h2.engine.SessionLocal, java.lang.Object)
+    {
+        org.h2.expression.Expression[] $r3, $r4;
+        org.h2.engine.SessionLocal r5;
+        org.h2.expression.aggregate.AggregateData r1;
+        int $i0;
+        java.lang.Object r0;
+        org.h2.expression.aggregate.Aggregate r2;
+        org.h2.expression.Expression $r6;
+        org.h2.value.Value $r7;
+
+        r2 := @this: org.h2.expression.aggregate.Aggregate;
+
+        r5 := @parameter0: org.h2.engine.SessionLocal;
+
+        r0 := @parameter1: java.lang.Object;
+
+        r1 = (org.h2.expression.aggregate.AggregateData) r0;
+
+        $r3 = r2.<org.h2.expression.aggregate.Aggregate: org.h2.expression.Expression[] args>;
+
+        $i0 = lengthof $r3;
+
+        if $i0 != 0 goto label1;
+
+        $r7 = null;
+
+        goto label2;
+
+     label1:
+        $r4 = r2.<org.h2.expression.aggregate.Aggregate: org.h2.expression.Expression[] args>;
+
+        $r6 = $r4[0];
+
+        $r7 = virtualinvoke $r6.<org.h2.expression.Expression: org.h2.value.Value getValue(org.h2.engine.SessionLocal)>(r5);
+
+     label2:
+        specialinvoke r2.<org.h2.expression.aggregate.Aggregate: void updateData(org.h2.engine.SessionLocal,org.h2.expression.aggregate.AggregateData,org.h2.value.Value,org.h2.value.Value[])>(r5, r1, $r7, null);
+
+        return;
+    }
+
+    private void updateData(org.h2.engine.SessionLocal, org.h2.expression.aggregate.AggregateData, org.h2.value.Value, org.h2.value.Value[])
+    {
+        org.h2.expression.aggregate.AggregateType $r1;
+        org.h2.expression.Expression[] $r18, $r25;
+        org.h2.message.DbException $r8;
+        org.h2.expression.aggregate.AggregateDataBinarySet $r39;
+        int[] $r2;
+        org.h2.command.query.QueryOrderBy $r11, $r16, $r23;
+        org.h2.expression.aggregate.Aggregate r0;
+        org.h2.value.TypeInfo $r28;
+        org.h2.engine.SessionLocal r3;
+        org.h2.value.ValueNull $r5, $r27, $r30, $r32, $r33, $r34, $r36, $r38;
+        org.h2.value.ValueRow $r19;
+        java.util.ArrayList $r9, $r14, $r21;
+        int $i0, $i1, $i2, $i3, $i4, i5, i6, i7;
+        org.h2.value.Value $r29, $r31, $r35, $r37, r40, $r42, $r44, $r45, $r46, r47;
+        org.h2.expression.aggregate.AggregateDataCollecting $r13, $r20;
+        org.h2.value.Value[] r4, $r6, r41, r43;
+        org.h2.expression.aggregate.AggregateData r7;
+        java.lang.Object $r10, $r15, $r22;
+        org.h2.expression.Expression $r12, $r17, $r24, $r26;
+
+        r0 := @this: org.h2.expression.aggregate.Aggregate;
+
+        r3 := @parameter0: org.h2.engine.SessionLocal;
+
+        r7 := @parameter1: org.h2.expression.aggregate.AggregateData;
+
+        r40 := @parameter2: org.h2.value.Value;
+
+        r4 := @parameter3: org.h2.value.Value[];
+
+        $r2 = <org.h2.expression.aggregate.Aggregate$1: int[] $SwitchMap$org$h2$expression$aggregate$AggregateType>;
+
+        $r1 = r0.<org.h2.expression.aggregate.Aggregate: org.h2.expression.aggregate.AggregateType aggregateType>;
+
+        $i0 = virtualinvoke $r1.<org.h2.expression.aggregate.AggregateType: int ordinal()>();
+
+        $i1 = $r2[$i0];
+
+        tableswitch($i1)
+        {
+            case 1: goto label01;
+            case 2: goto label01;
+            case 3: goto label01;
+            case 4: goto label01;
+            case 5: goto label01;
+            case 6: goto label01;
+            case 7: goto label01;
+            case 8: goto label04;
+            case 9: goto label04;
+            case 10: goto label04;
+            case 11: goto label06;
+            case 12: goto label06;
+            case 13: goto label08;
+            case 14: goto label10;
+            case 15: goto label11;
+            case 16: goto label11;
+            case 17: goto label11;
+            case 18: goto label11;
+            case 19: goto label20;
+            case 20: goto label20;
+            case 21: goto label23;
+            case 22: goto label26;
+            case 23: goto label27;
+            default: goto label29;
+        };
+
+     label01:
+        $r36 = <org.h2.value.ValueNull: org.h2.value.ValueNull INSTANCE>;
+
+        if r40 == $r36 goto label02;
+
+        $r37 = specialinvoke r0.<org.h2.expression.aggregate.Aggregate: org.h2.value.Value getSecondValue(org.h2.engine.SessionLocal,org.h2.value.Value[])>(r3, r4);
+
+        $r38 = <org.h2.value.ValueNull: org.h2.value.ValueNull INSTANCE>;
+
+        if $r37 != $r38 goto label03;
+
+     label02:
+        return;
+
+     label03:
+        $r39 = (org.h2.expression.aggregate.AggregateDataBinarySet) r7;
+
+        virtualinvoke $r39.<org.h2.expression.aggregate.AggregateDataBinarySet: void add(org.h2.engine.SessionLocal,org.h2.value.Value,org.h2.value.Value)>(r3, r40, $r37);
+
+        return;
+
+     label04:
+        $r33 = <org.h2.value.ValueNull: org.h2.value.ValueNull INSTANCE>;
+
+        if r40 == $r33 goto label05;
+
+        $r35 = specialinvoke r0.<org.h2.expression.aggregate.Aggregate: org.h2.value.Value getSecondValue(org.h2.engine.SessionLocal,org.h2.value.Value[])>(r3, r4);
+
+        $r34 = <org.h2.value.ValueNull: org.h2.value.ValueNull INSTANCE>;
+
+        if $r35 != $r34 goto label29;
+
+     label05:
+        return;
+
+     label06:
+        $r30 = <org.h2.value.ValueNull: org.h2.value.ValueNull INSTANCE>;
+
+        if r40 == $r30 goto label07;
+
+        $r31 = specialinvoke r0.<org.h2.expression.aggregate.Aggregate: org.h2.value.Value getSecondValue(org.h2.engine.SessionLocal,org.h2.value.Value[])>(r3, r4);
+
+        r40 = $r31;
+
+        $r32 = <org.h2.value.ValueNull: org.h2.value.ValueNull INSTANCE>;
+
+        if $r31 != $r32 goto label29;
+
+     label07:
+        return;
+
+     label08:
+        $r27 = <org.h2.value.ValueNull: org.h2.value.ValueNull INSTANCE>;
+
+        if r40 != $r27 goto label09;
+
+        return;
+
+     label09:
+        $r28 = <org.h2.value.TypeInfo: org.h2.value.TypeInfo TYPE_VARCHAR>;
+
+        $r29 = virtualinvoke r40.<org.h2.value.Value: org.h2.value.Value convertTo(org.h2.value.TypeInfo)>($r28);
+
+        r40 = specialinvoke r0.<org.h2.expression.aggregate.Aggregate: org.h2.value.Value updateCollecting(org.h2.engine.SessionLocal,org.h2.value.Value,org.h2.value.Value[])>(r3, $r29, r4);
+
+        goto label29;
+
+     label10:
+        r40 = specialinvoke r0.<org.h2.expression.aggregate.Aggregate: org.h2.value.Value updateCollecting(org.h2.engine.SessionLocal,org.h2.value.Value,org.h2.value.Value[])>(r3, r40, r4);
+
+        goto label29;
+
+     label11:
+        $r18 = r0.<org.h2.expression.aggregate.Aggregate: org.h2.expression.Expression[] args>;
+
+        i5 = lengthof $r18;
+
+        r41 = newarray (org.h2.value.Value)[i5];
+
+        i6 = 0;
+
+     label12:
+        if i6 >= i5 goto label15;
+
+        $i4 = i6;
+
+        if r4 == null goto label13;
+
+        $r42 = r4[i6];
+
+        goto label14;
+
+     label13:
+        $r25 = r0.<org.h2.expression.aggregate.Aggregate: org.h2.expression.Expression[] args>;
+
+        $r26 = $r25[i6];
+
+        $r42 = virtualinvoke $r26.<org.h2.expression.Expression: org.h2.value.Value getValue(org.h2.engine.SessionLocal)>(r3);
+
+     label14:
+        r41[$i4] = $r42;
+
+        i6 = i6 + 1;
+
+        goto label12;
+
+     label15:
+        $r20 = (org.h2.expression.aggregate.AggregateDataCollecting) r7;
+
+        $r19 = staticinvoke <org.h2.value.ValueRow: org.h2.value.ValueRow get(org.h2.value.Value[])>(r41);
+
+        virtualinvoke $r20.<org.h2.expression.aggregate.AggregateDataCollecting: void setSharedArgument(org.h2.value.Value)>($r19);
+
+        r43 = newarray (org.h2.value.Value)[i5];
+
+        i7 = 0;
+
+     label16:
+        if i7 >= i5 goto label19;
+
+        $i3 = i7;
+
+        if r4 == null goto label17;
+
+        $i2 = i5 + i7;
+
+        $r44 = r4[$i2];
+
+        goto label18;
+
+     label17:
+        $r21 = r0.<org.h2.expression.aggregate.Aggregate: java.util.ArrayList orderByList>;
+
+        $r22 = virtualinvoke $r21.<java.util.ArrayList: java.lang.Object get(int)>(i7);
+
+        $r23 = (org.h2.command.query.QueryOrderBy) $r22;
+
+        $r24 = $r23.<org.h2.command.query.QueryOrderBy: org.h2.expression.Expression expression>;
+
+        $r44 = virtualinvoke $r24.<org.h2.expression.Expression: org.h2.value.Value getValue(org.h2.engine.SessionLocal)>(r3);
+
+     label18:
+        r43[$i3] = $r44;
+
+        i7 = i7 + 1;
+
+        goto label16;
+
+     label19:
+        r40 = staticinvoke <org.h2.value.ValueRow: org.h2.value.ValueRow get(org.h2.value.Value[])>(r43);
+
+        goto label29;
+
+     label20:
+        $r13 = (org.h2.expression.aggregate.AggregateDataCollecting) r7;
+
+        virtualinvoke $r13.<org.h2.expression.aggregate.AggregateDataCollecting: void setSharedArgument(org.h2.value.Value)>(r40);
+
+        if r4 == null goto label21;
+
+        $r45 = r4[1];
+
+        goto label22;
+
+     label21:
+        $r14 = r0.<org.h2.expression.aggregate.Aggregate: java.util.ArrayList orderByList>;
+
+        $r15 = virtualinvoke $r14.<java.util.ArrayList: java.lang.Object get(int)>(0);
+
+        $r16 = (org.h2.command.query.QueryOrderBy) $r15;
+
+        $r17 = $r16.<org.h2.command.query.QueryOrderBy: org.h2.expression.Expression expression>;
+
+        $r45 = virtualinvoke $r17.<org.h2.expression.Expression: org.h2.value.Value getValue(org.h2.engine.SessionLocal)>(r3);
+
+     label22:
+        r40 = $r45;
+
+        goto label29;
+
+     label23:
+        if r4 == null goto label24;
+
+        $r46 = r4[0];
+
+        goto label25;
+
+     label24:
+        $r9 = r0.<org.h2.expression.aggregate.Aggregate: java.util.ArrayList orderByList>;
+
+        $r10 = virtualinvoke $r9.<java.util.ArrayList: java.lang.Object get(int)>(0);
+
+        $r11 = (org.h2.command.query.QueryOrderBy) $r10;
+
+        $r12 = $r11.<org.h2.command.query.QueryOrderBy: org.h2.expression.Expression expression>;
+
+        $r46 = virtualinvoke $r12.<org.h2.expression.Expression: org.h2.value.Value getValue(org.h2.engine.SessionLocal)>(r3);
+
+     label25:
+        r40 = $r46;
+
+        goto label29;
+
+     label26:
+        r40 = specialinvoke r0.<org.h2.expression.aggregate.Aggregate: org.h2.value.Value updateCollecting(org.h2.engine.SessionLocal,org.h2.value.Value,org.h2.value.Value[])>(r3, r40, r4);
+
+        goto label29;
+
+     label27:
+        r47 = specialinvoke r0.<org.h2.expression.aggregate.Aggregate: org.h2.value.Value getSecondValue(org.h2.engine.SessionLocal,org.h2.value.Value[])>(r3, r4);
+
+        $r5 = <org.h2.value.ValueNull: org.h2.value.ValueNull INSTANCE>;
+
+        if r40 != $r5 goto label28;
+
+        $r8 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException getInvalidValueException(java.lang.String,java.lang.Object)>("JSON_OBJECTAGG key", "NULL");
+
+        throw $r8;
+
+     label28:
+        $r6 = newarray (org.h2.value.Value)[2];
+
+        $r6[0] = r40;
+
+        $r6[1] = r47;
+
+        r40 = staticinvoke <org.h2.value.ValueRow: org.h2.value.ValueRow get(org.h2.value.Value[])>($r6);
+
+        goto label29;
+
+     label29:
+        virtualinvoke r7.<org.h2.expression.aggregate.AggregateData: void add(org.h2.engine.SessionLocal,org.h2.value.Value)>(r3, r40);
+
+        return;
+    }
+
+    private org.h2.value.Value getSecondValue(org.h2.engine.SessionLocal, org.h2.value.Value[])
+    {
+        org.h2.expression.Expression[] $r2;
+        org.h2.value.Value[] r0;
+        org.h2.expression.aggregate.Aggregate r1;
+        org.h2.engine.SessionLocal r3;
+        org.h2.expression.Expression $r4;
+        org.h2.value.Value $r5;
+
+        r1 := @this: org.h2.expression.aggregate.Aggregate;
+
+        r3 := @parameter0: org.h2.engine.SessionLocal;
+
+        r0 := @parameter1: org.h2.value.Value[];
+
+        if r0 == null goto label1;
+
+        $r5 = r0[1];
+
+        goto label2;
+
+     label1:
+        $r2 = r1.<org.h2.expression.aggregate.Aggregate: org.h2.expression.Expression[] args>;
+
+        $r4 = $r2[1];
+
+        $r5 = virtualinvoke $r4.<org.h2.expression.Expression: org.h2.value.Value getValue(org.h2.engine.SessionLocal)>(r3);
+
+     label2:
+        return $r5;
+    }
+
+    protected void updateGroupAggregates(org.h2.engine.SessionLocal, int)
+    {
+        org.h2.expression.Expression[] r7;
+        java.util.Iterator r8;
+        org.h2.engine.SessionLocal r1;
+        java.util.ArrayList $r2, $r3;
+        int i0, i1, i2;
+        org.h2.command.query.QueryOrderBy r9;
+        java.lang.Object $r4;
+        org.h2.expression.aggregate.Aggregate r0;
+        org.h2.expression.Expression $r5, r6;
+        boolean $z0;
+
+        r0 := @this: org.h2.expression.aggregate.Aggregate;
+
+        r1 := @parameter0: org.h2.engine.SessionLocal;
+
+        i0 := @parameter1: int;
+
+        specialinvoke r0.<org.h2.expression.aggregate.AbstractAggregate: void updateGroupAggregates(org.h2.engine.SessionLocal,int)>(r1, i0);
+
+        r7 = r0.<org.h2.expression.aggregate.Aggregate: org.h2.expression.Expression[] args>;
+
+        i1 = lengthof r7;
+
+        i2 = 0;
+
+     label1:
+        if i2 >= i1 goto label2;
+
+        r6 = r7[i2];
+
+        virtualinvoke r6.<org.h2.expression.Expression: void updateAggregate(org.h2.engine.SessionLocal,int)>(r1, i0);
+
+        i2 = i2 + 1;
+
+        goto label1;
+
+     label2:
+        $r2 = r0.<org.h2.expression.aggregate.Aggregate: java.util.ArrayList orderByList>;
+
+        if $r2 == null goto label4;
+
+        $r3 = r0.<org.h2.expression.aggregate.Aggregate: java.util.ArrayList orderByList>;
+
+        r8 = virtualinvoke $r3.<java.util.ArrayList: java.util.Iterator iterator()>();
+
+     label3:
+        $z0 = interfaceinvoke r8.<java.util.Iterator: boolean hasNext()>();
+
+        if $z0 == false goto label4;
+
+        $r4 = interfaceinvoke r8.<java.util.Iterator: java.lang.Object next()>();
+
+        r9 = (org.h2.command.query.QueryOrderBy) $r4;
+
+        $r5 = r9.<org.h2.command.query.QueryOrderBy: org.h2.expression.Expression expression>;
+
+        virtualinvoke $r5.<org.h2.expression.Expression: void updateAggregate(org.h2.engine.SessionLocal,int)>(r1, i0);
+
+        goto label3;
+
+     label4:
+        return;
+    }
+
+    private org.h2.value.Value updateCollecting(org.h2.engine.SessionLocal, org.h2.value.Value, org.h2.value.Value[])
+    {
+        java.util.ArrayList $r1, $r2, $r5;
+        int i0, $i1, $i2, i3;
+        org.h2.command.query.QueryOrderBy r7;
+        org.h2.expression.aggregate.Aggregate r0;
+        org.h2.value.Value $r10, r11;
+        org.h2.value.Value[] r3, r4;
+        org.h2.engine.SessionLocal r8;
+        java.lang.Object $r6;
+        org.h2.expression.Expression $r9;
+
+        r0 := @this: org.h2.expression.aggregate.Aggregate;
+
+        r8 := @parameter0: org.h2.engine.SessionLocal;
+
+        r11 := @parameter1: org.h2.value.Value;
+
+        r4 := @parameter2: org.h2.value.Value[];
+
+        $r1 = r0.<org.h2.expression.aggregate.Aggregate: java.util.ArrayList orderByList>;
+
+        if $r1 == null goto label5;
+
+        $r2 = r0.<org.h2.expression.aggregate.Aggregate: java.util.ArrayList orderByList>;
+
+        i0 = virtualinvoke $r2.<java.util.ArrayList: int size()>();
+
+        $i1 = 1 + i0;
+
+        r3 = newarray (org.h2.value.Value)[$i1];
+
+        r3[0] = r11;
+
+        if r4 != null goto label3;
+
+        i3 = 0;
+
+     label1:
+        if i3 >= i0 goto label2;
+
+        $r5 = r0.<org.h2.expression.aggregate.Aggregate: java.util.ArrayList orderByList>;
+
+        $r6 = virtualinvoke $r5.<java.util.ArrayList: java.lang.Object get(int)>(i3);
+
+        r7 = (org.h2.command.query.QueryOrderBy) $r6;
+
+        $i2 = i3 + 1;
+
+        $r9 = r7.<org.h2.command.query.QueryOrderBy: org.h2.expression.Expression expression>;
+
+        $r10 = virtualinvoke $r9.<org.h2.expression.Expression: org.h2.value.Value getValue(org.h2.engine.SessionLocal)>(r8);
+
+        r3[$i2] = $r10;
+
+        i3 = i3 + 1;
+
+        goto label1;
+
+     label2:
+        goto label4;
+
+     label3:
+        staticinvoke <java.lang.System: void arraycopy(java.lang.Object,int,java.lang.Object,int,int)>(r4, 1, r3, 1, i0);
+
+     label4:
+        r11 = staticinvoke <org.h2.value.ValueRow: org.h2.value.ValueRow get(org.h2.value.Value[])>(r3);
+
+     label5:
+        return r11;
+    }
+
+    protected int getNumExpressions()
+    {
+        org.h2.expression.Expression[] $r1;
+        int $i0, i1;
+        org.h2.expression.aggregate.Aggregate r0;
+        org.h2.expression.Expression $r3;
+        java.util.ArrayList $r2, $r4;
+
+        r0 := @this: org.h2.expression.aggregate.Aggregate;
+
+        $r1 = r0.<org.h2.expression.aggregate.Aggregate: org.h2.expression.Expression[] args>;
+
+        i1 = lengthof $r1;
+
+        $r2 = r0.<org.h2.expression.aggregate.Aggregate: java.util.ArrayList orderByList>;
+
+        if $r2 == null goto label1;
+
+        $r4 = r0.<org.h2.expression.aggregate.Aggregate: java.util.ArrayList orderByList>;
+
+        $i0 = virtualinvoke $r4.<java.util.ArrayList: int size()>();
+
+        i1 = i1 + $i0;
+
+     label1:
+        $r3 = r0.<org.h2.expression.aggregate.Aggregate: org.h2.expression.Expression filterCondition>;
+
+        if $r3 == null goto label2;
+
+        i1 = i1 + 1;
+
+     label2:
+        return i1;
+    }
+
+    protected void rememberExpressions(org.h2.engine.SessionLocal, org.h2.value.Value[])
+    {
+        org.h2.expression.Expression[] r13;
+        java.util.ArrayList $r1, $r7;
+        int $i0, $i1, i2, i3, i4;
+        org.h2.command.query.QueryOrderBy r15;
+        org.h2.expression.aggregate.Aggregate r0;
+        org.h2.value.Value $r10, $r12;
+        boolean $z0, $z1;
+        java.util.Iterator r14;
+        org.h2.value.Value[] r3;
+        org.h2.engine.SessionLocal r4;
+        org.h2.value.ValueBoolean $r6;
+        java.lang.Object $r8;
+        org.h2.expression.Expression $r2, $r5, $r9, r11;
+
+        r0 := @this: org.h2.expression.aggregate.Aggregate;
+
+        r4 := @parameter0: org.h2.engine.SessionLocal;
+
+        r3 := @parameter1: org.h2.value.Value[];
+
+        i2 = 0;
+
+        r13 = r0.<org.h2.expression.aggregate.Aggregate: org.h2.expression.Expression[] args>;
+
+        i3 = lengthof r13;
+
+        i4 = 0;
+
+     label1:
+        if i4 >= i3 goto label2;
+
+        r11 = r13[i4];
+
+        $i1 = i2;
+
+        i2 = i2 + 1;
+
+        $r12 = virtualinvoke r11.<org.h2.expression.Expression: org.h2.value.Value getValue(org.h2.engine.SessionLocal)>(r4);
+
+        r3[$i1] = $r12;
+
+        i4 = i4 + 1;
+
+        goto label1;
+
+     label2:
+        $r1 = r0.<org.h2.expression.aggregate.Aggregate: java.util.ArrayList orderByList>;
+
+        if $r1 == null goto label4;
+
+        $r7 = r0.<org.h2.expression.aggregate.Aggregate: java.util.ArrayList orderByList>;
+
+        r14 = virtualinvoke $r7.<java.util.ArrayList: java.util.Iterator iterator()>();
+
+     label3:
+        $z1 = interfaceinvoke r14.<java.util.Iterator: boolean hasNext()>();
+
+        if $z1 == false goto label4;
+
+        $r8 = interfaceinvoke r14.<java.util.Iterator: java.lang.Object next()>();
+
+        r15 = (org.h2.command.query.QueryOrderBy) $r8;
+
+        $i0 = i2;
+
+        i2 = i2 + 1;
+
+        $r9 = r15.<org.h2.command.query.QueryOrderBy: org.h2.expression.Expression expression>;
+
+        $r10 = virtualinvoke $r9.<org.h2.expression.Expression: org.h2.value.Value getValue(org.h2.engine.SessionLocal)>(r4);
+
+        r3[$i0] = $r10;
+
+        goto label3;
+
+     label4:
+        $r2 = r0.<org.h2.expression.aggregate.Aggregate: org.h2.expression.Expression filterCondition>;
+
+        if $r2 == null goto label5;
+
+        $r5 = r0.<org.h2.expression.aggregate.Aggregate: org.h2.expression.Expression filterCondition>;
+
+        $z0 = virtualinvoke $r5.<org.h2.expression.Expression: boolean getBooleanValue(org.h2.engine.SessionLocal)>(r4);
+
+        $r6 = staticinvoke <org.h2.value.ValueBoolean: org.h2.value.ValueBoolean get(boolean)>($z0);
+
+        r3[i2] = $r6;
+
+     label5:
+        return;
+    }
+
+    protected void updateFromExpressions(org.h2.engine.SessionLocal, java.lang.Object, org.h2.value.Value[])
+    {
+        org.h2.expression.Expression[] $r3;
+        org.h2.value.Value[] r4;
+        org.h2.engine.SessionLocal r5;
+        int $i0, $i1, $i2;
+        org.h2.expression.aggregate.AggregateData $r7;
+        java.lang.Object r2;
+        org.h2.expression.aggregate.Aggregate r0;
+        org.h2.expression.Expression $r1;
+        org.h2.value.Value $r6, $r8;
+        boolean $z0;
+
+        r0 := @this: org.h2.expression.aggregate.Aggregate;
+
+        r5 := @parameter0: org.h2.engine.SessionLocal;
+
+        r2 := @parameter1: java.lang.Object;
+
+        r4 := @parameter2: org.h2.value.Value[];
+
+        $r1 = r0.<org.h2.expression.aggregate.Aggregate: org.h2.expression.Expression filterCondition>;
+
+        if $r1 == null goto label1;
+
+        $i1 = virtualinvoke r0.<org.h2.expression.aggregate.Aggregate: int getNumExpressions()>();
+
+        $i2 = $i1 - 1;
+
+        $r6 = r4[$i2];
+
+        $z0 = virtualinvoke $r6.<org.h2.value.Value: boolean isTrue()>();
+
+        if $z0 == false goto label4;
+
+     label1:
+        $r7 = (org.h2.expression.aggregate.AggregateData) r2;
+
+        $r3 = r0.<org.h2.expression.aggregate.Aggregate: org.h2.expression.Expression[] args>;
+
+        $i0 = lengthof $r3;
+
+        if $i0 != 0 goto label2;
+
+        $r8 = null;
+
+        goto label3;
+
+     label2:
+        $r8 = r4[0];
+
+     label3:
+        specialinvoke r0.<org.h2.expression.aggregate.Aggregate: void updateData(org.h2.engine.SessionLocal,org.h2.expression.aggregate.AggregateData,org.h2.value.Value,org.h2.value.Value[])>(r5, $r7, $r8, r4);
+
+     label4:
+        return;
+    }
+
+    protected java.lang.Object createAggregateData()
+    {
+        org.h2.expression.aggregate.AggregateType $r1, $r6, $r11, $r22, $r24, $r26;
+        int[] $r2;
+        org.h2.expression.aggregate.AggregateDataAvg $r7;
+        org.h2.expression.aggregate.Aggregate r0;
+        boolean $z0, $z1, $z2, $z3, $z4, $z5, $z6, $z7, $z8, $z9;
+        org.h2.expression.aggregate.AggregateDataStdVar $r5;
+        org.h2.expression.aggregate.AggregateDataCorr $r21;
+        org.h2.value.TypeInfo $r8, $r10;
+        org.h2.expression.aggregate.AggregateDataDistinctWithCounts $r4, $r16;
+        org.h2.expression.aggregate.AggregateDataDefault $r9;
+        org.h2.expression.aggregate.AggregateDataCovar $r23;
+        java.lang.StringBuilder $r25, $r27, $r28;
+        org.h2.expression.aggregate.AggregateDataCollecting$NullCollectionMode $r14, $r19, $r32, $r34;
+        java.util.ArrayList $r15, $r18;
+        int $i0, $i1, $i2, $i3;
+        org.h2.expression.aggregate.AggregateDataCount $r12, $r20;
+        java.lang.String $r29;
+        org.h2.expression.aggregate.AggregateDataEnvelope $r3;
+        org.h2.expression.aggregate.AggregateDataCollecting $r13, $r17, $r31, $r33;
+        java.lang.RuntimeException $r30;
+
+        r0 := @this: org.h2.expression.aggregate.Aggregate;
+
+        $r2 = <org.h2.expression.aggregate.Aggregate$1: int[] $SwitchMap$org$h2$expression$aggregate$AggregateType>;
+
+        $r1 = r0.<org.h2.expression.aggregate.Aggregate: org.h2.expression.aggregate.AggregateType aggregateType>;
+
+        $i0 = virtualinvoke $r1.<org.h2.expression.aggregate.AggregateType: int ordinal()>();
+
+        $i1 = $r2[$i0];
+
+        tableswitch($i1)
+        {
+            case 1: goto label11;
+            case 2: goto label11;
+            case 3: goto label12;
+            case 4: goto label12;
+            case 5: goto label12;
+            case 6: goto label12;
+            case 7: goto label11;
+            case 8: goto label01;
+            case 9: goto label07;
+            case 10: goto label09;
+            case 11: goto label07;
+            case 12: goto label09;
+            case 13: goto label13;
+            case 14: goto label13;
+            case 15: goto label03;
+            case 16: goto label03;
+            case 17: goto label03;
+            case 18: goto label03;
+            case 19: goto label03;
+            case 20: goto label03;
+            case 21: goto label16;
+            case 22: goto label18;
+            case 23: goto label23;
+            case 24: goto label01;
+            case 25: goto label02;
+            case 26: goto label03;
+            case 27: goto label04;
+            case 28: goto label04;
+            case 29: goto label04;
+            case 30: goto label05;
+            case 31: goto label05;
+            case 32: goto label05;
+            case 33: goto label05;
+            case 34: goto label05;
+            case 35: goto label05;
+            case 36: goto label05;
+            case 37: goto label05;
+            case 38: goto label06;
+            case 39: goto label08;
+            case 40: goto label08;
+            case 41: goto label08;
+            case 42: goto label08;
+            case 43: goto label10;
+            case 44: goto label17;
+            default: goto label24;
+        };
+
+     label01:
+        $r20 = new org.h2.expression.aggregate.AggregateDataCount;
+
+        specialinvoke $r20.<org.h2.expression.aggregate.AggregateDataCount: void <init>(boolean)>(1);
+
+        return $r20;
+
+     label02:
+        $z3 = r0.<org.h2.expression.aggregate.Aggregate: boolean distinct>;
+
+        if $z3 != 0 goto label25;
+
+        $r12 = new org.h2.expression.aggregate.AggregateDataCount;
+
+        specialinvoke $r12.<org.h2.expression.aggregate.AggregateDataCount: void <init>(boolean)>(0);
+
+        return $r12;
+
+     label03:
+        goto label25;
+
+     label04:
+        $z2 = r0.<org.h2.expression.aggregate.Aggregate: boolean distinct>;
+
+        if $z2 == false goto label05;
+
+        goto label25;
+
+     label05:
+        $r9 = new org.h2.expression.aggregate.AggregateDataDefault;
+
+        $r11 = r0.<org.h2.expression.aggregate.Aggregate: org.h2.expression.aggregate.AggregateType aggregateType>;
+
+        $r10 = r0.<org.h2.expression.aggregate.Aggregate: org.h2.value.TypeInfo type>;
+
+        specialinvoke $r9.<org.h2.expression.aggregate.AggregateDataDefault: void <init>(org.h2.expression.aggregate.AggregateType,org.h2.value.TypeInfo)>($r11, $r10);
+
+        return $r9;
+
+     label06:
+        $z1 = r0.<org.h2.expression.aggregate.Aggregate: boolean distinct>;
+
+        if $z1 == false goto label07;
+
+        goto label25;
+
+     label07:
+        $r7 = new org.h2.expression.aggregate.AggregateDataAvg;
+
+        $r8 = r0.<org.h2.expression.aggregate.Aggregate: org.h2.value.TypeInfo type>;
+
+        specialinvoke $r7.<org.h2.expression.aggregate.AggregateDataAvg: void <init>(org.h2.value.TypeInfo)>($r8);
+
+        return $r7;
+
+     label08:
+        $z0 = r0.<org.h2.expression.aggregate.Aggregate: boolean distinct>;
+
+        if $z0 == false goto label09;
+
+        goto label25;
+
+     label09:
+        $r5 = new org.h2.expression.aggregate.AggregateDataStdVar;
+
+        $r6 = r0.<org.h2.expression.aggregate.Aggregate: org.h2.expression.aggregate.AggregateType aggregateType>;
+
+        specialinvoke $r5.<org.h2.expression.aggregate.AggregateDataStdVar: void <init>(org.h2.expression.aggregate.AggregateType)>($r6);
+
+        return $r5;
+
+     label10:
+        $r4 = new org.h2.expression.aggregate.AggregateDataDistinctWithCounts;
+
+        specialinvoke $r4.<org.h2.expression.aggregate.AggregateDataDistinctWithCounts: void <init>(boolean,int)>(0, 10000);
+
+        return $r4;
+
+     label11:
+        $r23 = new org.h2.expression.aggregate.AggregateDataCovar;
+
+        $r24 = r0.<org.h2.expression.aggregate.Aggregate: org.h2.expression.aggregate.AggregateType aggregateType>;
+
+        specialinvoke $r23.<org.h2.expression.aggregate.AggregateDataCovar: void <init>(org.h2.expression.aggregate.AggregateType)>($r24);
+
+        return $r23;
+
+     label12:
+        $r21 = new org.h2.expression.aggregate.AggregateDataCorr;
+
+        $r22 = r0.<org.h2.expression.aggregate.Aggregate: org.h2.expression.aggregate.AggregateType aggregateType>;
+
+        specialinvoke $r21.<org.h2.expression.aggregate.AggregateDataCorr: void <init>(org.h2.expression.aggregate.AggregateType)>($r22);
+
+        return $r21;
+
+     label13:
+        $r17 = new org.h2.expression.aggregate.AggregateDataCollecting;
+
+        $z5 = r0.<org.h2.expression.aggregate.Aggregate: boolean distinct>;
+
+        $r18 = r0.<org.h2.expression.aggregate.Aggregate: java.util.ArrayList orderByList>;
+
+        if $r18 == null goto label14;
+
+        $z6 = 1;
+
+        goto label15;
+
+     label14:
+        $z6 = 0;
+
+     label15:
+        $r19 = <org.h2.expression.aggregate.AggregateDataCollecting$NullCollectionMode: org.h2.expression.aggregate.AggregateDataCollecting$NullCollectionMode USED_OR_IMPOSSIBLE>;
+
+        specialinvoke $r17.<org.h2.expression.aggregate.AggregateDataCollecting: void <init>(boolean,boolean,org.h2.expression.aggregate.AggregateDataCollecting$NullCollectionMode)>($z5, $z6, $r19);
+
+        return $r17;
+
+     label16:
+        $r16 = new org.h2.expression.aggregate.AggregateDataDistinctWithCounts;
+
+        specialinvoke $r16.<org.h2.expression.aggregate.AggregateDataDistinctWithCounts: void <init>(boolean,int)>(1, 2147483647);
+
+        return $r16;
+
+     label17:
+        $r3 = new org.h2.expression.aggregate.AggregateDataEnvelope;
+
+        specialinvoke $r3.<org.h2.expression.aggregate.AggregateDataEnvelope: void <init>()>();
+
+        return $r3;
+
+     label18:
+        $r31 = new org.h2.expression.aggregate.AggregateDataCollecting;
+
+        $z7 = r0.<org.h2.expression.aggregate.Aggregate: boolean distinct>;
+
+        $r15 = r0.<org.h2.expression.aggregate.Aggregate: java.util.ArrayList orderByList>;
+
+        if $r15 == null goto label19;
+
+        $z8 = 1;
+
+        goto label20;
+
+     label19:
+        $z8 = 0;
+
+     label20:
+        $i2 = r0.<org.h2.expression.aggregate.Aggregate: int flags>;
+
+        $i3 = $i2 & 1;
+
+        if $i3 == false goto label21;
+
+        $r32 = <org.h2.expression.aggregate.AggregateDataCollecting$NullCollectionMode: org.h2.expression.aggregate.AggregateDataCollecting$NullCollectionMode EXCLUDED>;
+
+        goto label22;
+
+     label21:
+        $r32 = <org.h2.expression.aggregate.AggregateDataCollecting$NullCollectionMode: org.h2.expression.aggregate.AggregateDataCollecting$NullCollectionMode USED_OR_IMPOSSIBLE>;
+
+     label22:
+        specialinvoke $r31.<org.h2.expression.aggregate.AggregateDataCollecting: void <init>(boolean,boolean,org.h2.expression.aggregate.AggregateDataCollecting$NullCollectionMode)>($z7, $z8, $r32);
+
+        return $r31;
+
+     label23:
+        $r13 = new org.h2.expression.aggregate.AggregateDataCollecting;
+
+        $z4 = r0.<org.h2.expression.aggregate.Aggregate: boolean distinct>;
+
+        $r14 = <org.h2.expression.aggregate.AggregateDataCollecting$NullCollectionMode: org.h2.expression.aggregate.AggregateDataCollecting$NullCollectionMode USED_OR_IMPOSSIBLE>;
+
+        specialinvoke $r13.<org.h2.expression.aggregate.AggregateDataCollecting: void <init>(boolean,boolean,org.h2.expression.aggregate.AggregateDataCollecting$NullCollectionMode)>($z4, 0, $r14);
+
+        return $r13;
+
+     label24:
+        $r25 = new java.lang.StringBuilder;
+
+        specialinvoke $r25.<java.lang.StringBuilder: void <init>()>();
+
+        $r27 = virtualinvoke $r25.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("type=");
+
+        $r26 = r0.<org.h2.expression.aggregate.Aggregate: org.h2.expression.aggregate.AggregateType aggregateType>;
+
+        $r28 = virtualinvoke $r27.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.Object)>($r26);
+
+        $r29 = virtualinvoke $r28.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        $r30 = staticinvoke <org.h2.message.DbException: java.lang.RuntimeException getInternalError(java.lang.String)>($r29);
+
+        throw $r30;
+
+     label25:
+        $r33 = new org.h2.expression.aggregate.AggregateDataCollecting;
+
+        $z9 = r0.<org.h2.expression.aggregate.Aggregate: boolean distinct>;
+
+        $r34 = <org.h2.expression.aggregate.AggregateDataCollecting$NullCollectionMode: org.h2.expression.aggregate.AggregateDataCollecting$NullCollectionMode IGNORED>;
+
+        specialinvoke $r33.<org.h2.expression.aggregate.AggregateDataCollecting: void <init>(boolean,boolean,org.h2.expression.aggregate.AggregateDataCollecting$NullCollectionMode)>($z9, 0, $r34);
+
+        return $r33;
+    }
+
+    public org.h2.value.Value getValue(org.h2.engine.SessionLocal)
+    {
+        org.h2.command.query.Select $r1;
+        org.h2.expression.aggregate.Aggregate r0;
+        org.h2.engine.SessionLocal r2;
+        org.h2.value.Value $r3;
+        boolean $z0;
+
+        r0 := @this: org.h2.expression.aggregate.Aggregate;
+
+        r2 := @parameter0: org.h2.engine.SessionLocal;
+
+        $r1 = r0.<org.h2.expression.aggregate.Aggregate: org.h2.command.query.Select select>;
+
+        $z0 = virtualinvoke $r1.<org.h2.command.query.Select: boolean isQuickAggregateQuery()>();
+
+        if $z0 == false goto label1;
+
+        $r3 = specialinvoke r0.<org.h2.expression.aggregate.Aggregate: org.h2.value.Value getValueQuick(org.h2.engine.SessionLocal)>(r2);
+
+        goto label2;
+
+     label1:
+        $r3 = specialinvoke r0.<org.h2.expression.aggregate.AbstractAggregate: org.h2.value.Value getValue(org.h2.engine.SessionLocal)>(r2);
+
+     label2:
+        return $r3;
+    }
+
+    private org.h2.value.Value getValueQuick(org.h2.engine.SessionLocal)
+    {
+        org.h2.expression.aggregate.AggregateType $r1, $r9, $r10, $r29, $r30, $r38, $r39, $r44;
+        org.h2.message.DbException $r31;
+        org.h2.value.ValueBigint $r25;
+        java.math.BigDecimal $r19, $r32, r53;
+        org.h2.expression.aggregate.Aggregate r0;
+        org.h2.value.TypeInfo $r17, $r36;
+        org.h2.engine.SessionLocal r6;
+        org.h2.value.ValueNull $r28, $r42;
+        java.lang.StringBuilder $r43, $r45, $r46;
+        long $l6;
+        org.h2.table.TableFilter $r23;
+        java.util.ArrayList $r20, $r33, $r40;
+        org.h2.table.Column $r14;
+        java.lang.String $r47, $r54;
+        org.h2.value.Value $r8, $r21, $r41, r51, r52;
+        java.lang.RuntimeException $r48;
+        org.h2.expression.Expression $r4, $r18, $r27, $r37;
+        org.h2.expression.Expression[] $r3, $r16, $r26;
+        org.h2.index.Index $r5, $r15;
+        int[] $r2;
+        org.h2.command.query.QueryOrderBy $r35;
+        boolean z1, $z2, $z3, $z4, $z5;
+        org.h2.table.IndexColumn[] $r11;
+        org.h2.index.Cursor $r49;
+        org.h2.table.IndexColumn $r12;
+        org.h2.command.query.Select $r22;
+        org.h2.mvstore.db.MVSpatialIndex $r7;
+        int $i0, $i1, $i2, $i3, $i4, $i5, $i7, $i8, $i9;
+        org.h2.table.Table r24;
+        org.h2.result.SearchRow $r50;
+        java.lang.Object $r34;
+        org.h2.table.Column[] $r13;
+
+        r0 := @this: org.h2.expression.aggregate.Aggregate;
+
+        r6 := @parameter0: org.h2.engine.SessionLocal;
+
+        $r2 = <org.h2.expression.aggregate.Aggregate$1: int[] $SwitchMap$org$h2$expression$aggregate$AggregateType>;
+
+        $r1 = r0.<org.h2.expression.aggregate.Aggregate: org.h2.expression.aggregate.AggregateType aggregateType>;
+
+        $i0 = virtualinvoke $r1.<org.h2.expression.aggregate.AggregateType: int ordinal()>();
+
+        $i1 = $r2[$i0];
+
+        tableswitch($i1)
+        {
+            case 19: goto label10;
+            case 20: goto label10;
+            case 21: goto label19;
+            case 22: goto label19;
+            case 23: goto label19;
+            case 24: goto label01;
+            case 25: goto label01;
+            case 26: goto label17;
+            case 27: goto label19;
+            case 28: goto label19;
+            case 29: goto label19;
+            case 30: goto label02;
+            case 31: goto label02;
+            case 32: goto label19;
+            case 33: goto label19;
+            case 34: goto label19;
+            case 35: goto label19;
+            case 36: goto label19;
+            case 37: goto label19;
+            case 38: goto label19;
+            case 39: goto label19;
+            case 40: goto label19;
+            case 41: goto label19;
+            case 42: goto label19;
+            case 43: goto label19;
+            case 44: goto label18;
+            default: goto label19;
+        };
+
+     label01:
+        $r22 = r0.<org.h2.expression.aggregate.Aggregate: org.h2.command.query.Select select>;
+
+        $r23 = virtualinvoke $r22.<org.h2.command.query.Select: org.h2.table.TableFilter getTopTableFilter()>();
+
+        r24 = virtualinvoke $r23.<org.h2.table.TableFilter: org.h2.table.Table getTable()>();
+
+        $l6 = virtualinvoke r24.<org.h2.table.Table: long getRowCount(org.h2.engine.SessionLocal)>(r6);
+
+        $r25 = staticinvoke <org.h2.value.ValueBigint: org.h2.value.ValueBigint get(long)>($l6);
+
+        return $r25;
+
+     label02:
+        $r10 = r0.<org.h2.expression.aggregate.Aggregate: org.h2.expression.aggregate.AggregateType aggregateType>;
+
+        $r9 = <org.h2.expression.aggregate.AggregateType: org.h2.expression.aggregate.AggregateType MIN>;
+
+        if $r10 != $r9 goto label03;
+
+        $z5 = 1;
+
+        $z4 = 1;
+
+        goto label04;
+
+     label03:
+        $z5 = 0;
+
+        $z4 = 0;
+
+     label04:
+        z1 = $z4;
+
+        $r15 = specialinvoke r0.<org.h2.expression.aggregate.Aggregate: org.h2.index.Index getMinMaxColumnIndex()>();
+
+        $r11 = virtualinvoke $r15.<org.h2.index.Index: org.h2.table.IndexColumn[] getIndexColumns()>();
+
+        $r12 = $r11[0];
+
+        $i4 = $r12.<org.h2.table.IndexColumn: int sortType>;
+
+        $i2 = $i4 & 1;
+
+        if $i2 == false goto label07;
+
+        if $z5 != 0 goto label05;
+
+        $z2 = 1;
+
+        goto label06;
+
+     label05:
+        $z2 = 0;
+
+     label06:
+        z1 = $z2;
+
+     label07:
+        $r49 = virtualinvoke $r15.<org.h2.index.Index: org.h2.index.Cursor findFirstOrLast(org.h2.engine.SessionLocal,boolean)>(r6, z1);
+
+        $r50 = interfaceinvoke $r49.<org.h2.index.Cursor: org.h2.result.SearchRow getSearchRow()>();
+
+        if $r50 != null goto label08;
+
+        r51 = <org.h2.value.ValueNull: org.h2.value.ValueNull INSTANCE>;
+
+        goto label09;
+
+     label08:
+        $r13 = virtualinvoke $r15.<org.h2.index.Index: org.h2.table.Column[] getColumns()>();
+
+        $r14 = $r13[0];
+
+        $i3 = virtualinvoke $r14.<org.h2.table.Column: int getColumnId()>();
+
+        r51 = virtualinvoke $r50.<org.h2.result.SearchRow: org.h2.value.Value getValue(int)>($i3);
+
+     label09:
+        return r51;
+
+     label10:
+        $r26 = r0.<org.h2.expression.aggregate.Aggregate: org.h2.expression.Expression[] args>;
+
+        $r27 = $r26[0];
+
+        r52 = virtualinvoke $r27.<org.h2.expression.Expression: org.h2.value.Value getValue(org.h2.engine.SessionLocal)>(r6);
+
+        $r28 = <org.h2.value.ValueNull: org.h2.value.ValueNull INSTANCE>;
+
+        if r52 != $r28 goto label11;
+
+        $r42 = <org.h2.value.ValueNull: org.h2.value.ValueNull INSTANCE>;
+
+        return $r42;
+
+     label11:
+        r53 = virtualinvoke r52.<org.h2.value.Value: java.math.BigDecimal getBigDecimal()>();
+
+        $i7 = virtualinvoke r53.<java.math.BigDecimal: int signum()>();
+
+        if $i7 < 0 goto label14;
+
+        $r32 = <java.math.BigDecimal: java.math.BigDecimal ONE>;
+
+        $i8 = virtualinvoke r53.<java.math.BigDecimal: int compareTo(java.math.BigDecimal)>($r32);
+
+        if $i8 > 0 goto label14;
+
+        $r33 = r0.<org.h2.expression.aggregate.Aggregate: java.util.ArrayList orderByList>;
+
+        $r34 = virtualinvoke $r33.<java.util.ArrayList: java.lang.Object get(int)>(0);
+
+        $r35 = (org.h2.command.query.QueryOrderBy) $r34;
+
+        $r37 = $r35.<org.h2.command.query.QueryOrderBy: org.h2.expression.Expression expression>;
+
+        $r36 = r0.<org.h2.expression.aggregate.Aggregate: org.h2.value.TypeInfo type>;
+
+        $i9 = virtualinvoke $r36.<org.h2.value.TypeInfo: int getValueType()>();
+
+        $r40 = r0.<org.h2.expression.aggregate.Aggregate: java.util.ArrayList orderByList>;
+
+        $r39 = r0.<org.h2.expression.aggregate.Aggregate: org.h2.expression.aggregate.AggregateType aggregateType>;
+
+        $r38 = <org.h2.expression.aggregate.AggregateType: org.h2.expression.aggregate.AggregateType PERCENTILE_CONT>;
+
+        if $r39 != $r38 goto label12;
+
+        $z3 = 1;
+
+        goto label13;
+
+     label12:
+        $z3 = 0;
+
+     label13:
+        $r41 = staticinvoke <org.h2.expression.aggregate.Percentile: org.h2.value.Value getFromIndex(org.h2.engine.SessionLocal,org.h2.expression.Expression,int,java.util.ArrayList,java.math.BigDecimal,boolean)>(r6, $r37, $i9, $r40, r53, $z3);
+
+        return $r41;
+
+     label14:
+        $r30 = r0.<org.h2.expression.aggregate.Aggregate: org.h2.expression.aggregate.AggregateType aggregateType>;
+
+        $r29 = <org.h2.expression.aggregate.AggregateType: org.h2.expression.aggregate.AggregateType PERCENTILE_CONT>;
+
+        if $r30 != $r29 goto label15;
+
+        $r54 = "PERCENTILE_CONT argument";
+
+        goto label16;
+
+     label15:
+        $r54 = "PERCENTILE_DISC argument";
+
+     label16:
+        $r31 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException getInvalidValueException(java.lang.String,java.lang.Object)>($r54, r53);
+
+        throw $r31;
+
+     label17:
+        $r16 = r0.<org.h2.expression.aggregate.Aggregate: org.h2.expression.Expression[] args>;
+
+        $r18 = $r16[0];
+
+        $r17 = r0.<org.h2.expression.aggregate.Aggregate: org.h2.value.TypeInfo type>;
+
+        $i5 = virtualinvoke $r17.<org.h2.value.TypeInfo: int getValueType()>();
+
+        $r20 = r0.<org.h2.expression.aggregate.Aggregate: java.util.ArrayList orderByList>;
+
+        $r19 = <org.h2.expression.aggregate.Percentile: java.math.BigDecimal HALF>;
+
+        $r21 = staticinvoke <org.h2.expression.aggregate.Percentile: org.h2.value.Value getFromIndex(org.h2.engine.SessionLocal,org.h2.expression.Expression,int,java.util.ArrayList,java.math.BigDecimal,boolean)>(r6, $r18, $i5, $r20, $r19, 1);
+
+        return $r21;
+
+     label18:
+        $r3 = r0.<org.h2.expression.aggregate.Aggregate: org.h2.expression.Expression[] args>;
+
+        $r4 = $r3[0];
+
+        $r5 = staticinvoke <org.h2.expression.aggregate.AggregateDataEnvelope: org.h2.index.Index getGeometryColumnIndex(org.h2.expression.Expression)>($r4);
+
+        $r7 = (org.h2.mvstore.db.MVSpatialIndex) $r5;
+
+        $r8 = virtualinvoke $r7.<org.h2.mvstore.db.MVSpatialIndex: org.h2.value.Value getBounds(org.h2.engine.SessionLocal)>(r6);
+
+        return $r8;
+
+     label19:
+        $r43 = new java.lang.StringBuilder;
+
+        specialinvoke $r43.<java.lang.StringBuilder: void <init>()>();
+
+        $r45 = virtualinvoke $r43.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("type=");
+
+        $r44 = r0.<org.h2.expression.aggregate.Aggregate: org.h2.expression.aggregate.AggregateType aggregateType>;
+
+        $r46 = virtualinvoke $r45.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.Object)>($r44);
+
+        $r47 = virtualinvoke $r46.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        $r48 = staticinvoke <org.h2.message.DbException: java.lang.RuntimeException getInternalError(java.lang.String)>($r47);
+
+        throw $r48;
+    }
+
+    public org.h2.value.Value getAggregatedValue(org.h2.engine.SessionLocal, java.lang.Object)
+    {
+        byte[] $r40;
+        org.h2.expression.aggregate.AggregateType $r2, $r7, $r16, $r49, $r50, $r54, $r55;
+        org.h2.message.DbException $r35, $r51;
+        org.h2.value.ValueBigint $r26;
+        java.math.BigDecimal $r21, $r52, r83;
+        org.h2.expression.aggregate.Aggregate r1;
+        org.h2.expression.aggregate.AggregateDataStdVar $r6;
+        org.h2.value.TypeInfo $r11, $r15, $r20, $r53, $r63, $r65;
+        org.h2.engine.SessionLocal r4;
+        org.h2.value.ExtTypeInfo $r64;
+        org.h2.expression.aggregate.AggregateDataDefault $r14;
+        org.h2.value.ValueNull $r9, $r13, $r18, $r24, $r34, $r36, $r43, $r46, $r48, $r58, $r59, $r71;
+        java.io.ByteArrayOutputStream $r28, $r39;
+        long $l7;
+        java.util.ArrayList $r22, $r38, $r42, $r56, $r62, $r79;
+        java.lang.String r33, $r84;
+        org.h2.value.Value $r5, $r8, $r12, $r17, $r23, $r29, $r32, $r47, $r57, $r60, $r67, $r70, $r72, r82, r87, $r88, r90, r91, $r92;
+        org.h2.value.ValueArray $r66;
+        int[] $r3;
+        org.h2.value.ValueJson $r41;
+        org.h2.expression.aggregate.AggregateDataAvg $r10;
+        boolean $z0, $z1, $z2, $z3, $z4, $z5;
+        org.h2.value.ValueRow $r30, $r44, $r68;
+        int $i0, $i1, $i2, $i3, $i4, $i5, $i6, $i8, $i9, $i10, $i11, $i12, $i13, $i14, $i15, $i16, i17, i18, i19, i20;
+        org.h2.expression.aggregate.AggregateDataCollecting $r19, $r25, $r27, $r37, $r61, r75, r76, r77, r80;
+        org.h2.value.Value[] r31, $r45, $r69, r78, r81, r85, r86, r89;
+        org.h2.expression.aggregate.AggregateData r74;
+        java.lang.Object r0, $r73;
+
+        r1 := @this: org.h2.expression.aggregate.Aggregate;
+
+        r4 := @parameter0: org.h2.engine.SessionLocal;
+
+        r0 := @parameter1: java.lang.Object;
+
+        r74 = (org.h2.expression.aggregate.AggregateData) r0;
+
+        if r74 != null goto label01;
+
+        $r73 = virtualinvoke r1.<org.h2.expression.aggregate.Aggregate: java.lang.Object createAggregateData()>();
+
+        r74 = (org.h2.expression.aggregate.AggregateData) $r73;
+
+     label01:
+        $r3 = <org.h2.expression.aggregate.Aggregate$1: int[] $SwitchMap$org$h2$expression$aggregate$AggregateType>;
+
+        $r2 = r1.<org.h2.expression.aggregate.Aggregate: org.h2.expression.aggregate.AggregateType aggregateType>;
+
+        $i0 = virtualinvoke $r2.<org.h2.expression.aggregate.AggregateType: int ordinal()>();
+
+        $i1 = $r3[$i0];
+
+        tableswitch($i1)
+        {
+            case 13: goto label10;
+            case 14: goto label11;
+            case 15: goto label17;
+            case 16: goto label17;
+            case 17: goto label17;
+            case 18: goto label17;
+            case 19: goto label18;
+            case 20: goto label18;
+            case 21: goto label28;
+            case 22: goto label29;
+            case 23: goto label37;
+            case 24: goto label45;
+            case 25: goto label02;
+            case 26: goto label26;
+            case 27: goto label03;
+            case 28: goto label03;
+            case 29: goto label03;
+            case 30: goto label45;
+            case 31: goto label45;
+            case 32: goto label45;
+            case 33: goto label45;
+            case 34: goto label45;
+            case 35: goto label45;
+            case 36: goto label45;
+            case 37: goto label45;
+            case 38: goto label05;
+            case 39: goto label07;
+            case 40: goto label07;
+            case 41: goto label07;
+            case 42: goto label07;
+            case 43: goto label09;
+            default: goto label45;
+        };
+
+     label02:
+        $z3 = r1.<org.h2.expression.aggregate.Aggregate: boolean distinct>;
+
+        if $z3 == false goto label45;
+
+        $r25 = (org.h2.expression.aggregate.AggregateDataCollecting) r74;
+
+        $i6 = virtualinvoke $r25.<org.h2.expression.aggregate.AggregateDataCollecting: int getCount()>();
+
+        $l7 = (long) $i6;
+
+        $r26 = staticinvoke <org.h2.value.ValueBigint: org.h2.value.ValueBigint get(long)>($l7);
+
+        return $r26;
+
+     label03:
+        $z2 = r1.<org.h2.expression.aggregate.Aggregate: boolean distinct>;
+
+        if $z2 == false goto label45;
+
+        r75 = (org.h2.expression.aggregate.AggregateDataCollecting) r74;
+
+        $i4 = virtualinvoke r75.<org.h2.expression.aggregate.AggregateDataCollecting: int getCount()>();
+
+        if $i4 != 0 goto label04;
+
+        $r18 = <org.h2.value.ValueNull: org.h2.value.ValueNull INSTANCE>;
+
+        return $r18;
+
+     label04:
+        $r14 = new org.h2.expression.aggregate.AggregateDataDefault;
+
+        $r16 = r1.<org.h2.expression.aggregate.Aggregate: org.h2.expression.aggregate.AggregateType aggregateType>;
+
+        $r15 = r1.<org.h2.expression.aggregate.Aggregate: org.h2.value.TypeInfo type>;
+
+        specialinvoke $r14.<org.h2.expression.aggregate.AggregateDataDefault: void <init>(org.h2.expression.aggregate.AggregateType,org.h2.value.TypeInfo)>($r16, $r15);
+
+        $r17 = staticinvoke <org.h2.expression.aggregate.Aggregate: org.h2.value.Value collect(org.h2.engine.SessionLocal,org.h2.expression.aggregate.AggregateDataCollecting,org.h2.expression.aggregate.AggregateData)>(r4, r75, $r14);
+
+        return $r17;
+
+     label05:
+        $z1 = r1.<org.h2.expression.aggregate.Aggregate: boolean distinct>;
+
+        if $z1 == false goto label45;
+
+        r76 = (org.h2.expression.aggregate.AggregateDataCollecting) r74;
+
+        $i3 = virtualinvoke r76.<org.h2.expression.aggregate.AggregateDataCollecting: int getCount()>();
+
+        if $i3 != 0 goto label06;
+
+        $r13 = <org.h2.value.ValueNull: org.h2.value.ValueNull INSTANCE>;
+
+        return $r13;
+
+     label06:
+        $r10 = new org.h2.expression.aggregate.AggregateDataAvg;
+
+        $r11 = r1.<org.h2.expression.aggregate.Aggregate: org.h2.value.TypeInfo type>;
+
+        specialinvoke $r10.<org.h2.expression.aggregate.AggregateDataAvg: void <init>(org.h2.value.TypeInfo)>($r11);
+
+        $r12 = staticinvoke <org.h2.expression.aggregate.Aggregate: org.h2.value.Value collect(org.h2.engine.SessionLocal,org.h2.expression.aggregate.AggregateDataCollecting,org.h2.expression.aggregate.AggregateData)>(r4, r76, $r10);
+
+        return $r12;
+
+     label07:
+        $z0 = r1.<org.h2.expression.aggregate.Aggregate: boolean distinct>;
+
+        if $z0 == false goto label45;
+
+        r77 = (org.h2.expression.aggregate.AggregateDataCollecting) r74;
+
+        $i2 = virtualinvoke r77.<org.h2.expression.aggregate.AggregateDataCollecting: int getCount()>();
+
+        if $i2 != 0 goto label08;
+
+        $r9 = <org.h2.value.ValueNull: org.h2.value.ValueNull INSTANCE>;
+
+        return $r9;
+
+     label08:
+        $r6 = new org.h2.expression.aggregate.AggregateDataStdVar;
+
+        $r7 = r1.<org.h2.expression.aggregate.Aggregate: org.h2.expression.aggregate.AggregateType aggregateType>;
+
+        specialinvoke $r6.<org.h2.expression.aggregate.AggregateDataStdVar: void <init>(org.h2.expression.aggregate.AggregateType)>($r7);
+
+        $r8 = staticinvoke <org.h2.expression.aggregate.Aggregate: org.h2.value.Value collect(org.h2.engine.SessionLocal,org.h2.expression.aggregate.AggregateDataCollecting,org.h2.expression.aggregate.AggregateData)>(r4, r77, $r6);
+
+        return $r8;
+
+     label09:
+        $r5 = specialinvoke r1.<org.h2.expression.aggregate.Aggregate: org.h2.value.Value getHistogram(org.h2.engine.SessionLocal,org.h2.expression.aggregate.AggregateData)>(r4, r74);
+
+        return $r5;
+
+     label10:
+        $r72 = specialinvoke r1.<org.h2.expression.aggregate.Aggregate: org.h2.value.Value getListagg(org.h2.engine.SessionLocal,org.h2.expression.aggregate.AggregateData)>(r4, r74);
+
+        return $r72;
+
+     label11:
+        $r61 = (org.h2.expression.aggregate.AggregateDataCollecting) r74;
+
+        r78 = virtualinvoke $r61.<org.h2.expression.aggregate.AggregateDataCollecting: org.h2.value.Value[] getArray()>();
+
+        if r78 != null goto label12;
+
+        $r71 = <org.h2.value.ValueNull: org.h2.value.ValueNull INSTANCE>;
+
+        return $r71;
+
+     label12:
+        $r62 = r1.<org.h2.expression.aggregate.Aggregate: java.util.ArrayList orderByList>;
+
+        if $r62 != null goto label13;
+
+        $z4 = r1.<org.h2.expression.aggregate.Aggregate: boolean distinct>;
+
+        if $z4 == false goto label14;
+
+     label13:
+        specialinvoke r1.<org.h2.expression.aggregate.Aggregate: void sortWithOrderBy(org.h2.value.Value[])>(r78);
+
+     label14:
+        $r79 = r1.<org.h2.expression.aggregate.Aggregate: java.util.ArrayList orderByList>;
+
+        if $r79 == null goto label16;
+
+        i17 = 0;
+
+     label15:
+        $i16 = lengthof r78;
+
+        if i17 >= $i16 goto label16;
+
+        $r67 = r78[i17];
+
+        $r68 = (org.h2.value.ValueRow) $r67;
+
+        $r69 = virtualinvoke $r68.<org.h2.value.ValueRow: org.h2.value.Value[] getList()>();
+
+        $r70 = $r69[0];
+
+        r78[i17] = $r70;
+
+        i17 = i17 + 1;
+
+        goto label15;
+
+     label16:
+        $r63 = r1.<org.h2.expression.aggregate.Aggregate: org.h2.value.TypeInfo type>;
+
+        $r64 = virtualinvoke $r63.<org.h2.value.TypeInfo: org.h2.value.ExtTypeInfo getExtTypeInfo()>();
+
+        $r65 = (org.h2.value.TypeInfo) $r64;
+
+        $r66 = staticinvoke <org.h2.value.ValueArray: org.h2.value.ValueArray get(org.h2.value.TypeInfo,org.h2.value.Value[],org.h2.engine.CastDataProvider)>($r65, r78, r4);
+
+        return $r66;
+
+     label17:
+        $r60 = specialinvoke r1.<org.h2.expression.aggregate.Aggregate: org.h2.value.Value getHypotheticalSet(org.h2.engine.SessionLocal,org.h2.expression.aggregate.AggregateData)>(r4, r74);
+
+        return $r60;
+
+     label18:
+        r80 = (org.h2.expression.aggregate.AggregateDataCollecting) r74;
+
+        r81 = virtualinvoke r80.<org.h2.expression.aggregate.AggregateDataCollecting: org.h2.value.Value[] getArray()>();
+
+        if r81 != null goto label19;
+
+        $r59 = <org.h2.value.ValueNull: org.h2.value.ValueNull INSTANCE>;
+
+        return $r59;
+
+     label19:
+        r82 = virtualinvoke r80.<org.h2.expression.aggregate.AggregateDataCollecting: org.h2.value.Value getSharedArgument()>();
+
+        $r48 = <org.h2.value.ValueNull: org.h2.value.ValueNull INSTANCE>;
+
+        if r82 != $r48 goto label20;
+
+        $r58 = <org.h2.value.ValueNull: org.h2.value.ValueNull INSTANCE>;
+
+        return $r58;
+
+     label20:
+        r83 = virtualinvoke r82.<org.h2.value.Value: java.math.BigDecimal getBigDecimal()>();
+
+        $i13 = virtualinvoke r83.<java.math.BigDecimal: int signum()>();
+
+        if $i13 < 0 goto label23;
+
+        $r52 = <java.math.BigDecimal: java.math.BigDecimal ONE>;
+
+        $i14 = virtualinvoke r83.<java.math.BigDecimal: int compareTo(java.math.BigDecimal)>($r52);
+
+        if $i14 > 0 goto label23;
+
+        $r53 = r1.<org.h2.expression.aggregate.Aggregate: org.h2.value.TypeInfo type>;
+
+        $i15 = virtualinvoke $r53.<org.h2.value.TypeInfo: int getValueType()>();
+
+        $r56 = r1.<org.h2.expression.aggregate.Aggregate: java.util.ArrayList orderByList>;
+
+        $r55 = r1.<org.h2.expression.aggregate.Aggregate: org.h2.expression.aggregate.AggregateType aggregateType>;
+
+        $r54 = <org.h2.expression.aggregate.AggregateType: org.h2.expression.aggregate.AggregateType PERCENTILE_CONT>;
+
+        if $r55 != $r54 goto label21;
+
+        $z5 = 1;
+
+        goto label22;
+
+     label21:
+        $z5 = 0;
+
+     label22:
+        $r57 = staticinvoke <org.h2.expression.aggregate.Percentile: org.h2.value.Value getValue(org.h2.engine.SessionLocal,org.h2.value.Value[],int,java.util.ArrayList,java.math.BigDecimal,boolean)>(r4, r81, $i15, $r56, r83, $z5);
+
+        return $r57;
+
+     label23:
+        $r50 = r1.<org.h2.expression.aggregate.Aggregate: org.h2.expression.aggregate.AggregateType aggregateType>;
+
+        $r49 = <org.h2.expression.aggregate.AggregateType: org.h2.expression.aggregate.AggregateType PERCENTILE_CONT>;
+
+        if $r50 != $r49 goto label24;
+
+        $r84 = "PERCENTILE_CONT argument";
+
+        goto label25;
+
+     label24:
+        $r84 = "PERCENTILE_DISC argument";
+
+     label25:
+        $r51 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException getInvalidValueException(java.lang.String,java.lang.Object)>($r84, r83);
+
+        throw $r51;
+
+     label26:
+        $r19 = (org.h2.expression.aggregate.AggregateDataCollecting) r74;
+
+        r85 = virtualinvoke $r19.<org.h2.expression.aggregate.AggregateDataCollecting: org.h2.value.Value[] getArray()>();
+
+        if r85 != null goto label27;
+
+        $r24 = <org.h2.value.ValueNull: org.h2.value.ValueNull INSTANCE>;
+
+        return $r24;
+
+     label27:
+        $r20 = r1.<org.h2.expression.aggregate.Aggregate: org.h2.value.TypeInfo type>;
+
+        $i5 = virtualinvoke $r20.<org.h2.value.TypeInfo: int getValueType()>();
+
+        $r22 = r1.<org.h2.expression.aggregate.Aggregate: java.util.ArrayList orderByList>;
+
+        $r21 = <org.h2.expression.aggregate.Percentile: java.math.BigDecimal HALF>;
+
+        $r23 = staticinvoke <org.h2.expression.aggregate.Percentile: org.h2.value.Value getValue(org.h2.engine.SessionLocal,org.h2.value.Value[],int,java.util.ArrayList,java.math.BigDecimal,boolean)>(r4, r85, $i5, $r22, $r21, 1);
+
+        return $r23;
+
+     label28:
+        $r47 = specialinvoke r1.<org.h2.expression.aggregate.Aggregate: org.h2.value.Value getMode(org.h2.engine.SessionLocal,org.h2.expression.aggregate.AggregateData)>(r4, r74);
+
+        return $r47;
+
+     label29:
+        $r37 = (org.h2.expression.aggregate.AggregateDataCollecting) r74;
+
+        r86 = virtualinvoke $r37.<org.h2.expression.aggregate.AggregateDataCollecting: org.h2.value.Value[] getArray()>();
+
+        if r86 != null goto label30;
+
+        $r46 = <org.h2.value.ValueNull: org.h2.value.ValueNull INSTANCE>;
+
+        return $r46;
+
+     label30:
+        $r38 = r1.<org.h2.expression.aggregate.Aggregate: java.util.ArrayList orderByList>;
+
+        if $r38 == null goto label31;
+
+        specialinvoke r1.<org.h2.expression.aggregate.Aggregate: void sortWithOrderBy(org.h2.value.Value[])>(r86);
+
+     label31:
+        $r39 = new java.io.ByteArrayOutputStream;
+
+        specialinvoke $r39.<java.io.ByteArrayOutputStream: void <init>()>();
+
+        virtualinvoke $r39.<java.io.ByteArrayOutputStream: void write(int)>(91);
+
+        $i12 = lengthof r86;
+
+        i18 = 0;
+
+     label32:
+        if i18 >= $i12 goto label36;
+
+        r87 = r86[i18];
+
+        $r42 = r1.<org.h2.expression.aggregate.Aggregate: java.util.ArrayList orderByList>;
+
+        if $r42 == null goto label33;
+
+        $r44 = (org.h2.value.ValueRow) r87;
+
+        $r45 = virtualinvoke $r44.<org.h2.value.ValueRow: org.h2.value.Value[] getList()>();
+
+        r87 = $r45[0];
+
+     label33:
+        $r43 = <org.h2.value.ValueNull: org.h2.value.ValueNull INSTANCE>;
+
+        if r87 == $r43 goto label34;
+
+        $r88 = r87;
+
+        goto label35;
+
+     label34:
+        $r88 = <org.h2.value.ValueJson: org.h2.value.ValueJson NULL>;
+
+     label35:
+        $i11 = r1.<org.h2.expression.aggregate.Aggregate: int flags>;
+
+        staticinvoke <org.h2.util.json.JsonConstructorUtils: void jsonArrayAppend(java.io.ByteArrayOutputStream,org.h2.value.Value,int)>($r39, $r88, $i11);
+
+        i18 = i18 + 1;
+
+        goto label32;
+
+     label36:
+        virtualinvoke $r39.<java.io.ByteArrayOutputStream: void write(int)>(93);
+
+        $r40 = virtualinvoke $r39.<java.io.ByteArrayOutputStream: byte[] toByteArray()>();
+
+        $r41 = staticinvoke <org.h2.value.ValueJson: org.h2.value.ValueJson getInternal(byte[])>($r40);
+
+        return $r41;
+
+     label37:
+        $r27 = (org.h2.expression.aggregate.AggregateDataCollecting) r74;
+
+        r89 = virtualinvoke $r27.<org.h2.expression.aggregate.AggregateDataCollecting: org.h2.value.Value[] getArray()>();
+
+        if r89 != null goto label38;
+
+        $r36 = <org.h2.value.ValueNull: org.h2.value.ValueNull INSTANCE>;
+
+        return $r36;
+
+     label38:
+        $r28 = new java.io.ByteArrayOutputStream;
+
+        specialinvoke $r28.<java.io.ByteArrayOutputStream: void <init>()>();
+
+        virtualinvoke $r28.<java.io.ByteArrayOutputStream: void write(int)>(123);
+
+        i19 = lengthof r89;
+
+        i20 = 0;
+
+     label39:
+        if i20 >= i19 goto label44;
+
+        r90 = r89[i20];
+
+        $r30 = (org.h2.value.ValueRow) r90;
+
+        r31 = virtualinvoke $r30.<org.h2.value.ValueRow: org.h2.value.Value[] getList()>();
+
+        $r32 = r31[0];
+
+        r33 = virtualinvoke $r32.<org.h2.value.Value: java.lang.String getString()>();
+
+        if r33 != null goto label40;
+
+        $r35 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException getInvalidValueException(java.lang.String,java.lang.Object)>("JSON_OBJECTAGG key", "NULL");
+
+        throw $r35;
+
+     label40:
+        r91 = r31[1];
+
+        $r34 = <org.h2.value.ValueNull: org.h2.value.ValueNull INSTANCE>;
+
+        if r91 != $r34 goto label42;
+
+        $i9 = r1.<org.h2.expression.aggregate.Aggregate: int flags>;
+
+        $i10 = $i9 & 1;
+
+        if $i10 == false goto label41;
+
+        goto label43;
+
+     label41:
+        r91 = <org.h2.value.ValueJson: org.h2.value.ValueJson NULL>;
+
+     label42:
+        staticinvoke <org.h2.util.json.JsonConstructorUtils: void jsonObjectAppend(java.io.ByteArrayOutputStream,java.lang.String,org.h2.value.Value)>($r28, r33, r91);
+
+     label43:
+        i20 = i20 + 1;
+
+        goto label39;
+
+     label44:
+        $i8 = r1.<org.h2.expression.aggregate.Aggregate: int flags>;
+
+        $r29 = staticinvoke <org.h2.util.json.JsonConstructorUtils: org.h2.value.Value jsonObjectFinish(java.io.ByteArrayOutputStream,int)>($r28, $i8);
+
+        return $r29;
+
+     label45:
+        $r92 = virtualinvoke r74.<org.h2.expression.aggregate.AggregateData: org.h2.value.Value getValue(org.h2.engine.SessionLocal)>(r4);
+
+        return $r92;
+    }
+
+    private static org.h2.value.Value collect(org.h2.engine.SessionLocal, org.h2.expression.aggregate.AggregateDataCollecting, org.h2.expression.aggregate.AggregateData)
+    {
+        java.util.Iterator r1;
+        org.h2.engine.SessionLocal r3;
+        org.h2.expression.aggregate.AggregateData r2;
+        java.lang.Object $r5;
+        org.h2.value.Value $r4, r6;
+        org.h2.expression.aggregate.AggregateDataCollecting r0;
+        boolean $z0;
+
+        r3 := @parameter0: org.h2.engine.SessionLocal;
+
+        r0 := @parameter1: org.h2.expression.aggregate.AggregateDataCollecting;
+
+        r2 := @parameter2: org.h2.expression.aggregate.AggregateData;
+
+        r1 = virtualinvoke r0.<org.h2.expression.aggregate.AggregateDataCollecting: java.util.Iterator iterator()>();
+
+     label1:
+        $z0 = interfaceinvoke r1.<java.util.Iterator: boolean hasNext()>();
+
+        if $z0 == false goto label2;
+
+        $r5 = interfaceinvoke r1.<java.util.Iterator: java.lang.Object next()>();
+
+        r6 = (org.h2.value.Value) $r5;
+
+        virtualinvoke r2.<org.h2.expression.aggregate.AggregateData: void add(org.h2.engine.SessionLocal,org.h2.value.Value)>(r3, r6);
+
+        goto label1;
+
+     label2:
+        $r4 = virtualinvoke r2.<org.h2.expression.aggregate.AggregateData: org.h2.value.Value getValue(org.h2.engine.SessionLocal)>(r3);
+
+        return $r4;
+    }
+
+    private org.h2.value.Value getHypotheticalSet(org.h2.engine.SessionLocal, org.h2.expression.aggregate.AggregateData)
+    {
+        org.h2.expression.aggregate.AggregateType $r8, $r9, $r10, $r16;
+        org.h2.message.DbException $r20;
+        int[] $r11;
+        int $i0, $i1;
+        org.h2.expression.aggregate.Aggregate r5;
+        java.lang.String $r19;
+        org.h2.value.Value r2, $r21;
+        org.h2.expression.aggregate.AggregateDataCollecting r1;
+        org.h2.value.ValueDouble $r12, $r13;
+        org.h2.result.SortOrder $r6;
+        org.h2.value.Value[] r4;
+        org.h2.engine.SessionLocal r3;
+        org.h2.value.ValueInteger $r14;
+        org.h2.expression.aggregate.AggregateData r0;
+        java.lang.StringBuilder $r15, $r17, $r18;
+        java.util.Comparator r7;
+
+        r5 := @this: org.h2.expression.aggregate.Aggregate;
+
+        r3 := @parameter0: org.h2.engine.SessionLocal;
+
+        r0 := @parameter1: org.h2.expression.aggregate.AggregateData;
+
+        r1 = (org.h2.expression.aggregate.AggregateDataCollecting) r0;
+
+        r2 = virtualinvoke r1.<org.h2.expression.aggregate.AggregateDataCollecting: org.h2.value.Value getSharedArgument()>();
+
+        if r2 != null goto label5;
+
+        $r11 = <org.h2.expression.aggregate.Aggregate$1: int[] $SwitchMap$org$h2$expression$aggregate$AggregateType>;
+
+        $r10 = r5.<org.h2.expression.aggregate.Aggregate: org.h2.expression.aggregate.AggregateType aggregateType>;
+
+        $i0 = virtualinvoke $r10.<org.h2.expression.aggregate.AggregateType: int ordinal()>();
+
+        $i1 = $r11[$i0];
+
+        tableswitch($i1)
+        {
+            case 15: goto label1;
+            case 16: goto label1;
+            case 17: goto label2;
+            case 18: goto label3;
+            default: goto label4;
+        };
+
+     label1:
+        $r14 = staticinvoke <org.h2.value.ValueInteger: org.h2.value.ValueInteger get(int)>(1);
+
+        return $r14;
+
+     label2:
+        $r13 = <org.h2.value.ValueDouble: org.h2.value.ValueDouble ZERO>;
+
+        return $r13;
+
+     label3:
+        $r12 = <org.h2.value.ValueDouble: org.h2.value.ValueDouble ONE>;
+
+        return $r12;
+
+     label4:
+        $r15 = new java.lang.StringBuilder;
+
+        specialinvoke $r15.<java.lang.StringBuilder: void <init>()>();
+
+        $r17 = virtualinvoke $r15.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("aggregateType=");
+
+        $r16 = r5.<org.h2.expression.aggregate.Aggregate: org.h2.expression.aggregate.AggregateType aggregateType>;
+
+        $r18 = virtualinvoke $r17.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.Object)>($r16);
+
+        $r19 = virtualinvoke $r18.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        $r20 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException getUnsupportedException(java.lang.String)>($r19);
+
+        throw $r20;
+
+     label5:
+        virtualinvoke r1.<org.h2.expression.aggregate.AggregateDataCollecting: void add(org.h2.engine.SessionLocal,org.h2.value.Value)>(r3, r2);
+
+        r4 = virtualinvoke r1.<org.h2.expression.aggregate.AggregateDataCollecting: org.h2.value.Value[] getArray()>();
+
+        $r6 = r5.<org.h2.expression.aggregate.Aggregate: org.h2.result.SortOrder orderBySort>;
+
+        r7 = virtualinvoke $r6.<org.h2.result.SortOrder: java.util.Comparator getRowValueComparator()>();
+
+        staticinvoke <java.util.Arrays: void sort(java.lang.Object[],java.util.Comparator)>(r4, r7);
+
+        $r9 = r5.<org.h2.expression.aggregate.Aggregate: org.h2.expression.aggregate.AggregateType aggregateType>;
+
+        $r8 = <org.h2.expression.aggregate.AggregateType: org.h2.expression.aggregate.AggregateType CUME_DIST>;
+
+        if $r9 != $r8 goto label6;
+
+        $r21 = staticinvoke <org.h2.expression.aggregate.Aggregate: org.h2.value.Value getCumeDist(org.h2.value.Value[],org.h2.value.Value,java.util.Comparator)>(r4, r2, r7);
+
+        goto label7;
+
+     label6:
+        $r21 = specialinvoke r5.<org.h2.expression.aggregate.Aggregate: org.h2.value.Value getRank(org.h2.value.Value[],org.h2.value.Value,java.util.Comparator)>(r4, r2, r7);
+
+     label7:
+        return $r21;
+    }
+
+    private org.h2.value.Value getRank(org.h2.value.Value[], org.h2.value.Value, java.util.Comparator)
+    {
+        org.h2.expression.aggregate.AggregateType $r7, $r8, $r9, $r10;
+        long $l3;
+        int i0, $i1, $i2, $i4, i5, $i6, i7, i8;
+        org.h2.expression.aggregate.Aggregate r5;
+        org.h2.value.Value r2, $r4, r6, r12;
+        double $d0, $d1, $d2;
+        org.h2.value.ValueDouble $r11;
+        org.h2.value.Value[] r0;
+        java.lang.RuntimeException $r1;
+        java.util.Comparator r3;
+
+        r5 := @this: org.h2.expression.aggregate.Aggregate;
+
+        r0 := @parameter0: org.h2.value.Value[];
+
+        r6 := @parameter1: org.h2.value.Value;
+
+        r3 := @parameter2: java.util.Comparator;
+
+        i0 = lengthof r0;
+
+        i7 = 0;
+
+        i8 = 0;
+
+     label01:
+        if i8 >= i0 goto label10;
+
+        r2 = r0[i8];
+
+        if i8 != 0 goto label02;
+
+        i7 = 1;
+
+        goto label04;
+
+     label02:
+        $i1 = i8 - 1;
+
+        $r4 = r0[$i1];
+
+        $i2 = interfaceinvoke r3.<java.util.Comparator: int compare(java.lang.Object,java.lang.Object)>($r4, r2);
+
+        if $i2 == false goto label04;
+
+        $r8 = r5.<org.h2.expression.aggregate.Aggregate: org.h2.expression.aggregate.AggregateType aggregateType>;
+
+        $r7 = <org.h2.expression.aggregate.AggregateType: org.h2.expression.aggregate.AggregateType DENSE_RANK>;
+
+        if $r8 != $r7 goto label03;
+
+        i7 = i7 + 1;
+
+        goto label04;
+
+     label03:
+        i7 = i8 + 1;
+
+     label04:
+        $r9 = r5.<org.h2.expression.aggregate.Aggregate: org.h2.expression.aggregate.AggregateType aggregateType>;
+
+        $r10 = <org.h2.expression.aggregate.AggregateType: org.h2.expression.aggregate.AggregateType PERCENT_RANK>;
+
+        if $r9 != $r10 goto label07;
+
+        i5 = i7 - 1;
+
+        if i5 != 0 goto label05;
+
+        $r11 = <org.h2.value.ValueDouble: org.h2.value.ValueDouble ZERO>;
+
+        goto label06;
+
+     label05:
+        $d1 = (double) i5;
+
+        $i6 = i0 - 1;
+
+        $d0 = (double) $i6;
+
+        $d2 = $d1 / $d0;
+
+        $r11 = staticinvoke <org.h2.value.ValueDouble: org.h2.value.ValueDouble get(double)>($d2);
+
+     label06:
+        r12 = $r11;
+
+        goto label08;
+
+     label07:
+        $l3 = (long) i7;
+
+        r12 = staticinvoke <org.h2.value.ValueBigint: org.h2.value.ValueBigint get(long)>($l3);
+
+     label08:
+        $i4 = interfaceinvoke r3.<java.util.Comparator: int compare(java.lang.Object,java.lang.Object)>(r2, r6);
+
+        if $i4 != 0 goto label09;
+
+        return r12;
+
+     label09:
+        i8 = i8 + 1;
+
+        goto label01;
+
+     label10:
+        $r1 = staticinvoke <org.h2.message.DbException: java.lang.RuntimeException getInternalError()>();
+
+        throw $r1;
+    }
+
+    private static org.h2.value.Value getCumeDist(org.h2.value.Value[], org.h2.value.Value, java.util.Comparator)
+    {
+        int i0, $i1, $i2, i3, i4, i5;
+        org.h2.value.Value r2, r4, $r5, $r6;
+        double $d0, $d1, $d2;
+        org.h2.value.ValueDouble $r7;
+        org.h2.value.Value[] r0;
+        java.lang.RuntimeException $r1;
+        java.util.Comparator r3;
+
+        r0 := @parameter0: org.h2.value.Value[];
+
+        r4 := @parameter1: org.h2.value.Value;
+
+        r3 := @parameter2: java.util.Comparator;
+
+        i0 = lengthof r0;
+
+        i3 = 0;
+
+     label1:
+        if i3 >= i0 goto label7;
+
+        r2 = r0[i3];
+
+        i4 = i3 + 1;
+
+     label2:
+        if i4 >= i0 goto label3;
+
+        $r6 = r0[i4];
+
+        $i2 = interfaceinvoke r3.<java.util.Comparator: int compare(java.lang.Object,java.lang.Object)>(r2, $r6);
+
+        if $i2 != 0 goto label3;
+
+        i4 = i4 + 1;
+
+        goto label2;
+
+     label3:
+        $d1 = (double) i4;
+
+        $d0 = (double) i0;
+
+        $d2 = $d1 / $d0;
+
+        $r7 = staticinvoke <org.h2.value.ValueDouble: org.h2.value.ValueDouble get(double)>($d2);
+
+        i5 = i3;
+
+     label4:
+        if i5 >= i4 goto label6;
+
+        $r5 = r0[i5];
+
+        $i1 = interfaceinvoke r3.<java.util.Comparator: int compare(java.lang.Object,java.lang.Object)>($r5, r4);
+
+        if $i1 != 0 goto label5;
+
+        return $r7;
+
+     label5:
+        i5 = i5 + 1;
+
+        goto label4;
+
+     label6:
+        i3 = i4;
+
+        goto label1;
+
+     label7:
+        $r1 = staticinvoke <org.h2.message.DbException: java.lang.RuntimeException getInternalError()>();
+
+        throw $r1;
+    }
+
+    private org.h2.value.Value getListagg(org.h2.engine.SessionLocal, org.h2.expression.aggregate.AggregateData)
+    {
+        java.util.ArrayList $r4, $r9;
+        org.h2.expression.aggregate.ListaggArguments $r16;
+        int $i0;
+        org.h2.expression.aggregate.Aggregate r3;
+        java.lang.String $r6, $r8, $r17;
+        org.h2.value.Value $r7, $r10, r14;
+        org.h2.expression.aggregate.AggregateDataCollecting r1;
+        boolean $z0, $z1, $z2;
+        org.h2.value.Value[] r2, $r12;
+        org.h2.engine.SessionLocal r5;
+        org.h2.value.ValueNull $r13;
+        org.h2.expression.aggregate.AggregateData r0;
+        java.lang.Object $r15;
+        java.lang.StringBuilder $r18;
+        org.h2.value.ValueRow $r11;
+
+        r3 := @this: org.h2.expression.aggregate.Aggregate;
+
+        r5 := @parameter0: org.h2.engine.SessionLocal;
+
+        r0 := @parameter1: org.h2.expression.aggregate.AggregateData;
+
+        r1 = (org.h2.expression.aggregate.AggregateDataCollecting) r0;
+
+        r2 = virtualinvoke r1.<org.h2.expression.aggregate.AggregateDataCollecting: org.h2.value.Value[] getArray()>();
+
+        if r2 != null goto label1;
+
+        $r13 = <org.h2.value.ValueNull: org.h2.value.ValueNull INSTANCE>;
+
+        return $r13;
+
+     label1:
+        $i0 = lengthof r2;
+
+        if $i0 != 1 goto label3;
+
+        r14 = r2[0];
+
+        $r9 = r3.<org.h2.expression.aggregate.Aggregate: java.util.ArrayList orderByList>;
+
+        if $r9 == null goto label2;
+
+        $r11 = (org.h2.value.ValueRow) r14;
+
+        $r12 = virtualinvoke $r11.<org.h2.value.ValueRow: org.h2.value.Value[] getList()>();
+
+        r14 = $r12[0];
+
+     label2:
+        $r10 = virtualinvoke r14.<org.h2.value.Value: org.h2.value.Value convertTo(int,org.h2.engine.CastDataProvider)>(2, r5);
+
+        return $r10;
+
+     label3:
+        $r4 = r3.<org.h2.expression.aggregate.Aggregate: java.util.ArrayList orderByList>;
+
+        if $r4 != null goto label4;
+
+        $z1 = r3.<org.h2.expression.aggregate.Aggregate: boolean distinct>;
+
+        if $z1 == false goto label5;
+
+     label4:
+        specialinvoke r3.<org.h2.expression.aggregate.Aggregate: void sortWithOrderBy(org.h2.value.Value[])>(r2);
+
+     label5:
+        $r15 = r3.<org.h2.expression.aggregate.Aggregate: java.lang.Object extraArguments>;
+
+        $r16 = (org.h2.expression.aggregate.ListaggArguments) $r15;
+
+        $r17 = virtualinvoke $r16.<org.h2.expression.aggregate.ListaggArguments: java.lang.String getEffectiveSeparator()>();
+
+        $z2 = virtualinvoke $r16.<org.h2.expression.aggregate.ListaggArguments: boolean getOnOverflowTruncate()>();
+
+        if $z2 == false goto label6;
+
+        $r8 = virtualinvoke $r16.<org.h2.expression.aggregate.ListaggArguments: java.lang.String getEffectiveFilter()>();
+
+        $z0 = virtualinvoke $r16.<org.h2.expression.aggregate.ListaggArguments: boolean isWithoutCount()>();
+
+        $r18 = specialinvoke r3.<org.h2.expression.aggregate.Aggregate: java.lang.StringBuilder getListaggTruncate(org.h2.value.Value[],java.lang.String,java.lang.String,boolean)>(r2, $r17, $r8, $z0);
+
+        goto label7;
+
+     label6:
+        $r18 = specialinvoke r3.<org.h2.expression.aggregate.Aggregate: java.lang.StringBuilder getListaggError(org.h2.value.Value[],java.lang.String)>(r2, $r17);
+
+     label7:
+        $r6 = virtualinvoke $r18.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        $r7 = staticinvoke <org.h2.value.ValueVarchar: org.h2.value.Value get(java.lang.String,org.h2.engine.CastDataProvider)>($r6, r5);
+
+        return $r7;
+    }
+
+    private java.lang.StringBuilder getListaggError(org.h2.value.Value[], java.lang.String)
+    {
+        org.h2.value.Value[] r2;
+        org.h2.message.DbException $r10;
+        int i0, $i1, i2;
+        java.lang.StringBuilder $r0, $r8;
+        org.h2.expression.aggregate.Aggregate r1;
+        java.lang.String $r4, r5, $r7, $r9;
+        org.h2.value.Value $r3, $r6;
+
+        r1 := @this: org.h2.expression.aggregate.Aggregate;
+
+        r2 := @parameter0: org.h2.value.Value[];
+
+        r5 := @parameter1: java.lang.String;
+
+        $r0 = new java.lang.StringBuilder;
+
+        $r3 = r2[0];
+
+        $r4 = specialinvoke r1.<org.h2.expression.aggregate.Aggregate: java.lang.String getListaggItem(org.h2.value.Value)>($r3);
+
+        specialinvoke $r0.<java.lang.StringBuilder: void <init>(java.lang.String)>($r4);
+
+        i2 = 1;
+
+        i0 = lengthof r2;
+
+     label1:
+        if i2 >= i0 goto label3;
+
+        $r8 = virtualinvoke $r0.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r5);
+
+        $r6 = r2[i2];
+
+        $r7 = specialinvoke r1.<org.h2.expression.aggregate.Aggregate: java.lang.String getListaggItem(org.h2.value.Value)>($r6);
+
+        virtualinvoke $r8.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r7);
+
+        $i1 = virtualinvoke $r0.<java.lang.StringBuilder: int length()>();
+
+        if $i1 <= 1000000000 goto label2;
+
+        $r9 = virtualinvoke $r0.<java.lang.StringBuilder: java.lang.String substring(int,int)>(0, 81);
+
+        $r10 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException getValueTooLongException(java.lang.String,java.lang.String,long)>("CHARACTER VARYING", $r9, -1L);
+
+        throw $r10;
+
+     label2:
+        i2 = i2 + 1;
+
+        goto label1;
+
+     label3:
+        return $r0;
+    }
+
+    private java.lang.StringBuilder getListaggTruncate(org.h2.value.Value[], java.lang.String, java.lang.String, boolean)
+    {
+        org.h2.expression.aggregate.Aggregate r2;
+        boolean z0;
+        java.lang.StringBuilder $r8, $r10, $r11, $r12, $r14, $r15, $r17;
+        java.lang.String[] r1;
+        long $l2, $l3, $l4, $l5;
+        int i0, $i1, i6, $i7, $i8, $i9, $i10, i11, i12, i13, $i15;
+        java.lang.String r5, $r7, r9, $r13, r16;
+        org.h2.value.Value $r3, $r6;
+        org.h2.value.Value[] r0;
+
+        r2 := @this: org.h2.expression.aggregate.Aggregate;
+
+        r0 := @parameter0: org.h2.value.Value[];
+
+        r5 := @parameter1: java.lang.String;
+
+        r9 := @parameter2: java.lang.String;
+
+        z0 := @parameter3: boolean;
+
+        i0 = lengthof r0;
+
+        r1 = newarray (java.lang.String)[i0];
+
+        $r3 = r0[0];
+
+        r16 = specialinvoke r2.<org.h2.expression.aggregate.Aggregate: java.lang.String getListaggItem(org.h2.value.Value)>($r3);
+
+        r1[0] = r16;
+
+        $i1 = virtualinvoke r16.<java.lang.String: int length()>();
+
+        $l3 = (long) $i1;
+
+        $l2 = (long) i0;
+
+        $l4 = $l3 * $l2;
+
+        $l5 = staticinvoke <java.lang.Math: long min(long,long)>(2147483647L, $l4);
+
+        i6 = (int) $l5;
+
+        $r17 = new java.lang.StringBuilder;
+
+        specialinvoke $r17.<java.lang.StringBuilder: void <init>(int)>(i6);
+
+        virtualinvoke $r17.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r16);
+
+        i11 = 1;
+
+     label1:
+        if i11 >= i0 goto label7;
+
+        $r8 = virtualinvoke $r17.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r5);
+
+        $r6 = r0[i11];
+
+        $r7 = specialinvoke r2.<org.h2.expression.aggregate.Aggregate: java.lang.String getListaggItem(org.h2.value.Value)>($r6);
+
+        r1[i11] = $r7;
+
+        virtualinvoke $r8.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r7);
+
+        i12 = virtualinvoke $r17.<java.lang.StringBuilder: int length()>();
+
+        if i12 <= 1000000000 goto label6;
+
+     label2:
+        if i11 <= 0 goto label5;
+
+        $r13 = r1[i11];
+
+        $i7 = virtualinvoke $r13.<java.lang.String: int length()>();
+
+        i13 = i12 - $i7;
+
+        virtualinvoke $r17.<java.lang.StringBuilder: void setLength(int)>(i13);
+
+        virtualinvoke $r17.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r9);
+
+        if z0 != 0 goto label3;
+
+        $r14 = virtualinvoke $r17.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(40);
+
+        $i10 = i0 - i11;
+
+        $r15 = virtualinvoke $r14.<java.lang.StringBuilder: java.lang.StringBuilder append(int)>($i10);
+
+        virtualinvoke $r15.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(41);
+
+     label3:
+        $i8 = virtualinvoke $r17.<java.lang.StringBuilder: int length()>();
+
+        if $i8 > 1000000000 goto label4;
+
+        goto label7;
+
+     label4:
+        $i9 = virtualinvoke r5.<java.lang.String: int length()>();
+
+        i12 = i13 - $i9;
+
+        $i15 = (int) -1;
+
+        i11 = i11 + $i15;
+
+        goto label2;
+
+     label5:
+        virtualinvoke $r17.<java.lang.StringBuilder: void setLength(int)>(0);
+
+        $r10 = virtualinvoke $r17.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r9);
+
+        $r11 = virtualinvoke $r10.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(40);
+
+        $r12 = virtualinvoke $r11.<java.lang.StringBuilder: java.lang.StringBuilder append(int)>(i0);
+
+        virtualinvoke $r12.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(41);
+
+        goto label7;
+
+     label6:
+        i11 = i11 + 1;
+
+        goto label1;
+
+     label7:
+        return $r17;
+    }
+
+    private java.lang.String getListaggItem(org.h2.value.Value)
+    {
+        org.h2.value.Value[] $r4;
+        org.h2.expression.aggregate.Aggregate r0;
+        java.lang.String $r2;
+        org.h2.value.ValueRow $r3;
+        org.h2.value.Value r5;
+        java.util.ArrayList $r1;
+
+        r0 := @this: org.h2.expression.aggregate.Aggregate;
+
+        r5 := @parameter0: org.h2.value.Value;
+
+        $r1 = r0.<org.h2.expression.aggregate.Aggregate: java.util.ArrayList orderByList>;
+
+        if $r1 == null goto label1;
+
+        $r3 = (org.h2.value.ValueRow) r5;
+
+        $r4 = virtualinvoke $r3.<org.h2.value.ValueRow: org.h2.value.Value[] getList()>();
+
+        r5 = $r4[0];
+
+     label1:
+        $r2 = virtualinvoke r5.<org.h2.value.Value: java.lang.String getString()>();
+
+        return $r2;
+    }
+
+    private org.h2.value.Value getHistogram(org.h2.engine.SessionLocal, org.h2.expression.aggregate.AggregateData)
+    {
+        org.h2.value.CompareMode r25;
+        long $l1;
+        org.h2.value.ValueBigint $r18;
+        org.h2.engine.Database r24;
+        int $i0, i2;
+        org.h2.expression.aggregate.Aggregate r3;
+        org.h2.value.Value $r17;
+        boolean $z0;
+        org.h2.value.ValueArray $r11, $r21;
+        java.util.Map$Entry r23;
+        java.util.Iterator r22;
+        org.h2.value.TypeInfo $r4, r6;
+        java.util.Set $r8;
+        org.h2.value.Value[] $r15, $r20;
+        org.h2.engine.SessionLocal r9;
+        org.h2.value.ExtTypeInfo $r5;
+        org.h2.value.ValueRow[] r7;
+        org.h2.expression.aggregate.AggregateDataDistinctWithCounts $r1;
+        java.util.TreeMap r2;
+        org.h2.expression.aggregate.LongDataCounter r14;
+        org.h2.expression.aggregate.AggregateData r0;
+        java.lang.Object $r12, $r13, $r16;
+        java.util.Comparator $r10;
+        org.h2.value.ValueRow $r19;
+
+        r3 := @this: org.h2.expression.aggregate.Aggregate;
+
+        r9 := @parameter0: org.h2.engine.SessionLocal;
+
+        r0 := @parameter1: org.h2.expression.aggregate.AggregateData;
+
+        $r1 = (org.h2.expression.aggregate.AggregateDataDistinctWithCounts) r0;
+
+        r2 = virtualinvoke $r1.<org.h2.expression.aggregate.AggregateDataDistinctWithCounts: java.util.TreeMap getValues()>();
+
+        $r4 = r3.<org.h2.expression.aggregate.Aggregate: org.h2.value.TypeInfo type>;
+
+        $r5 = virtualinvoke $r4.<org.h2.value.TypeInfo: org.h2.value.ExtTypeInfo getExtTypeInfo()>();
+
+        r6 = (org.h2.value.TypeInfo) $r5;
+
+        if r2 != null goto label1;
+
+        $r20 = <org.h2.value.Value: org.h2.value.Value[] EMPTY_VALUES>;
+
+        $r21 = staticinvoke <org.h2.value.ValueArray: org.h2.value.ValueArray get(org.h2.value.TypeInfo,org.h2.value.Value[],org.h2.engine.CastDataProvider)>(r6, $r20, r9);
+
+        return $r21;
+
+     label1:
+        $i0 = virtualinvoke r2.<java.util.TreeMap: int size()>();
+
+        r7 = newarray (org.h2.value.ValueRow)[$i0];
+
+        i2 = 0;
+
+        $r8 = virtualinvoke r2.<java.util.TreeMap: java.util.Set entrySet()>();
+
+        r22 = interfaceinvoke $r8.<java.util.Set: java.util.Iterator iterator()>();
+
+     label2:
+        $z0 = interfaceinvoke r22.<java.util.Iterator: boolean hasNext()>();
+
+        if $z0 == false goto label3;
+
+        $r12 = interfaceinvoke r22.<java.util.Iterator: java.lang.Object next()>();
+
+        r23 = (java.util.Map$Entry) $r12;
+
+        $r13 = interfaceinvoke r23.<java.util.Map$Entry: java.lang.Object getValue()>();
+
+        r14 = (org.h2.expression.aggregate.LongDataCounter) $r13;
+
+        $r15 = newarray (org.h2.value.Value)[2];
+
+        $r16 = interfaceinvoke r23.<java.util.Map$Entry: java.lang.Object getKey()>();
+
+        $r17 = (org.h2.value.Value) $r16;
+
+        $r15[0] = $r17;
+
+        $l1 = r14.<org.h2.expression.aggregate.LongDataCounter: long count>;
+
+        $r18 = staticinvoke <org.h2.value.ValueBigint: org.h2.value.ValueBigint get(long)>($l1);
+
+        $r15[1] = $r18;
+
+        $r19 = staticinvoke <org.h2.value.ValueRow: org.h2.value.ValueRow get(org.h2.value.TypeInfo,org.h2.value.Value[])>(r6, $r15);
+
+        r7[i2] = $r19;
+
+        i2 = i2 + 1;
+
+        goto label2;
+
+     label3:
+        r24 = virtualinvoke r9.<org.h2.engine.SessionLocal: org.h2.engine.Database getDatabase()>();
+
+        r25 = virtualinvoke r24.<org.h2.engine.Database: org.h2.value.CompareMode getCompareMode()>();
+
+        $r10 = staticinvoke <org.h2.expression.aggregate.Aggregate$lambda_getHistogram_1__20: java.util.Comparator bootstrap$(org.h2.engine.SessionLocal,org.h2.value.CompareMode)>(r9, r25);
+
+        staticinvoke <java.util.Arrays: void sort(java.lang.Object[],java.util.Comparator)>(r7, $r10);
+
+        $r11 = staticinvoke <org.h2.value.ValueArray: org.h2.value.ValueArray get(org.h2.value.TypeInfo,org.h2.value.Value[],org.h2.engine.CastDataProvider)>(r6, r7, r9);
+
+        return $r11;
+    }
+
+    private org.h2.value.Value getMode(org.h2.engine.SessionLocal, org.h2.expression.aggregate.AggregateData)
+    {
+        byte $b0, $b4, $b5;
+        org.h2.command.query.QueryOrderBy $r12;
+        org.h2.expression.aggregate.Aggregate r3;
+        boolean $z0, $z1, z2, $z3;
+        java.util.Set $r5, $r13;
+        org.h2.engine.SessionLocal r19;
+        org.h2.expression.aggregate.AggregateDataDistinctWithCounts $r1;
+        org.h2.expression.aggregate.LongDataCounter $r8, $r16;
+        long l3, l7, l8;
+        java.util.ArrayList $r4, $r10;
+        int $i1, $i2, i6, $i9, $i10;
+        org.h2.value.Value r18, r22;
+        java.util.Map$Entry r23, r25;
+        java.util.Iterator $r21, r24;
+        java.util.TreeMap r2;
+        org.h2.expression.aggregate.AggregateData r0;
+        java.lang.Object $r6, $r7, $r9, $r11, $r14, $r15, $r17, $r20;
+
+        r3 := @this: org.h2.expression.aggregate.Aggregate;
+
+        r19 := @parameter0: org.h2.engine.SessionLocal;
+
+        r0 := @parameter1: org.h2.expression.aggregate.AggregateData;
+
+        r22 = <org.h2.value.ValueNull: org.h2.value.ValueNull INSTANCE>;
+
+        $r1 = (org.h2.expression.aggregate.AggregateDataDistinctWithCounts) r0;
+
+        r2 = virtualinvoke $r1.<org.h2.expression.aggregate.AggregateDataDistinctWithCounts: java.util.TreeMap getValues()>();
+
+        if r2 != null goto label01;
+
+        return r22;
+
+     label01:
+        l7 = 0L;
+
+        $r4 = r3.<org.h2.expression.aggregate.Aggregate: java.util.ArrayList orderByList>;
+
+        if $r4 == null goto label10;
+
+        $r10 = r3.<org.h2.expression.aggregate.Aggregate: java.util.ArrayList orderByList>;
+
+        $r11 = virtualinvoke $r10.<java.util.ArrayList: java.lang.Object get(int)>(0);
+
+        $r12 = (org.h2.command.query.QueryOrderBy) $r11;
+
+        $i1 = $r12.<org.h2.command.query.QueryOrderBy: int sortType>;
+
+        $i2 = $i1 & 1;
+
+        if $i2 == false goto label02;
+
+        $z1 = 1;
+
+        goto label03;
+
+     label02:
+        $z1 = 0;
+
+     label03:
+        z2 = $z1;
+
+        $r13 = virtualinvoke r2.<java.util.TreeMap: java.util.Set entrySet()>();
+
+        $r21 = interfaceinvoke $r13.<java.util.Set: java.util.Iterator iterator()>();
+
+     label04:
+        $z3 = interfaceinvoke $r21.<java.util.Iterator: boolean hasNext()>();
+
+        if $z3 == false goto label09;
+
+        $r14 = interfaceinvoke $r21.<java.util.Iterator: java.lang.Object next()>();
+
+        r23 = (java.util.Map$Entry) $r14;
+
+        $r15 = interfaceinvoke r23.<java.util.Map$Entry: java.lang.Object getValue()>();
+
+        $r16 = (org.h2.expression.aggregate.LongDataCounter) $r15;
+
+        l3 = $r16.<org.h2.expression.aggregate.LongDataCounter: long count>;
+
+        $b4 = l3 cmp l7;
+
+        $i9 = (int) $b4;
+
+        if $i9 <= 0 goto label05;
+
+        $r20 = interfaceinvoke r23.<java.util.Map$Entry: java.lang.Object getKey()>();
+
+        r22 = (org.h2.value.Value) $r20;
+
+        l7 = l3;
+
+        goto label08;
+
+     label05:
+        $b5 = l3 cmp l7;
+
+        if $b5 != 0 goto label08;
+
+        $r17 = interfaceinvoke r23.<java.util.Map$Entry: java.lang.Object getKey()>();
+
+        r18 = (org.h2.value.Value) $r17;
+
+        i6 = virtualinvoke r19.<org.h2.engine.SessionLocal: int compareTypeSafe(org.h2.value.Value,org.h2.value.Value)>(r22, r18);
+
+        if z2 == false goto label06;
+
+        if i6 < 0 goto label07;
+
+        goto label04;
+
+     label06:
+        if i6 > 0 goto label07;
+
+        goto label04;
+
+     label07:
+        r22 = r18;
+
+     label08:
+        goto label04;
+
+     label09:
+        goto label13;
+
+     label10:
+        $r5 = virtualinvoke r2.<java.util.TreeMap: java.util.Set entrySet()>();
+
+        r24 = interfaceinvoke $r5.<java.util.Set: java.util.Iterator iterator()>();
+
+     label11:
+        $z0 = interfaceinvoke r24.<java.util.Iterator: boolean hasNext()>();
+
+        if $z0 == false goto label13;
+
+        $r6 = interfaceinvoke r24.<java.util.Iterator: java.lang.Object next()>();
+
+        r25 = (java.util.Map$Entry) $r6;
+
+        $r7 = interfaceinvoke r25.<java.util.Map$Entry: java.lang.Object getValue()>();
+
+        $r8 = (org.h2.expression.aggregate.LongDataCounter) $r7;
+
+        l8 = $r8.<org.h2.expression.aggregate.LongDataCounter: long count>;
+
+        $b0 = l8 cmp l7;
+
+        $i10 = (int) $b0;
+
+        if $i10 <= 0 goto label12;
+
+        $r9 = interfaceinvoke r25.<java.util.Map$Entry: java.lang.Object getKey()>();
+
+        r22 = (org.h2.value.Value) $r9;
+
+        l7 = l8;
+
+     label12:
+        goto label11;
+
+     label13:
+        return r22;
+    }
+
+    public void mapColumnsAnalysis(org.h2.table.ColumnResolver, int, int)
+    {
+        java.util.Iterator r4;
+        java.util.ArrayList $r1, $r3;
+        org.h2.table.ColumnResolver r2;
+        int i0, i1;
+        org.h2.command.query.QueryOrderBy r6;
+        java.lang.Object $r5;
+        org.h2.expression.aggregate.Aggregate r0;
+        org.h2.expression.Expression $r7;
+        boolean $z0;
+
+        r0 := @this: org.h2.expression.aggregate.Aggregate;
+
+        r2 := @parameter0: org.h2.table.ColumnResolver;
+
+        i0 := @parameter1: int;
+
+        i1 := @parameter2: int;
+
+        $r1 = r0.<org.h2.expression.aggregate.Aggregate: java.util.ArrayList orderByList>;
+
+        if $r1 == null goto label2;
+
+        $r3 = r0.<org.h2.expression.aggregate.Aggregate: java.util.ArrayList orderByList>;
+
+        r4 = virtualinvoke $r3.<java.util.ArrayList: java.util.Iterator iterator()>();
+
+     label1:
+        $z0 = interfaceinvoke r4.<java.util.Iterator: boolean hasNext()>();
+
+        if $z0 == false goto label2;
+
+        $r5 = interfaceinvoke r4.<java.util.Iterator: java.lang.Object next()>();
+
+        r6 = (org.h2.command.query.QueryOrderBy) $r5;
+
+        $r7 = r6.<org.h2.command.query.QueryOrderBy: org.h2.expression.Expression expression>;
+
+        virtualinvoke $r7.<org.h2.expression.Expression: void mapColumns(org.h2.table.ColumnResolver,int,int)>(r2, i0, i1);
+
+        goto label1;
+
+     label2:
+        specialinvoke r0.<org.h2.expression.aggregate.AbstractAggregate: void mapColumnsAnalysis(org.h2.table.ColumnResolver,int,int)>(r2, i0, i1);
+
+        return;
+    }
+
+    public org.h2.expression.Expression optimize(org.h2.engine.SessionLocal)
+    {
+        org.h2.expression.aggregate.AggregateType $r33, $r71, $r76, $r91;
+        org.h2.message.DbException $r14, $r21, $r62, $r68;
+        org.h2.value.ValueBigint $r37;
+        byte b6;
+        org.h2.expression.aggregate.Aggregate r0, $r93;
+        org.h2.value.TypeInfo $r4, $r6, $r7, $r9, $r10, $r11, $r12, $r15, $r18, $r19, $r22, $r23, $r39, $r44, $r49, $r50, $r51, $r54, $r55, $r56, $r59, $r60, $r65, $r66, $r69, $r89, $r92;
+        org.h2.engine.SessionLocal r1;
+        org.h2.value.ValueNull $r28;
+        java.lang.StringBuilder $r72, $r73, $r96;
+        java.util.ArrayList $r3, $r40, $r45, $r78, $r79, $r80;
+        java.util.LinkedHashMap $r94;
+        java.lang.String $r13, $r20, $r61, $r67, $r74;
+        org.h2.value.Value $r29;
+        java.lang.RuntimeException $r75;
+        org.h2.expression.analysis.Window $r35;
+        org.h2.expression.Expression $r17, $r25, $r27, $r34, $r36, $r43, $r48, $r53, $r58, $r64, $r84, r85, $r88;
+        org.h2.expression.Expression[] $r2, $r16, $r24, $r26, $r32, $r52, $r57, $r63, $r87;
+        int[] $r77, $r90;
+        org.h2.command.query.QueryOrderBy $r42, $r47, r83;
+        boolean $z0, $z1, $z2, $z3, z4, $z5, z6;
+        org.h2.result.SortOrder $r81;
+        org.h2.value.ExtTypeInfoRow $r95;
+        org.h2.command.query.Select $r31;
+        int $i0, $i1, $i2, $i3, $i4, $i5, $i8;
+        java.util.Iterator $r86;
+        org.h2.expression.ValueExpression $r38;
+        java.lang.Object $r41, $r46, $r82;
+
+        r0 := @this: org.h2.expression.aggregate.Aggregate;
+
+        r1 := @parameter0: org.h2.engine.SessionLocal;
+
+        specialinvoke r0.<org.h2.expression.aggregate.AbstractAggregate: org.h2.expression.Expression optimize(org.h2.engine.SessionLocal)>(r1);
+
+        $r2 = r0.<org.h2.expression.aggregate.Aggregate: org.h2.expression.Expression[] args>;
+
+        $i0 = lengthof $r2;
+
+        if $i0 != 1 goto label01;
+
+        $r87 = r0.<org.h2.expression.aggregate.Aggregate: org.h2.expression.Expression[] args>;
+
+        $r88 = $r87[0];
+
+        $r89 = virtualinvoke $r88.<org.h2.expression.Expression: org.h2.value.TypeInfo getType()>();
+
+        r0.<org.h2.expression.aggregate.Aggregate: org.h2.value.TypeInfo type> = $r89;
+
+     label01:
+        $r3 = r0.<org.h2.expression.aggregate.Aggregate: java.util.ArrayList orderByList>;
+
+        if $r3 == null goto label10;
+
+        $r77 = <org.h2.expression.aggregate.Aggregate$1: int[] $SwitchMap$org$h2$expression$aggregate$AggregateType>;
+
+        $r76 = r0.<org.h2.expression.aggregate.Aggregate: org.h2.expression.aggregate.AggregateType aggregateType>;
+
+        $i2 = virtualinvoke $r76.<org.h2.expression.aggregate.AggregateType: int ordinal()>();
+
+        $i3 = $r77[$i2];
+
+        lookupswitch($i3)
+        {
+            case 13: goto label02;
+            case 14: goto label02;
+            case 22: goto label02;
+            default: goto label03;
+        };
+
+     label02:
+        z4 = 1;
+
+        z6 = 1;
+
+        b6 = 1;
+
+        goto label04;
+
+     label03:
+        z4 = 0;
+
+        z6 = 0;
+
+        b6 = 0;
+
+     label04:
+        $r78 = r0.<org.h2.expression.aggregate.Aggregate: java.util.ArrayList orderByList>;
+
+        $r86 = virtualinvoke $r78.<java.util.ArrayList: java.util.Iterator iterator()>();
+
+     label05:
+        $z5 = interfaceinvoke $r86.<java.util.Iterator: boolean hasNext()>();
+
+        if $z5 == false goto label08;
+
+        $r82 = interfaceinvoke $r86.<java.util.Iterator: java.lang.Object next()>();
+
+        r83 = (org.h2.command.query.QueryOrderBy) $r82;
+
+        $r84 = r83.<org.h2.command.query.QueryOrderBy: org.h2.expression.Expression expression>;
+
+        r85 = virtualinvoke $r84.<org.h2.expression.Expression: org.h2.expression.Expression optimize(org.h2.engine.SessionLocal)>(r1);
+
+        if z6 == false goto label06;
+
+        $z3 = virtualinvoke r85.<org.h2.expression.Expression: boolean isConstant()>();
+
+        if $z3 == false goto label06;
+
+        interfaceinvoke $r86.<java.util.Iterator: void remove()>();
+
+        goto label07;
+
+     label06:
+        r83.<org.h2.command.query.QueryOrderBy: org.h2.expression.Expression expression> = r85;
+
+     label07:
+        goto label05;
+
+     label08:
+        $r79 = r0.<org.h2.expression.aggregate.Aggregate: java.util.ArrayList orderByList>;
+
+        $z2 = virtualinvoke $r79.<java.util.ArrayList: boolean isEmpty()>();
+
+        if $z2 == false goto label09;
+
+        r0.<org.h2.expression.aggregate.Aggregate: java.util.ArrayList orderByList> = null;
+
+        goto label10;
+
+     label09:
+        $r80 = r0.<org.h2.expression.aggregate.Aggregate: java.util.ArrayList orderByList>;
+
+        $r81 = staticinvoke <org.h2.expression.aggregate.Aggregate: org.h2.result.SortOrder createOrder(org.h2.engine.SessionLocal,java.util.ArrayList,int)>(r1, $r80, b6);
+
+        r0.<org.h2.expression.aggregate.Aggregate: org.h2.result.SortOrder orderBySort> = $r81;
+
+     label10:
+        $r90 = <org.h2.expression.aggregate.Aggregate$1: int[] $SwitchMap$org$h2$expression$aggregate$AggregateType>;
+
+        $r91 = r0.<org.h2.expression.aggregate.Aggregate: org.h2.expression.aggregate.AggregateType aggregateType>;
+
+        $i4 = virtualinvoke $r91.<org.h2.expression.aggregate.AggregateType: int ordinal()>();
+
+        $i5 = $r90[$i4];
+
+        tableswitch($i5)
+        {
+            case 1: goto label19;
+            case 2: goto label19;
+            case 3: goto label19;
+            case 4: goto label19;
+            case 5: goto label19;
+            case 6: goto label19;
+            case 7: goto label19;
+            case 8: goto label14;
+            case 9: goto label21;
+            case 10: goto label19;
+            case 11: goto label20;
+            case 12: goto label19;
+            case 13: goto label11;
+            case 14: goto label31;
+            case 15: goto label22;
+            case 16: goto label22;
+            case 17: goto label23;
+            case 18: goto label23;
+            case 19: goto label24;
+            case 20: goto label28;
+            case 21: goto label28;
+            case 22: goto label33;
+            case 23: goto label33;
+            case 24: goto label14;
+            case 25: goto label12;
+            case 26: goto label25;
+            case 27: goto label16;
+            case 28: goto label30;
+            case 29: goto label30;
+            case 30: goto label18;
+            case 31: goto label18;
+            case 32: goto label30;
+            case 33: goto label30;
+            case 34: goto label30;
+            case 35: goto label30;
+            case 36: goto label29;
+            case 37: goto label29;
+            case 38: goto label17;
+            case 39: goto label19;
+            case 40: goto label19;
+            case 41: goto label19;
+            case 42: goto label19;
+            case 43: goto label15;
+            case 44: goto label32;
+            default: goto label34;
+        };
+
+     label11:
+        $r56 = <org.h2.value.TypeInfo: org.h2.value.TypeInfo TYPE_VARCHAR>;
+
+        r0.<org.h2.expression.aggregate.Aggregate: org.h2.value.TypeInfo type> = $r56;
+
+        goto label35;
+
+     label12:
+        $r24 = r0.<org.h2.expression.aggregate.Aggregate: org.h2.expression.Expression[] args>;
+
+        $r25 = $r24[0];
+
+        $z0 = virtualinvoke $r25.<org.h2.expression.Expression: boolean isConstant()>();
+
+        if $z0 == false goto label14;
+
+        $r26 = r0.<org.h2.expression.aggregate.Aggregate: org.h2.expression.Expression[] args>;
+
+        $r27 = $r26[0];
+
+        $r29 = virtualinvoke $r27.<org.h2.expression.Expression: org.h2.value.Value getValue(org.h2.engine.SessionLocal)>(r1);
+
+        $r28 = <org.h2.value.ValueNull: org.h2.value.ValueNull INSTANCE>;
+
+        if $r29 != $r28 goto label13;
+
+        $r37 = staticinvoke <org.h2.value.ValueBigint: org.h2.value.ValueBigint get(long)>(0L);
+
+        $r38 = staticinvoke <org.h2.expression.ValueExpression: org.h2.expression.ValueExpression get(org.h2.value.Value)>($r37);
+
+        return $r38;
+
+     label13:
+        $z1 = r0.<org.h2.expression.aggregate.Aggregate: boolean distinct>;
+
+        if $z1 != 0 goto label14;
+
+        $r93 = new org.h2.expression.aggregate.Aggregate;
+
+        $r33 = <org.h2.expression.aggregate.AggregateType: org.h2.expression.aggregate.AggregateType COUNT_ALL>;
+
+        $r32 = newarray (org.h2.expression.Expression)[0];
+
+        $r31 = r0.<org.h2.expression.aggregate.Aggregate: org.h2.command.query.Select select>;
+
+        specialinvoke $r93.<org.h2.expression.aggregate.Aggregate: void <init>(org.h2.expression.aggregate.AggregateType,org.h2.expression.Expression[],org.h2.command.query.Select,boolean)>($r33, $r32, $r31, 0);
+
+        $r34 = r0.<org.h2.expression.aggregate.Aggregate: org.h2.expression.Expression filterCondition>;
+
+        virtualinvoke $r93.<org.h2.expression.aggregate.Aggregate: void setFilterCondition(org.h2.expression.Expression)>($r34);
+
+        $r35 = r0.<org.h2.expression.aggregate.Aggregate: org.h2.expression.analysis.Window over>;
+
+        virtualinvoke $r93.<org.h2.expression.aggregate.Aggregate: void setOverCondition(org.h2.expression.analysis.Window)>($r35);
+
+        $r36 = virtualinvoke $r93.<org.h2.expression.aggregate.Aggregate: org.h2.expression.Expression optimize(org.h2.engine.SessionLocal)>(r1);
+
+        return $r36;
+
+     label14:
+        $r92 = <org.h2.value.TypeInfo: org.h2.value.TypeInfo TYPE_BIGINT>;
+
+        r0.<org.h2.expression.aggregate.Aggregate: org.h2.value.TypeInfo type> = $r92;
+
+        goto label35;
+
+     label15:
+        $r94 = new java.util.LinkedHashMap;
+
+        specialinvoke $r94.<java.util.LinkedHashMap: void <init>(int)>(4);
+
+        $r6 = r0.<org.h2.expression.aggregate.Aggregate: org.h2.value.TypeInfo type>;
+
+        virtualinvoke $r94.<java.util.LinkedHashMap: java.lang.Object put(java.lang.Object,java.lang.Object)>("VALUE", $r6);
+
+        $r7 = <org.h2.value.TypeInfo: org.h2.value.TypeInfo TYPE_BIGINT>;
+
+        virtualinvoke $r94.<java.util.LinkedHashMap: java.lang.Object put(java.lang.Object,java.lang.Object)>("COUNT", $r7);
+
+        $r95 = new org.h2.value.ExtTypeInfoRow;
+
+        specialinvoke $r95.<org.h2.value.ExtTypeInfoRow: void <init>(java.util.LinkedHashMap)>($r94);
+
+        $i8 = (int) -1;
+
+        $r9 = staticinvoke <org.h2.value.TypeInfo: org.h2.value.TypeInfo getTypeInfo(int,long,int,org.h2.value.ExtTypeInfo)>(41, -1L, $i8, $r95);
+
+        $r10 = staticinvoke <org.h2.value.TypeInfo: org.h2.value.TypeInfo getTypeInfo(int,long,int,org.h2.value.ExtTypeInfo)>(40, -1L, 0, $r9);
+
+        r0.<org.h2.expression.aggregate.Aggregate: org.h2.value.TypeInfo type> = $r10;
+
+        goto label35;
+
+     label16:
+        $r18 = r0.<org.h2.expression.aggregate.Aggregate: org.h2.value.TypeInfo type>;
+
+        $r19 = staticinvoke <org.h2.expression.aggregate.Aggregate: org.h2.value.TypeInfo getSumType(org.h2.value.TypeInfo)>($r18);
+
+        r0.<org.h2.expression.aggregate.Aggregate: org.h2.value.TypeInfo type> = $r19;
+
+        if $r19 != null goto label35;
+
+        $r20 = virtualinvoke r0.<org.h2.expression.aggregate.Aggregate: java.lang.String getTraceSQL()>();
+
+        $r21 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException get(int,java.lang.String)>(90015, $r20);
+
+        throw $r21;
+
+     label17:
+        $r11 = r0.<org.h2.expression.aggregate.Aggregate: org.h2.value.TypeInfo type>;
+
+        $r12 = staticinvoke <org.h2.expression.aggregate.Aggregate: org.h2.value.TypeInfo getAvgType(org.h2.value.TypeInfo)>($r11);
+
+        r0.<org.h2.expression.aggregate.Aggregate: org.h2.value.TypeInfo type> = $r12;
+
+        if $r12 != null goto label35;
+
+        $r13 = virtualinvoke r0.<org.h2.expression.aggregate.Aggregate: java.lang.String getTraceSQL()>();
+
+        $r14 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException get(int,java.lang.String)>(90015, $r13);
+
+        throw $r14;
+
+     label18:
+        goto label35;
+
+     label19:
+        $r69 = <org.h2.value.TypeInfo: org.h2.value.TypeInfo TYPE_DOUBLE>;
+
+        r0.<org.h2.expression.aggregate.Aggregate: org.h2.value.TypeInfo type> = $r69;
+
+        goto label35;
+
+     label20:
+        $r57 = r0.<org.h2.expression.aggregate.Aggregate: org.h2.expression.Expression[] args>;
+
+        $r58 = $r57[1];
+
+        $r59 = virtualinvoke $r58.<org.h2.expression.Expression: org.h2.value.TypeInfo getType()>();
+
+        $r60 = staticinvoke <org.h2.expression.aggregate.Aggregate: org.h2.value.TypeInfo getAvgType(org.h2.value.TypeInfo)>($r59);
+
+        r0.<org.h2.expression.aggregate.Aggregate: org.h2.value.TypeInfo type> = $r60;
+
+        if $r60 != null goto label35;
+
+        $r61 = virtualinvoke r0.<org.h2.expression.aggregate.Aggregate: java.lang.String getTraceSQL()>();
+
+        $r62 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException get(int,java.lang.String)>(90015, $r61);
+
+        throw $r62;
+
+     label21:
+        $r63 = r0.<org.h2.expression.aggregate.Aggregate: org.h2.expression.Expression[] args>;
+
+        $r64 = $r63[0];
+
+        $r65 = virtualinvoke $r64.<org.h2.expression.Expression: org.h2.value.TypeInfo getType()>();
+
+        $r66 = staticinvoke <org.h2.expression.aggregate.Aggregate: org.h2.value.TypeInfo getAvgType(org.h2.value.TypeInfo)>($r65);
+
+        r0.<org.h2.expression.aggregate.Aggregate: org.h2.value.TypeInfo type> = $r66;
+
+        if $r66 != null goto label35;
+
+        $r67 = virtualinvoke r0.<org.h2.expression.aggregate.Aggregate: java.lang.String getTraceSQL()>();
+
+        $r68 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException get(int,java.lang.String)>(90015, $r67);
+
+        throw $r68;
+
+     label22:
+        $r51 = <org.h2.value.TypeInfo: org.h2.value.TypeInfo TYPE_BIGINT>;
+
+        r0.<org.h2.expression.aggregate.Aggregate: org.h2.value.TypeInfo type> = $r51;
+
+        goto label35;
+
+     label23:
+        $r50 = <org.h2.value.TypeInfo: org.h2.value.TypeInfo TYPE_DOUBLE>;
+
+        r0.<org.h2.expression.aggregate.Aggregate: org.h2.value.TypeInfo type> = $r50;
+
+        goto label35;
+
+     label24:
+        $r45 = r0.<org.h2.expression.aggregate.Aggregate: java.util.ArrayList orderByList>;
+
+        $r46 = virtualinvoke $r45.<java.util.ArrayList: java.lang.Object get(int)>(0);
+
+        $r47 = (org.h2.command.query.QueryOrderBy) $r46;
+
+        $r48 = $r47.<org.h2.command.query.QueryOrderBy: org.h2.expression.Expression expression>;
+
+        $r49 = virtualinvoke $r48.<org.h2.expression.Expression: org.h2.value.TypeInfo getType()>();
+
+        r0.<org.h2.expression.aggregate.Aggregate: org.h2.value.TypeInfo type> = $r49;
+
+     label25:
+        $r22 = r0.<org.h2.expression.aggregate.Aggregate: org.h2.value.TypeInfo type>;
+
+        $i1 = virtualinvoke $r22.<org.h2.value.TypeInfo: int getValueType()>();
+
+        tableswitch($i1)
+        {
+            case 9: goto label26;
+            case 10: goto label26;
+            case 11: goto label26;
+            case 12: goto label26;
+            case 13: goto label26;
+            case 14: goto label26;
+            case 15: goto label26;
+            case 16: goto label26;
+            default: goto label27;
+        };
+
+     label26:
+        $r23 = <org.h2.value.TypeInfo: org.h2.value.TypeInfo TYPE_NUMERIC_FLOATING_POINT>;
+
+        r0.<org.h2.expression.aggregate.Aggregate: org.h2.value.TypeInfo type> = $r23;
+
+     label27:
+        goto label35;
+
+     label28:
+        $r40 = r0.<org.h2.expression.aggregate.Aggregate: java.util.ArrayList orderByList>;
+
+        $r41 = virtualinvoke $r40.<java.util.ArrayList: java.lang.Object get(int)>(0);
+
+        $r42 = (org.h2.command.query.QueryOrderBy) $r41;
+
+        $r43 = $r42.<org.h2.command.query.QueryOrderBy: org.h2.expression.Expression expression>;
+
+        $r44 = virtualinvoke $r43.<org.h2.expression.Expression: org.h2.value.TypeInfo getType()>();
+
+        r0.<org.h2.expression.aggregate.Aggregate: org.h2.value.TypeInfo type> = $r44;
+
+        goto label35;
+
+     label29:
+        $r15 = <org.h2.value.TypeInfo: org.h2.value.TypeInfo TYPE_BOOLEAN>;
+
+        r0.<org.h2.expression.aggregate.Aggregate: org.h2.value.TypeInfo type> = $r15;
+
+        goto label35;
+
+     label30:
+        $r16 = r0.<org.h2.expression.aggregate.Aggregate: org.h2.expression.Expression[] args>;
+
+        $r17 = $r16[0];
+
+        staticinvoke <org.h2.expression.function.BitFunction: org.h2.value.TypeInfo checkArgType(org.h2.expression.Expression)>($r17);
+
+        goto label35;
+
+     label31:
+        $r52 = r0.<org.h2.expression.aggregate.Aggregate: org.h2.expression.Expression[] args>;
+
+        $r53 = $r52[0];
+
+        $r54 = virtualinvoke $r53.<org.h2.expression.Expression: org.h2.value.TypeInfo getType()>();
+
+        $r55 = staticinvoke <org.h2.value.TypeInfo: org.h2.value.TypeInfo getTypeInfo(int,long,int,org.h2.value.ExtTypeInfo)>(40, -1L, 0, $r54);
+
+        r0.<org.h2.expression.aggregate.Aggregate: org.h2.value.TypeInfo type> = $r55;
+
+        goto label35;
+
+     label32:
+        $r4 = <org.h2.value.TypeInfo: org.h2.value.TypeInfo TYPE_GEOMETRY>;
+
+        r0.<org.h2.expression.aggregate.Aggregate: org.h2.value.TypeInfo type> = $r4;
+
+        goto label35;
+
+     label33:
+        $r39 = <org.h2.value.TypeInfo: org.h2.value.TypeInfo TYPE_JSON>;
+
+        r0.<org.h2.expression.aggregate.Aggregate: org.h2.value.TypeInfo type> = $r39;
+
+        goto label35;
+
+     label34:
+        $r96 = new java.lang.StringBuilder;
+
+        specialinvoke $r96.<java.lang.StringBuilder: void <init>()>();
+
+        $r72 = virtualinvoke $r96.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("type=");
+
+        $r71 = r0.<org.h2.expression.aggregate.Aggregate: org.h2.expression.aggregate.AggregateType aggregateType>;
+
+        $r73 = virtualinvoke $r72.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.Object)>($r71);
+
+        $r74 = virtualinvoke $r73.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        $r75 = staticinvoke <org.h2.message.DbException: java.lang.RuntimeException getInternalError(java.lang.String)>($r74);
+
+        throw $r75;
+
+     label35:
+        return r0;
+    }
+
+    private static org.h2.value.TypeInfo getSumType(org.h2.value.TypeInfo)
+    {
+        long $l1, $l2, $l3, $l5;
+        int i0, $i4, $i6, $i8, $i10, $i12;
+        boolean $z0;
+        org.h2.value.TypeInfo r0, $r1, $r2, $r3, $r4, $r5, $r6, $r7;
+
+        r0 := @parameter0: org.h2.value.TypeInfo;
+
+        i0 = virtualinvoke r0.<org.h2.value.TypeInfo: int getValueType()>();
+
+        tableswitch(i0)
+        {
+            case 8: goto label1;
+            case 9: goto label1;
+            case 10: goto label1;
+            case 11: goto label1;
+            case 12: goto label2;
+            case 13: goto label3;
+            case 14: goto label4;
+            case 15: goto label5;
+            case 16: goto label6;
+            default: goto label7;
+        };
+
+     label1:
+        $r6 = <org.h2.value.TypeInfo: org.h2.value.TypeInfo TYPE_BIGINT>;
+
+        return $r6;
+
+     label2:
+        $i8 = (int) -1;
+
+        $r5 = staticinvoke <org.h2.value.TypeInfo: org.h2.value.TypeInfo getTypeInfo(int,long,int,org.h2.value.ExtTypeInfo)>(13, 29L, $i8, null);
+
+        return $r5;
+
+     label3:
+        $l3 = virtualinvoke r0.<org.h2.value.TypeInfo: long getPrecision()>();
+
+        $l5 = $l3 + 10L;
+
+        $i4 = virtualinvoke r0.<org.h2.value.TypeInfo: int getDeclaredScale()>();
+
+        $r4 = staticinvoke <org.h2.value.TypeInfo: org.h2.value.TypeInfo getTypeInfo(int,long,int,org.h2.value.ExtTypeInfo)>(13, $l5, $i4, null);
+
+        return $r4;
+
+     label4:
+        $r3 = <org.h2.value.TypeInfo: org.h2.value.TypeInfo TYPE_DOUBLE>;
+
+        return $r3;
+
+     label5:
+        $i10 = (int) -1;
+
+        $r2 = staticinvoke <org.h2.value.TypeInfo: org.h2.value.TypeInfo getTypeInfo(int,long,int,org.h2.value.ExtTypeInfo)>(16, 27L, $i10, null);
+
+        return $r2;
+
+     label6:
+        $l1 = virtualinvoke r0.<org.h2.value.TypeInfo: long getPrecision()>();
+
+        $l2 = $l1 + 10L;
+
+        $i12 = (int) -1;
+
+        $r1 = staticinvoke <org.h2.value.TypeInfo: org.h2.value.TypeInfo getTypeInfo(int,long,int,org.h2.value.ExtTypeInfo)>(16, $l2, $i12, null);
+
+        return $r1;
+
+     label7:
+        $z0 = staticinvoke <org.h2.value.DataType: boolean isIntervalType(int)>(i0);
+
+        if $z0 == false goto label8;
+
+        $i6 = virtualinvoke r0.<org.h2.value.TypeInfo: int getDeclaredScale()>();
+
+        $r7 = staticinvoke <org.h2.value.TypeInfo: org.h2.value.TypeInfo getTypeInfo(int,long,int,org.h2.value.ExtTypeInfo)>(i0, 18L, $i6, null);
+
+        return $r7;
+
+     label8:
+        return null;
+    }
+
+    private static org.h2.value.TypeInfo getAvgType(org.h2.value.TypeInfo)
+    {
+        org.h2.value.TypeInfo r0, $r1, $r2, $r3, $r4, $r5, $r6, $r7, $r8, $r9, $r10, $r11;
+        long $l1, $l2, $l3, $l4, $l5, $l6, $l7, $l8, $l10, $l16, $l17, $l20;
+        int $i0, $i9, $i11, $i12, $i13, $i14, i15, $i18, $i19, $i22, $i24;
+
+        r0 := @parameter0: org.h2.value.TypeInfo;
+
+        $i0 = virtualinvoke r0.<org.h2.value.TypeInfo: int getValueType()>();
+
+        tableswitch($i0)
+        {
+            case 9: goto label01;
+            case 10: goto label01;
+            case 11: goto label01;
+            case 12: goto label02;
+            case 13: goto label03;
+            case 14: goto label01;
+            case 15: goto label04;
+            case 16: goto label05;
+            case 17: goto label12;
+            case 18: goto label12;
+            case 19: goto label12;
+            case 20: goto label12;
+            case 21: goto label12;
+            case 22: goto label06;
+            case 23: goto label07;
+            case 24: goto label08;
+            case 25: goto label09;
+            case 26: goto label10;
+            case 27: goto label11;
+            case 28: goto label06;
+            case 29: goto label08;
+            case 30: goto label08;
+            case 31: goto label08;
+            case 32: goto label09;
+            case 33: goto label09;
+            case 34: goto label10;
+            default: goto label12;
+        };
+
+     label01:
+        $r11 = <org.h2.value.TypeInfo: org.h2.value.TypeInfo TYPE_DOUBLE>;
+
+        return $r11;
+
+     label02:
+        $r10 = staticinvoke <org.h2.value.TypeInfo: org.h2.value.TypeInfo getTypeInfo(int,long,int,org.h2.value.ExtTypeInfo)>(13, 29L, 10, null);
+
+        return $r10;
+
+     label03:
+        $i9 = virtualinvoke r0.<org.h2.value.TypeInfo: int getScale()>();
+
+        $i14 = 100000 - $i9;
+
+        $l10 = virtualinvoke r0.<org.h2.value.TypeInfo: long getPrecision()>();
+
+        $i11 = (int) $l10;
+
+        $i12 = 100000 - $i11;
+
+        $i13 = staticinvoke <java.lang.Math: int min(int,int)>($i12, 10);
+
+        i15 = staticinvoke <java.lang.Math: int min(int,int)>($i14, $i13);
+
+        $l17 = virtualinvoke r0.<org.h2.value.TypeInfo: long getPrecision()>();
+
+        $l16 = (long) i15;
+
+        $l20 = $l17 + $l16;
+
+        $i18 = virtualinvoke r0.<org.h2.value.TypeInfo: int getScale()>();
+
+        $i19 = $i18 + i15;
+
+        $r9 = staticinvoke <org.h2.value.TypeInfo: org.h2.value.TypeInfo getTypeInfo(int,long,int,org.h2.value.ExtTypeInfo)>(13, $l20, $i19, null);
+
+        return $r9;
+
+     label04:
+        $i22 = (int) -1;
+
+        $r8 = staticinvoke <org.h2.value.TypeInfo: org.h2.value.TypeInfo getTypeInfo(int,long,int,org.h2.value.ExtTypeInfo)>(16, 27L, $i22, null);
+
+        return $r8;
+
+     label05:
+        $l7 = virtualinvoke r0.<org.h2.value.TypeInfo: long getPrecision()>();
+
+        $l8 = $l7 + 10L;
+
+        $i24 = (int) -1;
+
+        $r7 = staticinvoke <org.h2.value.TypeInfo: org.h2.value.TypeInfo getTypeInfo(int,long,int,org.h2.value.ExtTypeInfo)>(16, $l8, $i24, null);
+
+        return $r7;
+
+     label06:
+        $l6 = virtualinvoke r0.<org.h2.value.TypeInfo: long getDeclaredPrecision()>();
+
+        $r6 = staticinvoke <org.h2.value.TypeInfo: org.h2.value.TypeInfo getTypeInfo(int,long,int,org.h2.value.ExtTypeInfo)>(28, $l6, 0, null);
+
+        return $r6;
+
+     label07:
+        $l5 = virtualinvoke r0.<org.h2.value.TypeInfo: long getDeclaredPrecision()>();
+
+        $r5 = staticinvoke <org.h2.value.TypeInfo: org.h2.value.TypeInfo getTypeInfo(int,long,int,org.h2.value.ExtTypeInfo)>(23, $l5, 0, null);
+
+        return $r5;
+
+     label08:
+        $l4 = virtualinvoke r0.<org.h2.value.TypeInfo: long getDeclaredPrecision()>();
+
+        $r4 = staticinvoke <org.h2.value.TypeInfo: org.h2.value.TypeInfo getTypeInfo(int,long,int,org.h2.value.ExtTypeInfo)>(31, $l4, 9, null);
+
+        return $r4;
+
+     label09:
+        $l3 = virtualinvoke r0.<org.h2.value.TypeInfo: long getDeclaredPrecision()>();
+
+        $r3 = staticinvoke <org.h2.value.TypeInfo: org.h2.value.TypeInfo getTypeInfo(int,long,int,org.h2.value.ExtTypeInfo)>(33, $l3, 9, null);
+
+        return $r3;
+
+     label10:
+        $l2 = virtualinvoke r0.<org.h2.value.TypeInfo: long getDeclaredPrecision()>();
+
+        $r2 = staticinvoke <org.h2.value.TypeInfo: org.h2.value.TypeInfo getTypeInfo(int,long,int,org.h2.value.ExtTypeInfo)>(34, $l2, 9, null);
+
+        return $r2;
+
+     label11:
+        $l1 = virtualinvoke r0.<org.h2.value.TypeInfo: long getDeclaredPrecision()>();
+
+        $r1 = staticinvoke <org.h2.value.TypeInfo: org.h2.value.TypeInfo getTypeInfo(int,long,int,org.h2.value.ExtTypeInfo)>(27, $l1, 9, null);
+
+        return $r1;
+
+     label12:
+        return null;
+    }
+
+    public void setEvaluatable(org.h2.table.TableFilter, boolean)
+    {
+        java.util.Iterator r4;
+        org.h2.table.TableFilter r2;
+        java.util.ArrayList $r1, $r3;
+        org.h2.command.query.QueryOrderBy r6;
+        java.lang.Object $r5;
+        org.h2.expression.aggregate.Aggregate r0;
+        org.h2.expression.Expression $r7;
+        boolean z0, $z1;
+
+        r0 := @this: org.h2.expression.aggregate.Aggregate;
+
+        r2 := @parameter0: org.h2.table.TableFilter;
+
+        z0 := @parameter1: boolean;
+
+        $r1 = r0.<org.h2.expression.aggregate.Aggregate: java.util.ArrayList orderByList>;
+
+        if $r1 == null goto label2;
+
+        $r3 = r0.<org.h2.expression.aggregate.Aggregate: java.util.ArrayList orderByList>;
+
+        r4 = virtualinvoke $r3.<java.util.ArrayList: java.util.Iterator iterator()>();
+
+     label1:
+        $z1 = interfaceinvoke r4.<java.util.Iterator: boolean hasNext()>();
+
+        if $z1 == false goto label2;
+
+        $r5 = interfaceinvoke r4.<java.util.Iterator: java.lang.Object next()>();
+
+        r6 = (org.h2.command.query.QueryOrderBy) $r5;
+
+        $r7 = r6.<org.h2.command.query.QueryOrderBy: org.h2.expression.Expression expression>;
+
+        virtualinvoke $r7.<org.h2.expression.Expression: void setEvaluatable(org.h2.table.TableFilter,boolean)>(r2, z0);
+
+        goto label1;
+
+     label2:
+        specialinvoke r0.<org.h2.expression.aggregate.AbstractAggregate: void setEvaluatable(org.h2.table.TableFilter,boolean)>(r2, z0);
+
+        return;
+    }
+
+    public java.lang.StringBuilder getUnenclosedSQL(java.lang.StringBuilder, int)
+    {
+        org.h2.expression.aggregate.AggregateType $r1, $r10;
+        org.h2.expression.Expression[] $r12;
+        java.util.ArrayList $r14, $r16;
+        int[] $r2;
+        int $i0, $i1, i2;
+        org.h2.expression.aggregate.Aggregate r0;
+        java.lang.String $r11;
+        boolean $z0;
+        java.lang.StringBuilder r3, $r4, $r5, $r6, $r7, $r8, $r9, $r13, $r15;
+
+        r0 := @this: org.h2.expression.aggregate.Aggregate;
+
+        r3 := @parameter0: java.lang.StringBuilder;
+
+        i2 := @parameter1: int;
+
+        $r2 = <org.h2.expression.aggregate.Aggregate$1: int[] $SwitchMap$org$h2$expression$aggregate$AggregateType>;
+
+        $r1 = r0.<org.h2.expression.aggregate.Aggregate: org.h2.expression.aggregate.AggregateType aggregateType>;
+
+        $i0 = virtualinvoke $r1.<org.h2.expression.aggregate.AggregateType: int ordinal()>();
+
+        $i1 = $r2[$i0];
+
+        tableswitch($i1)
+        {
+            case 13: goto label2;
+            case 14: goto label3;
+            case 15: goto label6;
+            case 16: goto label6;
+            case 17: goto label6;
+            case 18: goto label6;
+            case 19: goto label6;
+            case 20: goto label6;
+            case 21: goto label6;
+            case 22: goto label5;
+            case 23: goto label4;
+            case 24: goto label1;
+            default: goto label6;
+        };
+
+     label1:
+        $r4 = virtualinvoke r3.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("COUNT(*)");
+
+        $r5 = virtualinvoke r0.<org.h2.expression.aggregate.Aggregate: java.lang.StringBuilder appendTailConditions(java.lang.StringBuilder,int,boolean)>($r4, i2, 0);
+
+        return $r5;
+
+     label2:
+        $r9 = specialinvoke r0.<org.h2.expression.aggregate.Aggregate: java.lang.StringBuilder getSQLListagg(java.lang.StringBuilder,int)>(r3, i2);
+
+        return $r9;
+
+     label3:
+        $r8 = specialinvoke r0.<org.h2.expression.aggregate.Aggregate: java.lang.StringBuilder getSQLArrayAggregate(java.lang.StringBuilder,int)>(r3, i2);
+
+        return $r8;
+
+     label4:
+        $r6 = specialinvoke r0.<org.h2.expression.aggregate.Aggregate: java.lang.StringBuilder getSQLJsonObjectAggregate(java.lang.StringBuilder,int)>(r3, i2);
+
+        return $r6;
+
+     label5:
+        $r7 = specialinvoke r0.<org.h2.expression.aggregate.Aggregate: java.lang.StringBuilder getSQLJsonArrayAggregate(java.lang.StringBuilder,int)>(r3, i2);
+
+        return $r7;
+
+     label6:
+        $r10 = r0.<org.h2.expression.aggregate.Aggregate: org.h2.expression.aggregate.AggregateType aggregateType>;
+
+        $r11 = virtualinvoke $r10.<org.h2.expression.aggregate.AggregateType: java.lang.String name()>();
+
+        virtualinvoke r3.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r11);
+
+        $z0 = r0.<org.h2.expression.aggregate.Aggregate: boolean distinct>;
+
+        if $z0 == false goto label7;
+
+        virtualinvoke r3.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("(DISTINCT ");
+
+        goto label8;
+
+     label7:
+        virtualinvoke r3.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(40);
+
+     label8:
+        $r12 = r0.<org.h2.expression.aggregate.Aggregate: org.h2.expression.Expression[] args>;
+
+        $r13 = staticinvoke <org.h2.expression.aggregate.Aggregate: java.lang.StringBuilder writeExpressions(java.lang.StringBuilder,org.h2.expression.Expression[],int)>(r3, $r12, i2);
+
+        virtualinvoke $r13.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(41);
+
+        $r14 = r0.<org.h2.expression.aggregate.Aggregate: java.util.ArrayList orderByList>;
+
+        if $r14 == null goto label9;
+
+        virtualinvoke r3.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(" WITHIN GROUP (");
+
+        $r16 = r0.<org.h2.expression.aggregate.Aggregate: java.util.ArrayList orderByList>;
+
+        staticinvoke <org.h2.expression.analysis.Window: void appendOrderBy(java.lang.StringBuilder,java.util.ArrayList,int,boolean)>(r3, $r16, i2, 0);
+
+        virtualinvoke r3.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(41);
+
+     label9:
+        $r15 = virtualinvoke r0.<org.h2.expression.aggregate.Aggregate: java.lang.StringBuilder appendTailConditions(java.lang.StringBuilder,int,boolean)>(r3, i2, 0);
+
+        return $r15;
+    }
+
+    private java.lang.StringBuilder getSQLArrayAggregate(java.lang.StringBuilder, int)
+    {
+        org.h2.expression.Expression[] $r2;
+        java.util.ArrayList $r4;
+        int i0;
+        java.lang.StringBuilder r0, $r5;
+        org.h2.expression.aggregate.Aggregate r1;
+        org.h2.expression.Expression $r3;
+        boolean $z0;
+
+        r1 := @this: org.h2.expression.aggregate.Aggregate;
+
+        r0 := @parameter0: java.lang.StringBuilder;
+
+        i0 := @parameter1: int;
+
+        virtualinvoke r0.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("ARRAY_AGG(");
+
+        $z0 = r1.<org.h2.expression.aggregate.Aggregate: boolean distinct>;
+
+        if $z0 == false goto label1;
+
+        virtualinvoke r0.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("DISTINCT ");
+
+     label1:
+        $r2 = r1.<org.h2.expression.aggregate.Aggregate: org.h2.expression.Expression[] args>;
+
+        $r3 = $r2[0];
+
+        virtualinvoke $r3.<org.h2.expression.Expression: java.lang.StringBuilder getUnenclosedSQL(java.lang.StringBuilder,int)>(r0, i0);
+
+        $r4 = r1.<org.h2.expression.aggregate.Aggregate: java.util.ArrayList orderByList>;
+
+        staticinvoke <org.h2.expression.analysis.Window: void appendOrderBy(java.lang.StringBuilder,java.util.ArrayList,int,boolean)>(r0, $r4, i0, 0);
+
+        virtualinvoke r0.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(41);
+
+        $r5 = virtualinvoke r1.<org.h2.expression.aggregate.Aggregate: java.lang.StringBuilder appendTailConditions(java.lang.StringBuilder,int,boolean)>(r0, i0, 0);
+
+        return $r5;
+    }
+
+    private java.lang.StringBuilder getSQLListagg(java.lang.StringBuilder, int)
+    {
+        org.h2.expression.Expression[] $r2;
+        java.util.ArrayList $r12;
+        org.h2.expression.aggregate.ListaggArguments $r8;
+        int i0;
+        org.h2.expression.aggregate.Aggregate r1;
+        java.lang.String $r9, r10, $r11;
+        boolean $z0, $z1, $z2;
+        java.lang.StringBuilder r0, $r5, $r6, $r7, $r13;
+        java.lang.Object $r4;
+        org.h2.expression.Expression $r3;
+
+        r1 := @this: org.h2.expression.aggregate.Aggregate;
+
+        r0 := @parameter0: java.lang.StringBuilder;
+
+        i0 := @parameter1: int;
+
+        virtualinvoke r0.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("LISTAGG(");
+
+        $z0 = r1.<org.h2.expression.aggregate.Aggregate: boolean distinct>;
+
+        if $z0 == false goto label1;
+
+        virtualinvoke r0.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("DISTINCT ");
+
+     label1:
+        $r2 = r1.<org.h2.expression.aggregate.Aggregate: org.h2.expression.Expression[] args>;
+
+        $r3 = $r2[0];
+
+        virtualinvoke $r3.<org.h2.expression.Expression: java.lang.StringBuilder getUnenclosedSQL(java.lang.StringBuilder,int)>(r0, i0);
+
+        $r4 = r1.<org.h2.expression.aggregate.Aggregate: java.lang.Object extraArguments>;
+
+        $r8 = (org.h2.expression.aggregate.ListaggArguments) $r4;
+
+        $r9 = virtualinvoke $r8.<org.h2.expression.aggregate.ListaggArguments: java.lang.String getSeparator()>();
+
+        if $r9 == null goto label2;
+
+        $r7 = virtualinvoke r0.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(", ");
+
+        staticinvoke <org.h2.util.StringUtils: java.lang.StringBuilder quoteStringSQL(java.lang.StringBuilder,java.lang.String)>($r7, $r9);
+
+     label2:
+        $z1 = virtualinvoke $r8.<org.h2.expression.aggregate.ListaggArguments: boolean getOnOverflowTruncate()>();
+
+        if $z1 == false goto label6;
+
+        virtualinvoke r0.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(" ON OVERFLOW TRUNCATE ");
+
+        r10 = virtualinvoke $r8.<org.h2.expression.aggregate.ListaggArguments: java.lang.String getFilter()>();
+
+        if r10 == null goto label3;
+
+        $r6 = staticinvoke <org.h2.util.StringUtils: java.lang.StringBuilder quoteStringSQL(java.lang.StringBuilder,java.lang.String)>(r0, r10);
+
+        virtualinvoke $r6.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(32);
+
+     label3:
+        $z2 = virtualinvoke $r8.<org.h2.expression.aggregate.ListaggArguments: boolean isWithoutCount()>();
+
+        if $z2 == false goto label4;
+
+        $r11 = "WITHOUT";
+
+        goto label5;
+
+     label4:
+        $r11 = "WITH";
+
+     label5:
+        $r5 = virtualinvoke r0.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r11);
+
+        virtualinvoke $r5.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(" COUNT");
+
+     label6:
+        virtualinvoke r0.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(41);
+
+        virtualinvoke r0.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(" WITHIN GROUP (");
+
+        $r12 = r1.<org.h2.expression.aggregate.Aggregate: java.util.ArrayList orderByList>;
+
+        staticinvoke <org.h2.expression.analysis.Window: void appendOrderBy(java.lang.StringBuilder,java.util.ArrayList,int,boolean)>(r0, $r12, i0, 1);
+
+        virtualinvoke r0.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(41);
+
+        $r13 = virtualinvoke r1.<org.h2.expression.aggregate.Aggregate: java.lang.StringBuilder appendTailConditions(java.lang.StringBuilder,int,boolean)>(r0, i0, 0);
+
+        return $r13;
+    }
+
+    private java.lang.StringBuilder getSQLJsonObjectAggregate(java.lang.StringBuilder, int)
+    {
+        org.h2.expression.Expression[] $r2, $r5;
+        int i0, $i1;
+        java.lang.StringBuilder r0, $r4, $r7, $r8;
+        org.h2.expression.aggregate.Aggregate r1;
+        org.h2.expression.Expression $r3, $r6;
+
+        r1 := @this: org.h2.expression.aggregate.Aggregate;
+
+        r0 := @parameter0: java.lang.StringBuilder;
+
+        i0 := @parameter1: int;
+
+        virtualinvoke r0.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("JSON_OBJECTAGG(");
+
+        $r2 = r1.<org.h2.expression.aggregate.Aggregate: org.h2.expression.Expression[] args>;
+
+        $r3 = $r2[0];
+
+        $r4 = virtualinvoke $r3.<org.h2.expression.Expression: java.lang.StringBuilder getUnenclosedSQL(java.lang.StringBuilder,int)>(r0, i0);
+
+        virtualinvoke $r4.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(": ");
+
+        $r5 = r1.<org.h2.expression.aggregate.Aggregate: org.h2.expression.Expression[] args>;
+
+        $r6 = $r5[1];
+
+        virtualinvoke $r6.<org.h2.expression.Expression: java.lang.StringBuilder getUnenclosedSQL(java.lang.StringBuilder,int)>(r0, i0);
+
+        $i1 = r1.<org.h2.expression.aggregate.Aggregate: int flags>;
+
+        $r7 = staticinvoke <org.h2.expression.function.JsonConstructorFunction: java.lang.StringBuilder getJsonFunctionFlagsSQL(java.lang.StringBuilder,int,boolean)>(r0, $i1, 0);
+
+        virtualinvoke $r7.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(41);
+
+        $r8 = virtualinvoke r1.<org.h2.expression.aggregate.Aggregate: java.lang.StringBuilder appendTailConditions(java.lang.StringBuilder,int,boolean)>(r0, i0, 0);
+
+        return $r8;
+    }
+
+    private java.lang.StringBuilder getSQLJsonArrayAggregate(java.lang.StringBuilder, int)
+    {
+        org.h2.expression.Expression[] $r2;
+        java.util.ArrayList $r4;
+        int i0, $i1;
+        java.lang.StringBuilder r0, $r5;
+        org.h2.expression.aggregate.Aggregate r1;
+        org.h2.expression.Expression $r3;
+        boolean $z0;
+
+        r1 := @this: org.h2.expression.aggregate.Aggregate;
+
+        r0 := @parameter0: java.lang.StringBuilder;
+
+        i0 := @parameter1: int;
+
+        virtualinvoke r0.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("JSON_ARRAYAGG(");
+
+        $z0 = r1.<org.h2.expression.aggregate.Aggregate: boolean distinct>;
+
+        if $z0 == false goto label1;
+
+        virtualinvoke r0.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("DISTINCT ");
+
+     label1:
+        $r2 = r1.<org.h2.expression.aggregate.Aggregate: org.h2.expression.Expression[] args>;
+
+        $r3 = $r2[0];
+
+        virtualinvoke $r3.<org.h2.expression.Expression: java.lang.StringBuilder getUnenclosedSQL(java.lang.StringBuilder,int)>(r0, i0);
+
+        $i1 = r1.<org.h2.expression.aggregate.Aggregate: int flags>;
+
+        staticinvoke <org.h2.expression.function.JsonConstructorFunction: java.lang.StringBuilder getJsonFunctionFlagsSQL(java.lang.StringBuilder,int,boolean)>(r0, $i1, 1);
+
+        $r4 = r1.<org.h2.expression.aggregate.Aggregate: java.util.ArrayList orderByList>;
+
+        staticinvoke <org.h2.expression.analysis.Window: void appendOrderBy(java.lang.StringBuilder,java.util.ArrayList,int,boolean)>(r0, $r4, i0, 0);
+
+        virtualinvoke r0.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(41);
+
+        $r5 = virtualinvoke r1.<org.h2.expression.aggregate.Aggregate: java.lang.StringBuilder appendTailConditions(java.lang.StringBuilder,int,boolean)>(r0, i0, 0);
+
+        return $r5;
+    }
+
+    private org.h2.index.Index getMinMaxColumnIndex()
+    {
+        org.h2.expression.Expression[] $r1;
+        org.h2.table.TableFilter r5;
+        org.h2.index.Index $r7;
+        org.h2.expression.ExpressionColumn r3;
+        org.h2.table.Column r4;
+        org.h2.expression.aggregate.Aggregate r0;
+        org.h2.expression.Expression r2;
+        org.h2.table.Table r6;
+        boolean $z0;
+
+        r0 := @this: org.h2.expression.aggregate.Aggregate;
+
+        $r1 = r0.<org.h2.expression.aggregate.Aggregate: org.h2.expression.Expression[] args>;
+
+        r2 = $r1[0];
+
+        $z0 = r2 instanceof org.h2.expression.ExpressionColumn;
+
+        if $z0 == false goto label1;
+
+        r3 = (org.h2.expression.ExpressionColumn) r2;
+
+        r4 = virtualinvoke r3.<org.h2.expression.ExpressionColumn: org.h2.table.Column getColumn()>();
+
+        r5 = virtualinvoke r3.<org.h2.expression.ExpressionColumn: org.h2.table.TableFilter getTableFilter()>();
+
+        if r5 == null goto label1;
+
+        r6 = virtualinvoke r5.<org.h2.table.TableFilter: org.h2.table.Table getTable()>();
+
+        $r7 = virtualinvoke r6.<org.h2.table.Table: org.h2.index.Index getIndexForColumn(org.h2.table.Column,boolean,boolean)>(r4, 1, 0);
+
+        return $r7;
+
+     label1:
+        return null;
+    }
+
+    public boolean isEverything(org.h2.expression.ExpressionVisitor)
+    {
+        org.h2.expression.ExpressionVisitor r1;
+        org.h2.expression.aggregate.AggregateType $r8;
+        org.h2.expression.Expression[] $r10, $r16, $r20, $r25, r36;
+        org.h2.index.Index $r12, $r13, $r19, $r34;
+        int[] $r9;
+        org.h2.engine.Database $r18, $r33;
+        org.h2.command.query.QueryOrderBy $r31, r38;
+        org.h2.expression.aggregate.Aggregate r0;
+        boolean $z0, $z1, $z2, $z3, $z4, $z5, $z6, $z7, $z8, $z9, $z10, $z11, $z12;
+        org.h2.engine.SessionLocal $r15, $r23, $r28;
+        org.h2.command.query.Select $r14, $r22, $r27;
+        java.util.ArrayList $r3, $r4, $r29;
+        int $i0, $i1, $i2, $i3, i4, i5;
+        org.h2.table.Table $r24;
+        java.util.Iterator r37;
+        java.lang.Object $r5, $r30;
+        org.h2.expression.Expression $r2, $r6, r7, $r11, $r17, $r21, $r26, $r32, $r35;
+
+        r0 := @this: org.h2.expression.aggregate.Aggregate;
+
+        r1 := @parameter0: org.h2.expression.ExpressionVisitor;
+
+        $z0 = specialinvoke r0.<org.h2.expression.aggregate.AbstractAggregate: boolean isEverything(org.h2.expression.ExpressionVisitor)>(r1);
+
+        if $z0 != 0 goto label01;
+
+        return 0;
+
+     label01:
+        $r2 = r0.<org.h2.expression.aggregate.Aggregate: org.h2.expression.Expression filterCondition>;
+
+        if $r2 == null goto label02;
+
+        $r35 = r0.<org.h2.expression.aggregate.Aggregate: org.h2.expression.Expression filterCondition>;
+
+        $z8 = virtualinvoke $r35.<org.h2.expression.Expression: boolean isEverything(org.h2.expression.ExpressionVisitor)>(r1);
+
+        if $z8 != 0 goto label02;
+
+        return 0;
+
+     label02:
+        $i0 = virtualinvoke r1.<org.h2.expression.ExpressionVisitor: int getType()>();
+
+        if $i0 != 1 goto label20;
+
+        $r9 = <org.h2.expression.aggregate.Aggregate$1: int[] $SwitchMap$org$h2$expression$aggregate$AggregateType>;
+
+        $r8 = r0.<org.h2.expression.aggregate.Aggregate: org.h2.expression.aggregate.AggregateType aggregateType>;
+
+        $i1 = virtualinvoke $r8.<org.h2.expression.aggregate.AggregateType: int ordinal()>();
+
+        $i2 = $r9[$i1];
+
+        tableswitch($i2)
+        {
+            case 19: goto label09;
+            case 20: goto label09;
+            case 21: goto label19;
+            case 22: goto label19;
+            case 23: goto label19;
+            case 24: goto label05;
+            case 25: goto label03;
+            case 26: goto label12;
+            case 27: goto label19;
+            case 28: goto label19;
+            case 29: goto label19;
+            case 30: goto label06;
+            case 31: goto label06;
+            case 32: goto label19;
+            case 33: goto label19;
+            case 34: goto label19;
+            case 35: goto label19;
+            case 36: goto label19;
+            case 37: goto label19;
+            case 38: goto label19;
+            case 39: goto label19;
+            case 40: goto label19;
+            case 41: goto label19;
+            case 42: goto label19;
+            case 43: goto label19;
+            case 44: goto label16;
+            default: goto label19;
+        };
+
+     label03:
+        $z5 = r0.<org.h2.expression.aggregate.Aggregate: boolean distinct>;
+
+        if $z5 != 0 goto label04;
+
+        $r20 = r0.<org.h2.expression.aggregate.Aggregate: org.h2.expression.Expression[] args>;
+
+        $r21 = $r20[0];
+
+        $i3 = virtualinvoke $r21.<org.h2.expression.Expression: int getNullable()>();
+
+        if $i3 == false goto label05;
+
+     label04:
+        return 0;
+
+     label05:
+        $r24 = virtualinvoke r1.<org.h2.expression.ExpressionVisitor: org.h2.table.Table getTable()>();
+
+        $r22 = r0.<org.h2.expression.aggregate.Aggregate: org.h2.command.query.Select select>;
+
+        $r23 = virtualinvoke $r22.<org.h2.command.query.Select: org.h2.engine.SessionLocal getSession()>();
+
+        $z6 = virtualinvoke $r24.<org.h2.table.Table: boolean canGetRowCount(org.h2.engine.SessionLocal)>($r23);
+
+        return $z6;
+
+     label06:
+        $r13 = specialinvoke r0.<org.h2.expression.aggregate.Aggregate: org.h2.index.Index getMinMaxColumnIndex()>();
+
+        if $r13 == null goto label07;
+
+        $z9 = 1;
+
+        goto label08;
+
+     label07:
+        $z9 = 0;
+
+     label08:
+        return $z9;
+
+     label09:
+        $r25 = r0.<org.h2.expression.aggregate.Aggregate: org.h2.expression.Expression[] args>;
+
+        $r26 = $r25[0];
+
+        $z7 = virtualinvoke $r26.<org.h2.expression.Expression: boolean isConstant()>();
+
+        if $z7 == false goto label10;
+
+        $r27 = r0.<org.h2.expression.aggregate.Aggregate: org.h2.command.query.Select select>;
+
+        $r28 = virtualinvoke $r27.<org.h2.command.query.Select: org.h2.engine.SessionLocal getSession()>();
+
+        $r33 = virtualinvoke $r28.<org.h2.engine.SessionLocal: org.h2.engine.Database getDatabase()>();
+
+        $r29 = r0.<org.h2.expression.aggregate.Aggregate: java.util.ArrayList orderByList>;
+
+        $r30 = virtualinvoke $r29.<java.util.ArrayList: java.lang.Object get(int)>(0);
+
+        $r31 = (org.h2.command.query.QueryOrderBy) $r30;
+
+        $r32 = $r31.<org.h2.command.query.QueryOrderBy: org.h2.expression.Expression expression>;
+
+        $r34 = staticinvoke <org.h2.expression.aggregate.Percentile: org.h2.index.Index getColumnIndex(org.h2.engine.Database,org.h2.expression.Expression)>($r33, $r32);
+
+        if $r34 == null goto label10;
+
+        $z10 = 1;
+
+        goto label11;
+
+     label10:
+        $z10 = 0;
+
+     label11:
+        return $z10;
+
+     label12:
+        $z4 = r0.<org.h2.expression.aggregate.Aggregate: boolean distinct>;
+
+        if $z4 == false goto label13;
+
+        return 0;
+
+     label13:
+        $r14 = r0.<org.h2.expression.aggregate.Aggregate: org.h2.command.query.Select select>;
+
+        $r15 = virtualinvoke $r14.<org.h2.command.query.Select: org.h2.engine.SessionLocal getSession()>();
+
+        $r18 = virtualinvoke $r15.<org.h2.engine.SessionLocal: org.h2.engine.Database getDatabase()>();
+
+        $r16 = r0.<org.h2.expression.aggregate.Aggregate: org.h2.expression.Expression[] args>;
+
+        $r17 = $r16[0];
+
+        $r19 = staticinvoke <org.h2.expression.aggregate.Percentile: org.h2.index.Index getColumnIndex(org.h2.engine.Database,org.h2.expression.Expression)>($r18, $r17);
+
+        if $r19 == null goto label14;
+
+        $z11 = 1;
+
+        goto label15;
+
+     label14:
+        $z11 = 0;
+
+     label15:
+        return $z11;
+
+     label16:
+        $r10 = r0.<org.h2.expression.aggregate.Aggregate: org.h2.expression.Expression[] args>;
+
+        $r11 = $r10[0];
+
+        $r12 = staticinvoke <org.h2.expression.aggregate.AggregateDataEnvelope: org.h2.index.Index getGeometryColumnIndex(org.h2.expression.Expression)>($r11);
+
+        if $r12 == null goto label17;
+
+        $z12 = 1;
+
+        goto label18;
+
+     label17:
+        $z12 = 0;
+
+     label18:
+        return $z12;
+
+     label19:
+        return 0;
+
+     label20:
+        r36 = r0.<org.h2.expression.aggregate.Aggregate: org.h2.expression.Expression[] args>;
+
+        i4 = lengthof r36;
+
+        i5 = 0;
+
+     label21:
+        if i5 >= i4 goto label23;
+
+        r7 = r36[i5];
+
+        $z3 = virtualinvoke r7.<org.h2.expression.Expression: boolean isEverything(org.h2.expression.ExpressionVisitor)>(r1);
+
+        if $z3 != 0 goto label22;
+
+        return 0;
+
+     label22:
+        i5 = i5 + 1;
+
+        goto label21;
+
+     label23:
+        $r3 = r0.<org.h2.expression.aggregate.Aggregate: java.util.ArrayList orderByList>;
+
+        if $r3 == null goto label26;
+
+        $r4 = r0.<org.h2.expression.aggregate.Aggregate: java.util.ArrayList orderByList>;
+
+        r37 = virtualinvoke $r4.<java.util.ArrayList: java.util.Iterator iterator()>();
+
+     label24:
+        $z1 = interfaceinvoke r37.<java.util.Iterator: boolean hasNext()>();
+
+        if $z1 == false goto label26;
+
+        $r5 = interfaceinvoke r37.<java.util.Iterator: java.lang.Object next()>();
+
+        r38 = (org.h2.command.query.QueryOrderBy) $r5;
+
+        $r6 = r38.<org.h2.command.query.QueryOrderBy: org.h2.expression.Expression expression>;
+
+        $z2 = virtualinvoke $r6.<org.h2.expression.Expression: boolean isEverything(org.h2.expression.ExpressionVisitor)>(r1);
+
+        if $z2 != 0 goto label25;
+
+        return 0;
+
+     label25:
+        goto label24;
+
+     label26:
+        return 1;
+    }
+
+    public int getCost()
+    {
+        org.h2.expression.Expression[] r8;
+        java.util.ArrayList $r1, $r4;
+        int $i0, $i1, $i2, i3, i4, i5;
+        org.h2.command.query.QueryOrderBy r10;
+        org.h2.expression.aggregate.Aggregate r0;
+        boolean $z0;
+        java.util.Iterator r9;
+        java.lang.Object $r5;
+        org.h2.expression.Expression $r2, $r3, $r6, r7;
+
+        r0 := @this: org.h2.expression.aggregate.Aggregate;
+
+        i3 = 1;
+
+        r8 = r0.<org.h2.expression.aggregate.Aggregate: org.h2.expression.Expression[] args>;
+
+        i4 = lengthof r8;
+
+        i5 = 0;
+
+     label1:
+        if i5 >= i4 goto label2;
+
+        r7 = r8[i5];
+
+        $i2 = virtualinvoke r7.<org.h2.expression.Expression: int getCost()>();
+
+        i3 = i3 + $i2;
+
+        i5 = i5 + 1;
+
+        goto label1;
+
+     label2:
+        $r1 = r0.<org.h2.expression.aggregate.Aggregate: java.util.ArrayList orderByList>;
+
+        if $r1 == null goto label4;
+
+        $r4 = r0.<org.h2.expression.aggregate.Aggregate: java.util.ArrayList orderByList>;
+
+        r9 = virtualinvoke $r4.<java.util.ArrayList: java.util.Iterator iterator()>();
+
+     label3:
+        $z0 = interfaceinvoke r9.<java.util.Iterator: boolean hasNext()>();
+
+        if $z0 == false goto label4;
+
+        $r5 = interfaceinvoke r9.<java.util.Iterator: java.lang.Object next()>();
+
+        r10 = (org.h2.command.query.QueryOrderBy) $r5;
+
+        $r6 = r10.<org.h2.command.query.QueryOrderBy: org.h2.expression.Expression expression>;
+
+        $i1 = virtualinvoke $r6.<org.h2.expression.Expression: int getCost()>();
+
+        i3 = i3 + $i1;
+
+        goto label3;
+
+     label4:
+        $r2 = r0.<org.h2.expression.aggregate.Aggregate: org.h2.expression.Expression filterCondition>;
+
+        if $r2 == null goto label5;
+
+        $r3 = r0.<org.h2.expression.aggregate.Aggregate: org.h2.expression.Expression filterCondition>;
+
+        $i0 = virtualinvoke $r3.<org.h2.expression.Expression: int getCost()>();
+
+        i3 = i3 + $i0;
+
+     label5:
+        return i3;
+    }
+
+    public org.h2.command.query.Select getSelect()
+    {
+        org.h2.expression.aggregate.Aggregate r0;
+        org.h2.command.query.Select $r1;
+
+        r0 := @this: org.h2.expression.aggregate.Aggregate;
+
+        $r1 = r0.<org.h2.expression.aggregate.Aggregate: org.h2.command.query.Select select>;
+
+        return $r1;
+    }
+
+    public boolean isDistinct()
+    {
+        org.h2.expression.aggregate.Aggregate r0;
+        boolean $z0;
+
+        r0 := @this: org.h2.expression.aggregate.Aggregate;
+
+        $z0 = r0.<org.h2.expression.aggregate.Aggregate: boolean distinct>;
+
+        return $z0;
+    }
+
+    public static int lambda$getHistogram$1(org.h2.engine.SessionLocal, org.h2.value.CompareMode, org.h2.value.ValueRow, org.h2.value.ValueRow)
+    {
+        org.h2.value.CompareMode r6;
+        org.h2.value.Value[] $r1, $r4;
+        org.h2.engine.SessionLocal r5;
+        int $i0;
+        org.h2.value.ValueRow r0, r2;
+        org.h2.value.Value $r3, $r7;
+
+        r5 := @parameter0: org.h2.engine.SessionLocal;
+
+        r6 := @parameter1: org.h2.value.CompareMode;
+
+        r0 := @parameter2: org.h2.value.ValueRow;
+
+        r2 := @parameter3: org.h2.value.ValueRow;
+
+        $r1 = virtualinvoke r0.<org.h2.value.ValueRow: org.h2.value.Value[] getList()>();
+
+        $r3 = $r1[0];
+
+        $r4 = virtualinvoke r2.<org.h2.value.ValueRow: org.h2.value.Value[] getList()>();
+
+        $r7 = $r4[0];
+
+        $i0 = virtualinvoke $r3.<org.h2.value.Value: int compareTo(org.h2.value.Value,org.h2.engine.CastDataProvider,org.h2.value.CompareMode)>($r7, r5, r6);
+
+        return $i0;
+    }
+
+    public static int lambda$sortWithOrderBy$0(org.h2.result.SortOrder, org.h2.value.Value, org.h2.value.Value)
+    {
+        org.h2.result.SortOrder r0;
+        org.h2.value.Value[] $r5, $r6;
+        int $i0;
+        org.h2.value.Value r1, r3;
+        org.h2.value.ValueRow $r2, $r4;
+
+        r0 := @parameter0: org.h2.result.SortOrder;
+
+        r1 := @parameter1: org.h2.value.Value;
+
+        r3 := @parameter2: org.h2.value.Value;
+
+        $r2 = (org.h2.value.ValueRow) r1;
+
+        $r6 = virtualinvoke $r2.<org.h2.value.ValueRow: org.h2.value.Value[] getList()>();
+
+        $r4 = (org.h2.value.ValueRow) r3;
+
+        $r5 = virtualinvoke $r4.<org.h2.value.ValueRow: org.h2.value.Value[] getList()>();
+
+        $i0 = virtualinvoke r0.<org.h2.result.SortOrder: int compare(org.h2.value.Value[],org.h2.value.Value[])>($r6, $r5);
+
+        return $i0;
+    }
+
+    static void <clinit>()
+    {
+        org.h2.expression.aggregate.AggregateType $r1, $r2, $r3, $r4, $r5, $r6, $r7, $r8, $r9, $r10, $r11, $r12, $r13, $r14, $r15, $r16, $r17, $r18, $r19, $r20, $r21, $r22, $r23, $r24, $r25, $r26, $r27, $r28, $r29, $r30, $r31, $r32, $r33, $r34, $r35, $r36, $r37, $r38, $r39, $r40, $r41, $r42, $r43, $r44, $r45, $r46, $r47, $r48, $r49, $r50, $r51, $r52, $r53, $r54, $r55, $r56;
+        java.util.HashMap $r0;
+
+        <org.h2.expression.aggregate.Aggregate: int ADDITIONAL_AVG_SCALE> = 10;
+
+        <org.h2.expression.aggregate.Aggregate: int ADDITIONAL_SUM_PRECISION> = 10;
+
+        $r0 = new java.util.HashMap;
+
+        specialinvoke $r0.<java.util.HashMap: void <init>(int)>(128);
+
+        <org.h2.expression.aggregate.Aggregate: java.util.HashMap AGGREGATES> = $r0;
+
+        $r1 = <org.h2.expression.aggregate.AggregateType: org.h2.expression.aggregate.AggregateType COUNT>;
+
+        staticinvoke <org.h2.expression.aggregate.Aggregate: void addAggregate(java.lang.String,org.h2.expression.aggregate.AggregateType)>("COUNT", $r1);
+
+        $r2 = <org.h2.expression.aggregate.AggregateType: org.h2.expression.aggregate.AggregateType SUM>;
+
+        staticinvoke <org.h2.expression.aggregate.Aggregate: void addAggregate(java.lang.String,org.h2.expression.aggregate.AggregateType)>("SUM", $r2);
+
+        $r3 = <org.h2.expression.aggregate.AggregateType: org.h2.expression.aggregate.AggregateType MIN>;
+
+        staticinvoke <org.h2.expression.aggregate.Aggregate: void addAggregate(java.lang.String,org.h2.expression.aggregate.AggregateType)>("MIN", $r3);
+
+        $r4 = <org.h2.expression.aggregate.AggregateType: org.h2.expression.aggregate.AggregateType MAX>;
+
+        staticinvoke <org.h2.expression.aggregate.Aggregate: void addAggregate(java.lang.String,org.h2.expression.aggregate.AggregateType)>("MAX", $r4);
+
+        $r5 = <org.h2.expression.aggregate.AggregateType: org.h2.expression.aggregate.AggregateType AVG>;
+
+        staticinvoke <org.h2.expression.aggregate.Aggregate: void addAggregate(java.lang.String,org.h2.expression.aggregate.AggregateType)>("AVG", $r5);
+
+        $r6 = <org.h2.expression.aggregate.AggregateType: org.h2.expression.aggregate.AggregateType LISTAGG>;
+
+        staticinvoke <org.h2.expression.aggregate.Aggregate: void addAggregate(java.lang.String,org.h2.expression.aggregate.AggregateType)>("LISTAGG", $r6);
+
+        $r7 = <org.h2.expression.aggregate.AggregateType: org.h2.expression.aggregate.AggregateType LISTAGG>;
+
+        staticinvoke <org.h2.expression.aggregate.Aggregate: void addAggregate(java.lang.String,org.h2.expression.aggregate.AggregateType)>("GROUP_CONCAT", $r7);
+
+        $r8 = <org.h2.expression.aggregate.AggregateType: org.h2.expression.aggregate.AggregateType LISTAGG>;
+
+        staticinvoke <org.h2.expression.aggregate.Aggregate: void addAggregate(java.lang.String,org.h2.expression.aggregate.AggregateType)>("STRING_AGG", $r8);
+
+        $r9 = <org.h2.expression.aggregate.AggregateType: org.h2.expression.aggregate.AggregateType STDDEV_SAMP>;
+
+        staticinvoke <org.h2.expression.aggregate.Aggregate: void addAggregate(java.lang.String,org.h2.expression.aggregate.AggregateType)>("STDDEV_SAMP", $r9);
+
+        $r10 = <org.h2.expression.aggregate.AggregateType: org.h2.expression.aggregate.AggregateType STDDEV_SAMP>;
+
+        staticinvoke <org.h2.expression.aggregate.Aggregate: void addAggregate(java.lang.String,org.h2.expression.aggregate.AggregateType)>("STDDEV", $r10);
+
+        $r11 = <org.h2.expression.aggregate.AggregateType: org.h2.expression.aggregate.AggregateType STDDEV_POP>;
+
+        staticinvoke <org.h2.expression.aggregate.Aggregate: void addAggregate(java.lang.String,org.h2.expression.aggregate.AggregateType)>("STDDEV_POP", $r11);
+
+        $r12 = <org.h2.expression.aggregate.AggregateType: org.h2.expression.aggregate.AggregateType STDDEV_POP>;
+
+        staticinvoke <org.h2.expression.aggregate.Aggregate: void addAggregate(java.lang.String,org.h2.expression.aggregate.AggregateType)>("STDDEVP", $r12);
+
+        $r13 = <org.h2.expression.aggregate.AggregateType: org.h2.expression.aggregate.AggregateType VAR_POP>;
+
+        staticinvoke <org.h2.expression.aggregate.Aggregate: void addAggregate(java.lang.String,org.h2.expression.aggregate.AggregateType)>("VAR_POP", $r13);
+
+        $r14 = <org.h2.expression.aggregate.AggregateType: org.h2.expression.aggregate.AggregateType VAR_POP>;
+
+        staticinvoke <org.h2.expression.aggregate.Aggregate: void addAggregate(java.lang.String,org.h2.expression.aggregate.AggregateType)>("VARP", $r14);
+
+        $r15 = <org.h2.expression.aggregate.AggregateType: org.h2.expression.aggregate.AggregateType VAR_SAMP>;
+
+        staticinvoke <org.h2.expression.aggregate.Aggregate: void addAggregate(java.lang.String,org.h2.expression.aggregate.AggregateType)>("VAR_SAMP", $r15);
+
+        $r16 = <org.h2.expression.aggregate.AggregateType: org.h2.expression.aggregate.AggregateType VAR_SAMP>;
+
+        staticinvoke <org.h2.expression.aggregate.Aggregate: void addAggregate(java.lang.String,org.h2.expression.aggregate.AggregateType)>("VAR", $r16);
+
+        $r17 = <org.h2.expression.aggregate.AggregateType: org.h2.expression.aggregate.AggregateType VAR_SAMP>;
+
+        staticinvoke <org.h2.expression.aggregate.Aggregate: void addAggregate(java.lang.String,org.h2.expression.aggregate.AggregateType)>("VARIANCE", $r17);
+
+        $r18 = <org.h2.expression.aggregate.AggregateType: org.h2.expression.aggregate.AggregateType ANY>;
+
+        staticinvoke <org.h2.expression.aggregate.Aggregate: void addAggregate(java.lang.String,org.h2.expression.aggregate.AggregateType)>("ANY", $r18);
+
+        $r19 = <org.h2.expression.aggregate.AggregateType: org.h2.expression.aggregate.AggregateType ANY>;
+
+        staticinvoke <org.h2.expression.aggregate.Aggregate: void addAggregate(java.lang.String,org.h2.expression.aggregate.AggregateType)>("SOME", $r19);
+
+        $r20 = <org.h2.expression.aggregate.AggregateType: org.h2.expression.aggregate.AggregateType ANY>;
+
+        staticinvoke <org.h2.expression.aggregate.Aggregate: void addAggregate(java.lang.String,org.h2.expression.aggregate.AggregateType)>("BOOL_OR", $r20);
+
+        $r21 = <org.h2.expression.aggregate.AggregateType: org.h2.expression.aggregate.AggregateType EVERY>;
+
+        staticinvoke <org.h2.expression.aggregate.Aggregate: void addAggregate(java.lang.String,org.h2.expression.aggregate.AggregateType)>("EVERY", $r21);
+
+        $r22 = <org.h2.expression.aggregate.AggregateType: org.h2.expression.aggregate.AggregateType EVERY>;
+
+        staticinvoke <org.h2.expression.aggregate.Aggregate: void addAggregate(java.lang.String,org.h2.expression.aggregate.AggregateType)>("BOOL_AND", $r22);
+
+        $r23 = <org.h2.expression.aggregate.AggregateType: org.h2.expression.aggregate.AggregateType HISTOGRAM>;
+
+        staticinvoke <org.h2.expression.aggregate.Aggregate: void addAggregate(java.lang.String,org.h2.expression.aggregate.AggregateType)>("HISTOGRAM", $r23);
+
+        $r24 = <org.h2.expression.aggregate.AggregateType: org.h2.expression.aggregate.AggregateType BIT_AND_AGG>;
+
+        staticinvoke <org.h2.expression.aggregate.Aggregate: void addAggregate(java.lang.String,org.h2.expression.aggregate.AggregateType)>("BIT_AND_AGG", $r24);
+
+        $r25 = <org.h2.expression.aggregate.AggregateType: org.h2.expression.aggregate.AggregateType BIT_AND_AGG>;
+
+        staticinvoke <org.h2.expression.aggregate.Aggregate: void addAggregate(java.lang.String,org.h2.expression.aggregate.AggregateType)>("BIT_AND", $r25);
+
+        $r26 = <org.h2.expression.aggregate.AggregateType: org.h2.expression.aggregate.AggregateType BIT_OR_AGG>;
+
+        staticinvoke <org.h2.expression.aggregate.Aggregate: void addAggregate(java.lang.String,org.h2.expression.aggregate.AggregateType)>("BIT_OR_AGG", $r26);
+
+        $r27 = <org.h2.expression.aggregate.AggregateType: org.h2.expression.aggregate.AggregateType BIT_OR_AGG>;
+
+        staticinvoke <org.h2.expression.aggregate.Aggregate: void addAggregate(java.lang.String,org.h2.expression.aggregate.AggregateType)>("BIT_OR", $r27);
+
+        $r28 = <org.h2.expression.aggregate.AggregateType: org.h2.expression.aggregate.AggregateType BIT_XOR_AGG>;
+
+        staticinvoke <org.h2.expression.aggregate.Aggregate: void addAggregate(java.lang.String,org.h2.expression.aggregate.AggregateType)>("BIT_XOR_AGG", $r28);
+
+        $r29 = <org.h2.expression.aggregate.AggregateType: org.h2.expression.aggregate.AggregateType BIT_NAND_AGG>;
+
+        staticinvoke <org.h2.expression.aggregate.Aggregate: void addAggregate(java.lang.String,org.h2.expression.aggregate.AggregateType)>("BIT_NAND_AGG", $r29);
+
+        $r30 = <org.h2.expression.aggregate.AggregateType: org.h2.expression.aggregate.AggregateType BIT_NOR_AGG>;
+
+        staticinvoke <org.h2.expression.aggregate.Aggregate: void addAggregate(java.lang.String,org.h2.expression.aggregate.AggregateType)>("BIT_NOR_AGG", $r30);
+
+        $r31 = <org.h2.expression.aggregate.AggregateType: org.h2.expression.aggregate.AggregateType BIT_XNOR_AGG>;
+
+        staticinvoke <org.h2.expression.aggregate.Aggregate: void addAggregate(java.lang.String,org.h2.expression.aggregate.AggregateType)>("BIT_XNOR_AGG", $r31);
+
+        $r32 = <org.h2.expression.aggregate.AggregateType: org.h2.expression.aggregate.AggregateType COVAR_POP>;
+
+        staticinvoke <org.h2.expression.aggregate.Aggregate: void addAggregate(java.lang.String,org.h2.expression.aggregate.AggregateType)>("COVAR_POP", $r32);
+
+        $r33 = <org.h2.expression.aggregate.AggregateType: org.h2.expression.aggregate.AggregateType COVAR_SAMP>;
+
+        staticinvoke <org.h2.expression.aggregate.Aggregate: void addAggregate(java.lang.String,org.h2.expression.aggregate.AggregateType)>("COVAR_SAMP", $r33);
+
+        $r34 = <org.h2.expression.aggregate.AggregateType: org.h2.expression.aggregate.AggregateType CORR>;
+
+        staticinvoke <org.h2.expression.aggregate.Aggregate: void addAggregate(java.lang.String,org.h2.expression.aggregate.AggregateType)>("CORR", $r34);
+
+        $r35 = <org.h2.expression.aggregate.AggregateType: org.h2.expression.aggregate.AggregateType REGR_SLOPE>;
+
+        staticinvoke <org.h2.expression.aggregate.Aggregate: void addAggregate(java.lang.String,org.h2.expression.aggregate.AggregateType)>("REGR_SLOPE", $r35);
+
+        $r36 = <org.h2.expression.aggregate.AggregateType: org.h2.expression.aggregate.AggregateType REGR_INTERCEPT>;
+
+        staticinvoke <org.h2.expression.aggregate.Aggregate: void addAggregate(java.lang.String,org.h2.expression.aggregate.AggregateType)>("REGR_INTERCEPT", $r36);
+
+        $r37 = <org.h2.expression.aggregate.AggregateType: org.h2.expression.aggregate.AggregateType REGR_COUNT>;
+
+        staticinvoke <org.h2.expression.aggregate.Aggregate: void addAggregate(java.lang.String,org.h2.expression.aggregate.AggregateType)>("REGR_COUNT", $r37);
+
+        $r38 = <org.h2.expression.aggregate.AggregateType: org.h2.expression.aggregate.AggregateType REGR_R2>;
+
+        staticinvoke <org.h2.expression.aggregate.Aggregate: void addAggregate(java.lang.String,org.h2.expression.aggregate.AggregateType)>("REGR_R2", $r38);
+
+        $r39 = <org.h2.expression.aggregate.AggregateType: org.h2.expression.aggregate.AggregateType REGR_AVGX>;
+
+        staticinvoke <org.h2.expression.aggregate.Aggregate: void addAggregate(java.lang.String,org.h2.expression.aggregate.AggregateType)>("REGR_AVGX", $r39);
+
+        $r40 = <org.h2.expression.aggregate.AggregateType: org.h2.expression.aggregate.AggregateType REGR_AVGY>;
+
+        staticinvoke <org.h2.expression.aggregate.Aggregate: void addAggregate(java.lang.String,org.h2.expression.aggregate.AggregateType)>("REGR_AVGY", $r40);
+
+        $r41 = <org.h2.expression.aggregate.AggregateType: org.h2.expression.aggregate.AggregateType REGR_SXX>;
+
+        staticinvoke <org.h2.expression.aggregate.Aggregate: void addAggregate(java.lang.String,org.h2.expression.aggregate.AggregateType)>("REGR_SXX", $r41);
+
+        $r42 = <org.h2.expression.aggregate.AggregateType: org.h2.expression.aggregate.AggregateType REGR_SYY>;
+
+        staticinvoke <org.h2.expression.aggregate.Aggregate: void addAggregate(java.lang.String,org.h2.expression.aggregate.AggregateType)>("REGR_SYY", $r42);
+
+        $r43 = <org.h2.expression.aggregate.AggregateType: org.h2.expression.aggregate.AggregateType REGR_SXY>;
+
+        staticinvoke <org.h2.expression.aggregate.Aggregate: void addAggregate(java.lang.String,org.h2.expression.aggregate.AggregateType)>("REGR_SXY", $r43);
+
+        $r44 = <org.h2.expression.aggregate.AggregateType: org.h2.expression.aggregate.AggregateType RANK>;
+
+        staticinvoke <org.h2.expression.aggregate.Aggregate: void addAggregate(java.lang.String,org.h2.expression.aggregate.AggregateType)>("RANK", $r44);
+
+        $r45 = <org.h2.expression.aggregate.AggregateType: org.h2.expression.aggregate.AggregateType DENSE_RANK>;
+
+        staticinvoke <org.h2.expression.aggregate.Aggregate: void addAggregate(java.lang.String,org.h2.expression.aggregate.AggregateType)>("DENSE_RANK", $r45);
+
+        $r46 = <org.h2.expression.aggregate.AggregateType: org.h2.expression.aggregate.AggregateType PERCENT_RANK>;
+
+        staticinvoke <org.h2.expression.aggregate.Aggregate: void addAggregate(java.lang.String,org.h2.expression.aggregate.AggregateType)>("PERCENT_RANK", $r46);
+
+        $r47 = <org.h2.expression.aggregate.AggregateType: org.h2.expression.aggregate.AggregateType CUME_DIST>;
+
+        staticinvoke <org.h2.expression.aggregate.Aggregate: void addAggregate(java.lang.String,org.h2.expression.aggregate.AggregateType)>("CUME_DIST", $r47);
+
+        $r48 = <org.h2.expression.aggregate.AggregateType: org.h2.expression.aggregate.AggregateType PERCENTILE_CONT>;
+
+        staticinvoke <org.h2.expression.aggregate.Aggregate: void addAggregate(java.lang.String,org.h2.expression.aggregate.AggregateType)>("PERCENTILE_CONT", $r48);
+
+        $r49 = <org.h2.expression.aggregate.AggregateType: org.h2.expression.aggregate.AggregateType PERCENTILE_DISC>;
+
+        staticinvoke <org.h2.expression.aggregate.Aggregate: void addAggregate(java.lang.String,org.h2.expression.aggregate.AggregateType)>("PERCENTILE_DISC", $r49);
+
+        $r50 = <org.h2.expression.aggregate.AggregateType: org.h2.expression.aggregate.AggregateType MEDIAN>;
+
+        staticinvoke <org.h2.expression.aggregate.Aggregate: void addAggregate(java.lang.String,org.h2.expression.aggregate.AggregateType)>("MEDIAN", $r50);
+
+        $r51 = <org.h2.expression.aggregate.AggregateType: org.h2.expression.aggregate.AggregateType ARRAY_AGG>;
+
+        staticinvoke <org.h2.expression.aggregate.Aggregate: void addAggregate(java.lang.String,org.h2.expression.aggregate.AggregateType)>("ARRAY_AGG", $r51);
+
+        $r52 = <org.h2.expression.aggregate.AggregateType: org.h2.expression.aggregate.AggregateType MODE>;
+
+        staticinvoke <org.h2.expression.aggregate.Aggregate: void addAggregate(java.lang.String,org.h2.expression.aggregate.AggregateType)>("MODE", $r52);
+
+        $r53 = <org.h2.expression.aggregate.AggregateType: org.h2.expression.aggregate.AggregateType MODE>;
+
+        staticinvoke <org.h2.expression.aggregate.Aggregate: void addAggregate(java.lang.String,org.h2.expression.aggregate.AggregateType)>("STATS_MODE", $r53);
+
+        $r54 = <org.h2.expression.aggregate.AggregateType: org.h2.expression.aggregate.AggregateType ENVELOPE>;
+
+        staticinvoke <org.h2.expression.aggregate.Aggregate: void addAggregate(java.lang.String,org.h2.expression.aggregate.AggregateType)>("ENVELOPE", $r54);
+
+        $r55 = <org.h2.expression.aggregate.AggregateType: org.h2.expression.aggregate.AggregateType JSON_OBJECTAGG>;
+
+        staticinvoke <org.h2.expression.aggregate.Aggregate: void addAggregate(java.lang.String,org.h2.expression.aggregate.AggregateType)>("JSON_OBJECTAGG", $r55);
+
+        $r56 = <org.h2.expression.aggregate.AggregateType: org.h2.expression.aggregate.AggregateType JSON_ARRAYAGG>;
+
+        staticinvoke <org.h2.expression.aggregate.Aggregate: void addAggregate(java.lang.String,org.h2.expression.aggregate.AggregateType)>("JSON_ARRAYAGG", $r56);
+
+        return;
+    }
+}

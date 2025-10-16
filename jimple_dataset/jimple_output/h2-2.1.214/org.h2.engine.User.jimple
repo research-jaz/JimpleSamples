@@ -1,0 +1,598 @@
+public final class org.h2.engine.User extends org.h2.engine.RightOwner
+{
+    private final boolean systemUser;
+    private byte[] salt;
+    private byte[] passwordHash;
+    private boolean admin;
+
+    public void <init>(org.h2.engine.Database, int, java.lang.String, boolean)
+    {
+        org.h2.engine.Database r1;
+        int i0;
+        org.h2.engine.User r0;
+        java.lang.String r2;
+        boolean z0;
+
+        r0 := @this: org.h2.engine.User;
+
+        r1 := @parameter0: org.h2.engine.Database;
+
+        i0 := @parameter1: int;
+
+        r2 := @parameter2: java.lang.String;
+
+        z0 := @parameter3: boolean;
+
+        specialinvoke r0.<org.h2.engine.RightOwner: void <init>(org.h2.engine.Database,int,java.lang.String,int)>(r1, i0, r2, 13);
+
+        r0.<org.h2.engine.User: boolean systemUser> = z0;
+
+        return;
+    }
+
+    public void setAdmin(boolean)
+    {
+        org.h2.engine.User r0;
+        boolean z0;
+
+        r0 := @this: org.h2.engine.User;
+
+        z0 := @parameter0: boolean;
+
+        r0.<org.h2.engine.User: boolean admin> = z0;
+
+        return;
+    }
+
+    public boolean isAdmin()
+    {
+        org.h2.engine.User r0;
+        boolean $z0;
+
+        r0 := @this: org.h2.engine.User;
+
+        $z0 = r0.<org.h2.engine.User: boolean admin>;
+
+        return $z0;
+    }
+
+    public void setSaltAndHash(byte[], byte[])
+    {
+        org.h2.engine.User r0;
+        byte[] r1, r2;
+
+        r0 := @this: org.h2.engine.User;
+
+        r1 := @parameter0: byte[];
+
+        r2 := @parameter1: byte[];
+
+        r0.<org.h2.engine.User: byte[] salt> = r1;
+
+        r0.<org.h2.engine.User: byte[] passwordHash> = r2;
+
+        return;
+    }
+
+    public void setUserPasswordHash(byte[])
+    {
+        byte[] r0, $r2, $r3, $r4, $r5;
+        int $i0;
+        org.h2.engine.User r1;
+
+        r1 := @this: org.h2.engine.User;
+
+        r0 := @parameter0: byte[];
+
+        if r0 == null goto label2;
+
+        $i0 = lengthof r0;
+
+        if $i0 != 0 goto label1;
+
+        r1.<org.h2.engine.User: byte[] passwordHash> = r0;
+
+        r1.<org.h2.engine.User: byte[] salt> = r0;
+
+        goto label2;
+
+     label1:
+        $r2 = newarray (byte)[8];
+
+        r1.<org.h2.engine.User: byte[] salt> = $r2;
+
+        $r3 = r1.<org.h2.engine.User: byte[] salt>;
+
+        staticinvoke <org.h2.util.MathUtils: void randomBytes(byte[])>($r3);
+
+        $r4 = r1.<org.h2.engine.User: byte[] salt>;
+
+        $r5 = staticinvoke <org.h2.security.SHA256: byte[] getHashWithSalt(byte[],byte[])>(r0, $r4);
+
+        r1.<org.h2.engine.User: byte[] passwordHash> = $r5;
+
+     label2:
+        return;
+    }
+
+    public java.lang.String getCreateSQL()
+    {
+        org.h2.engine.User r0;
+        java.lang.String $r1;
+
+        r0 := @this: org.h2.engine.User;
+
+        $r1 = virtualinvoke r0.<org.h2.engine.User: java.lang.String getCreateSQL(boolean)>(1);
+
+        return $r1;
+    }
+
+    public java.lang.String getCreateSQL(boolean)
+    {
+        byte[] $r4, $r6;
+        org.h2.engine.User r1;
+        java.lang.StringBuilder $r0, $r5, $r7;
+        java.lang.String $r2, $r3, $r8;
+        boolean z0, $z1;
+
+        r1 := @this: org.h2.engine.User;
+
+        z0 := @parameter0: boolean;
+
+        $r0 = new java.lang.StringBuilder;
+
+        specialinvoke $r0.<java.lang.StringBuilder: void <init>(java.lang.String)>("CREATE USER IF NOT EXISTS ");
+
+        virtualinvoke r1.<org.h2.engine.User: java.lang.StringBuilder getSQL(java.lang.StringBuilder,int)>($r0, 0);
+
+        $r2 = r1.<org.h2.engine.User: java.lang.String comment>;
+
+        if $r2 == null goto label1;
+
+        virtualinvoke $r0.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(" COMMENT ");
+
+        $r8 = r1.<org.h2.engine.User: java.lang.String comment>;
+
+        staticinvoke <org.h2.util.StringUtils: java.lang.StringBuilder quoteStringSQL(java.lang.StringBuilder,java.lang.String)>($r0, $r8);
+
+     label1:
+        if z0 == false goto label2;
+
+        virtualinvoke $r0.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(" SALT \'");
+
+        $r4 = r1.<org.h2.engine.User: byte[] salt>;
+
+        $r5 = staticinvoke <org.h2.util.StringUtils: java.lang.StringBuilder convertBytesToHex(java.lang.StringBuilder,byte[])>($r0, $r4);
+
+        virtualinvoke $r5.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("\' HASH \'");
+
+        $r6 = r1.<org.h2.engine.User: byte[] passwordHash>;
+
+        $r7 = staticinvoke <org.h2.util.StringUtils: java.lang.StringBuilder convertBytesToHex(java.lang.StringBuilder,byte[])>($r0, $r6);
+
+        virtualinvoke $r7.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(39);
+
+        goto label3;
+
+     label2:
+        virtualinvoke $r0.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(" PASSWORD \'\'");
+
+     label3:
+        $z1 = r1.<org.h2.engine.User: boolean admin>;
+
+        if $z1 == false goto label4;
+
+        virtualinvoke $r0.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(" ADMIN");
+
+     label4:
+        $r3 = virtualinvoke $r0.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        return $r3;
+    }
+
+    boolean validateUserPasswordHash(byte[])
+    {
+        byte[] $r1, $r2, $r5, $r6, r7;
+        int $i0, $i1, $i2;
+        org.h2.engine.User r0;
+        char[] $r3;
+        java.lang.String $r4;
+        boolean $z0;
+
+        r0 := @this: org.h2.engine.User;
+
+        r7 := @parameter0: byte[];
+
+        $i0 = lengthof r7;
+
+        if $i0 != 0 goto label1;
+
+        $r6 = r0.<org.h2.engine.User: byte[] passwordHash>;
+
+        $i2 = lengthof $r6;
+
+        if $i2 != 0 goto label1;
+
+        return 1;
+
+     label1:
+        $i1 = lengthof r7;
+
+        if $i1 != 0 goto label2;
+
+        $r4 = virtualinvoke r0.<org.h2.engine.User: java.lang.String getName()>();
+
+        $r3 = newarray (char)[0];
+
+        r7 = staticinvoke <org.h2.security.SHA256: byte[] getKeyPasswordHash(java.lang.String,char[])>($r4, $r3);
+
+     label2:
+        $r1 = r0.<org.h2.engine.User: byte[] salt>;
+
+        $r5 = staticinvoke <org.h2.security.SHA256: byte[] getHashWithSalt(byte[],byte[])>(r7, $r1);
+
+        $r2 = r0.<org.h2.engine.User: byte[] passwordHash>;
+
+        $z0 = staticinvoke <org.h2.util.Utils: boolean compareSecure(byte[],byte[])>($r5, $r2);
+
+        return $z0;
+    }
+
+    public void checkAdmin()
+    {
+        org.h2.engine.User r0;
+        org.h2.message.DbException $r1;
+        boolean $z0;
+
+        r0 := @this: org.h2.engine.User;
+
+        $z0 = r0.<org.h2.engine.User: boolean admin>;
+
+        if $z0 != 0 goto label1;
+
+        $r1 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException get(int)>(90040);
+
+        throw $r1;
+
+     label1:
+        return;
+    }
+
+    public void checkSchemaAdmin()
+    {
+        org.h2.engine.User r0;
+        org.h2.message.DbException $r1;
+        boolean $z0;
+
+        r0 := @this: org.h2.engine.User;
+
+        $z0 = specialinvoke r0.<org.h2.engine.User: boolean hasSchemaRight(org.h2.schema.Schema)>(null);
+
+        if $z0 != 0 goto label1;
+
+        $r1 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException get(int)>(90040);
+
+        throw $r1;
+
+     label1:
+        return;
+    }
+
+    public void checkSchemaOwner(org.h2.schema.Schema)
+    {
+        org.h2.schema.Schema r1;
+        org.h2.engine.User r0;
+        org.h2.message.DbException $r3;
+        java.lang.String $r2;
+        boolean $z0;
+
+        r0 := @this: org.h2.engine.User;
+
+        r1 := @parameter0: org.h2.schema.Schema;
+
+        $z0 = specialinvoke r0.<org.h2.engine.User: boolean hasSchemaRight(org.h2.schema.Schema)>(r1);
+
+        if $z0 != 0 goto label1;
+
+        $r2 = virtualinvoke r1.<org.h2.schema.Schema: java.lang.String getTraceSQL()>();
+
+        $r3 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException get(int,java.lang.String)>(90096, $r2);
+
+        throw $r3;
+
+     label1:
+        return;
+    }
+
+    private boolean hasSchemaRight(org.h2.schema.Schema)
+    {
+        org.h2.schema.Schema r3;
+        org.h2.engine.Database $r1;
+        org.h2.engine.User r0;
+        org.h2.engine.Role r2;
+        boolean $z0, $z1, $z2;
+
+        r0 := @this: org.h2.engine.User;
+
+        r3 := @parameter0: org.h2.schema.Schema;
+
+        $z0 = r0.<org.h2.engine.User: boolean admin>;
+
+        if $z0 == false goto label1;
+
+        return 1;
+
+     label1:
+        $r1 = r0.<org.h2.engine.User: org.h2.engine.Database database>;
+
+        r2 = virtualinvoke $r1.<org.h2.engine.Database: org.h2.engine.Role getPublicRole()>();
+
+        $z1 = virtualinvoke r2.<org.h2.engine.Role: boolean isSchemaRightGrantedRecursive(org.h2.schema.Schema)>(r3);
+
+        if $z1 == false goto label2;
+
+        return 1;
+
+     label2:
+        $z2 = virtualinvoke r0.<org.h2.engine.User: boolean isSchemaRightGrantedRecursive(org.h2.schema.Schema)>(r3);
+
+        return $z2;
+    }
+
+    public void checkTableRight(org.h2.table.Table, int)
+    {
+        int i0;
+        org.h2.engine.User r0;
+        org.h2.message.DbException $r3;
+        java.lang.String $r2;
+        org.h2.table.Table r1;
+        boolean $z0;
+
+        r0 := @this: org.h2.engine.User;
+
+        r1 := @parameter0: org.h2.table.Table;
+
+        i0 := @parameter1: int;
+
+        $z0 = virtualinvoke r0.<org.h2.engine.User: boolean hasTableRight(org.h2.table.Table,int)>(r1, i0);
+
+        if $z0 != 0 goto label1;
+
+        $r2 = virtualinvoke r1.<org.h2.table.Table: java.lang.String getTraceSQL()>();
+
+        $r3 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException get(int,java.lang.String)>(90096, $r2);
+
+        throw $r3;
+
+     label1:
+        return;
+    }
+
+    public boolean hasTableRight(org.h2.table.Table, int)
+    {
+        org.h2.engine.Role r2;
+        org.h2.table.TableType r4;
+        org.h2.engine.Database $r1;
+        int i0;
+        org.h2.engine.User r0;
+        org.h2.table.Table r3;
+        boolean $z0, $z1, $z2, $z3, $z4, $z5, $z6, $z7, $z8;
+
+        r0 := @this: org.h2.engine.User;
+
+        r3 := @parameter0: org.h2.table.Table;
+
+        i0 := @parameter1: int;
+
+        if i0 == 1 goto label1;
+
+        $z7 = r0.<org.h2.engine.User: boolean systemUser>;
+
+        if $z7 != 0 goto label1;
+
+        virtualinvoke r3.<org.h2.table.Table: void checkWritingAllowed()>();
+
+     label1:
+        $z8 = r0.<org.h2.engine.User: boolean admin>;
+
+        if $z8 == false goto label2;
+
+        return 1;
+
+     label2:
+        $r1 = r0.<org.h2.engine.User: org.h2.engine.Database database>;
+
+        r2 = virtualinvoke $r1.<org.h2.engine.Database: org.h2.engine.Role getPublicRole()>();
+
+        $z0 = virtualinvoke r2.<org.h2.engine.Role: boolean isTableRightGrantedRecursive(org.h2.table.Table,int)>(r3, i0);
+
+        if $z0 == false goto label3;
+
+        return 1;
+
+     label3:
+        $z1 = r3 instanceof org.h2.table.MetaTable;
+
+        if $z1 != 0 goto label4;
+
+        $z2 = r3 instanceof org.h2.table.DualTable;
+
+        if $z2 != 0 goto label4;
+
+        $z3 = r3 instanceof org.h2.table.RangeTable;
+
+        if $z3 == false goto label5;
+
+     label4:
+        return 1;
+
+     label5:
+        r4 = virtualinvoke r3.<org.h2.table.Table: org.h2.table.TableType getTableType()>();
+
+        if r4 != null goto label6;
+
+        return 1;
+
+     label6:
+        $z4 = virtualinvoke r3.<org.h2.table.Table: boolean isTemporary()>();
+
+        if $z4 == false goto label7;
+
+        $z6 = virtualinvoke r3.<org.h2.table.Table: boolean isGlobalTemporary()>();
+
+        if $z6 != 0 goto label7;
+
+        return 1;
+
+     label7:
+        $z5 = virtualinvoke r0.<org.h2.engine.User: boolean isTableRightGrantedRecursive(org.h2.table.Table,int)>(r3, i0);
+
+        return $z5;
+    }
+
+    public int getType()
+    {
+        org.h2.engine.User r0;
+
+        r0 := @this: org.h2.engine.User;
+
+        return 2;
+    }
+
+    public java.util.ArrayList getChildren()
+    {
+        org.h2.engine.DbObject $r9;
+        org.h2.engine.Right r11;
+        java.util.ArrayList $r0, $r3;
+        org.h2.schema.Schema r13;
+        org.h2.engine.Database $r2, $r4;
+        org.h2.engine.RightOwner $r7;
+        boolean $z0, $z1;
+        java.util.Iterator r10, r12;
+        java.util.Collection $r5;
+        org.h2.engine.User r1;
+        java.lang.Object $r6, $r8;
+
+        r1 := @this: org.h2.engine.User;
+
+        $r0 = new java.util.ArrayList;
+
+        specialinvoke $r0.<java.util.ArrayList: void <init>()>();
+
+        $r2 = r1.<org.h2.engine.User: org.h2.engine.Database database>;
+
+        $r3 = virtualinvoke $r2.<org.h2.engine.Database: java.util.ArrayList getAllRights()>();
+
+        r10 = virtualinvoke $r3.<java.util.ArrayList: java.util.Iterator iterator()>();
+
+     label1:
+        $z0 = interfaceinvoke r10.<java.util.Iterator: boolean hasNext()>();
+
+        if $z0 == false goto label3;
+
+        $r8 = interfaceinvoke r10.<java.util.Iterator: java.lang.Object next()>();
+
+        r11 = (org.h2.engine.Right) $r8;
+
+        $r9 = virtualinvoke r11.<org.h2.engine.Right: org.h2.engine.DbObject getGrantee()>();
+
+        if $r9 != r1 goto label2;
+
+        virtualinvoke $r0.<java.util.ArrayList: boolean add(java.lang.Object)>(r11);
+
+     label2:
+        goto label1;
+
+     label3:
+        $r4 = r1.<org.h2.engine.User: org.h2.engine.Database database>;
+
+        $r5 = virtualinvoke $r4.<org.h2.engine.Database: java.util.Collection getAllSchemas()>();
+
+        r12 = interfaceinvoke $r5.<java.util.Collection: java.util.Iterator iterator()>();
+
+     label4:
+        $z1 = interfaceinvoke r12.<java.util.Iterator: boolean hasNext()>();
+
+        if $z1 == false goto label6;
+
+        $r6 = interfaceinvoke r12.<java.util.Iterator: java.lang.Object next()>();
+
+        r13 = (org.h2.schema.Schema) $r6;
+
+        $r7 = virtualinvoke r13.<org.h2.schema.Schema: org.h2.engine.RightOwner getOwner()>();
+
+        if $r7 != r1 goto label5;
+
+        virtualinvoke $r0.<java.util.ArrayList: boolean add(java.lang.Object)>(r13);
+
+     label5:
+        goto label4;
+
+     label6:
+        return $r0;
+    }
+
+    public void removeChildrenAndResources(org.h2.engine.SessionLocal)
+    {
+        org.h2.engine.DbObject $r9;
+        byte[] $r6;
+        org.h2.engine.Right r8;
+        java.util.Iterator r3;
+        org.h2.engine.SessionLocal r4;
+        java.util.ArrayList $r2;
+        org.h2.engine.Database $r1, $r5, $r10;
+        int $i0;
+        org.h2.engine.User r0;
+        java.lang.Object $r7;
+        boolean $z0;
+
+        r0 := @this: org.h2.engine.User;
+
+        r4 := @parameter0: org.h2.engine.SessionLocal;
+
+        $r1 = r0.<org.h2.engine.User: org.h2.engine.Database database>;
+
+        $r2 = virtualinvoke $r1.<org.h2.engine.Database: java.util.ArrayList getAllRights()>();
+
+        r3 = virtualinvoke $r2.<java.util.ArrayList: java.util.Iterator iterator()>();
+
+     label1:
+        $z0 = interfaceinvoke r3.<java.util.Iterator: boolean hasNext()>();
+
+        if $z0 == false goto label3;
+
+        $r7 = interfaceinvoke r3.<java.util.Iterator: java.lang.Object next()>();
+
+        r8 = (org.h2.engine.Right) $r7;
+
+        $r9 = virtualinvoke r8.<org.h2.engine.Right: org.h2.engine.DbObject getGrantee()>();
+
+        if $r9 != r0 goto label2;
+
+        $r10 = r0.<org.h2.engine.User: org.h2.engine.Database database>;
+
+        virtualinvoke $r10.<org.h2.engine.Database: void removeDatabaseObject(org.h2.engine.SessionLocal,org.h2.engine.DbObject)>(r4, r8);
+
+     label2:
+        goto label1;
+
+     label3:
+        $r5 = r0.<org.h2.engine.User: org.h2.engine.Database database>;
+
+        $i0 = virtualinvoke r0.<org.h2.engine.User: int getId()>();
+
+        virtualinvoke $r5.<org.h2.engine.Database: void removeMeta(org.h2.engine.SessionLocal,int)>(r4, $i0);
+
+        r0.<org.h2.engine.User: byte[] salt> = null;
+
+        $r6 = r0.<org.h2.engine.User: byte[] passwordHash>;
+
+        staticinvoke <java.util.Arrays: void fill(byte[],byte)>($r6, 0);
+
+        r0.<org.h2.engine.User: byte[] passwordHash> = null;
+
+        virtualinvoke r0.<org.h2.engine.User: void invalidate()>();
+
+        return;
+    }
+}

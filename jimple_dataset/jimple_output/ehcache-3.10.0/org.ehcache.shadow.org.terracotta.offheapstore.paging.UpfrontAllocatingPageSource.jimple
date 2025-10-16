@@ -1,0 +1,2354 @@
+public class org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource extends java.lang.Object implements org.ehcache.shadow.org.terracotta.offheapstore.paging.PageSource
+{
+    public static final java.lang.String ALLOCATION_LOG_LOCATION;
+    private static final org.slf4j.Logger LOGGER;
+    private static final double PROGRESS_LOGGING_STEP_SIZE;
+    private static final long PROGRESS_LOGGING_THRESHOLD;
+    private static final java.util.Comparator REGION_COMPARATOR;
+    private final java.util.SortedMap risingThresholds;
+    private final java.util.SortedMap fallingThresholds;
+    private final java.util.List sliceAllocators;
+    private final java.util.List victimAllocators;
+    private final java.util.List buffers;
+    private final java.util.List victims;
+    private volatile int availableSet;
+
+    public void <init>(org.ehcache.shadow.org.terracotta.offheapstore.buffersource.BufferSource, long, int)
+    {
+        org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource r0;
+        int i1, $i3;
+        long l0;
+        org.ehcache.shadow.org.terracotta.offheapstore.buffersource.BufferSource r1;
+
+        r0 := @this: org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource;
+
+        r1 := @parameter0: org.ehcache.shadow.org.terracotta.offheapstore.buffersource.BufferSource;
+
+        l0 := @parameter1: long;
+
+        i1 := @parameter2: int;
+
+        $i3 = (int) -1;
+
+        specialinvoke r0.<org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource: void <init>(org.ehcache.shadow.org.terracotta.offheapstore.buffersource.BufferSource,long,int,int,boolean)>(r1, l0, i1, $i3, 1);
+
+        return;
+    }
+
+    public void <init>(org.ehcache.shadow.org.terracotta.offheapstore.buffersource.BufferSource, long, int, int)
+    {
+        org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource r0;
+        int i1, i2;
+        long l0;
+        org.ehcache.shadow.org.terracotta.offheapstore.buffersource.BufferSource r1;
+
+        r0 := @this: org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource;
+
+        r1 := @parameter0: org.ehcache.shadow.org.terracotta.offheapstore.buffersource.BufferSource;
+
+        l0 := @parameter1: long;
+
+        i1 := @parameter2: int;
+
+        i2 := @parameter3: int;
+
+        specialinvoke r0.<org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource: void <init>(org.ehcache.shadow.org.terracotta.offheapstore.buffersource.BufferSource,long,int,int,boolean)>(r1, l0, i1, i2, 0);
+
+        return;
+    }
+
+    private void <init>(org.ehcache.shadow.org.terracotta.offheapstore.buffersource.BufferSource, long, int, int, boolean)
+    {
+        java.nio.ByteBuffer r12;
+        byte $b6, $b9;
+        java.lang.Long r7, r8;
+        org.ehcache.shadow.org.terracotta.offheapstore.buffersource.BufferSource r9;
+        boolean z0, $z1, $z2;
+        java.util.Collection $r10;
+        java.util.List $r14, $r16, $r19, $r20;
+        java.lang.StringBuilder $r30, $r31, $r33, $r34, $r35, $r44;
+        org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource r0;
+        long l0, $l5, $l7, $l8, $l10;
+        java.util.TreeSet $r48;
+        java.util.ArrayList $r40, $r41, $r42, $r43;
+        org.ehcache.shadow.org.terracotta.offheapstore.storage.allocator.PowerOfTwoAllocator $r46, $r47;
+        int i1, i2, $i3, $i4, $i12, $i13, $i14;
+        java.lang.String $r22, $r25, $r26, $r29, $r32, $r36;
+        org.slf4j.Logger $r21, $r24, $r37;
+        java.util.Iterator $r23;
+        java.lang.IllegalArgumentException $r45;
+        java.util.TreeMap $r38, $r39;
+        java.lang.Object $r11;
+        java.util.Comparator $r18;
+
+        r0 := @this: org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource;
+
+        r9 := @parameter0: org.ehcache.shadow.org.terracotta.offheapstore.buffersource.BufferSource;
+
+        l0 := @parameter1: long;
+
+        i1 := @parameter2: int;
+
+        i2 := @parameter3: int;
+
+        z0 := @parameter4: boolean;
+
+        specialinvoke r0.<java.lang.Object: void <init>()>();
+
+        $r38 = new java.util.TreeMap;
+
+        specialinvoke $r38.<java.util.TreeMap: void <init>()>();
+
+        r0.<org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource: java.util.SortedMap risingThresholds> = $r38;
+
+        $r39 = new java.util.TreeMap;
+
+        specialinvoke $r39.<java.util.TreeMap: void <init>()>();
+
+        r0.<org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource: java.util.SortedMap fallingThresholds> = $r39;
+
+        $r40 = new java.util.ArrayList;
+
+        specialinvoke $r40.<java.util.ArrayList: void <init>()>();
+
+        r0.<org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource: java.util.List sliceAllocators> = $r40;
+
+        $r41 = new java.util.ArrayList;
+
+        specialinvoke $r41.<java.util.ArrayList: void <init>()>();
+
+        r0.<org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource: java.util.List victimAllocators> = $r41;
+
+        $r42 = new java.util.ArrayList;
+
+        specialinvoke $r42.<java.util.ArrayList: void <init>()>();
+
+        r0.<org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource: java.util.List buffers> = $r42;
+
+        $r43 = new java.util.ArrayList;
+
+        specialinvoke $r43.<java.util.ArrayList: void <init>()>();
+
+        r0.<org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource: java.util.List victims> = $r43;
+
+        $i12 = (int) -1;
+
+        r0.<org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource: int availableSet> = $i12;
+
+        r7 = staticinvoke <org.ehcache.shadow.org.terracotta.offheapstore.util.PhysicalMemory: java.lang.Long totalPhysicalMemory()>();
+
+        r8 = staticinvoke <org.ehcache.shadow.org.terracotta.offheapstore.util.PhysicalMemory: java.lang.Long freePhysicalMemory()>();
+
+        if r7 == null goto label1;
+
+        $l8 = virtualinvoke r7.<java.lang.Long: long longValue()>();
+
+        $b9 = l0 cmp $l8;
+
+        $i13 = (int) $b9;
+
+        if $i13 <= 0 goto label1;
+
+        $r45 = new java.lang.IllegalArgumentException;
+
+        $r44 = new java.lang.StringBuilder;
+
+        specialinvoke $r44.<java.lang.StringBuilder: void <init>()>();
+
+        $r30 = virtualinvoke $r44.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("Attempting to allocate ");
+
+        $r29 = staticinvoke <org.ehcache.shadow.org.terracotta.offheapstore.util.DebuggingUtils: java.lang.String toBase2SuffixedString(long)>(l0);
+
+        $r31 = virtualinvoke $r30.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r29);
+
+        $r33 = virtualinvoke $r31.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("B of memory when the host only contains ");
+
+        $l10 = virtualinvoke r7.<java.lang.Long: long longValue()>();
+
+        $r32 = staticinvoke <org.ehcache.shadow.org.terracotta.offheapstore.util.DebuggingUtils: java.lang.String toBase2SuffixedString(long)>($l10);
+
+        $r34 = virtualinvoke $r33.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r32);
+
+        $r35 = virtualinvoke $r34.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("B of physical memory");
+
+        $r36 = virtualinvoke $r35.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        specialinvoke $r45.<java.lang.IllegalArgumentException: void <init>(java.lang.String)>($r36);
+
+        throw $r45;
+
+     label1:
+        if r8 == null goto label2;
+
+        $l5 = virtualinvoke r8.<java.lang.Long: long longValue()>();
+
+        $b6 = l0 cmp $l5;
+
+        $i14 = (int) $b6;
+
+        if $i14 <= 0 goto label2;
+
+        $r24 = <org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource: org.slf4j.Logger LOGGER>;
+
+        $r26 = staticinvoke <org.ehcache.shadow.org.terracotta.offheapstore.util.DebuggingUtils: java.lang.String toBase2SuffixedString(long)>(l0);
+
+        $l7 = virtualinvoke r8.<java.lang.Long: long longValue()>();
+
+        $r25 = staticinvoke <org.ehcache.shadow.org.terracotta.offheapstore.util.DebuggingUtils: java.lang.String toBase2SuffixedString(long)>($l7);
+
+        interfaceinvoke $r24.<org.slf4j.Logger: void warn(java.lang.String,java.lang.Object,java.lang.Object)>("Attempting to allocate {}B of offheap when there is only {}B of free physical memory - some paging will therefore occur.", $r26, $r25);
+
+     label2:
+        $r37 = <org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource: org.slf4j.Logger LOGGER>;
+
+        $z1 = interfaceinvoke $r37.<org.slf4j.Logger: boolean isInfoEnabled()>();
+
+        if $z1 == false goto label3;
+
+        $r21 = <org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource: org.slf4j.Logger LOGGER>;
+
+        $r22 = staticinvoke <org.ehcache.shadow.org.terracotta.offheapstore.util.DebuggingUtils: java.lang.String toBase2SuffixedString(long)>(l0);
+
+        interfaceinvoke $r21.<org.slf4j.Logger: void info(java.lang.String,java.lang.Object)>("Allocating {}B in chunks", $r22);
+
+     label3:
+        $r10 = staticinvoke <org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource: java.util.Collection allocateBackingBuffers(org.ehcache.shadow.org.terracotta.offheapstore.buffersource.BufferSource,long,int,int,boolean)>(r9, l0, i1, i2, z0);
+
+        $r23 = interfaceinvoke $r10.<java.util.Collection: java.util.Iterator iterator()>();
+
+     label4:
+        $z2 = interfaceinvoke $r23.<java.util.Iterator: boolean hasNext()>();
+
+        if $z2 == false goto label5;
+
+        $r11 = interfaceinvoke $r23.<java.util.Iterator: java.lang.Object next()>();
+
+        r12 = (java.nio.ByteBuffer) $r11;
+
+        $r14 = r0.<org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource: java.util.List sliceAllocators>;
+
+        $r46 = new org.ehcache.shadow.org.terracotta.offheapstore.storage.allocator.PowerOfTwoAllocator;
+
+        $i3 = virtualinvoke r12.<java.nio.ByteBuffer: int capacity()>();
+
+        specialinvoke $r46.<org.ehcache.shadow.org.terracotta.offheapstore.storage.allocator.PowerOfTwoAllocator: void <init>(int)>($i3);
+
+        interfaceinvoke $r14.<java.util.List: boolean add(java.lang.Object)>($r46);
+
+        $r16 = r0.<org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource: java.util.List victimAllocators>;
+
+        $r47 = new org.ehcache.shadow.org.terracotta.offheapstore.storage.allocator.PowerOfTwoAllocator;
+
+        $i4 = virtualinvoke r12.<java.nio.ByteBuffer: int capacity()>();
+
+        specialinvoke $r47.<org.ehcache.shadow.org.terracotta.offheapstore.storage.allocator.PowerOfTwoAllocator: void <init>(int)>($i4);
+
+        interfaceinvoke $r16.<java.util.List: boolean add(java.lang.Object)>($r47);
+
+        $r19 = r0.<org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource: java.util.List victims>;
+
+        $r48 = new java.util.TreeSet;
+
+        $r18 = <org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource: java.util.Comparator REGION_COMPARATOR>;
+
+        specialinvoke $r48.<java.util.TreeSet: void <init>(java.util.Comparator)>($r18);
+
+        interfaceinvoke $r19.<java.util.List: boolean add(java.lang.Object)>($r48);
+
+        $r20 = r0.<org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource: java.util.List buffers>;
+
+        interfaceinvoke $r20.<java.util.List: boolean add(java.lang.Object)>(r12);
+
+        goto label4;
+
+     label5:
+        return;
+    }
+
+    public long getCapacity()
+    {
+        java.util.Iterator r2;
+        org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource r0;
+        long $l1, l2;
+        java.nio.ByteBuffer r4;
+        java.util.List $r1;
+        int $i0;
+        java.lang.Object $r3;
+        boolean $z0;
+
+        r0 := @this: org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource;
+
+        l2 = 0L;
+
+        $r1 = r0.<org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource: java.util.List buffers>;
+
+        r2 = interfaceinvoke $r1.<java.util.List: java.util.Iterator iterator()>();
+
+     label1:
+        $z0 = interfaceinvoke r2.<java.util.Iterator: boolean hasNext()>();
+
+        if $z0 == false goto label2;
+
+        $r3 = interfaceinvoke r2.<java.util.Iterator: java.lang.Object next()>();
+
+        r4 = (java.nio.ByteBuffer) $r3;
+
+        $i0 = virtualinvoke r4.<java.nio.ByteBuffer: int capacity()>();
+
+        $l1 = (long) $i0;
+
+        l2 = l2 + $l1;
+
+        goto label1;
+
+     label2:
+        return l2;
+    }
+
+    public org.ehcache.shadow.org.terracotta.offheapstore.paging.Page allocate(int, boolean, boolean, org.ehcache.shadow.org.terracotta.offheapstore.paging.OffHeapStorageArea)
+    {
+        org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource r0;
+        int i0;
+        org.ehcache.shadow.org.terracotta.offheapstore.paging.OffHeapStorageArea r1;
+        org.ehcache.shadow.org.terracotta.offheapstore.paging.Page $r2, $r3;
+        boolean z0, z1;
+
+        r0 := @this: org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource;
+
+        i0 := @parameter0: int;
+
+        z0 := @parameter1: boolean;
+
+        z1 := @parameter2: boolean;
+
+        r1 := @parameter3: org.ehcache.shadow.org.terracotta.offheapstore.paging.OffHeapStorageArea;
+
+        if z0 == false goto label1;
+
+        $r3 = specialinvoke r0.<org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource: org.ehcache.shadow.org.terracotta.offheapstore.paging.Page allocateAsThief(int,boolean,org.ehcache.shadow.org.terracotta.offheapstore.paging.OffHeapStorageArea)>(i0, z1, r1);
+
+        return $r3;
+
+     label1:
+        $r2 = specialinvoke r0.<org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource: org.ehcache.shadow.org.terracotta.offheapstore.paging.Page allocateFromFree(int,boolean,org.ehcache.shadow.org.terracotta.offheapstore.paging.OffHeapStorageArea)>(i0, z1, r1);
+
+        return $r2;
+    }
+
+    private org.ehcache.shadow.org.terracotta.offheapstore.paging.Page allocateAsThief(int, boolean, org.ehcache.shadow.org.terracotta.offheapstore.paging.OffHeapStorageArea)
+    {
+        java.util.Set $r7;
+        org.ehcache.shadow.org.terracotta.offheapstore.paging.OffHeapStorageArea r1, r55, r59;
+        java.lang.Throwable $r35, $r36, $r44, $r45, $r46;
+        java.util.ArrayList $r3, $r8;
+        org.ehcache.shadow.org.terracotta.offheapstore.storage.allocator.PowerOfTwoAllocator $r27, r47, r48;
+        java.util.Map$Entry r58;
+        org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource$AllocatedRegion $r32, $r34, r62;
+        boolean z0, $z1, $z2, $z3, $z4, $z5, $z6, $z7, $z8, $z9;
+        java.util.IdentityHashMap $r4;
+        java.util.Collection $r21, r56, r60;
+        java.util.NavigableSet $r12, $r42;
+        java.util.List $r5, $r10, $r25, $r28, $r30, $r40, r49;
+        org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource r0;
+        int i0, $i1, $i2, $i3, $i4, $i5, $i6, $i7, $i8, $i9, $i10, $i11, $i12, $i13, $i14, $i15, $i16, $i17, $i18, i19, $i20, $i21, $i22, $i23, $i24, $i25, i26, i27, i28;
+        java.util.LinkedList $r6, $r24;
+        java.util.Iterator r37, r51, $r53, r57, r61, r63, r65, r68;
+        org.ehcache.shadow.org.terracotta.offheapstore.storage.allocator.PowerOfTwoAllocator$Packing $r50;
+        java.lang.Object $r9, $r11, $r13, $r14, $r16, $r17, $r18, $r19, $r20, $r22, $r23, $r26, $r29, $r31, $r33, $r38, $r41, $r43;
+        org.ehcache.shadow.org.terracotta.offheapstore.paging.Page r2, $r15, r39, r52, r54, r64, r66, r67, r69;
+
+        r0 := @this: org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource;
+
+        i0 := @parameter0: int;
+
+        z0 := @parameter1: boolean;
+
+        r1 := @parameter2: org.ehcache.shadow.org.terracotta.offheapstore.paging.OffHeapStorageArea;
+
+        r2 = specialinvoke r0.<org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource: org.ehcache.shadow.org.terracotta.offheapstore.paging.Page allocateFromFree(int,boolean,org.ehcache.shadow.org.terracotta.offheapstore.paging.OffHeapStorageArea)>(i0, z0, r1);
+
+        if r2 == null goto label01;
+
+        return r2;
+
+     label01:
+        r47 = null;
+
+        r48 = null;
+
+        r49 = staticinvoke <java.util.Collections: java.util.List emptyList()>();
+
+        $r3 = new java.util.ArrayList;
+
+        specialinvoke $r3.<java.util.ArrayList: void <init>()>();
+
+        $r4 = new java.util.IdentityHashMap;
+
+        specialinvoke $r4.<java.util.IdentityHashMap: void <init>()>();
+
+        entermonitor r0;
+
+     label02:
+        i26 = 0;
+
+     label03:
+        $r5 = r0.<org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource: java.util.List victimAllocators>;
+
+        $i1 = interfaceinvoke $r5.<java.util.List: int size()>();
+
+        if i26 >= $i1 goto label10;
+
+        $r25 = r0.<org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource: java.util.List victimAllocators>;
+
+        $r26 = interfaceinvoke $r25.<java.util.List: java.lang.Object get(int)>(i26);
+
+        $r27 = (org.ehcache.shadow.org.terracotta.offheapstore.storage.allocator.PowerOfTwoAllocator) $r26;
+
+        if z0 == false goto label04;
+
+        $r50 = <org.ehcache.shadow.org.terracotta.offheapstore.storage.allocator.PowerOfTwoAllocator$Packing: org.ehcache.shadow.org.terracotta.offheapstore.storage.allocator.PowerOfTwoAllocator$Packing CEILING>;
+
+        goto label05;
+
+     label04:
+        $r50 = <org.ehcache.shadow.org.terracotta.offheapstore.storage.allocator.PowerOfTwoAllocator$Packing: org.ehcache.shadow.org.terracotta.offheapstore.storage.allocator.PowerOfTwoAllocator$Packing FLOOR>;
+
+     label05:
+        $i22 = virtualinvoke $r27.<org.ehcache.shadow.org.terracotta.offheapstore.storage.allocator.PowerOfTwoAllocator: int find(int,org.ehcache.shadow.org.terracotta.offheapstore.storage.allocator.PowerOfTwoAllocator$Packing)>(i0, $r50);
+
+        if $i22 < 0 goto label09;
+
+        $r28 = r0.<org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource: java.util.List victimAllocators>;
+
+        $r29 = interfaceinvoke $r28.<java.util.List: java.lang.Object get(int)>(i26);
+
+        r47 = (org.ehcache.shadow.org.terracotta.offheapstore.storage.allocator.PowerOfTwoAllocator) $r29;
+
+        $r30 = r0.<org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource: java.util.List sliceAllocators>;
+
+        $r31 = interfaceinvoke $r30.<java.util.List: java.lang.Object get(int)>(i26);
+
+        r48 = (org.ehcache.shadow.org.terracotta.offheapstore.storage.allocator.PowerOfTwoAllocator) $r31;
+
+        r49 = specialinvoke r0.<org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource: java.util.List findVictimPages(int,int,int)>(i26, $i22, i0);
+
+        i27 = $i22;
+
+        r51 = interfaceinvoke r49.<java.util.List: java.util.Iterator iterator()>();
+
+     label06:
+        $z7 = interfaceinvoke r51.<java.util.Iterator: boolean hasNext()>();
+
+        if $z7 == false goto label08;
+
+        $r33 = interfaceinvoke r51.<java.util.Iterator: java.lang.Object next()>();
+
+        r52 = (org.ehcache.shadow.org.terracotta.offheapstore.paging.Page) $r33;
+
+        $i17 = virtualinvoke r52.<org.ehcache.shadow.org.terracotta.offheapstore.paging.Page: int address()>();
+
+        $i16 = virtualinvoke r52.<org.ehcache.shadow.org.terracotta.offheapstore.paging.Page: int size()>();
+
+        virtualinvoke r47.<org.ehcache.shadow.org.terracotta.offheapstore.storage.allocator.PowerOfTwoAllocator: void claim(int,int)>($i17, $i16);
+
+        $i18 = virtualinvoke r52.<org.ehcache.shadow.org.terracotta.offheapstore.paging.Page: int address()>();
+
+        i19 = $i18 - i27;
+
+        if i19 <= 0 goto label07;
+
+        $r34 = new org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource$AllocatedRegion;
+
+        specialinvoke $r34.<org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource$AllocatedRegion: void <init>(int,int)>(i27, i19);
+
+        interfaceinvoke $r3.<java.util.Collection: boolean add(java.lang.Object)>($r34);
+
+        virtualinvoke r48.<org.ehcache.shadow.org.terracotta.offheapstore.storage.allocator.PowerOfTwoAllocator: void claim(int,int)>(i27, i19);
+
+        virtualinvoke r47.<org.ehcache.shadow.org.terracotta.offheapstore.storage.allocator.PowerOfTwoAllocator: void claim(int,int)>(i27, i19);
+
+     label07:
+        $i21 = virtualinvoke r52.<org.ehcache.shadow.org.terracotta.offheapstore.paging.Page: int address()>();
+
+        $i20 = virtualinvoke r52.<org.ehcache.shadow.org.terracotta.offheapstore.paging.Page: int size()>();
+
+        i27 = $i21 + $i20;
+
+        goto label06;
+
+     label08:
+        $i15 = $i22 + i0;
+
+        i28 = $i15 - i27;
+
+        if i28 <= 0 goto label10;
+
+        $r32 = new org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource$AllocatedRegion;
+
+        specialinvoke $r32.<org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource$AllocatedRegion: void <init>(int,int)>(i27, i28);
+
+        interfaceinvoke $r3.<java.util.Collection: boolean add(java.lang.Object)>($r32);
+
+        virtualinvoke r48.<org.ehcache.shadow.org.terracotta.offheapstore.storage.allocator.PowerOfTwoAllocator: void claim(int,int)>(i27, i28);
+
+        virtualinvoke r47.<org.ehcache.shadow.org.terracotta.offheapstore.storage.allocator.PowerOfTwoAllocator: void claim(int,int)>(i27, i28);
+
+        goto label10;
+
+     label09:
+        i26 = i26 + 1;
+
+        goto label03;
+
+     label10:
+        $r53 = interfaceinvoke r49.<java.util.List: java.util.Iterator iterator()>();
+
+     label11:
+        $z9 = interfaceinvoke $r53.<java.util.Iterator: boolean hasNext()>();
+
+        if $z9 == false goto label14;
+
+        $r22 = interfaceinvoke $r53.<java.util.Iterator: java.lang.Object next()>();
+
+        r54 = (org.ehcache.shadow.org.terracotta.offheapstore.paging.Page) $r22;
+
+        r55 = virtualinvoke r54.<org.ehcache.shadow.org.terracotta.offheapstore.paging.Page: org.ehcache.shadow.org.terracotta.offheapstore.paging.OffHeapStorageArea binding()>();
+
+        $r23 = interfaceinvoke $r4.<java.util.Map: java.lang.Object get(java.lang.Object)>(r55);
+
+        r56 = (java.util.Collection) $r23;
+
+        if r56 != null goto label12;
+
+        $r24 = new java.util.LinkedList;
+
+        specialinvoke $r24.<java.util.LinkedList: void <init>()>();
+
+        interfaceinvoke $r24.<java.util.Collection: boolean add(java.lang.Object)>(r54);
+
+        interfaceinvoke $r4.<java.util.Map: java.lang.Object put(java.lang.Object,java.lang.Object)>(r55, $r24);
+
+        goto label13;
+
+     label12:
+        interfaceinvoke r56.<java.util.Collection: boolean add(java.lang.Object)>(r54);
+
+     label13:
+        goto label11;
+
+     label14:
+        exitmonitor r0;
+
+     label15:
+        goto label18;
+
+     label16:
+        $r46 := @caughtexception;
+
+        exitmonitor r0;
+
+     label17:
+        throw $r46;
+
+     label18:
+        $r6 = new java.util.LinkedList;
+
+        specialinvoke $r6.<java.util.LinkedList: void <init>()>();
+
+        $r7 = interfaceinvoke $r4.<java.util.Map: java.util.Set entrySet()>();
+
+        r57 = interfaceinvoke $r7.<java.util.Set: java.util.Iterator iterator()>();
+
+     label19:
+        $z1 = interfaceinvoke r57.<java.util.Iterator: boolean hasNext()>();
+
+        if $z1 == false goto label20;
+
+        $r18 = interfaceinvoke r57.<java.util.Iterator: java.lang.Object next()>();
+
+        r58 = (java.util.Map$Entry) $r18;
+
+        $r19 = interfaceinvoke r58.<java.util.Map$Entry: java.lang.Object getKey()>();
+
+        r59 = (org.ehcache.shadow.org.terracotta.offheapstore.paging.OffHeapStorageArea) $r19;
+
+        $r20 = interfaceinvoke r58.<java.util.Map$Entry: java.lang.Object getValue()>();
+
+        r60 = (java.util.Collection) $r20;
+
+        $r21 = virtualinvoke r59.<org.ehcache.shadow.org.terracotta.offheapstore.paging.OffHeapStorageArea: java.util.Collection release(java.util.Collection)>(r60);
+
+        interfaceinvoke $r6.<java.util.Collection: boolean addAll(java.util.Collection)>($r21);
+
+        goto label19;
+
+     label20:
+        $r8 = new java.util.ArrayList;
+
+        specialinvoke $r8.<java.util.ArrayList: void <init>()>();
+
+        entermonitor r0;
+
+     label21:
+        r61 = interfaceinvoke $r3.<java.util.Collection: java.util.Iterator iterator()>();
+
+     label22:
+        $z2 = interfaceinvoke r61.<java.util.Iterator: boolean hasNext()>();
+
+        if $z2 == false goto label23;
+
+        $r17 = interfaceinvoke r61.<java.util.Iterator: java.lang.Object next()>();
+
+        r62 = (org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource$AllocatedRegion) $r17;
+
+        $i12 = staticinvoke <org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource$AllocatedRegion: int access$000(org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource$AllocatedRegion)>(r62);
+
+        $i11 = staticinvoke <org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource$AllocatedRegion: int access$100(org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource$AllocatedRegion)>(r62);
+
+        virtualinvoke r48.<org.ehcache.shadow.org.terracotta.offheapstore.storage.allocator.PowerOfTwoAllocator: void free(int,int)>($i12, $i11);
+
+        $i14 = staticinvoke <org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource$AllocatedRegion: int access$000(org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource$AllocatedRegion)>(r62);
+
+        $i13 = staticinvoke <org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource$AllocatedRegion: int access$100(org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource$AllocatedRegion)>(r62);
+
+        virtualinvoke r47.<org.ehcache.shadow.org.terracotta.offheapstore.storage.allocator.PowerOfTwoAllocator: void free(int,int)>($i14, $i13);
+
+        goto label22;
+
+     label23:
+        $i3 = interfaceinvoke $r6.<java.util.Collection: int size()>();
+
+        $i2 = interfaceinvoke r49.<java.util.List: int size()>();
+
+        if $i3 != $i2 goto label27;
+
+        r63 = interfaceinvoke r49.<java.util.List: java.util.Iterator iterator()>();
+
+     label24:
+        $z6 = interfaceinvoke r63.<java.util.Iterator: boolean hasNext()>();
+
+        if $z6 == false goto label25;
+
+        $r16 = interfaceinvoke r63.<java.util.Iterator: java.lang.Object next()>();
+
+        r64 = (org.ehcache.shadow.org.terracotta.offheapstore.paging.Page) $r16;
+
+        $i10 = virtualinvoke r64.<org.ehcache.shadow.org.terracotta.offheapstore.paging.Page: int address()>();
+
+        $i9 = virtualinvoke r64.<org.ehcache.shadow.org.terracotta.offheapstore.paging.Page: int size()>();
+
+        virtualinvoke r47.<org.ehcache.shadow.org.terracotta.offheapstore.storage.allocator.PowerOfTwoAllocator: void free(int,int)>($i10, $i9);
+
+        virtualinvoke r0.<org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource: void free(org.ehcache.shadow.org.terracotta.offheapstore.paging.Page)>(r64);
+
+        goto label24;
+
+     label25:
+        $r15 = specialinvoke r0.<org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource: org.ehcache.shadow.org.terracotta.offheapstore.paging.Page allocateFromFree(int,boolean,org.ehcache.shadow.org.terracotta.offheapstore.paging.OffHeapStorageArea)>(i0, z0, r1);
+
+        exitmonitor r0;
+
+     label26:
+        return $r15;
+
+     label27:
+        r65 = interfaceinvoke r49.<java.util.List: java.util.Iterator iterator()>();
+
+     label28:
+        $z3 = interfaceinvoke r65.<java.util.Iterator: boolean hasNext()>();
+
+        if $z3 == false goto label31;
+
+        $r14 = interfaceinvoke r65.<java.util.Iterator: java.lang.Object next()>();
+
+        r66 = (org.ehcache.shadow.org.terracotta.offheapstore.paging.Page) $r14;
+
+        $z5 = interfaceinvoke $r6.<java.util.Collection: boolean contains(java.lang.Object)>(r66);
+
+        if $z5 == false goto label29;
+
+        $i8 = virtualinvoke r66.<org.ehcache.shadow.org.terracotta.offheapstore.paging.Page: int address()>();
+
+        $i7 = virtualinvoke r66.<org.ehcache.shadow.org.terracotta.offheapstore.paging.Page: int size()>();
+
+        virtualinvoke r47.<org.ehcache.shadow.org.terracotta.offheapstore.storage.allocator.PowerOfTwoAllocator: void free(int,int)>($i8, $i7);
+
+        virtualinvoke r0.<org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource: void free(org.ehcache.shadow.org.terracotta.offheapstore.paging.Page)>(r66);
+
+        goto label30;
+
+     label29:
+        interfaceinvoke $r8.<java.util.List: boolean add(java.lang.Object)>(r66);
+
+     label30:
+        goto label28;
+
+     label31:
+        exitmonitor r0;
+
+     label32:
+        goto label35;
+
+     label33:
+        $r45 := @caughtexception;
+
+        exitmonitor r0;
+
+     label34:
+        throw $r45;
+
+     label35:
+        r67 = specialinvoke r0.<org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource: org.ehcache.shadow.org.terracotta.offheapstore.paging.Page allocateAsThief(int,boolean,org.ehcache.shadow.org.terracotta.offheapstore.paging.OffHeapStorageArea)>(i0, z0, r1);
+
+     label36:
+        entermonitor r0;
+
+     label37:
+        r68 = interfaceinvoke $r8.<java.util.List: java.util.Iterator iterator()>();
+
+     label38:
+        $z4 = interfaceinvoke r68.<java.util.Iterator: boolean hasNext()>();
+
+        if $z4 == false goto label40;
+
+        $r9 = interfaceinvoke r68.<java.util.Iterator: java.lang.Object next()>();
+
+        r69 = (org.ehcache.shadow.org.terracotta.offheapstore.paging.Page) $r9;
+
+        $r10 = r0.<org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource: java.util.List victims>;
+
+        $i4 = virtualinvoke r69.<org.ehcache.shadow.org.terracotta.offheapstore.paging.Page: int index()>();
+
+        $r11 = interfaceinvoke $r10.<java.util.List: java.lang.Object get(int)>($i4);
+
+        $r12 = (java.util.NavigableSet) $r11;
+
+        $r13 = interfaceinvoke $r12.<java.util.NavigableSet: java.lang.Object floor(java.lang.Object)>(r69);
+
+        if $r13 != r69 goto label39;
+
+        $i6 = virtualinvoke r69.<org.ehcache.shadow.org.terracotta.offheapstore.paging.Page: int address()>();
+
+        $i5 = virtualinvoke r69.<org.ehcache.shadow.org.terracotta.offheapstore.paging.Page: int size()>();
+
+        virtualinvoke r47.<org.ehcache.shadow.org.terracotta.offheapstore.storage.allocator.PowerOfTwoAllocator: void free(int,int)>($i6, $i5);
+
+     label39:
+        goto label38;
+
+     label40:
+        exitmonitor r0;
+
+     label41:
+        goto label44;
+
+     label42:
+        $r44 := @caughtexception;
+
+        exitmonitor r0;
+
+     label43:
+        throw $r44;
+
+     label44:
+        return r67;
+
+     label45:
+        $r36 := @caughtexception;
+
+     label46:
+        entermonitor r0;
+
+     label47:
+        r37 = interfaceinvoke $r8.<java.util.List: java.util.Iterator iterator()>();
+
+     label48:
+        $z8 = interfaceinvoke r37.<java.util.Iterator: boolean hasNext()>();
+
+        if $z8 == false goto label50;
+
+        $r38 = interfaceinvoke r37.<java.util.Iterator: java.lang.Object next()>();
+
+        r39 = (org.ehcache.shadow.org.terracotta.offheapstore.paging.Page) $r38;
+
+        $r40 = r0.<org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource: java.util.List victims>;
+
+        $i23 = virtualinvoke r39.<org.ehcache.shadow.org.terracotta.offheapstore.paging.Page: int index()>();
+
+        $r41 = interfaceinvoke $r40.<java.util.List: java.lang.Object get(int)>($i23);
+
+        $r42 = (java.util.NavigableSet) $r41;
+
+        $r43 = interfaceinvoke $r42.<java.util.NavigableSet: java.lang.Object floor(java.lang.Object)>(r39);
+
+        if $r43 != r39 goto label49;
+
+        $i25 = virtualinvoke r39.<org.ehcache.shadow.org.terracotta.offheapstore.paging.Page: int address()>();
+
+        $i24 = virtualinvoke r39.<org.ehcache.shadow.org.terracotta.offheapstore.paging.Page: int size()>();
+
+        virtualinvoke r47.<org.ehcache.shadow.org.terracotta.offheapstore.storage.allocator.PowerOfTwoAllocator: void free(int,int)>($i25, $i24);
+
+     label49:
+        goto label48;
+
+     label50:
+        exitmonitor r0;
+
+     label51:
+        goto label54;
+
+     label52:
+        $r35 := @caughtexception;
+
+        exitmonitor r0;
+
+     label53:
+        throw $r35;
+
+     label54:
+        throw $r36;
+
+        catch java.lang.Throwable from label02 to label15 with label16;
+        catch java.lang.Throwable from label16 to label17 with label16;
+        catch java.lang.Throwable from label21 to label26 with label33;
+        catch java.lang.Throwable from label27 to label32 with label33;
+        catch java.lang.Throwable from label33 to label34 with label33;
+        catch java.lang.Throwable from label37 to label41 with label42;
+        catch java.lang.Throwable from label42 to label43 with label42;
+        catch java.lang.Throwable from label35 to label36 with label45;
+        catch java.lang.Throwable from label47 to label51 with label52;
+        catch java.lang.Throwable from label52 to label53 with label52;
+        catch java.lang.Throwable from label45 to label46 with label45;
+    }
+
+    private java.util.List findVictimPages(int, int, int)
+    {
+        java.util.SortedSet $r7;
+        org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource r1;
+        java.util.NavigableSet $r6;
+        java.util.ArrayList $r10;
+        java.util.List $r2;
+        int i0, i1, i2, $i3, $i5, $i7;
+        java.lang.Object $r3;
+        org.ehcache.shadow.org.terracotta.offheapstore.paging.Page $r8, $r9;
+
+        r1 := @this: org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource;
+
+        i0 := @parameter0: int;
+
+        i1 := @parameter1: int;
+
+        i2 := @parameter2: int;
+
+        $r10 = new java.util.ArrayList;
+
+        $r2 = r1.<org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource: java.util.List victims>;
+
+        $r3 = interfaceinvoke $r2.<java.util.List: java.lang.Object get(int)>(i0);
+
+        $r6 = (java.util.NavigableSet) $r3;
+
+        $r8 = new org.ehcache.shadow.org.terracotta.offheapstore.paging.Page;
+
+        $i5 = (int) -1;
+
+        specialinvoke $r8.<org.ehcache.shadow.org.terracotta.offheapstore.paging.Page: void <init>(java.nio.ByteBuffer,int,int,org.ehcache.shadow.org.terracotta.offheapstore.paging.OffHeapStorageArea)>(null, $i5, i1, null);
+
+        $r9 = new org.ehcache.shadow.org.terracotta.offheapstore.paging.Page;
+
+        $i3 = i1 + i2;
+
+        $i7 = (int) -1;
+
+        specialinvoke $r9.<org.ehcache.shadow.org.terracotta.offheapstore.paging.Page: void <init>(java.nio.ByteBuffer,int,int,org.ehcache.shadow.org.terracotta.offheapstore.paging.OffHeapStorageArea)>(null, $i7, $i3, null);
+
+        $r7 = interfaceinvoke $r6.<java.util.NavigableSet: java.util.SortedSet subSet(java.lang.Object,java.lang.Object)>($r8, $r9);
+
+        specialinvoke $r10.<java.util.ArrayList: void <init>(java.util.Collection)>($r7);
+
+        return $r10;
+    }
+
+    private org.ehcache.shadow.org.terracotta.offheapstore.paging.Page allocateFromFree(int, boolean, org.ehcache.shadow.org.terracotta.offheapstore.paging.OffHeapStorageArea)
+    {
+        java.lang.Integer $r24, $r25, $r29;
+        java.nio.ByteBuffer $r8, $r11, $r26;
+        boolean $z0, z1, $z2, $z3;
+        java.util.NavigableSet $r20;
+        org.ehcache.shadow.org.terracotta.offheapstore.paging.OffHeapStorageArea r13;
+        java.util.List $r1, $r2, $r6, $r14, $r18;
+        java.util.SortedMap $r17;
+        java.lang.Throwable $r30;
+        java.lang.Object[] $r21;
+        org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource r0;
+        long l3, $l4, $l5, $l6, $l10;
+        org.ehcache.shadow.org.terracotta.offheapstore.storage.allocator.PowerOfTwoAllocator $r4, $r16;
+        java.nio.Buffer $r9, $r10;
+        int $i0, $i1, $i2, $i7, $i8, $i9, i11, i12, i13;
+        java.lang.String $r23, $r28;
+        org.slf4j.Logger $r5, $r22, $r27;
+        org.ehcache.shadow.org.terracotta.offheapstore.storage.allocator.PowerOfTwoAllocator$Packing $r31;
+        java.lang.Object $r3, $r7, $r15, $r19;
+        org.ehcache.shadow.org.terracotta.offheapstore.paging.Page $r12;
+
+        r0 := @this: org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource;
+
+        i11 := @parameter0: int;
+
+        z1 := @parameter1: boolean;
+
+        r13 := @parameter2: org.ehcache.shadow.org.terracotta.offheapstore.paging.OffHeapStorageArea;
+
+        $i0 = staticinvoke <java.lang.Integer: int bitCount(int)>(i11);
+
+        if $i0 == 1 goto label01;
+
+        $i9 = staticinvoke <java.lang.Integer: int highestOneBit(int)>(i11);
+
+        i12 = $i9 << 1;
+
+        $r27 = <org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource: org.slf4j.Logger LOGGER>;
+
+        $r29 = staticinvoke <java.lang.Integer: java.lang.Integer valueOf(int)>(i11);
+
+        $l10 = (long) i12;
+
+        $r28 = staticinvoke <org.ehcache.shadow.org.terracotta.offheapstore.util.DebuggingUtils: java.lang.String toBase2SuffixedString(long)>($l10);
+
+        interfaceinvoke $r27.<org.slf4j.Logger: void debug(java.lang.String,java.lang.Object,java.lang.Object)>("Request to allocate {}B will allocate {}B", $r29, $r28);
+
+        i11 = i12;
+
+     label01:
+        $z0 = specialinvoke r0.<org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource: boolean isUnavailable(int)>(i11);
+
+        if $z0 == false goto label02;
+
+        return null;
+
+     label02:
+        entermonitor r0;
+
+     label03:
+        i13 = 0;
+
+     label04:
+        $r1 = r0.<org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource: java.util.List sliceAllocators>;
+
+        $i1 = interfaceinvoke $r1.<java.util.List: int size()>();
+
+        if i13 >= $i1 goto label13;
+
+        $r2 = r0.<org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource: java.util.List sliceAllocators>;
+
+        $r3 = interfaceinvoke $r2.<java.util.List: java.lang.Object get(int)>(i13);
+
+        $r4 = (org.ehcache.shadow.org.terracotta.offheapstore.storage.allocator.PowerOfTwoAllocator) $r3;
+
+        $i7 = i11;
+
+        if z1 == false goto label05;
+
+        $r31 = <org.ehcache.shadow.org.terracotta.offheapstore.storage.allocator.PowerOfTwoAllocator$Packing: org.ehcache.shadow.org.terracotta.offheapstore.storage.allocator.PowerOfTwoAllocator$Packing CEILING>;
+
+        goto label06;
+
+     label05:
+        $r31 = <org.ehcache.shadow.org.terracotta.offheapstore.storage.allocator.PowerOfTwoAllocator$Packing: org.ehcache.shadow.org.terracotta.offheapstore.storage.allocator.PowerOfTwoAllocator$Packing FLOOR>;
+
+     label06:
+        $i8 = virtualinvoke $r4.<org.ehcache.shadow.org.terracotta.offheapstore.storage.allocator.PowerOfTwoAllocator: int allocate(int,org.ehcache.shadow.org.terracotta.offheapstore.storage.allocator.PowerOfTwoAllocator$Packing)>($i7, $r31);
+
+        if $i8 < 0 goto label12;
+
+        $r5 = <org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource: org.slf4j.Logger LOGGER>;
+
+        $z2 = interfaceinvoke $r5.<org.slf4j.Logger: boolean isDebugEnabled()>();
+
+        if $z2 == false goto label07;
+
+        $r22 = <org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource: org.slf4j.Logger LOGGER>;
+
+        $r21 = newarray (java.lang.Object)[3];
+
+        $l6 = (long) i11;
+
+        $r23 = staticinvoke <org.ehcache.shadow.org.terracotta.offheapstore.util.DebuggingUtils: java.lang.String toBase2SuffixedString(long)>($l6);
+
+        $r21[0] = $r23;
+
+        $r24 = staticinvoke <java.lang.Integer: java.lang.Integer valueOf(int)>(i13);
+
+        $r21[1] = $r24;
+
+        $r25 = staticinvoke <java.lang.Integer: java.lang.Integer valueOf(int)>($i8);
+
+        $r21[2] = $r25;
+
+        interfaceinvoke $r22.<org.slf4j.Logger: void debug(java.lang.String,java.lang.Object[])>("Allocating a {}B buffer from chunk {} &{}", $r21);
+
+     label07:
+        $r6 = r0.<org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource: java.util.List buffers>;
+
+        $r7 = interfaceinvoke $r6.<java.util.List: java.lang.Object get(int)>(i13);
+
+        $r8 = (java.nio.ByteBuffer) $r7;
+
+        $i2 = $i8 + i11;
+
+        $r9 = virtualinvoke $r8.<java.nio.ByteBuffer: java.nio.Buffer limit(int)>($i2);
+
+        $r10 = virtualinvoke $r9.<java.nio.Buffer: java.nio.Buffer position(int)>($i8);
+
+        $r11 = (java.nio.ByteBuffer) $r10;
+
+        $r26 = virtualinvoke $r11.<java.nio.ByteBuffer: java.nio.ByteBuffer slice()>();
+
+        $r12 = new org.ehcache.shadow.org.terracotta.offheapstore.paging.Page;
+
+        specialinvoke $r12.<org.ehcache.shadow.org.terracotta.offheapstore.paging.Page: void <init>(java.nio.ByteBuffer,int,int,org.ehcache.shadow.org.terracotta.offheapstore.paging.OffHeapStorageArea)>($r26, i13, $i8, r13);
+
+        if z1 == false goto label08;
+
+        $r18 = r0.<org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource: java.util.List victims>;
+
+        $r19 = interfaceinvoke $r18.<java.util.List: java.lang.Object get(int)>(i13);
+
+        $r20 = (java.util.NavigableSet) $r19;
+
+        interfaceinvoke $r20.<java.util.NavigableSet: boolean add(java.lang.Object)>($r12);
+
+        goto label09;
+
+     label08:
+        $r14 = r0.<org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource: java.util.List victimAllocators>;
+
+        $r15 = interfaceinvoke $r14.<java.util.List: java.lang.Object get(int)>(i13);
+
+        $r16 = (org.ehcache.shadow.org.terracotta.offheapstore.storage.allocator.PowerOfTwoAllocator) $r15;
+
+        virtualinvoke $r16.<org.ehcache.shadow.org.terracotta.offheapstore.storage.allocator.PowerOfTwoAllocator: void claim(int,int)>($i8, i11);
+
+     label09:
+        $r17 = r0.<org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource: java.util.SortedMap risingThresholds>;
+
+        $z3 = interfaceinvoke $r17.<java.util.SortedMap: boolean isEmpty()>();
+
+        if $z3 != 0 goto label10;
+
+        l3 = virtualinvoke r0.<org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource: long getAllocatedSize()>();
+
+        $l4 = (long) i11;
+
+        $l5 = l3 - $l4;
+
+        specialinvoke r0.<org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource: void fireThresholds(long,long)>($l5, l3);
+
+     label10:
+        exitmonitor r0;
+
+     label11:
+        return $r12;
+
+     label12:
+        i13 = i13 + 1;
+
+        goto label04;
+
+     label13:
+        specialinvoke r0.<org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource: void markUnavailable(int)>(i11);
+
+        exitmonitor r0;
+
+     label14:
+        return null;
+
+     label15:
+        $r30 := @caughtexception;
+
+        exitmonitor r0;
+
+     label16:
+        throw $r30;
+
+        catch java.lang.Throwable from label03 to label11 with label15;
+        catch java.lang.Throwable from label12 to label14 with label15;
+        catch java.lang.Throwable from label15 to label16 with label15;
+    }
+
+    public synchronized void free(org.ehcache.shadow.org.terracotta.offheapstore.paging.Page)
+    {
+        java.lang.Integer $r16, $r17;
+        boolean $z0, $z1, $z2;
+        java.util.NavigableSet $r8;
+        java.util.List $r3, $r6, $r9;
+        java.util.SortedMap $r12;
+        java.lang.Object[] $r13;
+        org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource r2;
+        long l7, $l9, $l10, $l12;
+        org.ehcache.shadow.org.terracotta.offheapstore.storage.allocator.PowerOfTwoAllocator $r5, $r11;
+        int $i0, $i1, $i2, $i3, $i4, $i5, $i6, $i8, $i11, $i13, $i14;
+        java.lang.String $r15;
+        org.slf4j.Logger $r1, $r14;
+        java.lang.Object $r4, $r7, $r10;
+        org.ehcache.shadow.org.terracotta.offheapstore.paging.Page r0;
+
+        r2 := @this: org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource;
+
+        r0 := @parameter0: org.ehcache.shadow.org.terracotta.offheapstore.paging.Page;
+
+        $z0 = virtualinvoke r0.<org.ehcache.shadow.org.terracotta.offheapstore.paging.Page: boolean isFreeable()>();
+
+        if $z0 == false goto label2;
+
+        $r1 = <org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource: org.slf4j.Logger LOGGER>;
+
+        $z1 = interfaceinvoke $r1.<org.slf4j.Logger: boolean isDebugEnabled()>();
+
+        if $z1 == false goto label1;
+
+        $r14 = <org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource: org.slf4j.Logger LOGGER>;
+
+        $r13 = newarray (java.lang.Object)[3];
+
+        $i11 = virtualinvoke r0.<org.ehcache.shadow.org.terracotta.offheapstore.paging.Page: int size()>();
+
+        $l12 = (long) $i11;
+
+        $r15 = staticinvoke <org.ehcache.shadow.org.terracotta.offheapstore.util.DebuggingUtils: java.lang.String toBase2SuffixedString(long)>($l12);
+
+        $r13[0] = $r15;
+
+        $i13 = virtualinvoke r0.<org.ehcache.shadow.org.terracotta.offheapstore.paging.Page: int index()>();
+
+        $r16 = staticinvoke <java.lang.Integer: java.lang.Integer valueOf(int)>($i13);
+
+        $r13[1] = $r16;
+
+        $i14 = virtualinvoke r0.<org.ehcache.shadow.org.terracotta.offheapstore.paging.Page: int address()>();
+
+        $r17 = staticinvoke <java.lang.Integer: java.lang.Integer valueOf(int)>($i14);
+
+        $r13[2] = $r17;
+
+        interfaceinvoke $r14.<org.slf4j.Logger: void debug(java.lang.String,java.lang.Object[])>("Freeing a {}B buffer from chunk {} &{}", $r13);
+
+     label1:
+        specialinvoke r2.<org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource: void markAllAvailable()>();
+
+        $r3 = r2.<org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource: java.util.List sliceAllocators>;
+
+        $i0 = virtualinvoke r0.<org.ehcache.shadow.org.terracotta.offheapstore.paging.Page: int index()>();
+
+        $r4 = interfaceinvoke $r3.<java.util.List: java.lang.Object get(int)>($i0);
+
+        $r5 = (org.ehcache.shadow.org.terracotta.offheapstore.storage.allocator.PowerOfTwoAllocator) $r4;
+
+        $i2 = virtualinvoke r0.<org.ehcache.shadow.org.terracotta.offheapstore.paging.Page: int address()>();
+
+        $i1 = virtualinvoke r0.<org.ehcache.shadow.org.terracotta.offheapstore.paging.Page: int size()>();
+
+        virtualinvoke $r5.<org.ehcache.shadow.org.terracotta.offheapstore.storage.allocator.PowerOfTwoAllocator: void free(int,int)>($i2, $i1);
+
+        $r6 = r2.<org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource: java.util.List victims>;
+
+        $i3 = virtualinvoke r0.<org.ehcache.shadow.org.terracotta.offheapstore.paging.Page: int index()>();
+
+        $r7 = interfaceinvoke $r6.<java.util.List: java.lang.Object get(int)>($i3);
+
+        $r8 = (java.util.NavigableSet) $r7;
+
+        interfaceinvoke $r8.<java.util.NavigableSet: boolean remove(java.lang.Object)>(r0);
+
+        $r9 = r2.<org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource: java.util.List victimAllocators>;
+
+        $i4 = virtualinvoke r0.<org.ehcache.shadow.org.terracotta.offheapstore.paging.Page: int index()>();
+
+        $r10 = interfaceinvoke $r9.<java.util.List: java.lang.Object get(int)>($i4);
+
+        $r11 = (org.ehcache.shadow.org.terracotta.offheapstore.storage.allocator.PowerOfTwoAllocator) $r10;
+
+        $i6 = virtualinvoke r0.<org.ehcache.shadow.org.terracotta.offheapstore.paging.Page: int address()>();
+
+        $i5 = virtualinvoke r0.<org.ehcache.shadow.org.terracotta.offheapstore.paging.Page: int size()>();
+
+        virtualinvoke $r11.<org.ehcache.shadow.org.terracotta.offheapstore.storage.allocator.PowerOfTwoAllocator: void tryFree(int,int)>($i6, $i5);
+
+        $r12 = r2.<org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource: java.util.SortedMap fallingThresholds>;
+
+        $z2 = interfaceinvoke $r12.<java.util.SortedMap: boolean isEmpty()>();
+
+        if $z2 != 0 goto label2;
+
+        l7 = virtualinvoke r2.<org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource: long getAllocatedSize()>();
+
+        $i8 = virtualinvoke r0.<org.ehcache.shadow.org.terracotta.offheapstore.paging.Page: int size()>();
+
+        $l9 = (long) $i8;
+
+        $l10 = l7 + $l9;
+
+        specialinvoke r2.<org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource: void fireThresholds(long,long)>($l10, l7);
+
+     label2:
+        return;
+    }
+
+    public synchronized long getAllocatedSize()
+    {
+        java.util.Iterator r2;
+        org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource r0;
+        long $l1, l2;
+        org.ehcache.shadow.org.terracotta.offheapstore.storage.allocator.PowerOfTwoAllocator r4;
+        java.util.List $r1;
+        int $i0;
+        java.lang.Object $r3;
+        boolean $z0;
+
+        r0 := @this: org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource;
+
+        l2 = 0L;
+
+        $r1 = r0.<org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource: java.util.List sliceAllocators>;
+
+        r2 = interfaceinvoke $r1.<java.util.List: java.util.Iterator iterator()>();
+
+     label1:
+        $z0 = interfaceinvoke r2.<java.util.Iterator: boolean hasNext()>();
+
+        if $z0 == false goto label2;
+
+        $r3 = interfaceinvoke r2.<java.util.Iterator: java.lang.Object next()>();
+
+        r4 = (org.ehcache.shadow.org.terracotta.offheapstore.storage.allocator.PowerOfTwoAllocator) $r3;
+
+        $i0 = virtualinvoke r4.<org.ehcache.shadow.org.terracotta.offheapstore.storage.allocator.PowerOfTwoAllocator: int occupied()>();
+
+        $l1 = (long) $i0;
+
+        l2 = l2 + $l1;
+
+        goto label1;
+
+     label2:
+        return l2;
+    }
+
+    public long getAllocatedSizeUnSync()
+    {
+        java.util.Iterator r2;
+        org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource r0;
+        long $l1, l2;
+        org.ehcache.shadow.org.terracotta.offheapstore.storage.allocator.PowerOfTwoAllocator r4;
+        java.util.List $r1;
+        int $i0;
+        java.lang.Object $r3;
+        boolean $z0;
+
+        r0 := @this: org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource;
+
+        l2 = 0L;
+
+        $r1 = r0.<org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource: java.util.List sliceAllocators>;
+
+        r2 = interfaceinvoke $r1.<java.util.List: java.util.Iterator iterator()>();
+
+     label1:
+        $z0 = interfaceinvoke r2.<java.util.Iterator: boolean hasNext()>();
+
+        if $z0 == false goto label2;
+
+        $r3 = interfaceinvoke r2.<java.util.Iterator: java.lang.Object next()>();
+
+        r4 = (org.ehcache.shadow.org.terracotta.offheapstore.storage.allocator.PowerOfTwoAllocator) $r3;
+
+        $i0 = virtualinvoke r4.<org.ehcache.shadow.org.terracotta.offheapstore.storage.allocator.PowerOfTwoAllocator: int occupied()>();
+
+        $l1 = (long) $i0;
+
+        l2 = l2 + $l1;
+
+        goto label1;
+
+     label2:
+        return l2;
+    }
+
+    private boolean isUnavailable(int)
+    {
+        org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource r0;
+        int i0, $i1, $i2;
+        boolean $z0;
+
+        r0 := @this: org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource;
+
+        i0 := @parameter0: int;
+
+        $i1 = r0.<org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource: int availableSet>;
+
+        $i2 = $i1 & i0;
+
+        if $i2 != 0 goto label1;
+
+        $z0 = 1;
+
+        goto label2;
+
+     label1:
+        $z0 = 0;
+
+     label2:
+        return $z0;
+    }
+
+    private synchronized void markAllAvailable()
+    {
+        int $i1;
+        org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource r0;
+
+        r0 := @this: org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource;
+
+        $i1 = (int) -1;
+
+        r0.<org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource: int availableSet> = $i1;
+
+        return;
+    }
+
+    private synchronized void markUnavailable(int)
+    {
+        org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource r0;
+        int i0, $i1, $i2, $i3, $i5;
+
+        r0 := @this: org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource;
+
+        i0 := @parameter0: int;
+
+        $i2 = r0.<org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource: int availableSet>;
+
+        $i5 = (int) -1;
+
+        $i1 = i0 ^ $i5;
+
+        $i3 = $i2 & $i1;
+
+        r0.<org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource: int availableSet> = $i3;
+
+        return;
+    }
+
+    public synchronized java.lang.String toString()
+    {
+        org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource r1;
+        long $l3;
+        java.nio.ByteBuffer $r8;
+        int $i0, $i1, $i2, i4;
+        java.lang.String $r3, $r9;
+        java.util.List $r2, $r6, $r12, $r16;
+        java.lang.StringBuilder $r0, $r4, $r5, $r10, $r11, $r14, $r15, $r18;
+        java.lang.Object $r7, $r13, $r17;
+
+        r1 := @this: org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource;
+
+        $r0 = new java.lang.StringBuilder;
+
+        specialinvoke $r0.<java.lang.StringBuilder: void <init>(java.lang.String)>("UpfrontAllocatingPageSource");
+
+        i4 = 0;
+
+     label1:
+        $r2 = r1.<org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource: java.util.List buffers>;
+
+        $i0 = interfaceinvoke $r2.<java.util.List: int size()>();
+
+        if i4 >= $i0 goto label2;
+
+        $r4 = virtualinvoke $r0.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("\nChunk ");
+
+        $i1 = i4 + 1;
+
+        $r5 = virtualinvoke $r4.<java.lang.StringBuilder: java.lang.StringBuilder append(int)>($i1);
+
+        virtualinvoke $r5.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(10);
+
+        $r10 = virtualinvoke $r0.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("Size             : ");
+
+        $r6 = r1.<org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource: java.util.List buffers>;
+
+        $r7 = interfaceinvoke $r6.<java.util.List: java.lang.Object get(int)>(i4);
+
+        $r8 = (java.nio.ByteBuffer) $r7;
+
+        $i2 = virtualinvoke $r8.<java.nio.ByteBuffer: int capacity()>();
+
+        $l3 = (long) $i2;
+
+        $r9 = staticinvoke <org.ehcache.shadow.org.terracotta.offheapstore.util.DebuggingUtils: java.lang.String toBase2SuffixedString(long)>($l3);
+
+        $r11 = virtualinvoke $r10.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r9);
+
+        virtualinvoke $r11.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("B\n");
+
+        $r14 = virtualinvoke $r0.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("Free Allocator   : ");
+
+        $r12 = r1.<org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource: java.util.List sliceAllocators>;
+
+        $r13 = interfaceinvoke $r12.<java.util.List: java.lang.Object get(int)>(i4);
+
+        $r15 = virtualinvoke $r14.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.Object)>($r13);
+
+        virtualinvoke $r15.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(10);
+
+        $r18 = virtualinvoke $r0.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("Victim Allocator : ");
+
+        $r16 = r1.<org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource: java.util.List victimAllocators>;
+
+        $r17 = interfaceinvoke $r16.<java.util.List: java.lang.Object get(int)>(i4);
+
+        virtualinvoke $r18.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.Object)>($r17);
+
+        i4 = i4 + 1;
+
+        goto label1;
+
+     label2:
+        $r3 = virtualinvoke $r0.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        return $r3;
+    }
+
+    private synchronized void fireThresholds(long, long)
+    {
+        java.lang.Throwable $r11;
+        org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource r2;
+        long l0, l1;
+        java.lang.Runnable r1;
+        byte $b2, $b3;
+        java.lang.Long $r4, $r5, $r8, $r9;
+        int $i4, $i5;
+        boolean $z0;
+        org.slf4j.Logger $r12;
+        java.util.Iterator $r14;
+        java.util.Collection r13;
+        java.lang.Object $r0;
+        java.util.SortedMap $r3, $r6, $r7, $r10;
+
+        r2 := @this: org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource;
+
+        l1 := @parameter0: long;
+
+        l0 := @parameter1: long;
+
+        $b2 = l0 cmp l1;
+
+        $i4 = (int) $b2;
+
+        if $i4 <= 0 goto label1;
+
+        $r7 = r2.<org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource: java.util.SortedMap risingThresholds>;
+
+        $r9 = staticinvoke <java.lang.Long: java.lang.Long valueOf(long)>(l1);
+
+        $r8 = staticinvoke <java.lang.Long: java.lang.Long valueOf(long)>(l0);
+
+        $r10 = interfaceinvoke $r7.<java.util.SortedMap: java.util.SortedMap subMap(java.lang.Object,java.lang.Object)>($r9, $r8);
+
+        r13 = interfaceinvoke $r10.<java.util.SortedMap: java.util.Collection values()>();
+
+        goto label3;
+
+     label1:
+        $b3 = l0 cmp l1;
+
+        $i5 = (int) $b3;
+
+        if $i5 >= 0 goto label2;
+
+        $r3 = r2.<org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource: java.util.SortedMap fallingThresholds>;
+
+        $r5 = staticinvoke <java.lang.Long: java.lang.Long valueOf(long)>(l0);
+
+        $r4 = staticinvoke <java.lang.Long: java.lang.Long valueOf(long)>(l1);
+
+        $r6 = interfaceinvoke $r3.<java.util.SortedMap: java.util.SortedMap subMap(java.lang.Object,java.lang.Object)>($r5, $r4);
+
+        r13 = interfaceinvoke $r6.<java.util.SortedMap: java.util.Collection values()>();
+
+        goto label3;
+
+     label2:
+        r13 = staticinvoke <java.util.Collections: java.util.List emptyList()>();
+
+     label3:
+        $r14 = interfaceinvoke r13.<java.util.Collection: java.util.Iterator iterator()>();
+
+     label4:
+        $z0 = interfaceinvoke $r14.<java.util.Iterator: boolean hasNext()>();
+
+        if $z0 == false goto label9;
+
+        $r0 = interfaceinvoke $r14.<java.util.Iterator: java.lang.Object next()>();
+
+        r1 = (java.lang.Runnable) $r0;
+
+     label5:
+        interfaceinvoke r1.<java.lang.Runnable: void run()>();
+
+     label6:
+        goto label8;
+
+     label7:
+        $r11 := @caughtexception;
+
+        $r12 = <org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource: org.slf4j.Logger LOGGER>;
+
+        interfaceinvoke $r12.<org.slf4j.Logger: void error(java.lang.String,java.lang.Throwable)>("Throwable thrown by threshold action", $r11);
+
+     label8:
+        goto label4;
+
+     label9:
+        return;
+
+        catch java.lang.Throwable from label5 to label6 with label7;
+    }
+
+    public synchronized java.lang.Runnable addAllocationThreshold(org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource$ThresholdDirection, long, java.lang.Runnable)
+    {
+        org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource r2;
+        long l2;
+        java.lang.AssertionError $r12;
+        java.lang.Runnable r4, $r7, $r11;
+        org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource$ThresholdDirection r0;
+        int[] $r1;
+        java.lang.Long $r5, $r9;
+        int $i0, $i1;
+        java.lang.Object $r6, $r10;
+        java.util.SortedMap $r3, $r8;
+
+        r2 := @this: org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource;
+
+        r0 := @parameter0: org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource$ThresholdDirection;
+
+        l2 := @parameter1: long;
+
+        r4 := @parameter2: java.lang.Runnable;
+
+        $r1 = <org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource$1: int[] $SwitchMap$org$terracotta$offheapstore$paging$UpfrontAllocatingPageSource$ThresholdDirection>;
+
+        $i0 = virtualinvoke r0.<org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource$ThresholdDirection: int ordinal()>();
+
+        $i1 = $r1[$i0];
+
+        lookupswitch($i1)
+        {
+            case 1: goto label1;
+            case 2: goto label2;
+            default: goto label3;
+        };
+
+     label1:
+        $r8 = r2.<org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource: java.util.SortedMap risingThresholds>;
+
+        $r9 = staticinvoke <java.lang.Long: java.lang.Long valueOf(long)>(l2);
+
+        $r10 = interfaceinvoke $r8.<java.util.SortedMap: java.lang.Object put(java.lang.Object,java.lang.Object)>($r9, r4);
+
+        $r11 = (java.lang.Runnable) $r10;
+
+        return $r11;
+
+     label2:
+        $r3 = r2.<org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource: java.util.SortedMap fallingThresholds>;
+
+        $r5 = staticinvoke <java.lang.Long: java.lang.Long valueOf(long)>(l2);
+
+        $r6 = interfaceinvoke $r3.<java.util.SortedMap: java.lang.Object put(java.lang.Object,java.lang.Object)>($r5, r4);
+
+        $r7 = (java.lang.Runnable) $r6;
+
+        return $r7;
+
+     label3:
+        $r12 = new java.lang.AssertionError;
+
+        specialinvoke $r12.<java.lang.AssertionError: void <init>()>();
+
+        throw $r12;
+    }
+
+    public synchronized java.lang.Runnable removeAllocationThreshold(org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource$ThresholdDirection, long)
+    {
+        org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource r2;
+        long l2;
+        java.lang.AssertionError $r11;
+        java.lang.Runnable $r6, $r10;
+        org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource$ThresholdDirection r0;
+        int[] $r1;
+        java.lang.Long $r4, $r8;
+        int $i0, $i1;
+        java.lang.Object $r5, $r9;
+        java.util.SortedMap $r3, $r7;
+
+        r2 := @this: org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource;
+
+        r0 := @parameter0: org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource$ThresholdDirection;
+
+        l2 := @parameter1: long;
+
+        $r1 = <org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource$1: int[] $SwitchMap$org$terracotta$offheapstore$paging$UpfrontAllocatingPageSource$ThresholdDirection>;
+
+        $i0 = virtualinvoke r0.<org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource$ThresholdDirection: int ordinal()>();
+
+        $i1 = $r1[$i0];
+
+        lookupswitch($i1)
+        {
+            case 1: goto label1;
+            case 2: goto label2;
+            default: goto label3;
+        };
+
+     label1:
+        $r7 = r2.<org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource: java.util.SortedMap risingThresholds>;
+
+        $r8 = staticinvoke <java.lang.Long: java.lang.Long valueOf(long)>(l2);
+
+        $r9 = interfaceinvoke $r7.<java.util.SortedMap: java.lang.Object remove(java.lang.Object)>($r8);
+
+        $r10 = (java.lang.Runnable) $r9;
+
+        return $r10;
+
+     label2:
+        $r3 = r2.<org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource: java.util.SortedMap fallingThresholds>;
+
+        $r4 = staticinvoke <java.lang.Long: java.lang.Long valueOf(long)>(l2);
+
+        $r5 = interfaceinvoke $r3.<java.util.SortedMap: java.lang.Object remove(java.lang.Object)>($r4);
+
+        $r6 = (java.lang.Runnable) $r5;
+
+        return $r6;
+
+     label3:
+        $r11 = new java.lang.AssertionError;
+
+        specialinvoke $r11.<java.lang.AssertionError: void <init>()>();
+
+        throw $r11;
+    }
+
+    private static java.util.Collection allocateBackingBuffers(org.ehcache.shadow.org.terracotta.offheapstore.buffersource.BufferSource, long, int, int, boolean)
+    {
+        java.util.concurrent.Future r12, $r22;
+        byte $b19, $b28;
+        java.lang.Long $r10, $r19;
+        org.ehcache.shadow.org.terracotta.offheapstore.buffersource.BufferSource r20;
+        java.lang.Runtime $r3;
+        java.lang.Throwable $r26, $r27;
+        java.lang.Object[] $r23;
+        long l0, l1, $l4, $l5, $l6, $l8, $l9, $l10, $l13, $l14, $l15, $l16, $l18, $l20, $l21, $l22, $l23, $l24, $l25, $l26, l27, l30, l31, l32, l33;
+        java.util.concurrent.Callable $r21;
+        java.util.ArrayList $r28, $r29;
+        java.lang.String $r9;
+        java.nio.ByteBuffer r17;
+        boolean $z0, $z1, $z2, $z3, z4;
+        java.util.Collection $r6, r14;
+        int i2, i3, $i7, $i11, $i12, $i17, i29, $i34, $i35;
+        java.util.concurrent.ExecutorService $r24;
+        double $d0, $d1;
+        java.io.PrintStream $r25;
+        org.slf4j.Logger $r0, $r5, $r8, $r18;
+        java.util.Iterator r4, r15;
+        java.util.concurrent.TimeUnit $r7;
+        java.lang.Object $r11, $r13, $r16;
+
+        r20 := @parameter0: org.ehcache.shadow.org.terracotta.offheapstore.buffersource.BufferSource;
+
+        l1 := @parameter1: long;
+
+        i2 := @parameter2: int;
+
+        i3 := @parameter3: int;
+
+        z4 := @parameter4: boolean;
+
+        $r0 = <org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource: org.slf4j.Logger LOGGER>;
+
+        $z0 = interfaceinvoke $r0.<org.slf4j.Logger: boolean isDebugEnabled()>();
+
+        if $z0 == false goto label01;
+
+        $l26 = staticinvoke <java.lang.System: long nanoTime()>();
+
+        goto label02;
+
+     label01:
+        $l26 = 0L;
+
+     label02:
+        l0 = $l26;
+
+        $r25 = staticinvoke <org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource: java.io.PrintStream createAllocatorLog(long,int,int)>(l1, i2, i3);
+
+        $r28 = new java.util.ArrayList;
+
+        $l4 = (long) i2;
+
+        $l5 = l1 / $l4;
+
+        $l6 = $l5 + 10L;
+
+        $i7 = (int) $l6;
+
+        specialinvoke $r28.<java.util.ArrayList: void <init>(int)>($i7);
+
+     label03:
+        if $r25 == null goto label04;
+
+        $r23 = newarray (java.lang.Object)[0];
+
+        virtualinvoke $r25.<java.io.PrintStream: java.io.PrintStream printf(java.lang.String,java.lang.Object[])>("timestamp,threadid,duration,size,physfree,totalswap,freeswap,committed%n", $r23);
+
+     label04:
+        $r29 = new java.util.ArrayList;
+
+        $l8 = (long) i2;
+
+        $l9 = l1 / $l8;
+
+        $l10 = $l9 + 1L;
+
+        $i11 = (int) $l10;
+
+        specialinvoke $r29.<java.util.ArrayList: void <init>(int)>($i11);
+
+        $r3 = staticinvoke <java.lang.Runtime: java.lang.Runtime getRuntime()>();
+
+        $i12 = virtualinvoke $r3.<java.lang.Runtime: int availableProcessors()>();
+
+        $r24 = staticinvoke <java.util.concurrent.Executors: java.util.concurrent.ExecutorService newFixedThreadPool(int)>($i12);
+
+     label05:
+        l27 = 0L;
+
+     label06:
+        $b28 = l27 cmp l1;
+
+        $i34 = (int) $b28;
+
+        if $i34 >= 0 goto label07;
+
+        $l23 = (long) i2;
+
+        $l22 = l1 - l27;
+
+        $l24 = staticinvoke <java.lang.Math: long min(long,long)>($l23, $l22);
+
+        i29 = (int) $l24;
+
+        $r21 = staticinvoke <org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource$lambda_allocateBackingBuffers_1__315: java.util.concurrent.Callable bootstrap$(org.ehcache.shadow.org.terracotta.offheapstore.buffersource.BufferSource,int,int,boolean,java.io.PrintStream,long)>(r20, i29, i3, z4, $r25, l0);
+
+        $r22 = interfaceinvoke $r24.<java.util.concurrent.ExecutorService: java.util.concurrent.Future submit(java.util.concurrent.Callable)>($r21);
+
+        interfaceinvoke $r29.<java.util.List: boolean add(java.lang.Object)>($r22);
+
+        $l25 = (long) i29;
+
+        l27 = l27 + $l25;
+
+        goto label06;
+
+     label07:
+        interfaceinvoke $r24.<java.util.concurrent.ExecutorService: void shutdown()>();
+
+        goto label10;
+
+     label08:
+        $r27 := @caughtexception;
+
+     label09:
+        interfaceinvoke $r24.<java.util.concurrent.ExecutorService: void shutdown()>();
+
+        throw $r27;
+
+     label10:
+        l30 = 0L;
+
+        $l14 = <org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource: long PROGRESS_LOGGING_THRESHOLD>;
+
+        $d0 = (double) l1;
+
+        $d1 = $d0 * 0.1;
+
+        $l13 = (long) $d1;
+
+        l31 = staticinvoke <java.lang.Math: long max(long,long)>($l14, $l13);
+
+        l32 = l31;
+
+        r4 = interfaceinvoke $r29.<java.util.List: java.util.Iterator iterator()>();
+
+     label11:
+        $z1 = interfaceinvoke r4.<java.util.Iterator: boolean hasNext()>();
+
+        if $z1 == false goto label15;
+
+        $r11 = interfaceinvoke r4.<java.util.Iterator: java.lang.Object next()>();
+
+        r12 = (java.util.concurrent.Future) $r11;
+
+        $r13 = staticinvoke <org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource: java.lang.Object uninterruptibleGet(java.util.concurrent.Future)>(r12);
+
+        r14 = (java.util.Collection) $r13;
+
+        interfaceinvoke $r28.<java.util.Collection: boolean addAll(java.util.Collection)>(r14);
+
+        r15 = interfaceinvoke r14.<java.util.Collection: java.util.Iterator iterator()>();
+
+     label12:
+        $z3 = interfaceinvoke r15.<java.util.Iterator: boolean hasNext()>();
+
+        if $z3 == false goto label14;
+
+        $r16 = interfaceinvoke r15.<java.util.Iterator: java.lang.Object next()>();
+
+        r17 = (java.nio.ByteBuffer) $r16;
+
+        $i17 = virtualinvoke r17.<java.nio.ByteBuffer: int capacity()>();
+
+        $l18 = (long) $i17;
+
+        l30 = l30 + $l18;
+
+        $b19 = l30 cmp l32;
+
+        $i35 = (int) $b19;
+
+        if $i35 <= 0 goto label13;
+
+        $r18 = <org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource: org.slf4j.Logger LOGGER>;
+
+        $l20 = 100L * l30;
+
+        $l21 = $l20 / l1;
+
+        $r19 = staticinvoke <java.lang.Long: java.lang.Long valueOf(long)>($l21);
+
+        interfaceinvoke $r18.<org.slf4j.Logger: void info(java.lang.String,java.lang.Object)>("Allocation {}% complete", $r19);
+
+        l32 = l32 + l31;
+
+     label13:
+        goto label12;
+
+     label14:
+        goto label11;
+
+     label15:
+        if $r25 == null goto label19;
+
+        virtualinvoke $r25.<java.io.PrintStream: void close()>();
+
+        goto label19;
+
+     label16:
+        $r26 := @caughtexception;
+
+     label17:
+        if $r25 == null goto label18;
+
+        virtualinvoke $r25.<java.io.PrintStream: void close()>();
+
+     label18:
+        throw $r26;
+
+     label19:
+        $r5 = <org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource: org.slf4j.Logger LOGGER>;
+
+        $z2 = interfaceinvoke $r5.<org.slf4j.Logger: boolean isDebugEnabled()>();
+
+        if $z2 == false goto label20;
+
+        $l15 = staticinvoke <java.lang.System: long nanoTime()>();
+
+        l33 = $l15 - l0;
+
+        $r8 = <org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource: org.slf4j.Logger LOGGER>;
+
+        $r7 = <java.util.concurrent.TimeUnit: java.util.concurrent.TimeUnit NANOSECONDS>;
+
+        $l16 = virtualinvoke $r7.<java.util.concurrent.TimeUnit: long toMillis(long)>(l33);
+
+        $r10 = staticinvoke <java.lang.Long: java.lang.Long valueOf(long)>($l16);
+
+        $r9 = staticinvoke <org.ehcache.shadow.org.terracotta.offheapstore.util.DebuggingUtils: java.lang.String toBase2SuffixedString(long)>(l1);
+
+        interfaceinvoke $r8.<org.slf4j.Logger: void debug(java.lang.String,java.lang.Object,java.lang.Object)>("Took {} ms to create off-heap storage of {}B.", $r10, $r9);
+
+     label20:
+        $r6 = staticinvoke <java.util.Collections: java.util.Collection unmodifiableCollection(java.util.Collection)>($r28);
+
+        return $r6;
+
+        catch java.lang.Throwable from label05 to label07 with label08;
+        catch java.lang.Throwable from label08 to label09 with label08;
+        catch java.lang.Throwable from label03 to label15 with label16;
+        catch java.lang.Throwable from label16 to label17 with label16;
+    }
+
+    private static java.util.Collection bufferAllocation(org.ehcache.shadow.org.terracotta.offheapstore.buffersource.BufferSource, int, int, boolean, java.io.PrintStream, long)
+    {
+        java.lang.Integer $r12;
+        java.nio.ByteBuffer r2;
+        byte $b2, $b19;
+        java.lang.Long $r8, $r10, $r11, $r13, $r14, $r15, $r16;
+        java.lang.Thread $r9;
+        org.ehcache.shadow.org.terracotta.offheapstore.buffersource.BufferSource r1;
+        boolean $z0, z1, $z2;
+        java.lang.Object[] $r7;
+        long $l1, l3, $l4, $l5, $l6, $l8, l9, $l10, $l11, l12, $l13, $l14, $l15, $l17, $l18, $l20, l21, l22;
+        java.util.ArrayList $r22;
+        int i0, i7, i16, $i23, $i24;
+        java.lang.String $r6, $r20, $r21;
+        java.io.PrintStream r3;
+        org.slf4j.Logger $r4, $r5, $r18, $r19;
+        java.lang.IllegalArgumentException $r23;
+
+        r1 := @parameter0: org.ehcache.shadow.org.terracotta.offheapstore.buffersource.BufferSource;
+
+        i0 := @parameter1: int;
+
+        i16 := @parameter2: int;
+
+        z1 := @parameter3: boolean;
+
+        r3 := @parameter4: java.io.PrintStream;
+
+        l12 := @parameter5: long;
+
+        l21 = 0L;
+
+        l22 = (long) i0;
+
+        $r22 = new java.util.ArrayList;
+
+        specialinvoke $r22.<java.util.ArrayList: void <init>()>();
+
+     label1:
+        $l1 = (long) i0;
+
+        $b2 = l21 cmp $l1;
+
+        $i23 = (int) $b2;
+
+        if $i23 >= 0 goto label7;
+
+        l3 = staticinvoke <java.lang.System: long nanoTime()>();
+
+        $l4 = (long) i0;
+
+        $l5 = $l4 - l21;
+
+        $l6 = staticinvoke <java.lang.Math: long min(long,long)>(l22, $l5);
+
+        i7 = (int) $l6;
+
+        r2 = interfaceinvoke r1.<org.ehcache.shadow.org.terracotta.offheapstore.buffersource.BufferSource: java.nio.ByteBuffer allocateBuffer(int)>(i7);
+
+        $l8 = staticinvoke <java.lang.System: long nanoTime()>();
+
+        l9 = $l8 - l3;
+
+        if r2 != null goto label4;
+
+        if z1 != 0 goto label2;
+
+        $l18 = l22 >>> 1;
+
+        $l17 = (long) i16;
+
+        $b19 = $l18 cmp $l17;
+
+        $i24 = (int) $b19;
+
+        if $i24 >= 0 goto label3;
+
+     label2:
+        $r23 = new java.lang.IllegalArgumentException;
+
+        specialinvoke $r23.<java.lang.IllegalArgumentException: void <init>(java.lang.String)>("An attempt was made to allocate more off-heap memory than the JVM can allow. The limit on off-heap memory size is given by the -XX:MaxDirectMemorySize command (or equivalent).");
+
+        throw $r23;
+
+     label3:
+        l22 = l22 >>> 1;
+
+        $r18 = <org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource: org.slf4j.Logger LOGGER>;
+
+        $z2 = interfaceinvoke $r18.<org.slf4j.Logger: boolean isDebugEnabled()>();
+
+        if $z2 == false goto label6;
+
+        $r19 = <org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource: org.slf4j.Logger LOGGER>;
+
+        $l20 = (long) i7;
+
+        $r21 = staticinvoke <org.ehcache.shadow.org.terracotta.offheapstore.util.DebuggingUtils: java.lang.String toBase2SuffixedString(long)>($l20);
+
+        $r20 = staticinvoke <org.ehcache.shadow.org.terracotta.offheapstore.util.DebuggingUtils: java.lang.String toBase2SuffixedString(long)>(l22);
+
+        interfaceinvoke $r19.<org.slf4j.Logger: void debug(java.lang.String,java.lang.Object,java.lang.Object)>("Allocated failed at {}B, trying  {}B chunks.", $r21, $r20);
+
+        goto label6;
+
+     label4:
+        interfaceinvoke $r22.<java.util.Collection: boolean add(java.lang.Object)>(r2);
+
+        $l10 = (long) i7;
+
+        l21 = l21 + $l10;
+
+        if r3 == null goto label5;
+
+        $r7 = newarray (java.lang.Object)[8];
+
+        $l13 = staticinvoke <java.lang.System: long nanoTime()>();
+
+        $l14 = $l13 - l12;
+
+        $r8 = staticinvoke <java.lang.Long: java.lang.Long valueOf(long)>($l14);
+
+        $r7[0] = $r8;
+
+        $r9 = staticinvoke <java.lang.Thread: java.lang.Thread currentThread()>();
+
+        $l15 = virtualinvoke $r9.<java.lang.Thread: long getId()>();
+
+        $r10 = staticinvoke <java.lang.Long: java.lang.Long valueOf(long)>($l15);
+
+        $r7[1] = $r10;
+
+        $r11 = staticinvoke <java.lang.Long: java.lang.Long valueOf(long)>(l9);
+
+        $r7[2] = $r11;
+
+        $r12 = staticinvoke <java.lang.Integer: java.lang.Integer valueOf(int)>(i7);
+
+        $r7[3] = $r12;
+
+        $r13 = staticinvoke <org.ehcache.shadow.org.terracotta.offheapstore.util.PhysicalMemory: java.lang.Long freePhysicalMemory()>();
+
+        $r7[4] = $r13;
+
+        $r14 = staticinvoke <org.ehcache.shadow.org.terracotta.offheapstore.util.PhysicalMemory: java.lang.Long totalSwapSpace()>();
+
+        $r7[5] = $r14;
+
+        $r15 = staticinvoke <org.ehcache.shadow.org.terracotta.offheapstore.util.PhysicalMemory: java.lang.Long freeSwapSpace()>();
+
+        $r7[6] = $r15;
+
+        $r16 = staticinvoke <org.ehcache.shadow.org.terracotta.offheapstore.util.PhysicalMemory: java.lang.Long ourCommittedVirtualMemory()>();
+
+        $r7[7] = $r16;
+
+        virtualinvoke r3.<java.io.PrintStream: java.io.PrintStream printf(java.lang.String,java.lang.Object[])>("%d,%d,%d,%d,%d,%d,%d,%d%n", $r7);
+
+     label5:
+        $r4 = <org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource: org.slf4j.Logger LOGGER>;
+
+        $z0 = interfaceinvoke $r4.<org.slf4j.Logger: boolean isDebugEnabled()>();
+
+        if $z0 == false goto label6;
+
+        $r5 = <org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource: org.slf4j.Logger LOGGER>;
+
+        $l11 = (long) i7;
+
+        $r6 = staticinvoke <org.ehcache.shadow.org.terracotta.offheapstore.util.DebuggingUtils: java.lang.String toBase2SuffixedString(long)>($l11);
+
+        interfaceinvoke $r5.<org.slf4j.Logger: void debug(java.lang.String,java.lang.Object)>("{}B chunk allocated", $r6);
+
+     label6:
+        goto label1;
+
+     label7:
+        return $r22;
+    }
+
+    private static java.lang.Object uninterruptibleGet(java.util.concurrent.Future)
+    {
+        java.lang.Throwable $r2, $r7, $r9;
+        java.lang.RuntimeException $r8, $r10;
+        java.util.concurrent.ExecutionException $r6;
+        java.util.concurrent.Future r0;
+        java.lang.InterruptedException $r4;
+        java.lang.Thread $r1, $r3;
+        java.lang.Object $r5;
+        boolean $z0, z1;
+
+        r0 := @parameter0: java.util.concurrent.Future;
+
+        z1 = staticinvoke <java.lang.Thread: boolean interrupted()>();
+
+     label1:
+        $r5 = interfaceinvoke r0.<java.util.concurrent.Future: java.lang.Object get()>();
+
+     label2:
+        if z1 == false goto label3;
+
+        $r1 = staticinvoke <java.lang.Thread: java.lang.Thread currentThread()>();
+
+        virtualinvoke $r1.<java.lang.Thread: void interrupt()>();
+
+     label3:
+        return $r5;
+
+     label4:
+        $r6 := @caughtexception;
+
+        $r7 = virtualinvoke $r6.<java.util.concurrent.ExecutionException: java.lang.Throwable getCause()>();
+
+        $z0 = $r7 instanceof java.lang.RuntimeException;
+
+        if $z0 == false goto label5;
+
+        $r9 = virtualinvoke $r6.<java.util.concurrent.ExecutionException: java.lang.Throwable getCause()>();
+
+        $r10 = (java.lang.RuntimeException) $r9;
+
+        throw $r10;
+
+     label5:
+        $r8 = new java.lang.RuntimeException;
+
+        specialinvoke $r8.<java.lang.RuntimeException: void <init>(java.lang.Throwable)>($r6);
+
+        throw $r8;
+
+     label6:
+        $r4 := @caughtexception;
+
+        z1 = 1;
+
+        goto label1;
+
+     label7:
+        $r2 := @caughtexception;
+
+     label8:
+        if z1 == false goto label9;
+
+        $r3 = staticinvoke <java.lang.Thread: java.lang.Thread currentThread()>();
+
+        virtualinvoke $r3.<java.lang.Thread: void interrupt()>();
+
+     label9:
+        throw $r2;
+
+        catch java.util.concurrent.ExecutionException from label1 to label2 with label4;
+        catch java.lang.InterruptedException from label1 to label2 with label6;
+        catch java.lang.Throwable from label1 to label2 with label7;
+        catch java.lang.Throwable from label4 to label8 with label7;
+    }
+
+    private static java.io.PrintStream createAllocatorLog(long, int, int)
+    {
+        java.lang.Object[] $r4, $r6, $r8, $r10;
+        java.util.Date $r5;
+        long l0, $l2, $l4;
+        int i1, i3;
+        java.lang.String $r0, r1, $r7, $r9, $r11;
+        java.io.PrintStream $r3;
+        org.slf4j.Logger $r13;
+        java.io.IOException $r12;
+        java.io.File $r2, r14;
+
+        l0 := @parameter0: long;
+
+        i1 := @parameter1: int;
+
+        i3 := @parameter2: int;
+
+        $r0 = <org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource: java.lang.String ALLOCATION_LOG_LOCATION>;
+
+        r1 = staticinvoke <java.lang.System: java.lang.String getProperty(java.lang.String)>($r0);
+
+        if r1 != null goto label1;
+
+        return null;
+
+     label1:
+        $r2 = new java.io.File;
+
+        specialinvoke $r2.<java.io.File: void <init>(java.lang.String)>(r1);
+
+        r14 = staticinvoke <java.io.File: java.io.File createTempFile(java.lang.String,java.lang.String,java.io.File)>("allocation", ".csv", $r2);
+
+        $r3 = new java.io.PrintStream;
+
+        specialinvoke $r3.<java.io.PrintStream: void <init>(java.io.File,java.lang.String)>(r14, "US-ASCII");
+
+     label2:
+        goto label4;
+
+     label3:
+        $r12 := @caughtexception;
+
+        $r13 = <org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource: org.slf4j.Logger LOGGER>;
+
+        interfaceinvoke $r13.<org.slf4j.Logger: void warn(java.lang.String,java.lang.Throwable)>("Exception creating allocation log", $r12);
+
+        return null;
+
+     label4:
+        $r4 = newarray (java.lang.Object)[1];
+
+        $r5 = new java.util.Date;
+
+        specialinvoke $r5.<java.util.Date: void <init>()>();
+
+        $r4[0] = $r5;
+
+        virtualinvoke $r3.<java.io.PrintStream: java.io.PrintStream printf(java.lang.String,java.lang.Object[])>("Timestamp: %s%n", $r4);
+
+        $r6 = newarray (java.lang.Object)[1];
+
+        $r7 = staticinvoke <org.ehcache.shadow.org.terracotta.offheapstore.util.DebuggingUtils: java.lang.String toBase2SuffixedString(long)>(l0);
+
+        $r6[0] = $r7;
+
+        virtualinvoke $r3.<java.io.PrintStream: java.io.PrintStream printf(java.lang.String,java.lang.Object[])>("Allocating: %sB%n", $r6);
+
+        $r8 = newarray (java.lang.Object)[1];
+
+        $l2 = (long) i1;
+
+        $r9 = staticinvoke <org.ehcache.shadow.org.terracotta.offheapstore.util.DebuggingUtils: java.lang.String toBase2SuffixedString(long)>($l2);
+
+        $r8[0] = $r9;
+
+        virtualinvoke $r3.<java.io.PrintStream: java.io.PrintStream printf(java.lang.String,java.lang.Object[])>("Max Chunk: %sB%n", $r8);
+
+        $r10 = newarray (java.lang.Object)[1];
+
+        $l4 = (long) i3;
+
+        $r11 = staticinvoke <org.ehcache.shadow.org.terracotta.offheapstore.util.DebuggingUtils: java.lang.String toBase2SuffixedString(long)>($l4);
+
+        $r10[0] = $r11;
+
+        virtualinvoke $r3.<java.io.PrintStream: java.io.PrintStream printf(java.lang.String,java.lang.Object[])>("Min Chunk: %sB%n", $r10);
+
+        return $r3;
+
+        catch java.io.IOException from label1 to label2 with label3;
+    }
+
+    public static java.util.Collection lambda$allocateBackingBuffers$1(org.ehcache.shadow.org.terracotta.offheapstore.buffersource.BufferSource, int, int, boolean, java.io.PrintStream, long) throws java.lang.Exception
+    {
+        java.io.PrintStream r1;
+        java.util.Collection $r2;
+        int i0, i1;
+        long l2;
+        org.ehcache.shadow.org.terracotta.offheapstore.buffersource.BufferSource r0;
+        boolean z0;
+
+        r0 := @parameter0: org.ehcache.shadow.org.terracotta.offheapstore.buffersource.BufferSource;
+
+        i0 := @parameter1: int;
+
+        i1 := @parameter2: int;
+
+        z0 := @parameter3: boolean;
+
+        r1 := @parameter4: java.io.PrintStream;
+
+        l2 := @parameter5: long;
+
+        $r2 = staticinvoke <org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource: java.util.Collection bufferAllocation(org.ehcache.shadow.org.terracotta.offheapstore.buffersource.BufferSource,int,int,boolean,java.io.PrintStream,long)>(r0, i0, i1, z0, r1, l2);
+
+        return $r2;
+    }
+
+    public static int lambda$static$0(org.ehcache.shadow.org.terracotta.offheapstore.paging.Page, org.ehcache.shadow.org.terracotta.offheapstore.paging.Page)
+    {
+        int $i0, $i1, $i2, $i3, $i4, $i5, $i6, $i7;
+        org.ehcache.shadow.org.terracotta.offheapstore.paging.Page r0, r1;
+
+        r0 := @parameter0: org.ehcache.shadow.org.terracotta.offheapstore.paging.Page;
+
+        r1 := @parameter1: org.ehcache.shadow.org.terracotta.offheapstore.paging.Page;
+
+        $i1 = virtualinvoke r0.<org.ehcache.shadow.org.terracotta.offheapstore.paging.Page: int address()>();
+
+        $i0 = virtualinvoke r1.<org.ehcache.shadow.org.terracotta.offheapstore.paging.Page: int address()>();
+
+        if $i1 != $i0 goto label1;
+
+        $i6 = virtualinvoke r0.<org.ehcache.shadow.org.terracotta.offheapstore.paging.Page: int size()>();
+
+        $i5 = virtualinvoke r1.<org.ehcache.shadow.org.terracotta.offheapstore.paging.Page: int size()>();
+
+        $i7 = $i6 - $i5;
+
+        return $i7;
+
+     label1:
+        $i3 = virtualinvoke r0.<org.ehcache.shadow.org.terracotta.offheapstore.paging.Page: int address()>();
+
+        $i2 = virtualinvoke r1.<org.ehcache.shadow.org.terracotta.offheapstore.paging.Page: int address()>();
+
+        $i4 = $i3 - $i2;
+
+        return $i4;
+    }
+
+    static void <clinit>()
+    {
+        org.slf4j.Logger $r6;
+        long $l0;
+        org.ehcache.shadow.org.terracotta.offheapstore.util.MemoryUnit $r7;
+        java.lang.StringBuilder $r0, $r3, $r4;
+        java.lang.Class $r1;
+        java.lang.String $r2, $r5;
+        java.util.Comparator $r8;
+
+        <org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource: double PROGRESS_LOGGING_STEP_SIZE> = 0.1;
+
+        $r0 = new java.lang.StringBuilder;
+
+        specialinvoke $r0.<java.lang.StringBuilder: void <init>()>();
+
+        $r1 = class "Lorg/ehcache/shadow/org/terracotta/offheapstore/paging/UpfrontAllocatingPageSource;";
+
+        $r2 = virtualinvoke $r1.<java.lang.Class: java.lang.String getName()>();
+
+        $r3 = virtualinvoke $r0.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r2);
+
+        $r4 = virtualinvoke $r3.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(".allocationDump");
+
+        $r5 = virtualinvoke $r4.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        <org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource: java.lang.String ALLOCATION_LOG_LOCATION> = $r5;
+
+        $r6 = staticinvoke <org.slf4j.LoggerFactory: org.slf4j.Logger getLogger(java.lang.Class)>(class "Lorg/ehcache/shadow/org/terracotta/offheapstore/paging/UpfrontAllocatingPageSource;");
+
+        <org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource: org.slf4j.Logger LOGGER> = $r6;
+
+        $r7 = <org.ehcache.shadow.org.terracotta.offheapstore.util.MemoryUnit: org.ehcache.shadow.org.terracotta.offheapstore.util.MemoryUnit GIGABYTES>;
+
+        $l0 = virtualinvoke $r7.<org.ehcache.shadow.org.terracotta.offheapstore.util.MemoryUnit: long toBytes(long)>(4L);
+
+        <org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource: long PROGRESS_LOGGING_THRESHOLD> = $l0;
+
+        $r8 = staticinvoke <org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource$lambda_static_0__316: java.util.Comparator bootstrap$()>();
+
+        <org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource: java.util.Comparator REGION_COMPARATOR> = $r8;
+
+        return;
+    }
+}

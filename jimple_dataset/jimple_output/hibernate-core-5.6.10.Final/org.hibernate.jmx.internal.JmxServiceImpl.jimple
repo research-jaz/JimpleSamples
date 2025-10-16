@@ -1,0 +1,562 @@
+public class org.hibernate.jmx.internal.JmxServiceImpl extends java.lang.Object implements org.hibernate.jmx.spi.JmxService, org.hibernate.service.spi.Stoppable
+{
+    private static final org.hibernate.internal.CoreMessageLogger LOG;
+    public static final java.lang.String OBJ_NAME_TEMPLATE;
+    private final boolean usePlatformServer;
+    private final java.lang.String agentId;
+    private final java.lang.String defaultDomain;
+    private final java.lang.String sessionFactoryName;
+    private boolean startedServer;
+    private java.util.ArrayList registeredMBeans;
+
+    public void <init>(java.util.Map)
+    {
+        org.hibernate.jmx.internal.JmxServiceImpl r0;
+        java.util.Map r1;
+        java.lang.Object $r2, $r4;
+        java.lang.String $r3, $r5, $r6, r7;
+        boolean $z0;
+
+        r0 := @this: org.hibernate.jmx.internal.JmxServiceImpl;
+
+        r1 := @parameter0: java.util.Map;
+
+        specialinvoke r0.<java.lang.Object: void <init>()>();
+
+        $z0 = staticinvoke <org.hibernate.internal.util.config.ConfigurationHelper: boolean getBoolean(java.lang.String,java.util.Map)>("hibernate.jmx.usePlatformServer", r1);
+
+        r0.<org.hibernate.jmx.internal.JmxServiceImpl: boolean usePlatformServer> = $z0;
+
+        $r2 = interfaceinvoke r1.<java.util.Map: java.lang.Object get(java.lang.Object)>("hibernate.jmx.agentId");
+
+        $r3 = (java.lang.String) $r2;
+
+        r0.<org.hibernate.jmx.internal.JmxServiceImpl: java.lang.String agentId> = $r3;
+
+        $r4 = interfaceinvoke r1.<java.util.Map: java.lang.Object get(java.lang.Object)>("hibernate.jmx.defaultDomain");
+
+        $r5 = (java.lang.String) $r4;
+
+        r0.<org.hibernate.jmx.internal.JmxServiceImpl: java.lang.String defaultDomain> = $r5;
+
+        r7 = staticinvoke <org.hibernate.internal.util.config.ConfigurationHelper: java.lang.String getString(java.lang.String,java.util.Map)>("hibernate.session_factory_name", r1);
+
+        if r7 != null goto label1;
+
+        r7 = staticinvoke <org.hibernate.internal.util.config.ConfigurationHelper: java.lang.String getString(java.lang.String,java.util.Map)>("hibernate.persistenceUnitName", r1);
+
+     label1:
+        $r6 = staticinvoke <org.hibernate.internal.util.config.ConfigurationHelper: java.lang.String getString(java.lang.String,java.util.Map,java.lang.String)>("hibernate.jmx.sessionFactoryName", r1, r7);
+
+        r0.<org.hibernate.jmx.internal.JmxServiceImpl: java.lang.String sessionFactoryName> = $r6;
+
+        return;
+    }
+
+    public void stop()
+    {
+        java.lang.Throwable $r13;
+        org.hibernate.internal.CoreMessageLogger $r3, $r7, $r8, $r17, $r20;
+        java.util.ArrayList $r1, $r2, $r4, $r9, $r10, $r11, $r14, $r15, $r23;
+        javax.management.MBeanServer $r12;
+        java.lang.String $r18, $r21;
+        boolean $z0, $z1, $z2;
+        org.hibernate.jmx.internal.JmxServiceImpl r0;
+        java.util.Iterator r22;
+        javax.management.ObjectName r6;
+        java.lang.Exception $r16, $r19;
+        java.lang.Object $r5;
+
+        r0 := @this: org.hibernate.jmx.internal.JmxServiceImpl;
+
+     label01:
+        $z0 = r0.<org.hibernate.jmx.internal.JmxServiceImpl: boolean startedServer>;
+
+        if $z0 != 0 goto label02;
+
+        $r11 = r0.<org.hibernate.jmx.internal.JmxServiceImpl: java.util.ArrayList registeredMBeans>;
+
+        if $r11 == null goto label15;
+
+     label02:
+        $r12 = specialinvoke r0.<org.hibernate.jmx.internal.JmxServiceImpl: javax.management.MBeanServer findServer()>();
+
+        if $r12 != null goto label05;
+
+        $r8 = <org.hibernate.jmx.internal.JmxServiceImpl: org.hibernate.internal.CoreMessageLogger LOG>;
+
+        interfaceinvoke $r8.<org.hibernate.internal.CoreMessageLogger: void unableToLocateMBeanServer()>();
+
+     label03:
+        r0.<org.hibernate.jmx.internal.JmxServiceImpl: boolean startedServer> = 0;
+
+        $r9 = r0.<org.hibernate.jmx.internal.JmxServiceImpl: java.util.ArrayList registeredMBeans>;
+
+        if $r9 == null goto label04;
+
+        $r10 = r0.<org.hibernate.jmx.internal.JmxServiceImpl: java.util.ArrayList registeredMBeans>;
+
+        virtualinvoke $r10.<java.util.ArrayList: void clear()>();
+
+        r0.<org.hibernate.jmx.internal.JmxServiceImpl: java.util.ArrayList registeredMBeans> = null;
+
+     label04:
+        return;
+
+     label05:
+        $r1 = r0.<org.hibernate.jmx.internal.JmxServiceImpl: java.util.ArrayList registeredMBeans>;
+
+        if $r1 == null goto label11;
+
+        $r4 = r0.<org.hibernate.jmx.internal.JmxServiceImpl: java.util.ArrayList registeredMBeans>;
+
+        r22 = virtualinvoke $r4.<java.util.ArrayList: java.util.Iterator iterator()>();
+
+     label06:
+        $z2 = interfaceinvoke r22.<java.util.Iterator: boolean hasNext()>();
+
+        if $z2 == false goto label11;
+
+        $r5 = interfaceinvoke r22.<java.util.Iterator: java.lang.Object next()>();
+
+        r6 = (javax.management.ObjectName) $r5;
+
+     label07:
+        $r7 = <org.hibernate.jmx.internal.JmxServiceImpl: org.hibernate.internal.CoreMessageLogger LOG>;
+
+        interfaceinvoke $r7.<org.hibernate.internal.CoreMessageLogger: void tracev(java.lang.String,java.lang.Object)>("Unregistering registered MBean [ON={0}]", r6);
+
+        interfaceinvoke $r12.<javax.management.MBeanServer: void unregisterMBean(javax.management.ObjectName)>(r6);
+
+     label08:
+        goto label10;
+
+     label09:
+        $r19 := @caughtexception;
+
+        $r20 = <org.hibernate.jmx.internal.JmxServiceImpl: org.hibernate.internal.CoreMessageLogger LOG>;
+
+        $r21 = virtualinvoke $r19.<java.lang.Exception: java.lang.String toString()>();
+
+        interfaceinvoke $r20.<org.hibernate.internal.CoreMessageLogger: void debugf(java.lang.String,java.lang.Object,java.lang.Object)>("Unable to unregsiter registered MBean [ON=%s] : %s", r6, $r21);
+
+     label10:
+        goto label06;
+
+     label11:
+        $z1 = r0.<org.hibernate.jmx.internal.JmxServiceImpl: boolean startedServer>;
+
+        if $z1 == false goto label15;
+
+        $r3 = <org.hibernate.jmx.internal.JmxServiceImpl: org.hibernate.internal.CoreMessageLogger LOG>;
+
+        interfaceinvoke $r3.<org.hibernate.internal.CoreMessageLogger: void trace(java.lang.Object)>("Attempting to release created MBeanServer");
+
+     label12:
+        staticinvoke <javax.management.MBeanServerFactory: void releaseMBeanServer(javax.management.MBeanServer)>($r12);
+
+     label13:
+        goto label15;
+
+     label14:
+        $r16 := @caughtexception;
+
+        $r17 = <org.hibernate.jmx.internal.JmxServiceImpl: org.hibernate.internal.CoreMessageLogger LOG>;
+
+        $r18 = virtualinvoke $r16.<java.lang.Exception: java.lang.String toString()>();
+
+        interfaceinvoke $r17.<org.hibernate.internal.CoreMessageLogger: void unableToReleaseCreatedMBeanServer(java.lang.String)>($r18);
+
+     label15:
+        r0.<org.hibernate.jmx.internal.JmxServiceImpl: boolean startedServer> = 0;
+
+        $r23 = r0.<org.hibernate.jmx.internal.JmxServiceImpl: java.util.ArrayList registeredMBeans>;
+
+        if $r23 == null goto label19;
+
+        $r2 = r0.<org.hibernate.jmx.internal.JmxServiceImpl: java.util.ArrayList registeredMBeans>;
+
+        virtualinvoke $r2.<java.util.ArrayList: void clear()>();
+
+        r0.<org.hibernate.jmx.internal.JmxServiceImpl: java.util.ArrayList registeredMBeans> = null;
+
+        goto label19;
+
+     label16:
+        $r13 := @caughtexception;
+
+     label17:
+        r0.<org.hibernate.jmx.internal.JmxServiceImpl: boolean startedServer> = 0;
+
+        $r14 = r0.<org.hibernate.jmx.internal.JmxServiceImpl: java.util.ArrayList registeredMBeans>;
+
+        if $r14 == null goto label18;
+
+        $r15 = r0.<org.hibernate.jmx.internal.JmxServiceImpl: java.util.ArrayList registeredMBeans>;
+
+        virtualinvoke $r15.<java.util.ArrayList: void clear()>();
+
+        r0.<org.hibernate.jmx.internal.JmxServiceImpl: java.util.ArrayList registeredMBeans> = null;
+
+     label18:
+        throw $r13;
+
+     label19:
+        return;
+
+        catch java.lang.Exception from label07 to label08 with label09;
+        catch java.lang.Exception from label12 to label13 with label14;
+        catch java.lang.Throwable from label01 to label03 with label16;
+        catch java.lang.Throwable from label05 to label15 with label16;
+        catch java.lang.Throwable from label16 to label17 with label16;
+    }
+
+    public void registerService(org.hibernate.service.spi.Manageable, java.lang.Class)
+    {
+        java.lang.Throwable $r28;
+        java.lang.Object[] $r8;
+        org.hibernate.internal.log.DeprecationLogger $r1;
+        java.lang.String $r3, $r5, $r6, $r10, $r12, $r13, $r23, r24, $r25;
+        org.hibernate.service.spi.OptionallyManageable $r16;
+        boolean $z0, $z1;
+        org.hibernate.jmx.internal.JmxServiceImpl r9;
+        java.util.Iterator r21;
+        javax.management.ObjectName $r26;
+        org.hibernate.service.spi.Manageable r0, r22;
+        javax.management.MalformedObjectNameException $r19;
+        java.util.List $r17;
+        java.lang.Class $r2, $r4, r11, $r15;
+        java.lang.Object $r14, $r18;
+        org.hibernate.HibernateException $r27;
+
+        r9 := @this: org.hibernate.jmx.internal.JmxServiceImpl;
+
+        r0 := @parameter0: org.hibernate.service.spi.Manageable;
+
+        r11 := @parameter1: java.lang.Class;
+
+        if r0 != null goto label01;
+
+        return;
+
+     label01:
+        $r1 = <org.hibernate.internal.log.DeprecationLogger: org.hibernate.internal.log.DeprecationLogger DEPRECATION_LOGGER>;
+
+        $r2 = virtualinvoke r0.<java.lang.Object: java.lang.Class getClass()>();
+
+        $r3 = virtualinvoke $r2.<java.lang.Class: java.lang.String getName()>();
+
+        interfaceinvoke $r1.<org.hibernate.internal.log.DeprecationLogger: void deprecatedJmxManageableServiceRegistration(java.lang.String)>($r3);
+
+        $r4 = class "Lorg/hibernate/service/spi/OptionallyManageable;";
+
+        $z0 = virtualinvoke $r4.<java.lang.Class: boolean isInstance(java.lang.Object)>(r0);
+
+        if $z0 == false goto label04;
+
+        $r16 = (org.hibernate.service.spi.OptionallyManageable) r0;
+
+        $r17 = interfaceinvoke $r16.<org.hibernate.service.spi.OptionallyManageable: java.util.List getRealManageables()>();
+
+        r21 = interfaceinvoke $r17.<java.util.List: java.util.Iterator iterator()>();
+
+     label02:
+        $z1 = interfaceinvoke r21.<java.util.Iterator: boolean hasNext()>();
+
+        if $z1 == false goto label03;
+
+        $r18 = interfaceinvoke r21.<java.util.Iterator: java.lang.Object next()>();
+
+        r22 = (org.hibernate.service.spi.Manageable) $r18;
+
+        virtualinvoke r9.<org.hibernate.jmx.internal.JmxServiceImpl: void registerService(org.hibernate.service.spi.Manageable,java.lang.Class)>(r22, r11);
+
+        goto label02;
+
+     label03:
+        return;
+
+     label04:
+        $r5 = interfaceinvoke r0.<org.hibernate.service.spi.Manageable: java.lang.String getManagementDomain()>();
+
+        if $r5 != null goto label05;
+
+        $r23 = "org.hibernate.core";
+
+        goto label06;
+
+     label05:
+        $r23 = interfaceinvoke r0.<org.hibernate.service.spi.Manageable: java.lang.String getManagementDomain()>();
+
+     label06:
+        r24 = $r23;
+
+        $r6 = interfaceinvoke r0.<org.hibernate.service.spi.Manageable: java.lang.String getManagementServiceType()>();
+
+        if $r6 != null goto label07;
+
+        $r15 = virtualinvoke r0.<java.lang.Object: java.lang.Class getClass()>();
+
+        $r25 = virtualinvoke $r15.<java.lang.Class: java.lang.String getName()>();
+
+        goto label08;
+
+     label07:
+        $r25 = interfaceinvoke r0.<org.hibernate.service.spi.Manageable: java.lang.String getManagementServiceType()>();
+
+     label08:
+        $r26 = new javax.management.ObjectName;
+
+        $r8 = newarray (java.lang.Object)[4];
+
+        $r8[0] = r24;
+
+        $r10 = r9.<org.hibernate.jmx.internal.JmxServiceImpl: java.lang.String sessionFactoryName>;
+
+        $r8[1] = $r10;
+
+        $r12 = virtualinvoke r11.<java.lang.Class: java.lang.String getName()>();
+
+        $r8[2] = $r12;
+
+        $r8[3] = $r25;
+
+        $r13 = staticinvoke <java.lang.String: java.lang.String format(java.lang.String,java.lang.Object[])>("%s:sessionFactory=%s,serviceRole=%s,serviceType=%s", $r8);
+
+        specialinvoke $r26.<javax.management.ObjectName: void <init>(java.lang.String)>($r13);
+
+        $r14 = interfaceinvoke r0.<org.hibernate.service.spi.Manageable: java.lang.Object getManagementBean()>();
+
+        virtualinvoke r9.<org.hibernate.jmx.internal.JmxServiceImpl: void registerMBean(javax.management.ObjectName,java.lang.Object)>($r26, $r14);
+
+     label09:
+        goto label11;
+
+     label10:
+        $r19 := @caughtexception;
+
+        $r27 = new org.hibernate.HibernateException;
+
+        specialinvoke $r27.<org.hibernate.HibernateException: void <init>(java.lang.String,java.lang.Throwable)>("Unable to generate service IbjectName", $r19);
+
+        $r28 = (java.lang.Throwable) $r27;
+
+        throw $r28;
+
+     label11:
+        return;
+
+        catch javax.management.MalformedObjectNameException from label08 to label09 with label10;
+    }
+
+    public void registerMBean(javax.management.ObjectName, java.lang.Object)
+    {
+        java.lang.Throwable $r22, $r23;
+        org.hibernate.internal.log.DeprecationLogger $r1;
+        java.util.ArrayList $r6, $r7, $r19;
+        javax.management.MBeanServer r17;
+        java.lang.String $r3, $r16;
+        boolean $z0;
+        org.hibernate.jmx.internal.JmxServiceImpl r4;
+        javax.management.ObjectName r5;
+        java.lang.Exception $r10;
+        java.lang.Object r0;
+        java.lang.Class $r2;
+        java.lang.StringBuilder $r13, $r14, $r15, $r20;
+        org.hibernate.HibernateException $r18, $r21;
+
+        r4 := @this: org.hibernate.jmx.internal.JmxServiceImpl;
+
+        r5 := @parameter0: javax.management.ObjectName;
+
+        r0 := @parameter1: java.lang.Object;
+
+        $r1 = <org.hibernate.internal.log.DeprecationLogger: org.hibernate.internal.log.DeprecationLogger DEPRECATION_LOGGER>;
+
+        $r2 = virtualinvoke r0.<java.lang.Object: java.lang.Class getClass()>();
+
+        $r3 = virtualinvoke $r2.<java.lang.Class: java.lang.String getName()>();
+
+        interfaceinvoke $r1.<org.hibernate.internal.log.DeprecationLogger: void deprecatedJmxBeanRegistration(java.lang.String)>($r3);
+
+        r17 = specialinvoke r4.<org.hibernate.jmx.internal.JmxServiceImpl: javax.management.MBeanServer findServer()>();
+
+        if r17 != null goto label2;
+
+        $z0 = r4.<org.hibernate.jmx.internal.JmxServiceImpl: boolean startedServer>;
+
+        if $z0 == false goto label1;
+
+        $r18 = new org.hibernate.HibernateException;
+
+        specialinvoke $r18.<org.hibernate.HibernateException: void <init>(java.lang.String)>("Could not locate previously started MBeanServer");
+
+        $r22 = (java.lang.Throwable) $r18;
+
+        throw $r22;
+
+     label1:
+        r17 = specialinvoke r4.<org.hibernate.jmx.internal.JmxServiceImpl: javax.management.MBeanServer startMBeanServer()>();
+
+        r4.<org.hibernate.jmx.internal.JmxServiceImpl: boolean startedServer> = 1;
+
+     label2:
+        interfaceinvoke r17.<javax.management.MBeanServer: javax.management.ObjectInstance registerMBean(java.lang.Object,javax.management.ObjectName)>(r0, r5);
+
+        $r6 = r4.<org.hibernate.jmx.internal.JmxServiceImpl: java.util.ArrayList registeredMBeans>;
+
+        if $r6 != null goto label3;
+
+        $r19 = new java.util.ArrayList;
+
+        specialinvoke $r19.<java.util.ArrayList: void <init>()>();
+
+        r4.<org.hibernate.jmx.internal.JmxServiceImpl: java.util.ArrayList registeredMBeans> = $r19;
+
+     label3:
+        $r7 = r4.<org.hibernate.jmx.internal.JmxServiceImpl: java.util.ArrayList registeredMBeans>;
+
+        virtualinvoke $r7.<java.util.ArrayList: boolean add(java.lang.Object)>(r5);
+
+     label4:
+        goto label6;
+
+     label5:
+        $r10 := @caughtexception;
+
+        $r21 = new org.hibernate.HibernateException;
+
+        $r20 = new java.lang.StringBuilder;
+
+        specialinvoke $r20.<java.lang.StringBuilder: void <init>()>();
+
+        $r13 = virtualinvoke $r20.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("Unable to register MBean [ON=");
+
+        $r14 = virtualinvoke $r13.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.Object)>(r5);
+
+        $r15 = virtualinvoke $r14.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("]");
+
+        $r16 = virtualinvoke $r15.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        specialinvoke $r21.<org.hibernate.HibernateException: void <init>(java.lang.String,java.lang.Throwable)>($r16, $r10);
+
+        $r23 = (java.lang.Throwable) $r21;
+
+        throw $r23;
+
+     label6:
+        return;
+
+        catch java.lang.Exception from label2 to label4 with label5;
+    }
+
+    private javax.management.MBeanServer findServer()
+    {
+        org.hibernate.jmx.internal.JmxServiceImpl r0;
+        java.util.Iterator r4;
+        java.util.ArrayList r2;
+        javax.management.MBeanServer r6, $r10, $r11;
+        java.lang.Object $r5, $r9;
+        java.lang.String $r1, $r3, $r7, $r8;
+        boolean $z0, $z1, $z2;
+
+        r0 := @this: org.hibernate.jmx.internal.JmxServiceImpl;
+
+        $z0 = r0.<org.hibernate.jmx.internal.JmxServiceImpl: boolean usePlatformServer>;
+
+        if $z0 == false goto label1;
+
+        $r11 = staticinvoke <java.lang.management.ManagementFactory: javax.management.MBeanServer getPlatformMBeanServer()>();
+
+        return $r11;
+
+     label1:
+        $r1 = r0.<org.hibernate.jmx.internal.JmxServiceImpl: java.lang.String agentId>;
+
+        r2 = staticinvoke <javax.management.MBeanServerFactory: java.util.ArrayList findMBeanServer(java.lang.String)>($r1);
+
+        $r3 = r0.<org.hibernate.jmx.internal.JmxServiceImpl: java.lang.String defaultDomain>;
+
+        if $r3 != null goto label2;
+
+        $r9 = virtualinvoke r2.<java.util.ArrayList: java.lang.Object get(int)>(0);
+
+        $r10 = (javax.management.MBeanServer) $r9;
+
+        return $r10;
+
+     label2:
+        r4 = virtualinvoke r2.<java.util.ArrayList: java.util.Iterator iterator()>();
+
+     label3:
+        $z1 = interfaceinvoke r4.<java.util.Iterator: boolean hasNext()>();
+
+        if $z1 == false goto label5;
+
+        $r5 = interfaceinvoke r4.<java.util.Iterator: java.lang.Object next()>();
+
+        r6 = (javax.management.MBeanServer) $r5;
+
+        $r7 = r0.<org.hibernate.jmx.internal.JmxServiceImpl: java.lang.String defaultDomain>;
+
+        $r8 = interfaceinvoke r6.<javax.management.MBeanServer: java.lang.String getDefaultDomain()>();
+
+        $z2 = virtualinvoke $r7.<java.lang.String: boolean equals(java.lang.Object)>($r8);
+
+        if $z2 == false goto label4;
+
+        return r6;
+
+     label4:
+        goto label3;
+
+     label5:
+        return null;
+    }
+
+    private javax.management.MBeanServer startMBeanServer()
+    {
+        org.hibernate.jmx.internal.JmxServiceImpl r0;
+        java.lang.Throwable $r6;
+        javax.management.MBeanServer $r2;
+        java.lang.String $r1;
+        org.hibernate.HibernateException $r5;
+        java.lang.Exception $r3;
+
+        r0 := @this: org.hibernate.jmx.internal.JmxServiceImpl;
+
+     label1:
+        $r1 = r0.<org.hibernate.jmx.internal.JmxServiceImpl: java.lang.String defaultDomain>;
+
+        $r2 = staticinvoke <javax.management.MBeanServerFactory: javax.management.MBeanServer createMBeanServer(java.lang.String)>($r1);
+
+     label2:
+        return $r2;
+
+     label3:
+        $r3 := @caughtexception;
+
+        $r5 = new org.hibernate.HibernateException;
+
+        specialinvoke $r5.<org.hibernate.HibernateException: void <init>(java.lang.String,java.lang.Throwable)>("Unable to start MBeanServer", $r3);
+
+        $r6 = (java.lang.Throwable) $r5;
+
+        throw $r6;
+
+        catch java.lang.Exception from label1 to label2 with label3;
+    }
+
+    static void <clinit>()
+    {
+        org.hibernate.internal.CoreMessageLogger $r0;
+
+        <org.hibernate.jmx.internal.JmxServiceImpl: java.lang.String OBJ_NAME_TEMPLATE> = "%s:sessionFactory=%s,serviceRole=%s,serviceType=%s";
+
+        $r0 = staticinvoke <org.hibernate.internal.CoreLogging: org.hibernate.internal.CoreMessageLogger messageLogger(java.lang.Class)>(class "Lorg/hibernate/jmx/internal/JmxServiceImpl;");
+
+        <org.hibernate.jmx.internal.JmxServiceImpl: org.hibernate.internal.CoreMessageLogger LOG> = $r0;
+
+        return;
+    }
+}

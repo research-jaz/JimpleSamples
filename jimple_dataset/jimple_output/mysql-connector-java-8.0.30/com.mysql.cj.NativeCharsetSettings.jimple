@@ -1,0 +1,2524 @@
+public class com.mysql.cj.NativeCharsetSettings extends com.mysql.cj.CharsetMapping implements com.mysql.cj.CharsetSettings
+{
+    private com.mysql.cj.NativeSession session;
+    private com.mysql.cj.protocol.ServerSession serverSession;
+    public java.util.Map collationIndexToCollationName;
+    public java.util.Map collationNameToCollationIndex;
+    public java.util.Map collationIndexToCharsetName;
+    public java.util.Map charsetNameToMblen;
+    public java.util.Map charsetNameToJavaEncoding;
+    public java.util.Map charsetNameToCollationIndex;
+    public java.util.Map javaEncodingUcToCharsetName;
+    public java.util.Set multibyteEncodings;
+    private java.lang.Integer sessionCollationIndex;
+    private java.lang.String metadataEncoding;
+    private int metadataCollationIndex;
+    private java.lang.String errorMessageEncoding;
+    protected com.mysql.cj.conf.RuntimeProperty characterEncoding;
+    protected com.mysql.cj.conf.RuntimeProperty passwordCharacterEncoding;
+    protected com.mysql.cj.conf.RuntimeProperty characterSetResults;
+    protected com.mysql.cj.conf.RuntimeProperty connectionCollation;
+    protected com.mysql.cj.conf.RuntimeProperty cacheServerConfiguration;
+    private boolean requiresEscapingEncoder;
+    private com.mysql.cj.protocol.a.NativeMessageBuilder commandBuilder;
+    private static final java.util.Map customCollationIndexToCollationNameByUrl;
+    private static final java.util.Map customCollationNameToCollationIndexByUrl;
+    private static final java.util.Map customCollationIndexToCharsetNameByUrl;
+    private static final java.util.Map customCharsetNameToMblenByUrl;
+    private static final java.util.Map customCharsetNameToJavaEncodingByUrl;
+    private static final java.util.Map customCharsetNameToCollationIndexByUrl;
+    private static final java.util.Map customJavaEncodingUcToCharsetNameByUrl;
+    private static final java.util.Map customMultibyteEncodingsByUrl;
+    private static java.nio.charset.Charset jvmPlatformCharset;
+    private boolean platformDbCharsetMatches;
+
+    private com.mysql.cj.protocol.a.NativeMessageBuilder getCommandBuilder()
+    {
+        com.mysql.cj.protocol.ServerSession $r4;
+        com.mysql.cj.NativeCharsetSettings r0;
+        com.mysql.cj.protocol.a.NativeMessageBuilder $r1, $r2, $r3;
+        boolean $z0;
+
+        r0 := @this: com.mysql.cj.NativeCharsetSettings;
+
+        $r1 = r0.<com.mysql.cj.NativeCharsetSettings: com.mysql.cj.protocol.a.NativeMessageBuilder commandBuilder>;
+
+        if $r1 != null goto label1;
+
+        $r3 = new com.mysql.cj.protocol.a.NativeMessageBuilder;
+
+        $r4 = r0.<com.mysql.cj.NativeCharsetSettings: com.mysql.cj.protocol.ServerSession serverSession>;
+
+        $z0 = interfaceinvoke $r4.<com.mysql.cj.protocol.ServerSession: boolean supportsQueryAttributes()>();
+
+        specialinvoke $r3.<com.mysql.cj.protocol.a.NativeMessageBuilder: void <init>(boolean)>($z0);
+
+        r0.<com.mysql.cj.NativeCharsetSettings: com.mysql.cj.protocol.a.NativeMessageBuilder commandBuilder> = $r3;
+
+     label1:
+        $r2 = r0.<com.mysql.cj.NativeCharsetSettings: com.mysql.cj.protocol.a.NativeMessageBuilder commandBuilder>;
+
+        return $r2;
+    }
+
+    private void checkForCharsetMismatch()
+    {
+        com.mysql.cj.NativeCharsetSettings r0;
+        java.nio.charset.Charset r4, r6;
+        java.lang.Object $r2;
+        java.lang.String r3, $r5;
+        com.mysql.cj.conf.RuntimeProperty $r1;
+        boolean $z0;
+
+        r0 := @this: com.mysql.cj.NativeCharsetSettings;
+
+        $r1 = r0.<com.mysql.cj.NativeCharsetSettings: com.mysql.cj.conf.RuntimeProperty characterEncoding>;
+
+        $r2 = interfaceinvoke $r1.<com.mysql.cj.conf.RuntimeProperty: java.lang.Object getValue()>();
+
+        r3 = (java.lang.String) $r2;
+
+        if r3 == null goto label4;
+
+        r4 = staticinvoke <java.nio.charset.Charset: java.nio.charset.Charset forName(java.lang.String)>(r3);
+
+        r6 = <com.mysql.cj.NativeCharsetSettings: java.nio.charset.Charset jvmPlatformCharset>;
+
+        if r6 != null goto label1;
+
+        $r5 = <com.mysql.cj.Constants: java.lang.String PLATFORM_ENCODING>;
+
+        r6 = staticinvoke <java.nio.charset.Charset: java.nio.charset.Charset forName(java.lang.String)>($r5);
+
+     label1:
+        if r6 != null goto label2;
+
+        $z0 = 0;
+
+        goto label3;
+
+     label2:
+        $z0 = virtualinvoke r6.<java.nio.charset.Charset: boolean equals(java.lang.Object)>(r4);
+
+     label3:
+        r0.<com.mysql.cj.NativeCharsetSettings: boolean platformDbCharsetMatches> = $z0;
+
+     label4:
+        return;
+    }
+
+    public boolean doesPlatformDbCharsetMatches()
+    {
+        com.mysql.cj.NativeCharsetSettings r0;
+        boolean $z0;
+
+        r0 := @this: com.mysql.cj.NativeCharsetSettings;
+
+        $z0 = r0.<com.mysql.cj.NativeCharsetSettings: boolean platformDbCharsetMatches>;
+
+        return $z0;
+    }
+
+    public void <init>(com.mysql.cj.NativeSession)
+    {
+        java.lang.String $r26, $r27;
+        com.mysql.cj.conf.RuntimeProperty $r6, $r10, $r14, $r18, $r21, $r22, $r23, $r24, $r28;
+        boolean $z0;
+        com.mysql.cj.protocol.ServerSession $r3;
+        com.mysql.cj.conf.PropertySet $r5, $r9, $r13, $r17, $r20;
+        com.mysql.cj.NativeCharsetSettings r0;
+        java.lang.Object $r25;
+        com.mysql.cj.NativeSession r1, $r2, $r7, $r11, $r15;
+        com.mysql.cj.conf.PropertyKey $r4, $r8, $r12, $r16, $r19;
+
+        r0 := @this: com.mysql.cj.NativeCharsetSettings;
+
+        r1 := @parameter0: com.mysql.cj.NativeSession;
+
+        specialinvoke r0.<com.mysql.cj.CharsetMapping: void <init>()>();
+
+        r0.<com.mysql.cj.NativeCharsetSettings: java.util.Map collationIndexToCollationName> = null;
+
+        r0.<com.mysql.cj.NativeCharsetSettings: java.util.Map collationNameToCollationIndex> = null;
+
+        r0.<com.mysql.cj.NativeCharsetSettings: java.util.Map collationIndexToCharsetName> = null;
+
+        r0.<com.mysql.cj.NativeCharsetSettings: java.util.Map charsetNameToMblen> = null;
+
+        r0.<com.mysql.cj.NativeCharsetSettings: java.util.Map charsetNameToJavaEncoding> = null;
+
+        r0.<com.mysql.cj.NativeCharsetSettings: java.util.Map charsetNameToCollationIndex> = null;
+
+        r0.<com.mysql.cj.NativeCharsetSettings: java.util.Map javaEncodingUcToCharsetName> = null;
+
+        r0.<com.mysql.cj.NativeCharsetSettings: java.util.Set multibyteEncodings> = null;
+
+        r0.<com.mysql.cj.NativeCharsetSettings: java.lang.Integer sessionCollationIndex> = null;
+
+        r0.<com.mysql.cj.NativeCharsetSettings: java.lang.String metadataEncoding> = null;
+
+        r0.<com.mysql.cj.NativeCharsetSettings: java.lang.String errorMessageEncoding> = "Cp1252";
+
+        r0.<com.mysql.cj.NativeCharsetSettings: com.mysql.cj.protocol.a.NativeMessageBuilder commandBuilder> = null;
+
+        r0.<com.mysql.cj.NativeCharsetSettings: boolean platformDbCharsetMatches> = 1;
+
+        r0.<com.mysql.cj.NativeCharsetSettings: com.mysql.cj.NativeSession session> = r1;
+
+        $r2 = r0.<com.mysql.cj.NativeCharsetSettings: com.mysql.cj.NativeSession session>;
+
+        $r3 = virtualinvoke $r2.<com.mysql.cj.NativeSession: com.mysql.cj.protocol.ServerSession getServerSession()>();
+
+        r0.<com.mysql.cj.NativeCharsetSettings: com.mysql.cj.protocol.ServerSession serverSession> = $r3;
+
+        $r5 = virtualinvoke r1.<com.mysql.cj.NativeSession: com.mysql.cj.conf.PropertySet getPropertySet()>();
+
+        $r4 = <com.mysql.cj.conf.PropertyKey: com.mysql.cj.conf.PropertyKey characterEncoding>;
+
+        $r6 = interfaceinvoke $r5.<com.mysql.cj.conf.PropertySet: com.mysql.cj.conf.RuntimeProperty getStringProperty(com.mysql.cj.conf.PropertyKey)>($r4);
+
+        r0.<com.mysql.cj.NativeCharsetSettings: com.mysql.cj.conf.RuntimeProperty characterEncoding> = $r6;
+
+        $r7 = r0.<com.mysql.cj.NativeCharsetSettings: com.mysql.cj.NativeSession session>;
+
+        $r9 = virtualinvoke $r7.<com.mysql.cj.NativeSession: com.mysql.cj.conf.PropertySet getPropertySet()>();
+
+        $r8 = <com.mysql.cj.conf.PropertyKey: com.mysql.cj.conf.PropertyKey characterSetResults>;
+
+        $r10 = interfaceinvoke $r9.<com.mysql.cj.conf.PropertySet: com.mysql.cj.conf.RuntimeProperty getProperty(com.mysql.cj.conf.PropertyKey)>($r8);
+
+        r0.<com.mysql.cj.NativeCharsetSettings: com.mysql.cj.conf.RuntimeProperty characterSetResults> = $r10;
+
+        $r11 = r0.<com.mysql.cj.NativeCharsetSettings: com.mysql.cj.NativeSession session>;
+
+        $r13 = virtualinvoke $r11.<com.mysql.cj.NativeSession: com.mysql.cj.conf.PropertySet getPropertySet()>();
+
+        $r12 = <com.mysql.cj.conf.PropertyKey: com.mysql.cj.conf.PropertyKey passwordCharacterEncoding>;
+
+        $r14 = interfaceinvoke $r13.<com.mysql.cj.conf.PropertySet: com.mysql.cj.conf.RuntimeProperty getStringProperty(com.mysql.cj.conf.PropertyKey)>($r12);
+
+        r0.<com.mysql.cj.NativeCharsetSettings: com.mysql.cj.conf.RuntimeProperty passwordCharacterEncoding> = $r14;
+
+        $r15 = r0.<com.mysql.cj.NativeCharsetSettings: com.mysql.cj.NativeSession session>;
+
+        $r17 = virtualinvoke $r15.<com.mysql.cj.NativeSession: com.mysql.cj.conf.PropertySet getPropertySet()>();
+
+        $r16 = <com.mysql.cj.conf.PropertyKey: com.mysql.cj.conf.PropertyKey connectionCollation>;
+
+        $r18 = interfaceinvoke $r17.<com.mysql.cj.conf.PropertySet: com.mysql.cj.conf.RuntimeProperty getStringProperty(com.mysql.cj.conf.PropertyKey)>($r16);
+
+        r0.<com.mysql.cj.NativeCharsetSettings: com.mysql.cj.conf.RuntimeProperty connectionCollation> = $r18;
+
+        $r20 = virtualinvoke r1.<com.mysql.cj.NativeSession: com.mysql.cj.conf.PropertySet getPropertySet()>();
+
+        $r19 = <com.mysql.cj.conf.PropertyKey: com.mysql.cj.conf.PropertyKey cacheServerConfiguration>;
+
+        $r21 = interfaceinvoke $r20.<com.mysql.cj.conf.PropertySet: com.mysql.cj.conf.RuntimeProperty getBooleanProperty(com.mysql.cj.conf.PropertyKey)>($r19);
+
+        r0.<com.mysql.cj.NativeCharsetSettings: com.mysql.cj.conf.RuntimeProperty cacheServerConfiguration> = $r21;
+
+        $r22 = r0.<com.mysql.cj.NativeCharsetSettings: com.mysql.cj.conf.RuntimeProperty characterEncoding>;
+
+        specialinvoke r0.<com.mysql.cj.NativeCharsetSettings: void tryAndFixEncoding(com.mysql.cj.conf.RuntimeProperty,boolean)>($r22, 1);
+
+        $r23 = r0.<com.mysql.cj.NativeCharsetSettings: com.mysql.cj.conf.RuntimeProperty passwordCharacterEncoding>;
+
+        specialinvoke r0.<com.mysql.cj.NativeCharsetSettings: void tryAndFixEncoding(com.mysql.cj.conf.RuntimeProperty,boolean)>($r23, 1);
+
+        $r27 = "null";
+
+        $r24 = r0.<com.mysql.cj.NativeCharsetSettings: com.mysql.cj.conf.RuntimeProperty characterSetResults>;
+
+        $r25 = interfaceinvoke $r24.<com.mysql.cj.conf.RuntimeProperty: java.lang.Object getValue()>();
+
+        $r26 = (java.lang.String) $r25;
+
+        $z0 = virtualinvoke $r27.<java.lang.String: boolean equalsIgnoreCase(java.lang.String)>($r26);
+
+        if $z0 != 0 goto label1;
+
+        $r28 = r0.<com.mysql.cj.NativeCharsetSettings: com.mysql.cj.conf.RuntimeProperty characterSetResults>;
+
+        specialinvoke r0.<com.mysql.cj.NativeCharsetSettings: void tryAndFixEncoding(com.mysql.cj.conf.RuntimeProperty,boolean)>($r28, 0);
+
+     label1:
+        return;
+    }
+
+    private void tryAndFixEncoding(com.mysql.cj.conf.RuntimeProperty, boolean)
+    {
+        java.lang.Object[] $r9;
+        com.mysql.cj.exceptions.CJException $r14;
+        java.lang.String r2, $r3, $r4, $r5, $r6, r8, $r13;
+        com.mysql.cj.conf.RuntimeProperty r0;
+        boolean z0, $z1, $z2, $z3, $z4;
+        com.mysql.cj.exceptions.WrongArgumentException $r7, $r15;
+        com.mysql.cj.NativeCharsetSettings r10;
+        com.mysql.cj.exceptions.ExceptionInterceptor $r12;
+        java.lang.Object $r1;
+        com.mysql.cj.NativeSession $r11;
+
+        r10 := @this: com.mysql.cj.NativeCharsetSettings;
+
+        r0 := @parameter0: com.mysql.cj.conf.RuntimeProperty;
+
+        z0 := @parameter1: boolean;
+
+        $r1 = interfaceinvoke r0.<com.mysql.cj.conf.RuntimeProperty: java.lang.Object getValue()>();
+
+        r2 = (java.lang.String) $r1;
+
+        if r2 == null goto label6;
+
+        if z0 == false goto label2;
+
+        $r3 = "UnicodeBig";
+
+        $z1 = virtualinvoke $r3.<java.lang.String: boolean equalsIgnoreCase(java.lang.String)>(r2);
+
+        if $z1 != 0 goto label1;
+
+        $r4 = "UTF-16";
+
+        $z2 = virtualinvoke $r4.<java.lang.String: boolean equalsIgnoreCase(java.lang.String)>(r2);
+
+        if $z2 != 0 goto label1;
+
+        $r5 = "UTF-16LE";
+
+        $z3 = virtualinvoke $r5.<java.lang.String: boolean equalsIgnoreCase(java.lang.String)>(r2);
+
+        if $z3 != 0 goto label1;
+
+        $r6 = "UTF-32";
+
+        $z4 = virtualinvoke $r6.<java.lang.String: boolean equalsIgnoreCase(java.lang.String)>(r2);
+
+        if $z4 == false goto label2;
+
+     label1:
+        interfaceinvoke r0.<com.mysql.cj.conf.RuntimeProperty: void setValue(java.lang.Object)>("UTF-8");
+
+        goto label6;
+
+     label2:
+        staticinvoke <com.mysql.cj.util.StringUtils: byte[] getBytes(java.lang.String,java.lang.String)>("abc", r2);
+
+     label3:
+        goto label6;
+
+     label4:
+        $r7 := @caughtexception;
+
+        r8 = staticinvoke <com.mysql.cj.NativeCharsetSettings: java.lang.String getStaticJavaEncodingForMysqlCharset(java.lang.String)>(r2);
+
+        if r8 != null goto label5;
+
+        $r9 = newarray (java.lang.Object)[1];
+
+        $r9[0] = r2;
+
+        $r13 = staticinvoke <com.mysql.cj.Messages: java.lang.String getString(java.lang.String,java.lang.Object[])>("StringUtils.0", $r9);
+
+        $r11 = r10.<com.mysql.cj.NativeCharsetSettings: com.mysql.cj.NativeSession session>;
+
+        $r12 = virtualinvoke $r11.<com.mysql.cj.NativeSession: com.mysql.cj.exceptions.ExceptionInterceptor getExceptionInterceptor()>();
+
+        $r14 = staticinvoke <com.mysql.cj.exceptions.ExceptionFactory: com.mysql.cj.exceptions.CJException createException(java.lang.Class,java.lang.String,com.mysql.cj.exceptions.ExceptionInterceptor)>(class "Lcom/mysql/cj/exceptions/WrongArgumentException;", $r13, $r12);
+
+        $r15 = (com.mysql.cj.exceptions.WrongArgumentException) $r14;
+
+        throw $r15;
+
+     label5:
+        staticinvoke <com.mysql.cj.util.StringUtils: byte[] getBytes(java.lang.String,java.lang.String)>("abc", r8);
+
+        interfaceinvoke r0.<com.mysql.cj.conf.RuntimeProperty: void setValue(java.lang.Object)>(r8);
+
+     label6:
+        return;
+
+        catch com.mysql.cj.exceptions.WrongArgumentException from label2 to label3 with label4;
+    }
+
+    public int configurePreHandshake(boolean)
+    {
+        com.mysql.cj.exceptions.CJException $r15;
+        java.lang.Integer $r1, $r5, $r6, $r9, $r10, $r12, $r21, $r22, $r23, $r26, $r27, $r28, $r30, $r40, $r42;
+        java.util.Map $r33, $r35, $r37, $r39;
+        com.mysql.cj.conf.RuntimeProperty $r4, $r17, $r18;
+        com.mysql.cj.ServerVersion $r7, $r8, $r11;
+        boolean z0, $z1, $z2;
+        com.mysql.cj.exceptions.WrongArgumentException $r16;
+        com.mysql.cj.protocol.ServerSession $r2, $r32, $r34, $r36, $r38;
+        com.mysql.cj.NativeCharsetSettings r0;
+        java.lang.Object[] $r13;
+        int $i0, $i1, $i2, $i3, $i4, $i5, $i6;
+        java.lang.String $r14, $r20, r24, r25, $r29, $r31, $r41;
+        com.mysql.cj.protocol.ServerCapabilities r3;
+        java.lang.Object $r19;
+
+        r0 := @this: com.mysql.cj.NativeCharsetSettings;
+
+        z0 := @parameter0: boolean;
+
+        if z0 == false goto label1;
+
+        r0.<com.mysql.cj.NativeCharsetSettings: java.lang.Integer sessionCollationIndex> = null;
+
+     label1:
+        $r1 = r0.<com.mysql.cj.NativeCharsetSettings: java.lang.Integer sessionCollationIndex>;
+
+        if $r1 == null goto label2;
+
+        $r23 = r0.<com.mysql.cj.NativeCharsetSettings: java.lang.Integer sessionCollationIndex>;
+
+        $i4 = virtualinvoke $r23.<java.lang.Integer: int intValue()>();
+
+        return $i4;
+
+     label2:
+        $r2 = r0.<com.mysql.cj.NativeCharsetSettings: com.mysql.cj.protocol.ServerSession serverSession>;
+
+        r3 = interfaceinvoke $r2.<com.mysql.cj.protocol.ServerSession: com.mysql.cj.protocol.ServerCapabilities getCapabilities()>();
+
+        $r4 = r0.<com.mysql.cj.NativeCharsetSettings: com.mysql.cj.conf.RuntimeProperty passwordCharacterEncoding>;
+
+        r24 = interfaceinvoke $r4.<com.mysql.cj.conf.RuntimeProperty: java.lang.String getStringValue()>();
+
+        if r24 != null goto label4;
+
+        $r17 = r0.<com.mysql.cj.NativeCharsetSettings: com.mysql.cj.conf.RuntimeProperty connectionCollation>;
+
+        r25 = interfaceinvoke $r17.<com.mysql.cj.conf.RuntimeProperty: java.lang.String getStringValue()>();
+
+        if r25 == null goto label3;
+
+        $r22 = staticinvoke <com.mysql.cj.NativeCharsetSettings: java.lang.Integer getStaticCollationIndexForCollationName(java.lang.String)>(r25);
+
+        r0.<com.mysql.cj.NativeCharsetSettings: java.lang.Integer sessionCollationIndex> = $r22;
+
+        if $r22 != null goto label4;
+
+     label3:
+        $r18 = r0.<com.mysql.cj.NativeCharsetSettings: com.mysql.cj.conf.RuntimeProperty characterEncoding>;
+
+        $r19 = interfaceinvoke $r18.<com.mysql.cj.conf.RuntimeProperty: java.lang.Object getValue()>();
+
+        $r20 = (java.lang.String) $r19;
+
+        r24 = $r20;
+
+        if $r20 != null goto label4;
+
+        $r21 = staticinvoke <java.lang.Integer: java.lang.Integer valueOf(int)>(255);
+
+        r0.<com.mysql.cj.NativeCharsetSettings: java.lang.Integer sessionCollationIndex> = $r21;
+
+     label4:
+        $r26 = r0.<com.mysql.cj.NativeCharsetSettings: java.lang.Integer sessionCollationIndex>;
+
+        if $r26 != null goto label5;
+
+        $r11 = interfaceinvoke r3.<com.mysql.cj.protocol.ServerCapabilities: com.mysql.cj.ServerVersion getServerVersion()>();
+
+        $i2 = staticinvoke <com.mysql.cj.NativeCharsetSettings: int getStaticCollationIndexForJavaEncoding(java.lang.String,com.mysql.cj.ServerVersion)>(r24, $r11);
+
+        $r12 = staticinvoke <java.lang.Integer: java.lang.Integer valueOf(int)>($i2);
+
+        r0.<com.mysql.cj.NativeCharsetSettings: java.lang.Integer sessionCollationIndex> = $r12;
+
+        $i3 = virtualinvoke $r12.<java.lang.Integer: int intValue()>();
+
+        if $i3 != 0 goto label5;
+
+        $r13 = newarray (java.lang.Object)[1];
+
+        $r13[0] = r24;
+
+        $r14 = staticinvoke <com.mysql.cj.Messages: java.lang.String getString(java.lang.String,java.lang.Object[])>("StringUtils.0", $r13);
+
+        $r15 = staticinvoke <com.mysql.cj.exceptions.ExceptionFactory: com.mysql.cj.exceptions.CJException createException(java.lang.Class,java.lang.String)>(class "Lcom/mysql/cj/exceptions/WrongArgumentException;", $r14);
+
+        $r16 = (com.mysql.cj.exceptions.WrongArgumentException) $r15;
+
+        throw $r16;
+
+     label5:
+        $r5 = r0.<com.mysql.cj.NativeCharsetSettings: java.lang.Integer sessionCollationIndex>;
+
+        $i0 = virtualinvoke $r5.<java.lang.Integer: int intValue()>();
+
+        if $i0 > 255 goto label6;
+
+        $r10 = r0.<com.mysql.cj.NativeCharsetSettings: java.lang.Integer sessionCollationIndex>;
+
+        $i1 = virtualinvoke $r10.<java.lang.Integer: int intValue()>();
+
+        $z2 = staticinvoke <com.mysql.cj.NativeCharsetSettings: boolean isStaticImpermissibleCollation(int)>($i1);
+
+        if $z2 == false goto label7;
+
+     label6:
+        $r6 = staticinvoke <java.lang.Integer: java.lang.Integer valueOf(int)>(255);
+
+        r0.<com.mysql.cj.NativeCharsetSettings: java.lang.Integer sessionCollationIndex> = $r6;
+
+     label7:
+        $r27 = r0.<com.mysql.cj.NativeCharsetSettings: java.lang.Integer sessionCollationIndex>;
+
+        $i5 = virtualinvoke $r27.<java.lang.Integer: int intValue()>();
+
+        if $i5 != 255 goto label8;
+
+        $r8 = interfaceinvoke r3.<com.mysql.cj.protocol.ServerCapabilities: com.mysql.cj.ServerVersion getServerVersion()>();
+
+        $r7 = new com.mysql.cj.ServerVersion;
+
+        specialinvoke $r7.<com.mysql.cj.ServerVersion: void <init>(int,int,int)>(8, 0, 1);
+
+        $z1 = virtualinvoke $r8.<com.mysql.cj.ServerVersion: boolean meetsMinimum(com.mysql.cj.ServerVersion)>($r7);
+
+        if $z1 != 0 goto label8;
+
+        $r9 = staticinvoke <java.lang.Integer: java.lang.Integer valueOf(int)>(45);
+
+        r0.<com.mysql.cj.NativeCharsetSettings: java.lang.Integer sessionCollationIndex> = $r9;
+
+     label8:
+        $r28 = r0.<com.mysql.cj.NativeCharsetSettings: java.lang.Integer sessionCollationIndex>;
+
+        $r29 = staticinvoke <com.mysql.cj.NativeCharsetSettings: java.lang.String getStaticJavaEncodingForCollationIndex(java.lang.Integer)>($r28);
+
+        r0.<com.mysql.cj.NativeCharsetSettings: java.lang.String errorMessageEncoding> = $r29;
+
+        $r30 = r0.<com.mysql.cj.NativeCharsetSettings: java.lang.Integer sessionCollationIndex>;
+
+        $r31 = staticinvoke <com.mysql.cj.NativeCharsetSettings: java.lang.String getStaticMysqlCharsetNameForCollationIndex(java.lang.Integer)>($r30);
+
+        $r32 = r0.<com.mysql.cj.NativeCharsetSettings: com.mysql.cj.protocol.ServerSession serverSession>;
+
+        $r33 = interfaceinvoke $r32.<com.mysql.cj.protocol.ServerSession: java.util.Map getServerVariables()>();
+
+        interfaceinvoke $r33.<java.util.Map: java.lang.Object put(java.lang.Object,java.lang.Object)>("character_set_results", $r31);
+
+        $r34 = r0.<com.mysql.cj.NativeCharsetSettings: com.mysql.cj.protocol.ServerSession serverSession>;
+
+        $r35 = interfaceinvoke $r34.<com.mysql.cj.protocol.ServerSession: java.util.Map getServerVariables()>();
+
+        interfaceinvoke $r35.<java.util.Map: java.lang.Object put(java.lang.Object,java.lang.Object)>("character_set_client", $r31);
+
+        $r36 = r0.<com.mysql.cj.NativeCharsetSettings: com.mysql.cj.protocol.ServerSession serverSession>;
+
+        $r37 = interfaceinvoke $r36.<com.mysql.cj.protocol.ServerSession: java.util.Map getServerVariables()>();
+
+        interfaceinvoke $r37.<java.util.Map: java.lang.Object put(java.lang.Object,java.lang.Object)>("character_set_connection", $r31);
+
+        $r38 = r0.<com.mysql.cj.NativeCharsetSettings: com.mysql.cj.protocol.ServerSession serverSession>;
+
+        $r39 = interfaceinvoke $r38.<com.mysql.cj.protocol.ServerSession: java.util.Map getServerVariables()>();
+
+        $r40 = r0.<com.mysql.cj.NativeCharsetSettings: java.lang.Integer sessionCollationIndex>;
+
+        $r41 = staticinvoke <com.mysql.cj.NativeCharsetSettings: java.lang.String getStaticCollationNameForCollationIndex(java.lang.Integer)>($r40);
+
+        interfaceinvoke $r39.<java.util.Map: java.lang.Object put(java.lang.Object,java.lang.Object)>("collation_connection", $r41);
+
+        $r42 = r0.<com.mysql.cj.NativeCharsetSettings: java.lang.Integer sessionCollationIndex>;
+
+        $i6 = virtualinvoke $r42.<java.lang.Integer: int intValue()>();
+
+        return $i6;
+    }
+
+    public void configurePostHandshake(boolean)
+    {
+        byte[] r132, r133;
+        java.lang.Integer $r7, $r46, $r56, $r58, $r62, $r67, $r81, r90, $r94, $r111;
+        byte $b0, $b4, $b5, $b9;
+        java.util.Map $r15, $r30, $r42, $r106, $r108, $r110;
+        com.mysql.cj.ServerVersion $r19, $r40, $r55, $r65, $r71, $r124, $r134, $r136, $r139;
+        java.lang.StringBuilder $r23, $r24, $r60, $r61, $r92, $r93, $r100, $r101, $r102, $r135, $r137, $r138, $r140;
+        com.mysql.cj.NativeSession $r10, $r21, $r32, $r48, $r82, $r96;
+        com.mysql.cj.protocol.a.NativeMessageBuilder $r11, $r26, $r98;
+        java.lang.Object[] $r31, $r45, $r80;
+        com.mysql.cj.protocol.ServerCapabilities $r38, $r53, $r69;
+        java.lang.ArrayIndexOutOfBoundsException $r79;
+        java.util.Locale $r17, $r63;
+        com.mysql.cj.conf.RuntimeProperty $r1, $r2, $r4, $r8, $r73, $r76, $r115, $r125;
+        com.mysql.cj.protocol.a.NativeProtocol $r13, $r28, $r97;
+        java.nio.charset.CharsetEncoder $r129;
+        java.nio.charset.Charset $r128;
+        int $i1, $i2, $i3, $i6, i7, $i8, $i10, $i11, $i12, $i13;
+        com.mysql.cj.protocol.a.NativePacketPayload $r12, $r27, $r104;
+        java.lang.Object $r3, $r5, $r74, $r77, $r116, $r126;
+        com.mysql.cj.exceptions.CJException $r35, $r51, $r85;
+        com.mysql.cj.exceptions.WrongArgumentException $r36;
+        com.mysql.cj.NativeCharsetSettings r0;
+        java.nio.charset.UnsupportedCharsetException $r72;
+        java.lang.String r6, $r9, $r16, $r20, $r25, $r34, $r44, $r47, $r50, $r59, $r66, $r75, $r78, $r84, r86, r87, r88, r89, $r95, $r103, $r112, $r114, $r117, $r119, $r120, r121, $r122, $r127;
+        java.nio.ByteBuffer $r131;
+        boolean $z0, $z1, $z2, $z3, $z4, $z5, z6, $z7, $z8, $z9, $z10, $z11, $z12, z13, $z14, $z15;
+        com.mysql.cj.protocol.ServerSession $r14, $r18, $r29, $r37, $r41, $r43, $r52, $r64, $r68, $r105, $r107, $r109, $r113, $r118, $r123;
+        java.nio.CharBuffer $r130;
+        com.mysql.cj.exceptions.ExceptionInterceptor $r33, $r49, $r83;
+
+        r0 := @this: com.mysql.cj.NativeCharsetSettings;
+
+        z6 := @parameter0: boolean;
+
+        specialinvoke r0.<com.mysql.cj.NativeCharsetSettings: void buildCollationMapping()>();
+
+        $r1 = r0.<com.mysql.cj.NativeCharsetSettings: com.mysql.cj.conf.RuntimeProperty connectionCollation>;
+
+        r86 = interfaceinvoke $r1.<com.mysql.cj.conf.RuntimeProperty: java.lang.String getStringValue()>();
+
+        $r2 = r0.<com.mysql.cj.NativeCharsetSettings: com.mysql.cj.conf.RuntimeProperty characterEncoding>;
+
+        $r3 = interfaceinvoke $r2.<com.mysql.cj.conf.RuntimeProperty: java.lang.Object getValue()>();
+
+        r87 = (java.lang.String) $r3;
+
+        $r4 = r0.<com.mysql.cj.NativeCharsetSettings: com.mysql.cj.conf.RuntimeProperty passwordCharacterEncoding>;
+
+        $r5 = interfaceinvoke $r4.<com.mysql.cj.conf.RuntimeProperty: java.lang.Object getValue()>();
+
+        r6 = (java.lang.String) $r5;
+
+        r88 = virtualinvoke r0.<com.mysql.cj.NativeCharsetSettings: java.lang.String getServerDefaultCharset()>();
+
+        r89 = "";
+
+     label01:
+        if r86 == null goto label04;
+
+        $r67 = virtualinvoke r0.<com.mysql.cj.NativeCharsetSettings: java.lang.Integer getCollationIndexForCollationName(java.lang.String)>(r86);
+
+        r90 = $r67;
+
+        if $r67 == null goto label04;
+
+        $i3 = virtualinvoke $r67.<java.lang.Integer: int intValue()>();
+
+        $z10 = virtualinvoke r0.<com.mysql.cj.NativeCharsetSettings: boolean isImpermissibleCollation(int)>($i3);
+
+        if $z10 == false goto label03;
+
+        $r68 = r0.<com.mysql.cj.NativeCharsetSettings: com.mysql.cj.protocol.ServerSession serverSession>;
+
+        $r69 = interfaceinvoke $r68.<com.mysql.cj.protocol.ServerSession: com.mysql.cj.protocol.ServerCapabilities getCapabilities()>();
+
+        $r71 = interfaceinvoke $r69.<com.mysql.cj.protocol.ServerCapabilities: com.mysql.cj.ServerVersion getServerVersion()>();
+
+        $r134 = new com.mysql.cj.ServerVersion;
+
+        specialinvoke $r134.<com.mysql.cj.ServerVersion: void <init>(int,int,int)>(8, 0, 1);
+
+        $z11 = virtualinvoke $r71.<com.mysql.cj.ServerVersion: boolean meetsMinimum(com.mysql.cj.ServerVersion)>($r134);
+
+        if $z11 == false goto label02;
+
+        r90 = staticinvoke <java.lang.Integer: java.lang.Integer valueOf(int)>(255);
+
+        r86 = "utf8mb4_0900_ai_ci";
+
+        goto label03;
+
+     label02:
+        r90 = staticinvoke <java.lang.Integer: java.lang.Integer valueOf(int)>(45);
+
+        r86 = "utf8mb4_general_ci";
+
+     label03:
+        $r135 = new java.lang.StringBuilder;
+
+        specialinvoke $r135.<java.lang.StringBuilder: void <init>()>();
+
+        $r92 = virtualinvoke $r135.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(" COLLATE ");
+
+        $r93 = virtualinvoke $r92.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r86);
+
+        r89 = virtualinvoke $r93.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        r88 = virtualinvoke r0.<com.mysql.cj.NativeCharsetSettings: java.lang.String getMysqlCharsetNameForCollationIndex(java.lang.Integer)>(r90);
+
+        r87 = virtualinvoke r0.<com.mysql.cj.NativeCharsetSettings: java.lang.String getJavaEncodingForCollationIndex(java.lang.Integer,java.lang.String)>(r90, r87);
+
+        r0.<com.mysql.cj.NativeCharsetSettings: java.lang.Integer sessionCollationIndex> = r90;
+
+     label04:
+        if r87 == null goto label05;
+
+        $i2 = virtualinvoke r89.<java.lang.String: int length()>();
+
+        if $i2 != 0 goto label10;
+
+        $r63 = <java.util.Locale: java.util.Locale ENGLISH>;
+
+        $r66 = virtualinvoke r87.<java.lang.String: java.lang.String toUpperCase(java.util.Locale)>($r63);
+
+        $r64 = r0.<com.mysql.cj.NativeCharsetSettings: com.mysql.cj.protocol.ServerSession serverSession>;
+
+        $r65 = interfaceinvoke $r64.<com.mysql.cj.protocol.ServerSession: com.mysql.cj.ServerVersion getServerVersion()>();
+
+        r88 = virtualinvoke r0.<com.mysql.cj.NativeCharsetSettings: java.lang.String getMysqlCharsetForJavaEncoding(java.lang.String,com.mysql.cj.ServerVersion)>($r66, $r65);
+
+        goto label10;
+
+     label05:
+        $z0 = staticinvoke <com.mysql.cj.util.StringUtils: boolean isNullOrEmpty(java.lang.String)>(r6);
+
+        if $z0 != 0 goto label08;
+
+        $r52 = r0.<com.mysql.cj.NativeCharsetSettings: com.mysql.cj.protocol.ServerSession serverSession>;
+
+        $r53 = interfaceinvoke $r52.<com.mysql.cj.protocol.ServerSession: com.mysql.cj.protocol.ServerCapabilities getCapabilities()>();
+
+        $r55 = interfaceinvoke $r53.<com.mysql.cj.protocol.ServerCapabilities: com.mysql.cj.ServerVersion getServerVersion()>();
+
+        $r136 = new com.mysql.cj.ServerVersion;
+
+        specialinvoke $r136.<com.mysql.cj.ServerVersion: void <init>(int,int,int)>(8, 0, 1);
+
+        $z9 = virtualinvoke $r55.<com.mysql.cj.ServerVersion: boolean meetsMinimum(com.mysql.cj.ServerVersion)>($r136);
+
+        if $z9 == false goto label06;
+
+        $r62 = staticinvoke <java.lang.Integer: java.lang.Integer valueOf(int)>(255);
+
+        r0.<com.mysql.cj.NativeCharsetSettings: java.lang.Integer sessionCollationIndex> = $r62;
+
+        r86 = "utf8mb4_0900_ai_ci";
+
+        goto label07;
+
+     label06:
+        $r56 = staticinvoke <java.lang.Integer: java.lang.Integer valueOf(int)>(45);
+
+        r0.<com.mysql.cj.NativeCharsetSettings: java.lang.Integer sessionCollationIndex> = $r56;
+
+        r86 = "utf8mb4_general_ci";
+
+     label07:
+        $r137 = new java.lang.StringBuilder;
+
+        specialinvoke $r137.<java.lang.StringBuilder: void <init>()>();
+
+        $r60 = virtualinvoke $r137.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(" COLLATE ");
+
+        $r58 = r0.<com.mysql.cj.NativeCharsetSettings: java.lang.Integer sessionCollationIndex>;
+
+        $r59 = virtualinvoke r0.<com.mysql.cj.NativeCharsetSettings: java.lang.String getCollationNameForCollationIndex(java.lang.Integer)>($r58);
+
+        $r61 = virtualinvoke $r60.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r59);
+
+        r89 = virtualinvoke $r61.<java.lang.StringBuilder: java.lang.String toString()>();
+
+     label08:
+        $r94 = r0.<com.mysql.cj.NativeCharsetSettings: java.lang.Integer sessionCollationIndex>;
+
+        $r95 = virtualinvoke r0.<com.mysql.cj.NativeCharsetSettings: java.lang.String getJavaEncodingForCollationIndex(java.lang.Integer,java.lang.String)>($r94, r87);
+
+        r87 = $r95;
+
+        if $r95 != null goto label09;
+
+        $r45 = newarray (java.lang.Object)[1];
+
+        $r46 = r0.<com.mysql.cj.NativeCharsetSettings: java.lang.Integer sessionCollationIndex>;
+
+        $r47 = virtualinvoke $r46.<java.lang.Integer: java.lang.String toString()>();
+
+        $r45[0] = $r47;
+
+        $r50 = staticinvoke <com.mysql.cj.Messages: java.lang.String getString(java.lang.String,java.lang.Object[])>("Connection.5", $r45);
+
+        $r48 = r0.<com.mysql.cj.NativeCharsetSettings: com.mysql.cj.NativeSession session>;
+
+        $r49 = virtualinvoke $r48.<com.mysql.cj.NativeSession: com.mysql.cj.exceptions.ExceptionInterceptor getExceptionInterceptor()>();
+
+        $r51 = staticinvoke <com.mysql.cj.exceptions.ExceptionFactory: com.mysql.cj.exceptions.CJException createException(java.lang.String,com.mysql.cj.exceptions.ExceptionInterceptor)>($r50, $r49);
+
+        throw $r51;
+
+     label09:
+        $r7 = r0.<com.mysql.cj.NativeCharsetSettings: java.lang.Integer sessionCollationIndex>;
+
+        r88 = virtualinvoke r0.<com.mysql.cj.NativeCharsetSettings: java.lang.String getMysqlCharsetNameForCollationIndex(java.lang.Integer)>($r7);
+
+     label10:
+        goto label12;
+
+     label11:
+        $r79 := @caughtexception;
+
+        $r80 = newarray (java.lang.Object)[1];
+
+        $r81 = r0.<com.mysql.cj.NativeCharsetSettings: java.lang.Integer sessionCollationIndex>;
+
+        $r80[0] = $r81;
+
+        $r84 = staticinvoke <com.mysql.cj.Messages: java.lang.String getString(java.lang.String,java.lang.Object[])>("Connection.6", $r80);
+
+        $r82 = r0.<com.mysql.cj.NativeCharsetSettings: com.mysql.cj.NativeSession session>;
+
+        $r83 = virtualinvoke $r82.<com.mysql.cj.NativeSession: com.mysql.cj.exceptions.ExceptionInterceptor getExceptionInterceptor()>();
+
+        $r85 = staticinvoke <com.mysql.cj.exceptions.ExceptionFactory: com.mysql.cj.exceptions.CJException createException(java.lang.String,com.mysql.cj.exceptions.ExceptionInterceptor)>($r84, $r83);
+
+        throw $r85;
+
+     label12:
+        $r8 = r0.<com.mysql.cj.NativeCharsetSettings: com.mysql.cj.conf.RuntimeProperty characterEncoding>;
+
+        interfaceinvoke $r8.<com.mysql.cj.conf.RuntimeProperty: void setValue(java.lang.Object)>(r87);
+
+        if r88 == null goto label20;
+
+        $z5 = specialinvoke r0.<com.mysql.cj.NativeCharsetSettings: boolean characterSetNamesMatches(java.lang.String)>(r88);
+
+        if $z5 != 0 goto label13;
+
+        $z12 = 1;
+
+        goto label14;
+
+     label13:
+        $z12 = 0;
+
+     label14:
+        z13 = $z12;
+
+        $i1 = virtualinvoke r89.<java.lang.String: int length()>();
+
+        if $i1 <= 0 goto label15;
+
+        $r43 = r0.<com.mysql.cj.NativeCharsetSettings: com.mysql.cj.protocol.ServerSession serverSession>;
+
+        $r44 = interfaceinvoke $r43.<com.mysql.cj.protocol.ServerSession: java.lang.String getServerVariable(java.lang.String)>("collation_connection");
+
+        $z8 = virtualinvoke r86.<java.lang.String: boolean equalsIgnoreCase(java.lang.String)>($r44);
+
+        if $z8 != 0 goto label15;
+
+        $z14 = 1;
+
+        goto label16;
+
+     label15:
+        $z14 = 0;
+
+     label16:
+        if z6 != 0 goto label17;
+
+        if z13 != 0 goto label17;
+
+        if $z14 == false goto label20;
+
+     label17:
+        $r96 = r0.<com.mysql.cj.NativeCharsetSettings: com.mysql.cj.NativeSession session>;
+
+        $r97 = virtualinvoke $r96.<com.mysql.cj.NativeSession: com.mysql.cj.protocol.a.NativeProtocol getProtocol()>();
+
+        $r98 = specialinvoke r0.<com.mysql.cj.NativeCharsetSettings: com.mysql.cj.protocol.a.NativeMessageBuilder getCommandBuilder()>();
+
+        $r138 = new java.lang.StringBuilder;
+
+        specialinvoke $r138.<java.lang.StringBuilder: void <init>()>();
+
+        $r100 = virtualinvoke $r138.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("SET NAMES ");
+
+        $r101 = virtualinvoke $r100.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r88);
+
+        $r102 = virtualinvoke $r101.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r89);
+
+        $r103 = virtualinvoke $r102.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        $r104 = virtualinvoke $r98.<com.mysql.cj.protocol.a.NativeMessageBuilder: com.mysql.cj.protocol.a.NativePacketPayload buildComQuery(com.mysql.cj.protocol.a.NativePacketPayload,java.lang.String)>(null, $r103);
+
+        virtualinvoke $r97.<com.mysql.cj.protocol.a.NativeProtocol: com.mysql.cj.protocol.a.NativePacketPayload sendCommand(com.mysql.cj.protocol.Message,boolean,int)>($r104, 0, 0);
+
+        $r105 = r0.<com.mysql.cj.NativeCharsetSettings: com.mysql.cj.protocol.ServerSession serverSession>;
+
+        $r106 = interfaceinvoke $r105.<com.mysql.cj.protocol.ServerSession: java.util.Map getServerVariables()>();
+
+        interfaceinvoke $r106.<java.util.Map: java.lang.Object put(java.lang.Object,java.lang.Object)>("character_set_client", r88);
+
+        $r107 = r0.<com.mysql.cj.NativeCharsetSettings: com.mysql.cj.protocol.ServerSession serverSession>;
+
+        $r108 = interfaceinvoke $r107.<com.mysql.cj.protocol.ServerSession: java.util.Map getServerVariables()>();
+
+        interfaceinvoke $r108.<java.util.Map: java.lang.Object put(java.lang.Object,java.lang.Object)>("character_set_connection", r88);
+
+        $i6 = virtualinvoke r89.<java.lang.String: int length()>();
+
+        if $i6 <= 0 goto label18;
+
+        $r41 = r0.<com.mysql.cj.NativeCharsetSettings: com.mysql.cj.protocol.ServerSession serverSession>;
+
+        $r42 = interfaceinvoke $r41.<com.mysql.cj.protocol.ServerSession: java.util.Map getServerVariables()>();
+
+        interfaceinvoke $r42.<java.util.Map: java.lang.Object put(java.lang.Object,java.lang.Object)>("collation_connection", r86);
+
+        goto label20;
+
+     label18:
+        i7 = virtualinvoke r0.<com.mysql.cj.NativeCharsetSettings: int getCollationIndexForMysqlCharsetName(java.lang.String)>(r88);
+
+        if i7 != 255 goto label19;
+
+        $r37 = r0.<com.mysql.cj.NativeCharsetSettings: com.mysql.cj.protocol.ServerSession serverSession>;
+
+        $r38 = interfaceinvoke $r37.<com.mysql.cj.protocol.ServerSession: com.mysql.cj.protocol.ServerCapabilities getCapabilities()>();
+
+        $r40 = interfaceinvoke $r38.<com.mysql.cj.protocol.ServerCapabilities: com.mysql.cj.ServerVersion getServerVersion()>();
+
+        $r139 = new com.mysql.cj.ServerVersion;
+
+        specialinvoke $r139.<com.mysql.cj.ServerVersion: void <init>(int,int,int)>(8, 0, 1);
+
+        $z7 = virtualinvoke $r40.<com.mysql.cj.ServerVersion: boolean meetsMinimum(com.mysql.cj.ServerVersion)>($r139);
+
+        if $z7 != 0 goto label19;
+
+        i7 = 45;
+
+     label19:
+        $r109 = r0.<com.mysql.cj.NativeCharsetSettings: com.mysql.cj.protocol.ServerSession serverSession>;
+
+        $r110 = interfaceinvoke $r109.<com.mysql.cj.protocol.ServerSession: java.util.Map getServerVariables()>();
+
+        $r111 = staticinvoke <java.lang.Integer: java.lang.Integer valueOf(int)>(i7);
+
+        $r112 = virtualinvoke r0.<com.mysql.cj.NativeCharsetSettings: java.lang.String getCollationNameForCollationIndex(java.lang.Integer)>($r111);
+
+        interfaceinvoke $r110.<java.util.Map: java.lang.Object put(java.lang.Object,java.lang.Object)>("collation_connection", $r112);
+
+     label20:
+        $r113 = r0.<com.mysql.cj.NativeCharsetSettings: com.mysql.cj.protocol.ServerSession serverSession>;
+
+        $r114 = interfaceinvoke $r113.<com.mysql.cj.protocol.ServerSession: java.lang.String getServerVariable(java.lang.String)>("character_set_results");
+
+        $r115 = r0.<com.mysql.cj.NativeCharsetSettings: com.mysql.cj.conf.RuntimeProperty characterSetResults>;
+
+        $r116 = interfaceinvoke $r115.<com.mysql.cj.conf.RuntimeProperty: java.lang.Object getValue()>();
+
+        $r117 = (java.lang.String) $r116;
+
+        $z15 = staticinvoke <com.mysql.cj.util.StringUtils: boolean isNullOrEmpty(java.lang.String)>($r117);
+
+        if $z15 != 0 goto label21;
+
+        $r16 = "null";
+
+        $z3 = virtualinvoke $r16.<java.lang.String: boolean equalsIgnoreCase(java.lang.String)>($r117);
+
+        if $z3 == false goto label25;
+
+     label21:
+        $z1 = staticinvoke <com.mysql.cj.util.StringUtils: boolean isNullOrEmpty(java.lang.String)>($r114);
+
+        if $z1 != 0 goto label22;
+
+        $r9 = "NULL";
+
+        $z2 = virtualinvoke $r9.<java.lang.String: boolean equalsIgnoreCase(java.lang.String)>($r114);
+
+        if $z2 != 0 goto label22;
+
+        $r10 = r0.<com.mysql.cj.NativeCharsetSettings: com.mysql.cj.NativeSession session>;
+
+        $r13 = virtualinvoke $r10.<com.mysql.cj.NativeSession: com.mysql.cj.protocol.a.NativeProtocol getProtocol()>();
+
+        $r11 = specialinvoke r0.<com.mysql.cj.NativeCharsetSettings: com.mysql.cj.protocol.a.NativeMessageBuilder getCommandBuilder()>();
+
+        $r12 = virtualinvoke $r11.<com.mysql.cj.protocol.a.NativeMessageBuilder: com.mysql.cj.protocol.a.NativePacketPayload buildComQuery(com.mysql.cj.protocol.a.NativePacketPayload,java.lang.String)>(null, "SET character_set_results = NULL");
+
+        virtualinvoke $r13.<com.mysql.cj.protocol.a.NativeProtocol: com.mysql.cj.protocol.a.NativePacketPayload sendCommand(com.mysql.cj.protocol.Message,boolean,int)>($r12, 0, 0);
+
+        $r14 = r0.<com.mysql.cj.NativeCharsetSettings: com.mysql.cj.protocol.ServerSession serverSession>;
+
+        $r15 = interfaceinvoke $r14.<com.mysql.cj.protocol.ServerSession: java.util.Map getServerVariables()>();
+
+        interfaceinvoke $r15.<java.util.Map: java.lang.Object put(java.lang.Object,java.lang.Object)>("character_set_results", null);
+
+     label22:
+        $r118 = r0.<com.mysql.cj.NativeCharsetSettings: com.mysql.cj.protocol.ServerSession serverSession>;
+
+        $r119 = interfaceinvoke $r118.<com.mysql.cj.protocol.ServerSession: java.lang.String getServerVariable(java.lang.String)>("character_set_system");
+
+        if $r119 == null goto label23;
+
+        $r120 = virtualinvoke r0.<com.mysql.cj.NativeCharsetSettings: java.lang.String getJavaEncodingForMysqlCharset(java.lang.String)>($r119);
+
+        goto label24;
+
+     label23:
+        $r120 = "UTF-8";
+
+     label24:
+        r0.<com.mysql.cj.NativeCharsetSettings: java.lang.String metadataEncoding> = $r120;
+
+        r0.<com.mysql.cj.NativeCharsetSettings: java.lang.String errorMessageEncoding> = "UTF-8";
+
+        goto label28;
+
+     label25:
+        $r17 = <java.util.Locale: java.util.Locale ENGLISH>;
+
+        $r20 = virtualinvoke $r117.<java.lang.String: java.lang.String toUpperCase(java.util.Locale)>($r17);
+
+        $r18 = r0.<com.mysql.cj.NativeCharsetSettings: com.mysql.cj.protocol.ServerSession serverSession>;
+
+        $r19 = interfaceinvoke $r18.<com.mysql.cj.protocol.ServerSession: com.mysql.cj.ServerVersion getServerVersion()>();
+
+        r121 = virtualinvoke r0.<com.mysql.cj.NativeCharsetSettings: java.lang.String getMysqlCharsetForJavaEncoding(java.lang.String,com.mysql.cj.ServerVersion)>($r20, $r19);
+
+        if r121 != null goto label26;
+
+        $r31 = newarray (java.lang.Object)[1];
+
+        $r31[0] = $r117;
+
+        $r34 = staticinvoke <com.mysql.cj.Messages: java.lang.String getString(java.lang.String,java.lang.Object[])>("Connection.7", $r31);
+
+        $r32 = r0.<com.mysql.cj.NativeCharsetSettings: com.mysql.cj.NativeSession session>;
+
+        $r33 = virtualinvoke $r32.<com.mysql.cj.NativeSession: com.mysql.cj.exceptions.ExceptionInterceptor getExceptionInterceptor()>();
+
+        $r35 = staticinvoke <com.mysql.cj.exceptions.ExceptionFactory: com.mysql.cj.exceptions.CJException createException(java.lang.Class,java.lang.String,com.mysql.cj.exceptions.ExceptionInterceptor)>(class "Lcom/mysql/cj/exceptions/WrongArgumentException;", $r34, $r33);
+
+        $r36 = (com.mysql.cj.exceptions.WrongArgumentException) $r35;
+
+        throw $r36;
+
+     label26:
+        $z4 = virtualinvoke r121.<java.lang.String: boolean equalsIgnoreCase(java.lang.String)>($r114);
+
+        if $z4 != 0 goto label27;
+
+        $r21 = r0.<com.mysql.cj.NativeCharsetSettings: com.mysql.cj.NativeSession session>;
+
+        $r28 = virtualinvoke $r21.<com.mysql.cj.NativeSession: com.mysql.cj.protocol.a.NativeProtocol getProtocol()>();
+
+        $r26 = specialinvoke r0.<com.mysql.cj.NativeCharsetSettings: com.mysql.cj.protocol.a.NativeMessageBuilder getCommandBuilder()>();
+
+        $r140 = new java.lang.StringBuilder;
+
+        specialinvoke $r140.<java.lang.StringBuilder: void <init>()>();
+
+        $r23 = virtualinvoke $r140.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("SET character_set_results = ");
+
+        $r24 = virtualinvoke $r23.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r121);
+
+        $r25 = virtualinvoke $r24.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        $r27 = virtualinvoke $r26.<com.mysql.cj.protocol.a.NativeMessageBuilder: com.mysql.cj.protocol.a.NativePacketPayload buildComQuery(com.mysql.cj.protocol.a.NativePacketPayload,java.lang.String)>(null, $r25);
+
+        virtualinvoke $r28.<com.mysql.cj.protocol.a.NativeProtocol: com.mysql.cj.protocol.a.NativePacketPayload sendCommand(com.mysql.cj.protocol.Message,boolean,int)>($r27, 0, 0);
+
+        $r29 = r0.<com.mysql.cj.NativeCharsetSettings: com.mysql.cj.protocol.ServerSession serverSession>;
+
+        $r30 = interfaceinvoke $r29.<com.mysql.cj.protocol.ServerSession: java.util.Map getServerVariables()>();
+
+        interfaceinvoke $r30.<java.util.Map: java.lang.Object put(java.lang.Object,java.lang.Object)>("character_set_results", r121);
+
+     label27:
+        r0.<com.mysql.cj.NativeCharsetSettings: java.lang.String metadataEncoding> = $r117;
+
+        r0.<com.mysql.cj.NativeCharsetSettings: java.lang.String errorMessageEncoding> = $r117;
+
+     label28:
+        $r122 = r0.<com.mysql.cj.NativeCharsetSettings: java.lang.String metadataEncoding>;
+
+        $r123 = r0.<com.mysql.cj.NativeCharsetSettings: com.mysql.cj.protocol.ServerSession serverSession>;
+
+        $r124 = interfaceinvoke $r123.<com.mysql.cj.protocol.ServerSession: com.mysql.cj.ServerVersion getServerVersion()>();
+
+        $i8 = virtualinvoke r0.<com.mysql.cj.NativeCharsetSettings: int getCollationIndexForJavaEncoding(java.lang.String,com.mysql.cj.ServerVersion)>($r122, $r124);
+
+        r0.<com.mysql.cj.NativeCharsetSettings: int metadataCollationIndex> = $i8;
+
+        specialinvoke r0.<com.mysql.cj.NativeCharsetSettings: void checkForCharsetMismatch()>();
+
+     label29:
+        $r125 = r0.<com.mysql.cj.NativeCharsetSettings: com.mysql.cj.conf.RuntimeProperty characterEncoding>;
+
+        $r126 = interfaceinvoke $r125.<com.mysql.cj.conf.RuntimeProperty: java.lang.Object getValue()>();
+
+        $r127 = (java.lang.String) $r126;
+
+        $r128 = staticinvoke <java.nio.charset.Charset: java.nio.charset.Charset forName(java.lang.String)>($r127);
+
+        $r129 = virtualinvoke $r128.<java.nio.charset.Charset: java.nio.charset.CharsetEncoder newEncoder()>();
+
+        $r130 = staticinvoke <java.nio.CharBuffer: java.nio.CharBuffer allocate(int)>(1);
+
+        $r131 = staticinvoke <java.nio.ByteBuffer: java.nio.ByteBuffer allocate(int)>(1);
+
+        virtualinvoke $r130.<java.nio.CharBuffer: java.nio.CharBuffer put(java.lang.String)>("\u00a5");
+
+        virtualinvoke $r130.<java.nio.CharBuffer: java.nio.Buffer position(int)>(0);
+
+        virtualinvoke $r129.<java.nio.charset.CharsetEncoder: java.nio.charset.CoderResult encode(java.nio.CharBuffer,java.nio.ByteBuffer,boolean)>($r130, $r131, 1);
+
+        $b9 = virtualinvoke $r131.<java.nio.ByteBuffer: byte get(int)>(0);
+
+        $i10 = (int) $b9;
+
+        if $i10 != 92 goto label30;
+
+        r0.<com.mysql.cj.NativeCharsetSettings: boolean requiresEscapingEncoder> = 1;
+
+        goto label31;
+
+     label30:
+        virtualinvoke $r130.<java.nio.CharBuffer: java.nio.Buffer clear()>();
+
+        virtualinvoke $r131.<java.nio.ByteBuffer: java.nio.Buffer clear()>();
+
+        virtualinvoke $r130.<java.nio.CharBuffer: java.nio.CharBuffer put(java.lang.String)>("\u20a9");
+
+        virtualinvoke $r130.<java.nio.CharBuffer: java.nio.Buffer position(int)>(0);
+
+        virtualinvoke $r129.<java.nio.charset.CharsetEncoder: java.nio.charset.CoderResult encode(java.nio.CharBuffer,java.nio.ByteBuffer,boolean)>($r130, $r131, 1);
+
+        $b0 = virtualinvoke $r131.<java.nio.ByteBuffer: byte get(int)>(0);
+
+        $i11 = (int) $b0;
+
+        if $i11 != 92 goto label31;
+
+        r0.<com.mysql.cj.NativeCharsetSettings: boolean requiresEscapingEncoder> = 1;
+
+     label31:
+        goto label34;
+
+     label32:
+        $r72 := @caughtexception;
+
+        $r73 = r0.<com.mysql.cj.NativeCharsetSettings: com.mysql.cj.conf.RuntimeProperty characterEncoding>;
+
+        $r74 = interfaceinvoke $r73.<com.mysql.cj.conf.RuntimeProperty: java.lang.Object getValue()>();
+
+        $r75 = (java.lang.String) $r74;
+
+        r132 = staticinvoke <com.mysql.cj.util.StringUtils: byte[] getBytes(java.lang.String,java.lang.String)>("\u00a5", $r75);
+
+        $b4 = r132[0];
+
+        $i12 = (int) $b4;
+
+        if $i12 != 92 goto label33;
+
+        r0.<com.mysql.cj.NativeCharsetSettings: boolean requiresEscapingEncoder> = 1;
+
+        goto label34;
+
+     label33:
+        $r76 = r0.<com.mysql.cj.NativeCharsetSettings: com.mysql.cj.conf.RuntimeProperty characterEncoding>;
+
+        $r77 = interfaceinvoke $r76.<com.mysql.cj.conf.RuntimeProperty: java.lang.Object getValue()>();
+
+        $r78 = (java.lang.String) $r77;
+
+        r133 = staticinvoke <com.mysql.cj.util.StringUtils: byte[] getBytes(java.lang.String,java.lang.String)>("\u20a9", $r78);
+
+        $b5 = r133[0];
+
+        $i13 = (int) $b5;
+
+        if $i13 != 92 goto label34;
+
+        r0.<com.mysql.cj.NativeCharsetSettings: boolean requiresEscapingEncoder> = 1;
+
+     label34:
+        return;
+
+        catch java.lang.ArrayIndexOutOfBoundsException from label01 to label10 with label11;
+        catch java.nio.charset.UnsupportedCharsetException from label29 to label31 with label32;
+    }
+
+    private boolean characterSetNamesMatches(java.lang.String)
+    {
+        java.lang.String r0, $r3, r7, $r9, $r11, $r13;
+        boolean $z0, $z1, $z2, $z3, $z4, z5, $z8, $z9, $z10, $z11;
+        com.mysql.cj.protocol.ServerSession $r2, $r8, $r10, $r12;
+        java.util.Iterator r5;
+        java.util.List $r4;
+        com.mysql.cj.NativeCharsetSettings r1;
+        java.lang.Object $r6;
+
+        r1 := @this: com.mysql.cj.NativeCharsetSettings;
+
+        r0 := @parameter0: java.lang.String;
+
+        z5 = 0;
+
+        if r0 == null goto label7;
+
+        $r2 = r1.<com.mysql.cj.NativeCharsetSettings: com.mysql.cj.protocol.ServerSession serverSession>;
+
+        $r3 = interfaceinvoke $r2.<com.mysql.cj.protocol.ServerSession: java.lang.String getServerVariable(java.lang.String)>("character_set_client");
+
+        $z0 = virtualinvoke r0.<java.lang.String: boolean equalsIgnoreCase(java.lang.String)>($r3);
+
+        if $z0 == false goto label1;
+
+        $r12 = r1.<com.mysql.cj.NativeCharsetSettings: com.mysql.cj.protocol.ServerSession serverSession>;
+
+        $r13 = interfaceinvoke $r12.<com.mysql.cj.protocol.ServerSession: java.lang.String getServerVariable(java.lang.String)>("character_set_connection");
+
+        $z4 = virtualinvoke r0.<java.lang.String: boolean equalsIgnoreCase(java.lang.String)>($r13);
+
+        if $z4 == false goto label1;
+
+        $z11 = 1;
+
+        $z10 = 1;
+
+        goto label2;
+
+     label1:
+        $z11 = 0;
+
+        $z10 = 0;
+
+     label2:
+        z5 = $z11;
+
+        if $z10 != 0 goto label7;
+
+        $r4 = staticinvoke <com.mysql.cj.CharsetMapping: java.util.List getStaticMysqlCharsetAliasesByName(java.lang.String)>(r0);
+
+        if $r4 == null goto label7;
+
+        r5 = interfaceinvoke $r4.<java.util.List: java.util.Iterator iterator()>();
+
+     label3:
+        $z1 = interfaceinvoke r5.<java.util.Iterator: boolean hasNext()>();
+
+        if $z1 == false goto label7;
+
+        $r6 = interfaceinvoke r5.<java.util.Iterator: java.lang.Object next()>();
+
+        r7 = (java.lang.String) $r6;
+
+        $r8 = r1.<com.mysql.cj.NativeCharsetSettings: com.mysql.cj.protocol.ServerSession serverSession>;
+
+        $r9 = interfaceinvoke $r8.<com.mysql.cj.protocol.ServerSession: java.lang.String getServerVariable(java.lang.String)>("character_set_client");
+
+        $z2 = virtualinvoke r7.<java.lang.String: boolean equalsIgnoreCase(java.lang.String)>($r9);
+
+        if $z2 == false goto label4;
+
+        $r10 = r1.<com.mysql.cj.NativeCharsetSettings: com.mysql.cj.protocol.ServerSession serverSession>;
+
+        $r11 = interfaceinvoke $r10.<com.mysql.cj.protocol.ServerSession: java.lang.String getServerVariable(java.lang.String)>("character_set_connection");
+
+        $z3 = virtualinvoke r7.<java.lang.String: boolean equalsIgnoreCase(java.lang.String)>($r11);
+
+        if $z3 == false goto label4;
+
+        $z9 = 1;
+
+        $z8 = 1;
+
+        goto label5;
+
+     label4:
+        $z9 = 0;
+
+        $z8 = 0;
+
+     label5:
+        z5 = $z8;
+
+        if $z9 == false goto label6;
+
+        goto label7;
+
+     label6:
+        goto label3;
+
+     label7:
+        return z5;
+    }
+
+    public java.lang.String getServerDefaultCharset()
+    {
+        com.mysql.cj.protocol.ServerSession $r3;
+        com.mysql.cj.NativeCharsetSettings r0;
+        java.lang.String r2, $r4;
+        java.lang.Integer $r1;
+
+        r0 := @this: com.mysql.cj.NativeCharsetSettings;
+
+        $r1 = r0.<com.mysql.cj.NativeCharsetSettings: java.lang.Integer sessionCollationIndex>;
+
+        r2 = staticinvoke <com.mysql.cj.NativeCharsetSettings: java.lang.String getStaticMysqlCharsetNameForCollationIndex(java.lang.Integer)>($r1);
+
+        if r2 == null goto label1;
+
+        $r4 = r2;
+
+        goto label2;
+
+     label1:
+        $r3 = r0.<com.mysql.cj.NativeCharsetSettings: com.mysql.cj.protocol.ServerSession serverSession>;
+
+        $r4 = interfaceinvoke $r3.<com.mysql.cj.protocol.ServerSession: java.lang.String getServerVariable(java.lang.String)>("character_set_server");
+
+     label2:
+        return $r4;
+    }
+
+    public java.lang.String getErrorMessageEncoding()
+    {
+        java.lang.String $r1;
+        com.mysql.cj.NativeCharsetSettings r0;
+
+        r0 := @this: com.mysql.cj.NativeCharsetSettings;
+
+        $r1 = r0.<com.mysql.cj.NativeCharsetSettings: java.lang.String errorMessageEncoding>;
+
+        return $r1;
+    }
+
+    public java.lang.String getMetadataEncoding()
+    {
+        java.lang.String $r1;
+        com.mysql.cj.NativeCharsetSettings r0;
+
+        r0 := @this: com.mysql.cj.NativeCharsetSettings;
+
+        $r1 = r0.<com.mysql.cj.NativeCharsetSettings: java.lang.String metadataEncoding>;
+
+        return $r1;
+    }
+
+    public int getMetadataCollationIndex()
+    {
+        int $i0;
+        com.mysql.cj.NativeCharsetSettings r0;
+
+        r0 := @this: com.mysql.cj.NativeCharsetSettings;
+
+        $i0 = r0.<com.mysql.cj.NativeCharsetSettings: int metadataCollationIndex>;
+
+        return $i0;
+    }
+
+    public boolean getRequiresEscapingEncoder()
+    {
+        com.mysql.cj.NativeCharsetSettings r0;
+        boolean $z0;
+
+        r0 := @this: com.mysql.cj.NativeCharsetSettings;
+
+        $z0 = r0.<com.mysql.cj.NativeCharsetSettings: boolean requiresEscapingEncoder>;
+
+        return $z0;
+    }
+
+    public java.lang.String getPasswordCharacterEncoding()
+    {
+        java.lang.String $r2;
+        com.mysql.cj.NativeCharsetSettings r0;
+        java.lang.Integer $r1;
+
+        r0 := @this: com.mysql.cj.NativeCharsetSettings;
+
+        $r1 = r0.<com.mysql.cj.NativeCharsetSettings: java.lang.Integer sessionCollationIndex>;
+
+        $r2 = staticinvoke <com.mysql.cj.NativeCharsetSettings: java.lang.String getStaticJavaEncodingForCollationIndex(java.lang.Integer)>($r1);
+
+        return $r2;
+    }
+
+    private void buildCollationMapping()
+    {
+        java.lang.Integer $r72, $r73, $r78, $r79, $r127, $r128, $r129;
+        java.util.Map $r47, $r48, $r49, $r50, $r51, $r52, $r53, $r54, $r55, $r56, $r57, $r58, $r59, $r60, $r61, $r62, $r85, $r86, $r88, $r90, $r92, $r94, $r96, $r98, $r100, r109, r110, r111, r112, r113, r114, r115;
+        com.mysql.cj.NativeSession $r5, $r11, $r25, $r31, $r33, $r37, $r42, $r104;
+        com.mysql.cj.protocol.a.NativeMessageBuilder $r34;
+        java.io.IOException $r103;
+        java.util.Locale $r76, $r83;
+        com.mysql.cj.conf.RuntimeProperty $r8, $r14, $r28, $r44;
+        com.mysql.cj.protocol.a.NativeProtocol $r36, $r40;
+        com.mysql.cj.protocol.Resultset $r82;
+        com.mysql.cj.result.IntegerValueFactory $r143;
+        com.mysql.cj.MysqlCharset $r130;
+        java.util.HashSet $r134, $r142;
+        int i0, $i1, $i2, $i3, $i4, $i5, $i6, i7, i8, i9, i10, $i12;
+        java.lang.Boolean $r10, $r16, $r46;
+        com.mysql.cj.result.StringValueFactory $r145;
+        com.mysql.cj.protocol.Resultset$Type $r39;
+        com.mysql.cj.protocol.a.NativePacketPayload $r35, $r81;
+        com.mysql.cj.conf.HostInfo $r6;
+        java.lang.Object $r9, $r15, $r29, $r45, $r64, $r65, $r66, $r68, $r70, $r74, $r87, $r89, $r91, $r93, $r95, $r97, $r99, $r101, $r123;
+        com.mysql.cj.protocol.ResultsetRows $r122;
+        com.mysql.cj.exceptions.CJException $r107;
+        java.util.Set $r63, r116;
+        com.mysql.cj.protocol.a.ResultsetFactory $r144;
+        com.mysql.cj.result.Row $r124;
+        com.mysql.cj.NativeCharsetSettings r4;
+        java.lang.Throwable $r102, $r108;
+        java.lang.String r7, r75, $r77, $r80, $r84, $r106, r117, r119, r120, r121, r125, r126;
+        java.lang.Number $r67, $r69, $r71;
+        boolean $z0, $z1, $z2, z3, $z4, $z5, $z6;
+        com.mysql.cj.exceptions.ExceptionInterceptor $r105;
+        java.lang.String[] r118;
+        java.util.HashMap $r131, $r132, $r133, $r135, $r136, $r137, $r138, $r139, $r140, $r141;
+        com.mysql.cj.conf.PropertySet $r13, $r27, $r32, $r43;
+        com.mysql.cj.conf.PropertyKey $r12, $r26;
+
+        r4 := @this: com.mysql.cj.NativeCharsetSettings;
+
+        r109 = null;
+
+        r110 = null;
+
+        r111 = null;
+
+        r112 = null;
+
+        $r131 = new java.util.HashMap;
+
+        specialinvoke $r131.<java.util.HashMap: void <init>()>();
+
+        r113 = $r131;
+
+        $r132 = new java.util.HashMap;
+
+        specialinvoke $r132.<java.util.HashMap: void <init>()>();
+
+        r114 = $r132;
+
+        $r133 = new java.util.HashMap;
+
+        specialinvoke $r133.<java.util.HashMap: void <init>()>();
+
+        r115 = $r133;
+
+        $r134 = new java.util.HashSet;
+
+        specialinvoke $r134.<java.util.HashSet: void <init>()>();
+
+        r116 = $r134;
+
+        $r5 = r4.<com.mysql.cj.NativeCharsetSettings: com.mysql.cj.NativeSession session>;
+
+        $r6 = virtualinvoke $r5.<com.mysql.cj.NativeSession: com.mysql.cj.conf.HostInfo getHostInfo()>();
+
+        r7 = virtualinvoke $r6.<com.mysql.cj.conf.HostInfo: java.lang.String getDatabaseUrl()>();
+
+        $r8 = r4.<com.mysql.cj.NativeCharsetSettings: com.mysql.cj.conf.RuntimeProperty cacheServerConfiguration>;
+
+        $r9 = interfaceinvoke $r8.<com.mysql.cj.conf.RuntimeProperty: java.lang.Object getValue()>();
+
+        $r10 = (java.lang.Boolean) $r9;
+
+        $z0 = virtualinvoke $r10.<java.lang.Boolean: boolean booleanValue()>();
+
+        if $z0 == false goto label05;
+
+        $r85 = <com.mysql.cj.NativeCharsetSettings: java.util.Map customCollationIndexToCharsetNameByUrl>;
+
+        entermonitor $r85;
+
+     label01:
+        $r86 = <com.mysql.cj.NativeCharsetSettings: java.util.Map customCollationIndexToCollationNameByUrl>;
+
+        $r87 = interfaceinvoke $r86.<java.util.Map: java.lang.Object get(java.lang.Object)>(r7);
+
+        r109 = (java.util.Map) $r87;
+
+        $r88 = <com.mysql.cj.NativeCharsetSettings: java.util.Map customCollationNameToCollationIndexByUrl>;
+
+        $r89 = interfaceinvoke $r88.<java.util.Map: java.lang.Object get(java.lang.Object)>(r7);
+
+        r110 = (java.util.Map) $r89;
+
+        $r90 = <com.mysql.cj.NativeCharsetSettings: java.util.Map customCollationIndexToCharsetNameByUrl>;
+
+        $r91 = interfaceinvoke $r90.<java.util.Map: java.lang.Object get(java.lang.Object)>(r7);
+
+        r111 = (java.util.Map) $r91;
+
+        $r92 = <com.mysql.cj.NativeCharsetSettings: java.util.Map customCharsetNameToMblenByUrl>;
+
+        $r93 = interfaceinvoke $r92.<java.util.Map: java.lang.Object get(java.lang.Object)>(r7);
+
+        r112 = (java.util.Map) $r93;
+
+        $r94 = <com.mysql.cj.NativeCharsetSettings: java.util.Map customCharsetNameToJavaEncodingByUrl>;
+
+        $r95 = interfaceinvoke $r94.<java.util.Map: java.lang.Object get(java.lang.Object)>(r7);
+
+        r113 = (java.util.Map) $r95;
+
+        $r96 = <com.mysql.cj.NativeCharsetSettings: java.util.Map customJavaEncodingUcToCharsetNameByUrl>;
+
+        $r97 = interfaceinvoke $r96.<java.util.Map: java.lang.Object get(java.lang.Object)>(r7);
+
+        r114 = (java.util.Map) $r97;
+
+        $r98 = <com.mysql.cj.NativeCharsetSettings: java.util.Map customCharsetNameToCollationIndexByUrl>;
+
+        $r99 = interfaceinvoke $r98.<java.util.Map: java.lang.Object get(java.lang.Object)>(r7);
+
+        r115 = (java.util.Map) $r99;
+
+        $r100 = <com.mysql.cj.NativeCharsetSettings: java.util.Map customMultibyteEncodingsByUrl>;
+
+        $r101 = interfaceinvoke $r100.<java.util.Map: java.lang.Object get(java.lang.Object)>(r7);
+
+        r116 = (java.util.Set) $r101;
+
+        exitmonitor $r85;
+
+     label02:
+        goto label05;
+
+     label03:
+        $r108 := @caughtexception;
+
+        exitmonitor $r85;
+
+     label04:
+        throw $r108;
+
+     label05:
+        if r111 != null goto label24;
+
+        $r11 = r4.<com.mysql.cj.NativeCharsetSettings: com.mysql.cj.NativeSession session>;
+
+        $r13 = virtualinvoke $r11.<com.mysql.cj.NativeSession: com.mysql.cj.conf.PropertySet getPropertySet()>();
+
+        $r12 = <com.mysql.cj.conf.PropertyKey: com.mysql.cj.conf.PropertyKey detectCustomCollations>;
+
+        $r14 = interfaceinvoke $r13.<com.mysql.cj.conf.PropertySet: com.mysql.cj.conf.RuntimeProperty getBooleanProperty(com.mysql.cj.conf.PropertyKey)>($r12);
+
+        $r15 = interfaceinvoke $r14.<com.mysql.cj.conf.RuntimeProperty: java.lang.Object getValue()>();
+
+        $r16 = (java.lang.Boolean) $r15;
+
+        $z1 = virtualinvoke $r16.<java.lang.Boolean: boolean booleanValue()>();
+
+        if $z1 == false goto label24;
+
+        $r135 = new java.util.HashMap;
+
+        specialinvoke $r135.<java.util.HashMap: void <init>()>();
+
+        r109 = $r135;
+
+        $r136 = new java.util.HashMap;
+
+        specialinvoke $r136.<java.util.HashMap: void <init>()>();
+
+        r110 = $r136;
+
+        $r137 = new java.util.HashMap;
+
+        specialinvoke $r137.<java.util.HashMap: void <init>()>();
+
+        r111 = $r137;
+
+        $r138 = new java.util.HashMap;
+
+        specialinvoke $r138.<java.util.HashMap: void <init>()>();
+
+        r112 = $r138;
+
+        $r139 = new java.util.HashMap;
+
+        specialinvoke $r139.<java.util.HashMap: void <init>()>();
+
+        r113 = $r139;
+
+        $r140 = new java.util.HashMap;
+
+        specialinvoke $r140.<java.util.HashMap: void <init>()>();
+
+        r114 = $r140;
+
+        $r141 = new java.util.HashMap;
+
+        specialinvoke $r141.<java.util.HashMap: void <init>()>();
+
+        r115 = $r141;
+
+        $r142 = new java.util.HashSet;
+
+        specialinvoke $r142.<java.util.HashSet: void <init>()>();
+
+        r116 = $r142;
+
+        $r25 = r4.<com.mysql.cj.NativeCharsetSettings: com.mysql.cj.NativeSession session>;
+
+        $r27 = virtualinvoke $r25.<com.mysql.cj.NativeSession: com.mysql.cj.conf.PropertySet getPropertySet()>();
+
+        $r26 = <com.mysql.cj.conf.PropertyKey: com.mysql.cj.conf.PropertyKey customCharsetMapping>;
+
+        $r28 = interfaceinvoke $r27.<com.mysql.cj.conf.PropertySet: com.mysql.cj.conf.RuntimeProperty getStringProperty(com.mysql.cj.conf.PropertyKey)>($r26);
+
+        $r29 = interfaceinvoke $r28.<com.mysql.cj.conf.RuntimeProperty: java.lang.Object getValue()>();
+
+        r117 = (java.lang.String) $r29;
+
+        if r117 == null goto label08;
+
+        r118 = virtualinvoke r117.<java.lang.String: java.lang.String[] split(java.lang.String)>(",");
+
+        i7 = lengthof r118;
+
+        i8 = 0;
+
+     label06:
+        if i8 >= i7 goto label08;
+
+        r119 = r118[i8];
+
+        i9 = virtualinvoke r119.<java.lang.String: int indexOf(java.lang.String)>(":");
+
+        if i9 <= 0 goto label07;
+
+        $i5 = i9 + 1;
+
+        $i4 = virtualinvoke r119.<java.lang.String: int length()>();
+
+        if $i5 >= $i4 goto label07;
+
+        r120 = virtualinvoke r119.<java.lang.String: java.lang.String substring(int,int)>(0, i9);
+
+        $i6 = i9 + 1;
+
+        r121 = virtualinvoke r119.<java.lang.String: java.lang.String substring(int)>($i6);
+
+        interfaceinvoke $r139.<java.util.Map: java.lang.Object put(java.lang.Object,java.lang.Object)>(r120, r121);
+
+        $r83 = <java.util.Locale: java.util.Locale ENGLISH>;
+
+        $r84 = virtualinvoke r121.<java.lang.String: java.lang.String toUpperCase(java.util.Locale)>($r83);
+
+        interfaceinvoke $r140.<java.util.Map: java.lang.Object put(java.lang.Object,java.lang.Object)>($r84, r120);
+
+     label07:
+        i8 = i8 + 1;
+
+        goto label06;
+
+     label08:
+        $r143 = new com.mysql.cj.result.IntegerValueFactory;
+
+        $r31 = r4.<com.mysql.cj.NativeCharsetSettings: com.mysql.cj.NativeSession session>;
+
+        $r32 = virtualinvoke $r31.<com.mysql.cj.NativeSession: com.mysql.cj.conf.PropertySet getPropertySet()>();
+
+        specialinvoke $r143.<com.mysql.cj.result.IntegerValueFactory: void <init>(com.mysql.cj.conf.PropertySet)>($r32);
+
+     label09:
+        $r33 = r4.<com.mysql.cj.NativeCharsetSettings: com.mysql.cj.NativeSession session>;
+
+        $r36 = virtualinvoke $r33.<com.mysql.cj.NativeSession: com.mysql.cj.protocol.a.NativeProtocol getProtocol()>();
+
+        $r34 = specialinvoke r4.<com.mysql.cj.NativeCharsetSettings: com.mysql.cj.protocol.a.NativeMessageBuilder getCommandBuilder()>();
+
+        $r35 = virtualinvoke $r34.<com.mysql.cj.protocol.a.NativeMessageBuilder: com.mysql.cj.protocol.a.NativePacketPayload buildComQuery(com.mysql.cj.protocol.a.NativePacketPayload,java.lang.String)>(null, "SELECT c.COLLATION_NAME, c.CHARACTER_SET_NAME, c.ID, cs.MAXLEN, c.IS_DEFAULT=\'Yes\' from INFORMATION_SCHEMA.COLLATIONS AS c LEFT JOIN INFORMATION_SCHEMA.CHARACTER_SETS AS cs ON cs.CHARACTER_SET_NAME=c.CHARACTER_SET_NAME");
+
+        $r81 = virtualinvoke $r36.<com.mysql.cj.protocol.a.NativeProtocol: com.mysql.cj.protocol.a.NativePacketPayload sendCommand(com.mysql.cj.protocol.Message,boolean,int)>($r35, 0, 0);
+
+        $r37 = r4.<com.mysql.cj.NativeCharsetSettings: com.mysql.cj.NativeSession session>;
+
+        $r40 = virtualinvoke $r37.<com.mysql.cj.NativeSession: com.mysql.cj.protocol.a.NativeProtocol getProtocol()>();
+
+        $r144 = new com.mysql.cj.protocol.a.ResultsetFactory;
+
+        $r39 = <com.mysql.cj.protocol.Resultset$Type: com.mysql.cj.protocol.Resultset$Type FORWARD_ONLY>;
+
+        specialinvoke $r144.<com.mysql.cj.protocol.a.ResultsetFactory: void <init>(com.mysql.cj.protocol.Resultset$Type,com.mysql.cj.protocol.Resultset$Concurrency)>($r39, null);
+
+        $i12 = (int) -1;
+
+        $r82 = virtualinvoke $r40.<com.mysql.cj.protocol.a.NativeProtocol: com.mysql.cj.protocol.Resultset readAllResults(int,boolean,com.mysql.cj.protocol.a.NativePacketPayload,boolean,com.mysql.cj.protocol.ColumnDefinition,com.mysql.cj.protocol.ProtocolEntityFactory)>($i12, 0, $r81, 0, null, $r144);
+
+        $r145 = new com.mysql.cj.result.StringValueFactory;
+
+        $r42 = r4.<com.mysql.cj.NativeCharsetSettings: com.mysql.cj.NativeSession session>;
+
+        $r43 = virtualinvoke $r42.<com.mysql.cj.NativeSession: com.mysql.cj.conf.PropertySet getPropertySet()>();
+
+        specialinvoke $r145.<com.mysql.cj.result.StringValueFactory: void <init>(com.mysql.cj.conf.PropertySet)>($r43);
+
+     label10:
+        $r122 = interfaceinvoke $r82.<com.mysql.cj.protocol.Resultset: com.mysql.cj.protocol.ResultsetRows getRows()>();
+
+        $r123 = interfaceinvoke $r122.<com.mysql.cj.protocol.ResultsetRows: java.lang.Object next()>();
+
+        $r124 = (com.mysql.cj.result.Row) $r123;
+
+        if $r124 == null goto label17;
+
+        $r64 = interfaceinvoke $r124.<com.mysql.cj.result.Row: java.lang.Object getValue(int,com.mysql.cj.result.ValueFactory)>(0, $r145);
+
+        r125 = (java.lang.String) $r64;
+
+        $r65 = interfaceinvoke $r124.<com.mysql.cj.result.Row: java.lang.Object getValue(int,com.mysql.cj.result.ValueFactory)>(1, $r145);
+
+        r126 = (java.lang.String) $r65;
+
+        $r66 = interfaceinvoke $r124.<com.mysql.cj.result.Row: java.lang.Object getValue(int,com.mysql.cj.result.ValueFactory)>(2, $r143);
+
+        $r67 = (java.lang.Number) $r66;
+
+        i10 = virtualinvoke $r67.<java.lang.Number: int intValue()>();
+
+        $r68 = interfaceinvoke $r124.<com.mysql.cj.result.Row: java.lang.Object getValue(int,com.mysql.cj.result.ValueFactory)>(3, $r143);
+
+        $r69 = (java.lang.Number) $r68;
+
+        i0 = virtualinvoke $r69.<java.lang.Number: int intValue()>();
+
+        $r70 = interfaceinvoke $r124.<com.mysql.cj.result.Row: java.lang.Object getValue(int,com.mysql.cj.result.ValueFactory)>(4, $r143);
+
+        $r71 = (java.lang.Number) $r70;
+
+        $i1 = virtualinvoke $r71.<java.lang.Number: int intValue()>();
+
+        if $i1 <= 0 goto label11;
+
+        $z6 = 1;
+
+        goto label12;
+
+     label11:
+        $z6 = 0;
+
+     label12:
+        z3 = $z6;
+
+        if i10 >= 1024 goto label13;
+
+        $r78 = staticinvoke <com.mysql.cj.NativeCharsetSettings: java.lang.Integer getStaticCollationIndexForCollationName(java.lang.String)>(r125);
+
+        $i3 = virtualinvoke $r78.<java.lang.Integer: int intValue()>();
+
+        if i10 != $i3 goto label13;
+
+        $r79 = staticinvoke <java.lang.Integer: java.lang.Integer valueOf(int)>(i10);
+
+        $r80 = staticinvoke <com.mysql.cj.NativeCharsetSettings: java.lang.String getStaticMysqlCharsetNameForCollationIndex(java.lang.Integer)>($r79);
+
+        $z5 = virtualinvoke r126.<java.lang.String: boolean equals(java.lang.Object)>($r80);
+
+        if $z5 != 0 goto label15;
+
+     label13:
+        $r127 = staticinvoke <java.lang.Integer: java.lang.Integer valueOf(int)>(i10);
+
+        interfaceinvoke $r135.<java.util.Map: java.lang.Object put(java.lang.Object,java.lang.Object)>($r127, r125);
+
+        $r128 = staticinvoke <java.lang.Integer: java.lang.Integer valueOf(int)>(i10);
+
+        interfaceinvoke $r136.<java.util.Map: java.lang.Object put(java.lang.Object,java.lang.Object)>(r125, $r128);
+
+        $r129 = staticinvoke <java.lang.Integer: java.lang.Integer valueOf(int)>(i10);
+
+        interfaceinvoke $r137.<java.util.Map: java.lang.Object put(java.lang.Object,java.lang.Object)>($r129, r126);
+
+        if z3 != 0 goto label14;
+
+        $z4 = interfaceinvoke $r141.<java.util.Map: boolean containsKey(java.lang.Object)>(r126);
+
+        if $z4 != 0 goto label15;
+
+        $i2 = staticinvoke <com.mysql.cj.CharsetMapping: int getStaticCollationIndexForMysqlCharsetName(java.lang.String)>(r126);
+
+        if $i2 != 0 goto label15;
+
+     label14:
+        $r72 = staticinvoke <java.lang.Integer: java.lang.Integer valueOf(int)>(i10);
+
+        interfaceinvoke $r141.<java.util.Map: java.lang.Object put(java.lang.Object,java.lang.Object)>(r126, $r72);
+
+     label15:
+        $r130 = staticinvoke <com.mysql.cj.NativeCharsetSettings: com.mysql.cj.MysqlCharset getStaticMysqlCharsetByName(java.lang.String)>(r126);
+
+        if $r130 != null goto label16;
+
+        $r73 = staticinvoke <java.lang.Integer: java.lang.Integer valueOf(int)>(i0);
+
+        interfaceinvoke $r138.<java.util.Map: java.lang.Object put(java.lang.Object,java.lang.Object)>(r126, $r73);
+
+        if i0 <= 1 goto label16;
+
+        $r74 = interfaceinvoke $r139.<java.util.Map: java.lang.Object get(java.lang.Object)>(r126);
+
+        r75 = (java.lang.String) $r74;
+
+        if r75 == null goto label16;
+
+        $r76 = <java.util.Locale: java.util.Locale ENGLISH>;
+
+        $r77 = virtualinvoke r75.<java.lang.String: java.lang.String toUpperCase(java.util.Locale)>($r76);
+
+        interfaceinvoke $r142.<java.util.Set: boolean add(java.lang.Object)>($r77);
+
+     label16:
+        goto label10;
+
+     label17:
+        goto label19;
+
+     label18:
+        $r103 := @caughtexception;
+
+        $r106 = virtualinvoke $r103.<java.io.IOException: java.lang.String getMessage()>();
+
+        $r104 = r4.<com.mysql.cj.NativeCharsetSettings: com.mysql.cj.NativeSession session>;
+
+        $r105 = virtualinvoke $r104.<com.mysql.cj.NativeSession: com.mysql.cj.exceptions.ExceptionInterceptor getExceptionInterceptor()>();
+
+        $r107 = staticinvoke <com.mysql.cj.exceptions.ExceptionFactory: com.mysql.cj.exceptions.CJException createException(java.lang.String,java.lang.Throwable,com.mysql.cj.exceptions.ExceptionInterceptor)>($r106, $r103, $r105);
+
+        throw $r107;
+
+     label19:
+        $r44 = r4.<com.mysql.cj.NativeCharsetSettings: com.mysql.cj.conf.RuntimeProperty cacheServerConfiguration>;
+
+        $r45 = interfaceinvoke $r44.<com.mysql.cj.conf.RuntimeProperty: java.lang.Object getValue()>();
+
+        $r46 = (java.lang.Boolean) $r45;
+
+        $z2 = virtualinvoke $r46.<java.lang.Boolean: boolean booleanValue()>();
+
+        if $z2 == false goto label24;
+
+        $r47 = <com.mysql.cj.NativeCharsetSettings: java.util.Map customCollationIndexToCharsetNameByUrl>;
+
+        entermonitor $r47;
+
+     label20:
+        $r48 = <com.mysql.cj.NativeCharsetSettings: java.util.Map customCollationIndexToCollationNameByUrl>;
+
+        $r49 = staticinvoke <java.util.Collections: java.util.Map unmodifiableMap(java.util.Map)>($r135);
+
+        interfaceinvoke $r48.<java.util.Map: java.lang.Object put(java.lang.Object,java.lang.Object)>(r7, $r49);
+
+        $r50 = <com.mysql.cj.NativeCharsetSettings: java.util.Map customCollationNameToCollationIndexByUrl>;
+
+        $r51 = staticinvoke <java.util.Collections: java.util.Map unmodifiableMap(java.util.Map)>($r136);
+
+        interfaceinvoke $r50.<java.util.Map: java.lang.Object put(java.lang.Object,java.lang.Object)>(r7, $r51);
+
+        $r52 = <com.mysql.cj.NativeCharsetSettings: java.util.Map customCollationIndexToCharsetNameByUrl>;
+
+        $r53 = staticinvoke <java.util.Collections: java.util.Map unmodifiableMap(java.util.Map)>($r137);
+
+        interfaceinvoke $r52.<java.util.Map: java.lang.Object put(java.lang.Object,java.lang.Object)>(r7, $r53);
+
+        $r54 = <com.mysql.cj.NativeCharsetSettings: java.util.Map customCharsetNameToMblenByUrl>;
+
+        $r55 = staticinvoke <java.util.Collections: java.util.Map unmodifiableMap(java.util.Map)>($r138);
+
+        interfaceinvoke $r54.<java.util.Map: java.lang.Object put(java.lang.Object,java.lang.Object)>(r7, $r55);
+
+        $r56 = <com.mysql.cj.NativeCharsetSettings: java.util.Map customCharsetNameToJavaEncodingByUrl>;
+
+        $r57 = staticinvoke <java.util.Collections: java.util.Map unmodifiableMap(java.util.Map)>($r139);
+
+        interfaceinvoke $r56.<java.util.Map: java.lang.Object put(java.lang.Object,java.lang.Object)>(r7, $r57);
+
+        $r58 = <com.mysql.cj.NativeCharsetSettings: java.util.Map customJavaEncodingUcToCharsetNameByUrl>;
+
+        $r59 = staticinvoke <java.util.Collections: java.util.Map unmodifiableMap(java.util.Map)>($r140);
+
+        interfaceinvoke $r58.<java.util.Map: java.lang.Object put(java.lang.Object,java.lang.Object)>(r7, $r59);
+
+        $r60 = <com.mysql.cj.NativeCharsetSettings: java.util.Map customCharsetNameToCollationIndexByUrl>;
+
+        $r61 = staticinvoke <java.util.Collections: java.util.Map unmodifiableMap(java.util.Map)>($r141);
+
+        interfaceinvoke $r60.<java.util.Map: java.lang.Object put(java.lang.Object,java.lang.Object)>(r7, $r61);
+
+        $r62 = <com.mysql.cj.NativeCharsetSettings: java.util.Map customMultibyteEncodingsByUrl>;
+
+        $r63 = staticinvoke <java.util.Collections: java.util.Set unmodifiableSet(java.util.Set)>($r142);
+
+        interfaceinvoke $r62.<java.util.Map: java.lang.Object put(java.lang.Object,java.lang.Object)>(r7, $r63);
+
+        exitmonitor $r47;
+
+     label21:
+        goto label24;
+
+     label22:
+        $r102 := @caughtexception;
+
+        exitmonitor $r47;
+
+     label23:
+        throw $r102;
+
+     label24:
+        if r111 == null goto label25;
+
+        r4.<com.mysql.cj.NativeCharsetSettings: java.util.Map collationIndexToCollationName> = r109;
+
+        r4.<com.mysql.cj.NativeCharsetSettings: java.util.Map collationNameToCollationIndex> = r110;
+
+        r4.<com.mysql.cj.NativeCharsetSettings: java.util.Map collationIndexToCharsetName> = r111;
+
+        r4.<com.mysql.cj.NativeCharsetSettings: java.util.Map charsetNameToMblen> = r112;
+
+        r4.<com.mysql.cj.NativeCharsetSettings: java.util.Map charsetNameToJavaEncoding> = r113;
+
+        r4.<com.mysql.cj.NativeCharsetSettings: java.util.Map javaEncodingUcToCharsetName> = r114;
+
+        r4.<com.mysql.cj.NativeCharsetSettings: java.util.Map charsetNameToCollationIndex> = r115;
+
+        r4.<com.mysql.cj.NativeCharsetSettings: java.util.Set multibyteEncodings> = r116;
+
+     label25:
+        return;
+
+        catch java.lang.Throwable from label01 to label02 with label03;
+        catch java.lang.Throwable from label03 to label04 with label03;
+        catch java.io.IOException from label09 to label17 with label18;
+        catch java.lang.Throwable from label20 to label21 with label22;
+        catch java.lang.Throwable from label22 to label23 with label22;
+    }
+
+    public java.lang.Integer getCollationIndexForCollationName(java.lang.String)
+    {
+        com.mysql.cj.NativeCharsetSettings r0;
+        java.util.Map $r1, $r3;
+        java.lang.Object $r4;
+        java.lang.String r2;
+        java.lang.Integer $r5, r6;
+
+        r0 := @this: com.mysql.cj.NativeCharsetSettings;
+
+        r2 := @parameter0: java.lang.String;
+
+        $r1 = r0.<com.mysql.cj.NativeCharsetSettings: java.util.Map collationNameToCollationIndex>;
+
+        if $r1 == null goto label1;
+
+        $r3 = r0.<com.mysql.cj.NativeCharsetSettings: java.util.Map collationNameToCollationIndex>;
+
+        $r4 = interfaceinvoke $r3.<java.util.Map: java.lang.Object get(java.lang.Object)>(r2);
+
+        $r5 = (java.lang.Integer) $r4;
+
+        r6 = $r5;
+
+        if $r5 != null goto label2;
+
+     label1:
+        r6 = staticinvoke <com.mysql.cj.NativeCharsetSettings: java.lang.Integer getStaticCollationIndexForCollationName(java.lang.String)>(r2);
+
+     label2:
+        return r6;
+    }
+
+    public java.lang.String getCollationNameForCollationIndex(java.lang.Integer)
+    {
+        com.mysql.cj.NativeCharsetSettings r1;
+        java.util.Map $r2, $r3;
+        java.lang.Object $r4;
+        java.lang.String $r5, r6;
+        java.lang.Integer r0;
+
+        r1 := @this: com.mysql.cj.NativeCharsetSettings;
+
+        r0 := @parameter0: java.lang.Integer;
+
+        r6 = null;
+
+        if r0 == null goto label2;
+
+        $r2 = r1.<com.mysql.cj.NativeCharsetSettings: java.util.Map collationIndexToCollationName>;
+
+        if $r2 == null goto label1;
+
+        $r3 = r1.<com.mysql.cj.NativeCharsetSettings: java.util.Map collationIndexToCollationName>;
+
+        $r4 = interfaceinvoke $r3.<java.util.Map: java.lang.Object get(java.lang.Object)>(r0);
+
+        $r5 = (java.lang.String) $r4;
+
+        r6 = $r5;
+
+        if $r5 != null goto label2;
+
+     label1:
+        r6 = staticinvoke <com.mysql.cj.NativeCharsetSettings: java.lang.String getStaticCollationNameForCollationIndex(java.lang.Integer)>(r0);
+
+     label2:
+        return r6;
+    }
+
+    public java.lang.String getMysqlCharsetNameForCollationIndex(java.lang.Integer)
+    {
+        com.mysql.cj.NativeCharsetSettings r0;
+        java.util.Map $r1, $r3;
+        java.lang.Object $r4;
+        java.lang.String $r5, r6;
+        java.lang.Integer r2;
+
+        r0 := @this: com.mysql.cj.NativeCharsetSettings;
+
+        r2 := @parameter0: java.lang.Integer;
+
+        $r1 = r0.<com.mysql.cj.NativeCharsetSettings: java.util.Map collationIndexToCharsetName>;
+
+        if $r1 == null goto label1;
+
+        $r3 = r0.<com.mysql.cj.NativeCharsetSettings: java.util.Map collationIndexToCharsetName>;
+
+        $r4 = interfaceinvoke $r3.<java.util.Map: java.lang.Object get(java.lang.Object)>(r2);
+
+        $r5 = (java.lang.String) $r4;
+
+        r6 = $r5;
+
+        if $r5 != null goto label2;
+
+     label1:
+        r6 = staticinvoke <com.mysql.cj.NativeCharsetSettings: java.lang.String getStaticMysqlCharsetNameForCollationIndex(java.lang.Integer)>(r2);
+
+     label2:
+        return r6;
+    }
+
+    public java.lang.String getJavaEncodingForCollationIndex(int)
+    {
+        com.mysql.cj.NativeCharsetSettings r0;
+        int i0;
+        java.lang.Object $r2;
+        java.lang.String $r3, $r5;
+        com.mysql.cj.conf.RuntimeProperty $r1;
+        java.lang.Integer $r4;
+
+        r0 := @this: com.mysql.cj.NativeCharsetSettings;
+
+        i0 := @parameter0: int;
+
+        $r4 = staticinvoke <java.lang.Integer: java.lang.Integer valueOf(int)>(i0);
+
+        $r1 = r0.<com.mysql.cj.NativeCharsetSettings: com.mysql.cj.conf.RuntimeProperty characterEncoding>;
+
+        $r2 = interfaceinvoke $r1.<com.mysql.cj.conf.RuntimeProperty: java.lang.Object getValue()>();
+
+        $r3 = (java.lang.String) $r2;
+
+        $r5 = virtualinvoke r0.<com.mysql.cj.NativeCharsetSettings: java.lang.String getJavaEncodingForCollationIndex(java.lang.Integer,java.lang.String)>($r4, $r3);
+
+        return $r5;
+    }
+
+    public java.lang.String getJavaEncodingForCollationIndex(java.lang.Integer, java.lang.String)
+    {
+        java.lang.Integer r0;
+        com.mysql.cj.NativeCharsetSettings r2;
+        java.util.Map $r3, $r4;
+        int $i0, $i2;
+        java.lang.Object $r5;
+        java.lang.String r1, $r6, r7, $r8;
+
+        r2 := @this: com.mysql.cj.NativeCharsetSettings;
+
+        r0 := @parameter0: java.lang.Integer;
+
+        r1 := @parameter1: java.lang.String;
+
+        r7 = null;
+
+        $i0 = virtualinvoke r0.<java.lang.Integer: int intValue()>();
+
+        $i2 = (int) -1;
+
+        if $i0 == $i2 goto label2;
+
+        $r3 = r2.<com.mysql.cj.NativeCharsetSettings: java.util.Map collationIndexToCharsetName>;
+
+        if $r3 == null goto label1;
+
+        $r4 = r2.<com.mysql.cj.NativeCharsetSettings: java.util.Map collationIndexToCharsetName>;
+
+        $r5 = interfaceinvoke $r4.<java.util.Map: java.lang.Object get(java.lang.Object)>(r0);
+
+        $r6 = (java.lang.String) $r5;
+
+        if $r6 == null goto label1;
+
+        r7 = virtualinvoke r2.<com.mysql.cj.NativeCharsetSettings: java.lang.String getJavaEncodingForMysqlCharset(java.lang.String,java.lang.String)>($r6, r1);
+
+     label1:
+        if r7 != null goto label2;
+
+        r7 = staticinvoke <com.mysql.cj.NativeCharsetSettings: java.lang.String getStaticJavaEncodingForCollationIndex(java.lang.Integer,java.lang.String)>(r0, r1);
+
+     label2:
+        if r7 == null goto label3;
+
+        $r8 = r7;
+
+        goto label4;
+
+     label3:
+        $r8 = r1;
+
+     label4:
+        return $r8;
+    }
+
+    public int getCollationIndexForJavaEncoding(java.lang.String, com.mysql.cj.ServerVersion)
+    {
+        com.mysql.cj.NativeCharsetSettings r0;
+        int $i0;
+        java.lang.String r1, $r3;
+        com.mysql.cj.ServerVersion r2;
+
+        r0 := @this: com.mysql.cj.NativeCharsetSettings;
+
+        r1 := @parameter0: java.lang.String;
+
+        r2 := @parameter1: com.mysql.cj.ServerVersion;
+
+        $r3 = virtualinvoke r0.<com.mysql.cj.NativeCharsetSettings: java.lang.String getMysqlCharsetForJavaEncoding(java.lang.String,com.mysql.cj.ServerVersion)>(r1, r2);
+
+        $i0 = virtualinvoke r0.<com.mysql.cj.NativeCharsetSettings: int getCollationIndexForMysqlCharsetName(java.lang.String)>($r3);
+
+        return $i0;
+    }
+
+    public int getCollationIndexForMysqlCharsetName(java.lang.String)
+    {
+        java.lang.Integer $r5, r6;
+        com.mysql.cj.NativeCharsetSettings r0;
+        java.util.Map $r1, $r3;
+        int $i0, $i1;
+        java.lang.Object $r4;
+        java.lang.String r2;
+
+        r0 := @this: com.mysql.cj.NativeCharsetSettings;
+
+        r2 := @parameter0: java.lang.String;
+
+        $r1 = r0.<com.mysql.cj.NativeCharsetSettings: java.util.Map charsetNameToCollationIndex>;
+
+        if $r1 == null goto label1;
+
+        $r3 = r0.<com.mysql.cj.NativeCharsetSettings: java.util.Map charsetNameToCollationIndex>;
+
+        $r4 = interfaceinvoke $r3.<java.util.Map: java.lang.Object get(java.lang.Object)>(r2);
+
+        $r5 = (java.lang.Integer) $r4;
+
+        r6 = $r5;
+
+        if $r5 != null goto label2;
+
+     label1:
+        $i0 = staticinvoke <com.mysql.cj.NativeCharsetSettings: int getStaticCollationIndexForMysqlCharsetName(java.lang.String)>(r2);
+
+        r6 = staticinvoke <java.lang.Integer: java.lang.Integer valueOf(int)>($i0);
+
+     label2:
+        $i1 = virtualinvoke r6.<java.lang.Integer: int intValue()>();
+
+        return $i1;
+    }
+
+    public java.lang.String getJavaEncodingForMysqlCharset(java.lang.String)
+    {
+        com.mysql.cj.NativeCharsetSettings r0;
+        java.util.Map $r1, $r3;
+        java.lang.Object $r4;
+        java.lang.String r2, $r5, r6;
+
+        r0 := @this: com.mysql.cj.NativeCharsetSettings;
+
+        r2 := @parameter0: java.lang.String;
+
+        $r1 = r0.<com.mysql.cj.NativeCharsetSettings: java.util.Map charsetNameToJavaEncoding>;
+
+        if $r1 == null goto label1;
+
+        $r3 = r0.<com.mysql.cj.NativeCharsetSettings: java.util.Map charsetNameToJavaEncoding>;
+
+        $r4 = interfaceinvoke $r3.<java.util.Map: java.lang.Object get(java.lang.Object)>(r2);
+
+        $r5 = (java.lang.String) $r4;
+
+        r6 = $r5;
+
+        if $r5 != null goto label2;
+
+     label1:
+        r6 = staticinvoke <com.mysql.cj.NativeCharsetSettings: java.lang.String getStaticJavaEncodingForMysqlCharset(java.lang.String)>(r2);
+
+     label2:
+        return r6;
+    }
+
+    public java.lang.String getJavaEncodingForMysqlCharset(java.lang.String, java.lang.String)
+    {
+        com.mysql.cj.NativeCharsetSettings r0;
+        java.util.Map $r1, $r4;
+        java.lang.Object $r5;
+        java.lang.String r2, r3, $r6, r7;
+
+        r0 := @this: com.mysql.cj.NativeCharsetSettings;
+
+        r2 := @parameter0: java.lang.String;
+
+        r3 := @parameter1: java.lang.String;
+
+        $r1 = r0.<com.mysql.cj.NativeCharsetSettings: java.util.Map charsetNameToJavaEncoding>;
+
+        if $r1 == null goto label1;
+
+        $r4 = r0.<com.mysql.cj.NativeCharsetSettings: java.util.Map charsetNameToJavaEncoding>;
+
+        $r5 = interfaceinvoke $r4.<java.util.Map: java.lang.Object get(java.lang.Object)>(r2);
+
+        $r6 = (java.lang.String) $r5;
+
+        r7 = $r6;
+
+        if $r6 != null goto label2;
+
+     label1:
+        r7 = staticinvoke <com.mysql.cj.NativeCharsetSettings: java.lang.String getStaticJavaEncodingForMysqlCharset(java.lang.String,java.lang.String)>(r2, r3);
+
+     label2:
+        return r7;
+    }
+
+    public java.lang.String getMysqlCharsetForJavaEncoding(java.lang.String, com.mysql.cj.ServerVersion)
+    {
+        com.mysql.cj.NativeCharsetSettings r0;
+        java.util.Locale $r4;
+        java.util.Map $r1, $r5;
+        java.lang.Object $r7;
+        java.lang.String r2, $r6, $r8, r9;
+        com.mysql.cj.ServerVersion r3;
+
+        r0 := @this: com.mysql.cj.NativeCharsetSettings;
+
+        r2 := @parameter0: java.lang.String;
+
+        r3 := @parameter1: com.mysql.cj.ServerVersion;
+
+        $r1 = r0.<com.mysql.cj.NativeCharsetSettings: java.util.Map javaEncodingUcToCharsetName>;
+
+        if $r1 == null goto label1;
+
+        $r5 = r0.<com.mysql.cj.NativeCharsetSettings: java.util.Map javaEncodingUcToCharsetName>;
+
+        $r4 = <java.util.Locale: java.util.Locale ENGLISH>;
+
+        $r6 = virtualinvoke r2.<java.lang.String: java.lang.String toUpperCase(java.util.Locale)>($r4);
+
+        $r7 = interfaceinvoke $r5.<java.util.Map: java.lang.Object get(java.lang.Object)>($r6);
+
+        $r8 = (java.lang.String) $r7;
+
+        r9 = $r8;
+
+        if $r8 != null goto label2;
+
+     label1:
+        r9 = staticinvoke <com.mysql.cj.NativeCharsetSettings: java.lang.String getStaticMysqlCharsetForJavaEncoding(java.lang.String,com.mysql.cj.ServerVersion)>(r2, r3);
+
+     label2:
+        return r9;
+    }
+
+    public boolean isImpermissibleCollation(int)
+    {
+        java.lang.Integer $r3;
+        com.mysql.cj.NativeCharsetSettings r0;
+        java.util.Map $r1, $r2;
+        int i0;
+        java.lang.Object $r4;
+        java.lang.String $r5;
+        boolean $z0, $z1, $z2, $z3, $z4;
+
+        r0 := @this: com.mysql.cj.NativeCharsetSettings;
+
+        i0 := @parameter0: int;
+
+        $r1 = r0.<com.mysql.cj.NativeCharsetSettings: java.util.Map collationIndexToCharsetName>;
+
+        if $r1 == null goto label2;
+
+        $r2 = r0.<com.mysql.cj.NativeCharsetSettings: java.util.Map collationIndexToCharsetName>;
+
+        $r3 = staticinvoke <java.lang.Integer: java.lang.Integer valueOf(int)>(i0);
+
+        $r4 = interfaceinvoke $r2.<java.util.Map: java.lang.Object get(java.lang.Object)>($r3);
+
+        $r5 = (java.lang.String) $r4;
+
+        if $r5 == null goto label2;
+
+        $z0 = virtualinvoke $r5.<java.lang.String: boolean equals(java.lang.Object)>("ucs2");
+
+        if $z0 != 0 goto label1;
+
+        $z1 = virtualinvoke $r5.<java.lang.String: boolean equals(java.lang.Object)>("utf16");
+
+        if $z1 != 0 goto label1;
+
+        $z2 = virtualinvoke $r5.<java.lang.String: boolean equals(java.lang.Object)>("utf16le");
+
+        if $z2 != 0 goto label1;
+
+        $z3 = virtualinvoke $r5.<java.lang.String: boolean equals(java.lang.Object)>("utf32");
+
+        if $z3 == false goto label2;
+
+     label1:
+        return 1;
+
+     label2:
+        $z4 = staticinvoke <com.mysql.cj.NativeCharsetSettings: boolean isStaticImpermissibleCollation(int)>(i0);
+
+        return $z4;
+    }
+
+    public boolean isMultibyteCharset(java.lang.String)
+    {
+        java.util.Set $r1, $r4;
+        com.mysql.cj.NativeCharsetSettings r0;
+        java.util.Locale $r3;
+        java.lang.String r2, $r5;
+        boolean $z0, $z1;
+
+        r0 := @this: com.mysql.cj.NativeCharsetSettings;
+
+        r2 := @parameter0: java.lang.String;
+
+        $r1 = r0.<com.mysql.cj.NativeCharsetSettings: java.util.Set multibyteEncodings>;
+
+        if $r1 == null goto label1;
+
+        $r4 = r0.<com.mysql.cj.NativeCharsetSettings: java.util.Set multibyteEncodings>;
+
+        $r3 = <java.util.Locale: java.util.Locale ENGLISH>;
+
+        $r5 = virtualinvoke r2.<java.lang.String: java.lang.String toUpperCase(java.util.Locale)>($r3);
+
+        $z1 = interfaceinvoke $r4.<java.util.Set: boolean contains(java.lang.Object)>($r5);
+
+        if $z1 == false goto label1;
+
+        return 1;
+
+     label1:
+        $z0 = staticinvoke <com.mysql.cj.NativeCharsetSettings: boolean isStaticMultibyteCharset(java.lang.String)>(r2);
+
+        return $z0;
+    }
+
+    public int getMaxBytesPerChar(java.lang.String)
+    {
+        int $i0;
+        java.lang.String r1;
+        com.mysql.cj.NativeCharsetSettings r0;
+
+        r0 := @this: com.mysql.cj.NativeCharsetSettings;
+
+        r1 := @parameter0: java.lang.String;
+
+        $i0 = virtualinvoke r0.<com.mysql.cj.NativeCharsetSettings: int getMaxBytesPerChar(java.lang.Integer,java.lang.String)>(null, r1);
+
+        return $i0;
+    }
+
+    public int getMaxBytesPerChar(java.lang.Integer, java.lang.String)
+    {
+        com.mysql.cj.protocol.ServerSession $r8;
+        java.lang.Integer r1, $r6, r11;
+        com.mysql.cj.NativeCharsetSettings r0;
+        java.util.Map $r3, $r4;
+        int $i0, $i1;
+        java.lang.Object $r5;
+        java.lang.String $r2, r7, r10;
+        com.mysql.cj.ServerVersion $r9;
+
+        r0 := @this: com.mysql.cj.NativeCharsetSettings;
+
+        r1 := @parameter0: java.lang.Integer;
+
+        r7 := @parameter1: java.lang.String;
+
+        $r2 = virtualinvoke r0.<com.mysql.cj.NativeCharsetSettings: java.lang.String getMysqlCharsetNameForCollationIndex(java.lang.Integer)>(r1);
+
+        r10 = $r2;
+
+        if $r2 != null goto label1;
+
+        $r8 = r0.<com.mysql.cj.NativeCharsetSettings: com.mysql.cj.protocol.ServerSession serverSession>;
+
+        $r9 = interfaceinvoke $r8.<com.mysql.cj.protocol.ServerSession: com.mysql.cj.ServerVersion getServerVersion()>();
+
+        r10 = staticinvoke <com.mysql.cj.NativeCharsetSettings: java.lang.String getStaticMysqlCharsetForJavaEncoding(java.lang.String,com.mysql.cj.ServerVersion)>(r7, $r9);
+
+     label1:
+        $r3 = r0.<com.mysql.cj.NativeCharsetSettings: java.util.Map charsetNameToMblen>;
+
+        if $r3 == null goto label2;
+
+        $r4 = r0.<com.mysql.cj.NativeCharsetSettings: java.util.Map charsetNameToMblen>;
+
+        $r5 = interfaceinvoke $r4.<java.util.Map: java.lang.Object get(java.lang.Object)>(r10);
+
+        $r6 = (java.lang.Integer) $r5;
+
+        r11 = $r6;
+
+        if $r6 != null goto label3;
+
+     label2:
+        $i0 = staticinvoke <com.mysql.cj.NativeCharsetSettings: int getStaticMblen(java.lang.String)>(r10);
+
+        r11 = staticinvoke <java.lang.Integer: java.lang.Integer valueOf(int)>($i0);
+
+     label3:
+        if r11 == null goto label4;
+
+        $i1 = virtualinvoke r11.<java.lang.Integer: int intValue()>();
+
+        goto label5;
+
+     label4:
+        $i1 = 1;
+
+     label5:
+        return $i1;
+    }
+
+    static void <clinit>()
+    {
+        java.lang.Throwable $r13;
+        java.io.ByteArrayOutputStream $r9;
+        java.util.HashMap $r0, $r1, $r2, $r3, $r4, $r5, $r6, $r7;
+        java.nio.charset.Charset $r11;
+        java.io.OutputStreamWriter $r8, r15;
+        java.lang.String $r10;
+        java.io.IOException $r12, $r14;
+
+        $r0 = new java.util.HashMap;
+
+        specialinvoke $r0.<java.util.HashMap: void <init>()>();
+
+        <com.mysql.cj.NativeCharsetSettings: java.util.Map customCollationIndexToCollationNameByUrl> = $r0;
+
+        $r1 = new java.util.HashMap;
+
+        specialinvoke $r1.<java.util.HashMap: void <init>()>();
+
+        <com.mysql.cj.NativeCharsetSettings: java.util.Map customCollationNameToCollationIndexByUrl> = $r1;
+
+        $r2 = new java.util.HashMap;
+
+        specialinvoke $r2.<java.util.HashMap: void <init>()>();
+
+        <com.mysql.cj.NativeCharsetSettings: java.util.Map customCollationIndexToCharsetNameByUrl> = $r2;
+
+        $r3 = new java.util.HashMap;
+
+        specialinvoke $r3.<java.util.HashMap: void <init>()>();
+
+        <com.mysql.cj.NativeCharsetSettings: java.util.Map customCharsetNameToMblenByUrl> = $r3;
+
+        $r4 = new java.util.HashMap;
+
+        specialinvoke $r4.<java.util.HashMap: void <init>()>();
+
+        <com.mysql.cj.NativeCharsetSettings: java.util.Map customCharsetNameToJavaEncodingByUrl> = $r4;
+
+        $r5 = new java.util.HashMap;
+
+        specialinvoke $r5.<java.util.HashMap: void <init>()>();
+
+        <com.mysql.cj.NativeCharsetSettings: java.util.Map customCharsetNameToCollationIndexByUrl> = $r5;
+
+        $r6 = new java.util.HashMap;
+
+        specialinvoke $r6.<java.util.HashMap: void <init>()>();
+
+        <com.mysql.cj.NativeCharsetSettings: java.util.Map customJavaEncodingUcToCharsetNameByUrl> = $r6;
+
+        $r7 = new java.util.HashMap;
+
+        specialinvoke $r7.<java.util.HashMap: void <init>()>();
+
+        <com.mysql.cj.NativeCharsetSettings: java.util.Map customMultibyteEncodingsByUrl> = $r7;
+
+        <com.mysql.cj.NativeCharsetSettings: java.nio.charset.Charset jvmPlatformCharset> = null;
+
+        r15 = null;
+
+     label01:
+        $r8 = new java.io.OutputStreamWriter;
+
+        $r9 = new java.io.ByteArrayOutputStream;
+
+        specialinvoke $r9.<java.io.ByteArrayOutputStream: void <init>()>();
+
+        specialinvoke $r8.<java.io.OutputStreamWriter: void <init>(java.io.OutputStream)>($r9);
+
+        r15 = $r8;
+
+        $r10 = virtualinvoke $r8.<java.io.OutputStreamWriter: java.lang.String getEncoding()>();
+
+        $r11 = staticinvoke <java.nio.charset.Charset: java.nio.charset.Charset forName(java.lang.String)>($r10);
+
+        <com.mysql.cj.NativeCharsetSettings: java.nio.charset.Charset jvmPlatformCharset> = $r11;
+
+     label02:
+        if $r8 == null goto label03;
+
+        virtualinvoke $r8.<java.io.OutputStreamWriter: void close()>();
+
+     label03:
+        goto label10;
+
+     label04:
+        $r14 := @caughtexception;
+
+        goto label10;
+
+     label05:
+        $r13 := @caughtexception;
+
+     label06:
+        if r15 == null goto label07;
+
+        virtualinvoke r15.<java.io.OutputStreamWriter: void close()>();
+
+     label07:
+        goto label09;
+
+     label08:
+        $r12 := @caughtexception;
+
+     label09:
+        throw $r13;
+
+     label10:
+        return;
+
+        catch java.io.IOException from label02 to label03 with label04;
+        catch java.lang.Throwable from label01 to label02 with label05;
+        catch java.io.IOException from label06 to label07 with label08;
+    }
+}

@@ -1,0 +1,3882 @@
+public abstract class org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore extends org.ehcache.impl.store.BaseStore implements org.ehcache.core.spi.store.tiering.AuthoritativeTier, org.ehcache.core.spi.store.tiering.LowerCachingTier
+{
+    private static final org.slf4j.Logger LOG;
+    private static final org.ehcache.core.spi.store.tiering.CachingTier$InvalidationListener NULL_INVALIDATION_LISTENER;
+    private final org.ehcache.core.spi.time.TimeSource timeSource;
+    private final org.ehcache.core.events.StoreEventDispatcher eventDispatcher;
+    private final org.ehcache.expiry.ExpiryPolicy expiry;
+    private final org.ehcache.core.statistics.OperationObserver getObserver;
+    private final org.ehcache.core.statistics.OperationObserver putObserver;
+    private final org.ehcache.core.statistics.OperationObserver putIfAbsentObserver;
+    private final org.ehcache.core.statistics.OperationObserver removeObserver;
+    private final org.ehcache.core.statistics.OperationObserver conditionalRemoveObserver;
+    private final org.ehcache.core.statistics.OperationObserver replaceObserver;
+    private final org.ehcache.core.statistics.OperationObserver conditionalReplaceObserver;
+    private final org.ehcache.core.statistics.OperationObserver computeObserver;
+    private final org.ehcache.core.statistics.OperationObserver computeIfAbsentObserver;
+    private final org.ehcache.core.statistics.OperationObserver evictionObserver;
+    private final org.ehcache.core.statistics.OperationObserver expirationObserver;
+    private final org.ehcache.core.statistics.OperationObserver getAndFaultObserver;
+    private final org.ehcache.core.statistics.OperationObserver computeIfAbsentAndFaultObserver;
+    private final org.ehcache.core.statistics.OperationObserver flushObserver;
+    private final org.ehcache.core.statistics.OperationObserver invalidateObserver;
+    private final org.ehcache.core.statistics.OperationObserver invalidateAllObserver;
+    private final org.ehcache.core.statistics.OperationObserver invalidateAllWithHashObserver;
+    private final org.ehcache.core.statistics.OperationObserver getAndRemoveObserver;
+    private final org.ehcache.core.statistics.OperationObserver installMappingObserver;
+    private volatile org.ehcache.core.spi.store.tiering.AuthoritativeTier$InvalidationValve valve;
+    protected final org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore$BackingMapEvictionListener mapEvictionListener;
+    private volatile org.ehcache.core.spi.store.tiering.CachingTier$InvalidationListener invalidationListener;
+    private static final java.util.function.Supplier REPLACE_EQUALS_TRUE;
+
+    public void <init>(org.ehcache.core.spi.store.Store$Configuration, org.ehcache.core.spi.time.TimeSource, org.ehcache.core.events.StoreEventDispatcher, org.ehcache.core.spi.service.StatisticsService)
+    {
+        org.ehcache.core.statistics.OperationObserver $r7, $r8, $r9, $r10, $r11, $r12, $r13, $r14, $r15, $r16, $r17, $r18, $r19, $r20, $r21, $r22, $r23, $r24, $r25, $r53;
+        org.ehcache.core.events.StoreEventDispatcher r6;
+        org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore r0;
+        org.ehcache.expiry.ExpiryPolicy $r4;
+        org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore$BackingMapEvictionListener $r52;
+        org.ehcache.core.spi.service.StatisticsService r2;
+        java.util.List $r29;
+        java.lang.String[] $r27;
+        java.util.function.Function $r31, $r33, $r35, $r37, $r39, $r41, $r43, $r45, $r47, $r49, $r51;
+        java.util.HashSet $r26;
+        org.ehcache.core.spi.store.Store$Configuration r1;
+        java.lang.String $r28;
+        org.ehcache.core.spi.time.TimeSource r5;
+        org.ehcache.core.statistics.StatisticType $r30, $r32, $r34, $r36, $r38, $r40, $r42, $r44, $r46, $r48, $r50;
+        org.ehcache.core.spi.store.tiering.CachingTier$InvalidationListener $r3;
+
+        r0 := @this: org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore;
+
+        r1 := @parameter0: org.ehcache.core.spi.store.Store$Configuration;
+
+        r5 := @parameter1: org.ehcache.core.spi.time.TimeSource;
+
+        r6 := @parameter2: org.ehcache.core.events.StoreEventDispatcher;
+
+        r2 := @parameter3: org.ehcache.core.spi.service.StatisticsService;
+
+        specialinvoke r0.<org.ehcache.impl.store.BaseStore: void <init>(org.ehcache.core.spi.store.Store$Configuration,org.ehcache.core.spi.service.StatisticsService)>(r1, r2);
+
+        $r3 = <org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.spi.store.tiering.CachingTier$InvalidationListener NULL_INVALIDATION_LISTENER>;
+
+        r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.spi.store.tiering.CachingTier$InvalidationListener invalidationListener> = $r3;
+
+        $r4 = interfaceinvoke r1.<org.ehcache.core.spi.store.Store$Configuration: org.ehcache.expiry.ExpiryPolicy getExpiry()>();
+
+        r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.expiry.ExpiryPolicy expiry> = $r4;
+
+        r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.spi.time.TimeSource timeSource> = r5;
+
+        r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.events.StoreEventDispatcher eventDispatcher> = r6;
+
+        $r7 = virtualinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver createObserver(java.lang.String,java.lang.Class,boolean)>("get", class "Lorg/ehcache/core/statistics/StoreOperationOutcomes$GetOutcome;", 1);
+
+        r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver getObserver> = $r7;
+
+        $r8 = virtualinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver createObserver(java.lang.String,java.lang.Class,boolean)>("put", class "Lorg/ehcache/core/statistics/StoreOperationOutcomes$PutOutcome;", 1);
+
+        r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver putObserver> = $r8;
+
+        $r9 = virtualinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver createObserver(java.lang.String,java.lang.Class,boolean)>("putIfAbsent", class "Lorg/ehcache/core/statistics/StoreOperationOutcomes$PutIfAbsentOutcome;", 1);
+
+        r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver putIfAbsentObserver> = $r9;
+
+        $r10 = virtualinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver createObserver(java.lang.String,java.lang.Class,boolean)>("remove", class "Lorg/ehcache/core/statistics/StoreOperationOutcomes$RemoveOutcome;", 1);
+
+        r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver removeObserver> = $r10;
+
+        $r11 = virtualinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver createObserver(java.lang.String,java.lang.Class,boolean)>("conditionalRemove", class "Lorg/ehcache/core/statistics/StoreOperationOutcomes$ConditionalRemoveOutcome;", 1);
+
+        r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver conditionalRemoveObserver> = $r11;
+
+        $r12 = virtualinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver createObserver(java.lang.String,java.lang.Class,boolean)>("replace", class "Lorg/ehcache/core/statistics/StoreOperationOutcomes$ReplaceOutcome;", 1);
+
+        r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver replaceObserver> = $r12;
+
+        $r13 = virtualinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver createObserver(java.lang.String,java.lang.Class,boolean)>("conditionalReplace", class "Lorg/ehcache/core/statistics/StoreOperationOutcomes$ConditionalReplaceOutcome;", 1);
+
+        r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver conditionalReplaceObserver> = $r13;
+
+        $r14 = virtualinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver createObserver(java.lang.String,java.lang.Class,boolean)>("compute", class "Lorg/ehcache/core/statistics/StoreOperationOutcomes$ComputeOutcome;", 1);
+
+        r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver computeObserver> = $r14;
+
+        $r15 = virtualinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver createObserver(java.lang.String,java.lang.Class,boolean)>("computeIfAbsent", class "Lorg/ehcache/core/statistics/StoreOperationOutcomes$ComputeIfAbsentOutcome;", 1);
+
+        r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver computeIfAbsentObserver> = $r15;
+
+        $r16 = virtualinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver createObserver(java.lang.String,java.lang.Class,boolean)>("eviction", class "Lorg/ehcache/core/statistics/StoreOperationOutcomes$EvictionOutcome;", 0);
+
+        r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver evictionObserver> = $r16;
+
+        $r17 = virtualinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver createObserver(java.lang.String,java.lang.Class,boolean)>("expiration", class "Lorg/ehcache/core/statistics/StoreOperationOutcomes$ExpirationOutcome;", 0);
+
+        r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver expirationObserver> = $r17;
+
+        $r18 = virtualinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver createObserver(java.lang.String,java.lang.Class,boolean)>("getAndFault", class "Lorg/ehcache/core/statistics/AuthoritativeTierOperationOutcomes$GetAndFaultOutcome;", 1);
+
+        r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver getAndFaultObserver> = $r18;
+
+        $r19 = virtualinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver createObserver(java.lang.String,java.lang.Class,boolean)>("computeIfAbsentAndFault", class "Lorg/ehcache/core/statistics/AuthoritativeTierOperationOutcomes$ComputeIfAbsentAndFaultOutcome;", 1);
+
+        r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver computeIfAbsentAndFaultObserver> = $r19;
+
+        $r20 = virtualinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver createObserver(java.lang.String,java.lang.Class,boolean)>("flush", class "Lorg/ehcache/core/statistics/AuthoritativeTierOperationOutcomes$FlushOutcome;", 1);
+
+        r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver flushObserver> = $r20;
+
+        $r21 = virtualinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver createObserver(java.lang.String,java.lang.Class,boolean)>("invalidate", class "Lorg/ehcache/core/statistics/LowerCachingTierOperationsOutcome$InvalidateOutcome;", 1);
+
+        r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver invalidateObserver> = $r21;
+
+        $r22 = virtualinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver createObserver(java.lang.String,java.lang.Class,boolean)>("invalidateAll", class "Lorg/ehcache/core/statistics/LowerCachingTierOperationsOutcome$InvalidateAllOutcome;", 1);
+
+        r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver invalidateAllObserver> = $r22;
+
+        $r23 = virtualinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver createObserver(java.lang.String,java.lang.Class,boolean)>("invalidateAllWithHash", class "Lorg/ehcache/core/statistics/LowerCachingTierOperationsOutcome$InvalidateAllWithHashOutcome;", 1);
+
+        r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver invalidateAllWithHashObserver> = $r23;
+
+        $r24 = virtualinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver createObserver(java.lang.String,java.lang.Class,boolean)>("getAndRemove", class "Lorg/ehcache/core/statistics/LowerCachingTierOperationsOutcome$GetAndRemoveOutcome;", 1);
+
+        r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver getAndRemoveObserver> = $r24;
+
+        $r25 = virtualinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver createObserver(java.lang.String,java.lang.Class,boolean)>("installMapping", class "Lorg/ehcache/core/statistics/LowerCachingTierOperationsOutcome$InstallMappingOutcome;", 1);
+
+        r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver installMappingObserver> = $r25;
+
+        $r26 = new java.util.HashSet;
+
+        $r27 = newarray (java.lang.String)[2];
+
+        $r28 = virtualinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: java.lang.String getStatisticsTag()>();
+
+        $r27[0] = $r28;
+
+        $r27[1] = "tier";
+
+        $r29 = staticinvoke <java.util.Arrays: java.util.List asList(java.lang.Object[])>($r27);
+
+        specialinvoke $r26.<java.util.HashSet: void <init>(java.util.Collection)>($r29);
+
+        $r30 = <org.ehcache.core.statistics.StatisticType: org.ehcache.core.statistics.StatisticType GAUGE>;
+
+        $r31 = staticinvoke <org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore$allocatedMemory__195: java.util.function.Function bootstrap$()>();
+
+        specialinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: void registerStatistic(java.lang.String,org.ehcache.core.statistics.StatisticType,java.util.Set,java.util.function.Function)>("allocatedMemory", $r30, $r26, $r31);
+
+        $r32 = <org.ehcache.core.statistics.StatisticType: org.ehcache.core.statistics.StatisticType GAUGE>;
+
+        $r33 = staticinvoke <org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore$occupiedMemory__196: java.util.function.Function bootstrap$()>();
+
+        specialinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: void registerStatistic(java.lang.String,org.ehcache.core.statistics.StatisticType,java.util.Set,java.util.function.Function)>("occupiedMemory", $r32, $r26, $r33);
+
+        $r34 = <org.ehcache.core.statistics.StatisticType: org.ehcache.core.statistics.StatisticType GAUGE>;
+
+        $r35 = staticinvoke <org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore$dataAllocatedMemory__197: java.util.function.Function bootstrap$()>();
+
+        specialinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: void registerStatistic(java.lang.String,org.ehcache.core.statistics.StatisticType,java.util.Set,java.util.function.Function)>("dataAllocatedMemory", $r34, $r26, $r35);
+
+        $r36 = <org.ehcache.core.statistics.StatisticType: org.ehcache.core.statistics.StatisticType GAUGE>;
+
+        $r37 = staticinvoke <org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore$dataOccupiedMemory__198: java.util.function.Function bootstrap$()>();
+
+        specialinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: void registerStatistic(java.lang.String,org.ehcache.core.statistics.StatisticType,java.util.Set,java.util.function.Function)>("dataOccupiedMemory", $r36, $r26, $r37);
+
+        $r38 = <org.ehcache.core.statistics.StatisticType: org.ehcache.core.statistics.StatisticType GAUGE>;
+
+        $r39 = staticinvoke <org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore$dataSize__199: java.util.function.Function bootstrap$()>();
+
+        specialinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: void registerStatistic(java.lang.String,org.ehcache.core.statistics.StatisticType,java.util.Set,java.util.function.Function)>("dataSize", $r38, $r26, $r39);
+
+        $r40 = <org.ehcache.core.statistics.StatisticType: org.ehcache.core.statistics.StatisticType GAUGE>;
+
+        $r41 = staticinvoke <org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore$dataVitalMemory__200: java.util.function.Function bootstrap$()>();
+
+        specialinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: void registerStatistic(java.lang.String,org.ehcache.core.statistics.StatisticType,java.util.Set,java.util.function.Function)>("dataVitalMemory", $r40, $r26, $r41);
+
+        $r42 = <org.ehcache.core.statistics.StatisticType: org.ehcache.core.statistics.StatisticType GAUGE>;
+
+        $r43 = staticinvoke <org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore$longSize__201: java.util.function.Function bootstrap$()>();
+
+        specialinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: void registerStatistic(java.lang.String,org.ehcache.core.statistics.StatisticType,java.util.Set,java.util.function.Function)>("mappings", $r42, $r26, $r43);
+
+        $r44 = <org.ehcache.core.statistics.StatisticType: org.ehcache.core.statistics.StatisticType GAUGE>;
+
+        $r45 = staticinvoke <org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore$vitalMemory__202: java.util.function.Function bootstrap$()>();
+
+        specialinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: void registerStatistic(java.lang.String,org.ehcache.core.statistics.StatisticType,java.util.Set,java.util.function.Function)>("vitalMemory", $r44, $r26, $r45);
+
+        $r46 = <org.ehcache.core.statistics.StatisticType: org.ehcache.core.statistics.StatisticType GAUGE>;
+
+        $r47 = staticinvoke <org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore$removedSlotCount__203: java.util.function.Function bootstrap$()>();
+
+        specialinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: void registerStatistic(java.lang.String,org.ehcache.core.statistics.StatisticType,java.util.Set,java.util.function.Function)>("removedSlotCount", $r46, $r26, $r47);
+
+        $r48 = <org.ehcache.core.statistics.StatisticType: org.ehcache.core.statistics.StatisticType GAUGE>;
+
+        $r49 = staticinvoke <org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore$usedSlotCount__204: java.util.function.Function bootstrap$()>();
+
+        specialinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: void registerStatistic(java.lang.String,org.ehcache.core.statistics.StatisticType,java.util.Set,java.util.function.Function)>("usedSlotCount", $r48, $r26, $r49);
+
+        $r50 = <org.ehcache.core.statistics.StatisticType: org.ehcache.core.statistics.StatisticType GAUGE>;
+
+        $r51 = staticinvoke <org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore$tableCapacity__205: java.util.function.Function bootstrap$()>();
+
+        specialinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: void registerStatistic(java.lang.String,org.ehcache.core.statistics.StatisticType,java.util.Set,java.util.function.Function)>("tableCapacity", $r50, $r26, $r51);
+
+        $r52 = new org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore$BackingMapEvictionListener;
+
+        $r53 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver evictionObserver>;
+
+        specialinvoke $r52.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore$BackingMapEvictionListener: void <init>(org.ehcache.core.events.StoreEventDispatcher,org.ehcache.core.statistics.OperationObserver,org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore$1)>(r6, $r53, null);
+
+        r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore$BackingMapEvictionListener mapEvictionListener> = $r52;
+
+        return;
+    }
+
+    private void registerStatistic(java.lang.String, org.ehcache.core.statistics.StatisticType, java.util.Set, java.util.function.Function)
+    {
+        java.util.Set r3;
+        org.ehcache.core.statistics.StatisticType r2;
+        java.lang.String r1;
+        org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore r0;
+        java.util.function.Function r4;
+        java.util.function.Supplier $r5;
+
+        r0 := @this: org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore;
+
+        r1 := @parameter0: java.lang.String;
+
+        r2 := @parameter1: org.ehcache.core.statistics.StatisticType;
+
+        r3 := @parameter2: java.util.Set;
+
+        r4 := @parameter3: java.util.function.Function;
+
+        $r5 = staticinvoke <org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore$lambda_registerStatistic_1__206: java.util.function.Supplier bootstrap$(org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore,java.util.function.Function)>(r0, r4);
+
+        virtualinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: void registerStatistic(java.lang.String,org.ehcache.core.statistics.StatisticType,java.util.Set,java.util.function.Supplier)>(r1, r2, r3, $r5);
+
+        return;
+    }
+
+    public org.ehcache.core.spi.store.Store$ValueHolder get(java.lang.Object) throws org.ehcache.spi.resilience.StoreAccessException
+    {
+        org.ehcache.core.statistics.OperationObserver $r2, $r5, $r7;
+        org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore r0;
+        org.ehcache.core.spi.store.Store$ValueHolder r3;
+        org.ehcache.core.statistics.StoreOperationOutcomes$GetOutcome $r4, $r6;
+        java.lang.Object r1;
+
+        r0 := @this: org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore;
+
+        r1 := @parameter0: java.lang.Object;
+
+        virtualinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: void checkKey(java.lang.Object)>(r1);
+
+        $r2 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver getObserver>;
+
+        interfaceinvoke $r2.<org.ehcache.core.statistics.OperationObserver: void begin()>();
+
+        r3 = specialinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.spi.store.Store$ValueHolder internalGet(java.lang.Object,boolean,boolean)>(r1, 1, 1);
+
+        if r3 != null goto label1;
+
+        $r7 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver getObserver>;
+
+        $r6 = <org.ehcache.core.statistics.StoreOperationOutcomes$GetOutcome: org.ehcache.core.statistics.StoreOperationOutcomes$GetOutcome MISS>;
+
+        interfaceinvoke $r7.<org.ehcache.core.statistics.OperationObserver: void end(java.lang.Enum)>($r6);
+
+        goto label2;
+
+     label1:
+        $r5 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver getObserver>;
+
+        $r4 = <org.ehcache.core.statistics.StoreOperationOutcomes$GetOutcome: org.ehcache.core.statistics.StoreOperationOutcomes$GetOutcome HIT>;
+
+        interfaceinvoke $r5.<org.ehcache.core.statistics.OperationObserver: void end(java.lang.Enum)>($r4);
+
+     label2:
+        return r3;
+    }
+
+    private org.ehcache.core.spi.store.Store$ValueHolder internalGet(java.lang.Object, boolean, boolean) throws org.ehcache.spi.resilience.StoreAccessException
+    {
+        org.ehcache.core.events.StoreEventDispatcher $r1, $r11, $r14;
+        java.util.function.BiFunction $r5;
+        org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore r0;
+        java.util.concurrent.atomic.AtomicReference $r3;
+        boolean z0, z1;
+        java.lang.RuntimeException $r10;
+        org.ehcache.impl.internal.store.offheap.EhcacheOffHeapBackingMap $r6;
+        org.ehcache.core.events.StoreEventSink r2;
+        org.ehcache.spi.resilience.StoreAccessException $r12;
+        java.lang.Object r4, $r7, $r8, $r9;
+        org.ehcache.impl.internal.store.offheap.OffHeapValueHolder r13;
+
+        r0 := @this: org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore;
+
+        r4 := @parameter0: java.lang.Object;
+
+        z0 := @parameter1: boolean;
+
+        z1 := @parameter2: boolean;
+
+        $r1 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.events.StoreEventDispatcher eventDispatcher>;
+
+        r2 = interfaceinvoke $r1.<org.ehcache.core.events.StoreEventDispatcher: org.ehcache.core.events.StoreEventSink eventSink()>();
+
+        $r3 = new java.util.concurrent.atomic.AtomicReference;
+
+        specialinvoke $r3.<java.util.concurrent.atomic.AtomicReference: void <init>()>();
+
+     label1:
+        $r6 = virtualinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.impl.internal.store.offheap.EhcacheOffHeapBackingMap backingMap()>();
+
+        $r5 = staticinvoke <org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore$lambda_internalGet_2__207: java.util.function.BiFunction bootstrap$(org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore,org.ehcache.core.events.StoreEventSink,boolean,java.util.concurrent.atomic.AtomicReference,boolean)>(r0, r2, z0, $r3, z1);
+
+        $r7 = interfaceinvoke $r6.<org.ehcache.impl.internal.store.offheap.EhcacheOffHeapBackingMap: java.lang.Object computeIfPresent(java.lang.Object,java.util.function.BiFunction)>(r4, $r5);
+
+        r13 = (org.ehcache.impl.internal.store.offheap.OffHeapValueHolder) $r7;
+
+        if r13 != null goto label2;
+
+        $r8 = virtualinvoke $r3.<java.util.concurrent.atomic.AtomicReference: java.lang.Object get()>();
+
+        if $r8 == null goto label2;
+
+        $r9 = virtualinvoke $r3.<java.util.concurrent.atomic.AtomicReference: java.lang.Object get()>();
+
+        r13 = (org.ehcache.impl.internal.store.offheap.OffHeapValueHolder) $r9;
+
+     label2:
+        $r14 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.events.StoreEventDispatcher eventDispatcher>;
+
+        interfaceinvoke $r14.<org.ehcache.core.events.StoreEventDispatcher: void releaseEventSink(org.ehcache.core.events.StoreEventSink)>(r2);
+
+     label3:
+        return r13;
+
+     label4:
+        $r10 := @caughtexception;
+
+        $r11 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.events.StoreEventDispatcher eventDispatcher>;
+
+        interfaceinvoke $r11.<org.ehcache.core.events.StoreEventDispatcher: void releaseEventSinkAfterFailure(org.ehcache.core.events.StoreEventSink,java.lang.Throwable)>(r2, $r10);
+
+        $r12 = staticinvoke <org.ehcache.core.exceptions.StorePassThroughException: org.ehcache.spi.resilience.StoreAccessException handleException(java.lang.Exception)>($r10);
+
+        throw $r12;
+
+        catch java.lang.RuntimeException from label1 to label3 with label4;
+    }
+
+    public boolean containsKey(java.lang.Object) throws org.ehcache.spi.resilience.StoreAccessException
+    {
+        java.lang.Object r1;
+        org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore r0;
+        org.ehcache.core.spi.store.Store$ValueHolder $r2;
+        boolean $z0;
+
+        r0 := @this: org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore;
+
+        r1 := @parameter0: java.lang.Object;
+
+        virtualinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: void checkKey(java.lang.Object)>(r1);
+
+        $r2 = specialinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.spi.store.Store$ValueHolder internalGet(java.lang.Object,boolean,boolean)>(r1, 0, 0);
+
+        if $r2 == null goto label1;
+
+        $z0 = 1;
+
+        goto label2;
+
+     label1:
+        $z0 = 0;
+
+     label2:
+        return $z0;
+    }
+
+    public org.ehcache.core.spi.store.Store$PutStatus put(java.lang.Object, java.lang.Object) throws org.ehcache.spi.resilience.StoreAccessException
+    {
+        org.ehcache.core.statistics.OperationObserver $r3, $r10, $r13, $r18;
+        org.ehcache.core.events.StoreEventDispatcher $r5, $r8, $r16;
+        java.util.function.BiFunction r19;
+        java.util.concurrent.atomic.AtomicBoolean $r4;
+        long l0;
+        org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore r0;
+        boolean $z0;
+        org.ehcache.core.spi.time.TimeSource $r7;
+        java.lang.Exception $r15;
+        org.ehcache.core.events.StoreEventSink r6;
+        org.ehcache.core.statistics.StoreOperationOutcomes$PutOutcome $r9, $r12, $r17;
+        java.lang.Object r1, r2;
+        org.ehcache.core.spi.store.Store$PutStatus $r11, $r14;
+
+        r0 := @this: org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore;
+
+        r1 := @parameter0: java.lang.Object;
+
+        r2 := @parameter1: java.lang.Object;
+
+        virtualinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: void checkKey(java.lang.Object)>(r1);
+
+        virtualinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: void checkValue(java.lang.Object)>(r2);
+
+        $r3 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver putObserver>;
+
+        interfaceinvoke $r3.<org.ehcache.core.statistics.OperationObserver: void begin()>();
+
+        $r4 = new java.util.concurrent.atomic.AtomicBoolean;
+
+        specialinvoke $r4.<java.util.concurrent.atomic.AtomicBoolean: void <init>()>();
+
+        $r5 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.events.StoreEventDispatcher eventDispatcher>;
+
+        r6 = interfaceinvoke $r5.<org.ehcache.core.events.StoreEventDispatcher: org.ehcache.core.events.StoreEventSink eventSink()>();
+
+        $r7 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.spi.time.TimeSource timeSource>;
+
+        l0 = interfaceinvoke $r7.<org.ehcache.core.spi.time.TimeSource: long getTimeMillis()>();
+
+     label1:
+        r19 = staticinvoke <org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore$lambda_put_3__208: java.util.function.BiFunction bootstrap$(org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore,long,java.lang.Object,java.lang.Object,org.ehcache.core.events.StoreEventSink,java.util.concurrent.atomic.AtomicBoolean)>(r0, l0, r1, r2, r6, $r4);
+
+        specialinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.impl.internal.store.offheap.OffHeapValueHolder computeWithRetry(java.lang.Object,java.util.function.BiFunction,boolean)>(r1, r19, 0);
+
+        $r8 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.events.StoreEventDispatcher eventDispatcher>;
+
+        interfaceinvoke $r8.<org.ehcache.core.events.StoreEventDispatcher: void releaseEventSink(org.ehcache.core.events.StoreEventSink)>(r6);
+
+        $z0 = virtualinvoke $r4.<java.util.concurrent.atomic.AtomicBoolean: boolean get()>();
+
+        if $z0 == false goto label3;
+
+        $r13 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver putObserver>;
+
+        $r12 = <org.ehcache.core.statistics.StoreOperationOutcomes$PutOutcome: org.ehcache.core.statistics.StoreOperationOutcomes$PutOutcome PUT>;
+
+        interfaceinvoke $r13.<org.ehcache.core.statistics.OperationObserver: void end(java.lang.Enum)>($r12);
+
+        $r14 = <org.ehcache.core.spi.store.Store$PutStatus: org.ehcache.core.spi.store.Store$PutStatus PUT>;
+
+     label2:
+        return $r14;
+
+     label3:
+        $r10 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver putObserver>;
+
+        $r9 = <org.ehcache.core.statistics.StoreOperationOutcomes$PutOutcome: org.ehcache.core.statistics.StoreOperationOutcomes$PutOutcome NOOP>;
+
+        interfaceinvoke $r10.<org.ehcache.core.statistics.OperationObserver: void end(java.lang.Enum)>($r9);
+
+        $r11 = <org.ehcache.core.spi.store.Store$PutStatus: org.ehcache.core.spi.store.Store$PutStatus NOOP>;
+
+     label4:
+        return $r11;
+
+     label5:
+        $r15 := @caughtexception;
+
+        $r16 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.events.StoreEventDispatcher eventDispatcher>;
+
+        interfaceinvoke $r16.<org.ehcache.core.events.StoreEventDispatcher: void releaseEventSinkAfterFailure(org.ehcache.core.events.StoreEventSink,java.lang.Throwable)>(r6, $r15);
+
+        $r18 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver putObserver>;
+
+        $r17 = <org.ehcache.core.statistics.StoreOperationOutcomes$PutOutcome: org.ehcache.core.statistics.StoreOperationOutcomes$PutOutcome FAILURE>;
+
+        interfaceinvoke $r18.<org.ehcache.core.statistics.OperationObserver: void end(java.lang.Enum)>($r17);
+
+        throw $r15;
+
+        catch org.ehcache.spi.resilience.StoreAccessException from label1 to label2 with label5;
+        catch java.lang.RuntimeException from label1 to label2 with label5;
+        catch org.ehcache.spi.resilience.StoreAccessException from label3 to label4 with label5;
+        catch java.lang.RuntimeException from label3 to label4 with label5;
+    }
+
+    public org.ehcache.core.spi.store.Store$ValueHolder putIfAbsent(java.lang.Object, java.lang.Object, java.util.function.Consumer) throws java.lang.NullPointerException, org.ehcache.spi.resilience.StoreAccessException
+    {
+        org.ehcache.core.statistics.OperationObserver $r3, $r11, $r13;
+        org.ehcache.core.events.StoreEventDispatcher $r5, $r7, $r15;
+        java.util.function.BiFunction r17;
+        org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore r0;
+        java.util.concurrent.atomic.AtomicReference $r4;
+        org.ehcache.core.spi.store.Store$ValueHolder r9;
+        java.lang.Exception $r14;
+        java.util.function.Consumer r16;
+        org.ehcache.core.events.StoreEventSink r6;
+        org.ehcache.core.statistics.StoreOperationOutcomes$PutIfAbsentOutcome $r10, $r12;
+        java.lang.Object r1, r2, $r8;
+
+        r0 := @this: org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore;
+
+        r1 := @parameter0: java.lang.Object;
+
+        r2 := @parameter1: java.lang.Object;
+
+        r16 := @parameter2: java.util.function.Consumer;
+
+        virtualinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: void checkKey(java.lang.Object)>(r1);
+
+        virtualinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: void checkValue(java.lang.Object)>(r2);
+
+        $r3 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver putIfAbsentObserver>;
+
+        interfaceinvoke $r3.<org.ehcache.core.statistics.OperationObserver: void begin()>();
+
+        $r4 = new java.util.concurrent.atomic.AtomicReference;
+
+        specialinvoke $r4.<java.util.concurrent.atomic.AtomicReference: void <init>()>();
+
+        $r5 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.events.StoreEventDispatcher eventDispatcher>;
+
+        r6 = interfaceinvoke $r5.<org.ehcache.core.events.StoreEventDispatcher: org.ehcache.core.events.StoreEventSink eventSink()>();
+
+     label1:
+        r17 = staticinvoke <org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore$lambda_putIfAbsent_4__209: java.util.function.BiFunction bootstrap$(org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore,org.ehcache.core.events.StoreEventSink,java.lang.Object,java.util.concurrent.atomic.AtomicReference)>(r0, r6, r2, $r4);
+
+        specialinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.impl.internal.store.offheap.OffHeapValueHolder computeWithRetry(java.lang.Object,java.util.function.BiFunction,boolean)>(r1, r17, 0);
+
+        $r7 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.events.StoreEventDispatcher eventDispatcher>;
+
+        interfaceinvoke $r7.<org.ehcache.core.events.StoreEventDispatcher: void releaseEventSink(org.ehcache.core.events.StoreEventSink)>(r6);
+
+        $r8 = virtualinvoke $r4.<java.util.concurrent.atomic.AtomicReference: java.lang.Object get()>();
+
+        r9 = (org.ehcache.core.spi.store.Store$ValueHolder) $r8;
+
+        if r9 != null goto label3;
+
+        $r13 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver putIfAbsentObserver>;
+
+        $r12 = <org.ehcache.core.statistics.StoreOperationOutcomes$PutIfAbsentOutcome: org.ehcache.core.statistics.StoreOperationOutcomes$PutIfAbsentOutcome PUT>;
+
+        interfaceinvoke $r13.<org.ehcache.core.statistics.OperationObserver: void end(java.lang.Enum)>($r12);
+
+     label2:
+        return null;
+
+     label3:
+        $r11 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver putIfAbsentObserver>;
+
+        $r10 = <org.ehcache.core.statistics.StoreOperationOutcomes$PutIfAbsentOutcome: org.ehcache.core.statistics.StoreOperationOutcomes$PutIfAbsentOutcome HIT>;
+
+        interfaceinvoke $r11.<org.ehcache.core.statistics.OperationObserver: void end(java.lang.Enum)>($r10);
+
+     label4:
+        return r9;
+
+     label5:
+        $r14 := @caughtexception;
+
+        $r15 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.events.StoreEventDispatcher eventDispatcher>;
+
+        interfaceinvoke $r15.<org.ehcache.core.events.StoreEventDispatcher: void releaseEventSinkAfterFailure(org.ehcache.core.events.StoreEventSink,java.lang.Throwable)>(r6, $r14);
+
+        throw $r14;
+
+        catch org.ehcache.spi.resilience.StoreAccessException from label1 to label2 with label5;
+        catch java.lang.RuntimeException from label1 to label2 with label5;
+        catch org.ehcache.spi.resilience.StoreAccessException from label3 to label4 with label5;
+        catch java.lang.RuntimeException from label3 to label4 with label5;
+    }
+
+    public boolean remove(java.lang.Object) throws org.ehcache.spi.resilience.StoreAccessException
+    {
+        org.ehcache.core.statistics.OperationObserver $r2, $r11, $r13;
+        org.ehcache.core.events.StoreEventDispatcher $r3, $r9, $r15;
+        java.util.function.BiFunction $r7;
+        org.ehcache.core.statistics.StoreOperationOutcomes$RemoveOutcome $r10, $r12;
+        java.util.concurrent.atomic.AtomicBoolean $r6;
+        long l0;
+        org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore r0;
+        boolean $z0, $z1;
+        org.ehcache.core.spi.time.TimeSource $r5;
+        java.lang.RuntimeException $r14;
+        org.ehcache.impl.internal.store.offheap.EhcacheOffHeapBackingMap $r8;
+        org.ehcache.core.events.StoreEventSink r4;
+        org.ehcache.spi.resilience.StoreAccessException $r16;
+        java.lang.Object r1;
+
+        r0 := @this: org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore;
+
+        r1 := @parameter0: java.lang.Object;
+
+        virtualinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: void checkKey(java.lang.Object)>(r1);
+
+        $r2 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver removeObserver>;
+
+        interfaceinvoke $r2.<org.ehcache.core.statistics.OperationObserver: void begin()>();
+
+        $r3 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.events.StoreEventDispatcher eventDispatcher>;
+
+        r4 = interfaceinvoke $r3.<org.ehcache.core.events.StoreEventDispatcher: org.ehcache.core.events.StoreEventSink eventSink()>();
+
+        $r5 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.spi.time.TimeSource timeSource>;
+
+        l0 = interfaceinvoke $r5.<org.ehcache.core.spi.time.TimeSource: long getTimeMillis()>();
+
+        $r6 = new java.util.concurrent.atomic.AtomicBoolean;
+
+        specialinvoke $r6.<java.util.concurrent.atomic.AtomicBoolean: void <init>(boolean)>(0);
+
+     label1:
+        $r8 = virtualinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.impl.internal.store.offheap.EhcacheOffHeapBackingMap backingMap()>();
+
+        $r7 = staticinvoke <org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore$lambda_remove_5__210: java.util.function.BiFunction bootstrap$(org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore,long,org.ehcache.core.events.StoreEventSink,java.util.concurrent.atomic.AtomicBoolean)>(r0, l0, r4, $r6);
+
+        interfaceinvoke $r8.<org.ehcache.impl.internal.store.offheap.EhcacheOffHeapBackingMap: java.lang.Object computeIfPresent(java.lang.Object,java.util.function.BiFunction)>(r1, $r7);
+
+        $r9 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.events.StoreEventDispatcher eventDispatcher>;
+
+        interfaceinvoke $r9.<org.ehcache.core.events.StoreEventDispatcher: void releaseEventSink(org.ehcache.core.events.StoreEventSink)>(r4);
+
+        $z0 = virtualinvoke $r6.<java.util.concurrent.atomic.AtomicBoolean: boolean get()>();
+
+        if $z0 == false goto label2;
+
+        $r13 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver removeObserver>;
+
+        $r12 = <org.ehcache.core.statistics.StoreOperationOutcomes$RemoveOutcome: org.ehcache.core.statistics.StoreOperationOutcomes$RemoveOutcome REMOVED>;
+
+        interfaceinvoke $r13.<org.ehcache.core.statistics.OperationObserver: void end(java.lang.Enum)>($r12);
+
+        goto label3;
+
+     label2:
+        $r11 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver removeObserver>;
+
+        $r10 = <org.ehcache.core.statistics.StoreOperationOutcomes$RemoveOutcome: org.ehcache.core.statistics.StoreOperationOutcomes$RemoveOutcome MISS>;
+
+        interfaceinvoke $r11.<org.ehcache.core.statistics.OperationObserver: void end(java.lang.Enum)>($r10);
+
+     label3:
+        $z1 = virtualinvoke $r6.<java.util.concurrent.atomic.AtomicBoolean: boolean get()>();
+
+     label4:
+        return $z1;
+
+     label5:
+        $r14 := @caughtexception;
+
+        $r15 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.events.StoreEventDispatcher eventDispatcher>;
+
+        interfaceinvoke $r15.<org.ehcache.core.events.StoreEventDispatcher: void releaseEventSinkAfterFailure(org.ehcache.core.events.StoreEventSink,java.lang.Throwable)>(r4, $r14);
+
+        $r16 = staticinvoke <org.ehcache.core.exceptions.StorePassThroughException: org.ehcache.spi.resilience.StoreAccessException handleException(java.lang.Exception)>($r14);
+
+        throw $r16;
+
+        catch java.lang.RuntimeException from label1 to label4 with label5;
+    }
+
+    public org.ehcache.core.spi.store.Store$RemoveStatus remove(java.lang.Object, java.lang.Object) throws org.ehcache.spi.resilience.StoreAccessException
+    {
+        org.ehcache.core.statistics.OperationObserver $r3, $r12, $r16;
+        org.ehcache.core.events.StoreEventDispatcher $r5, $r10, $r19;
+        java.util.function.BiFunction $r8;
+        java.util.concurrent.atomic.AtomicBoolean $r4, $r7;
+        org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore r0;
+        org.ehcache.core.statistics.StoreOperationOutcomes$ConditionalRemoveOutcome $r11, $r15;
+        org.ehcache.core.spi.store.Store$RemoveStatus $r13, $r14, $r17;
+        boolean $z0, $z1;
+        java.lang.RuntimeException $r18;
+        org.ehcache.impl.internal.store.offheap.EhcacheOffHeapBackingMap $r9;
+        org.ehcache.core.events.StoreEventSink r6;
+        org.ehcache.spi.resilience.StoreAccessException $r20;
+        java.lang.Object r1, r2;
+
+        r0 := @this: org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore;
+
+        r1 := @parameter0: java.lang.Object;
+
+        r2 := @parameter1: java.lang.Object;
+
+        virtualinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: void checkKey(java.lang.Object)>(r1);
+
+        virtualinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: void checkValue(java.lang.Object)>(r2);
+
+        $r3 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver conditionalRemoveObserver>;
+
+        interfaceinvoke $r3.<org.ehcache.core.statistics.OperationObserver: void begin()>();
+
+        $r4 = new java.util.concurrent.atomic.AtomicBoolean;
+
+        specialinvoke $r4.<java.util.concurrent.atomic.AtomicBoolean: void <init>(boolean)>(0);
+
+        $r5 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.events.StoreEventDispatcher eventDispatcher>;
+
+        r6 = interfaceinvoke $r5.<org.ehcache.core.events.StoreEventDispatcher: org.ehcache.core.events.StoreEventSink eventSink()>();
+
+        $r7 = new java.util.concurrent.atomic.AtomicBoolean;
+
+        specialinvoke $r7.<java.util.concurrent.atomic.AtomicBoolean: void <init>()>();
+
+     label1:
+        $r9 = virtualinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.impl.internal.store.offheap.EhcacheOffHeapBackingMap backingMap()>();
+
+        $r8 = staticinvoke <org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore$lambda_remove_6__211: java.util.function.BiFunction bootstrap$(org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore,org.ehcache.core.events.StoreEventSink,java.lang.Object,java.util.concurrent.atomic.AtomicBoolean,java.util.concurrent.atomic.AtomicBoolean)>(r0, r6, r2, $r4, $r7);
+
+        interfaceinvoke $r9.<org.ehcache.impl.internal.store.offheap.EhcacheOffHeapBackingMap: java.lang.Object computeIfPresent(java.lang.Object,java.util.function.BiFunction)>(r1, $r8);
+
+        $r10 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.events.StoreEventDispatcher eventDispatcher>;
+
+        interfaceinvoke $r10.<org.ehcache.core.events.StoreEventDispatcher: void releaseEventSink(org.ehcache.core.events.StoreEventSink)>(r6);
+
+        $z0 = virtualinvoke $r4.<java.util.concurrent.atomic.AtomicBoolean: boolean get()>();
+
+        if $z0 == false goto label3;
+
+        $r16 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver conditionalRemoveObserver>;
+
+        $r15 = <org.ehcache.core.statistics.StoreOperationOutcomes$ConditionalRemoveOutcome: org.ehcache.core.statistics.StoreOperationOutcomes$ConditionalRemoveOutcome REMOVED>;
+
+        interfaceinvoke $r16.<org.ehcache.core.statistics.OperationObserver: void end(java.lang.Enum)>($r15);
+
+        $r17 = <org.ehcache.core.spi.store.Store$RemoveStatus: org.ehcache.core.spi.store.Store$RemoveStatus REMOVED>;
+
+     label2:
+        return $r17;
+
+     label3:
+        $r12 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver conditionalRemoveObserver>;
+
+        $r11 = <org.ehcache.core.statistics.StoreOperationOutcomes$ConditionalRemoveOutcome: org.ehcache.core.statistics.StoreOperationOutcomes$ConditionalRemoveOutcome MISS>;
+
+        interfaceinvoke $r12.<org.ehcache.core.statistics.OperationObserver: void end(java.lang.Enum)>($r11);
+
+        $z1 = virtualinvoke $r7.<java.util.concurrent.atomic.AtomicBoolean: boolean get()>();
+
+        if $z1 == false goto label5;
+
+        $r14 = <org.ehcache.core.spi.store.Store$RemoveStatus: org.ehcache.core.spi.store.Store$RemoveStatus KEY_PRESENT>;
+
+     label4:
+        return $r14;
+
+     label5:
+        $r13 = <org.ehcache.core.spi.store.Store$RemoveStatus: org.ehcache.core.spi.store.Store$RemoveStatus KEY_MISSING>;
+
+     label6:
+        return $r13;
+
+     label7:
+        $r18 := @caughtexception;
+
+        $r19 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.events.StoreEventDispatcher eventDispatcher>;
+
+        interfaceinvoke $r19.<org.ehcache.core.events.StoreEventDispatcher: void releaseEventSinkAfterFailure(org.ehcache.core.events.StoreEventSink,java.lang.Throwable)>(r6, $r18);
+
+        $r20 = staticinvoke <org.ehcache.core.exceptions.StorePassThroughException: org.ehcache.spi.resilience.StoreAccessException handleException(java.lang.Exception)>($r18);
+
+        throw $r20;
+
+        catch java.lang.RuntimeException from label1 to label2 with label7;
+        catch java.lang.RuntimeException from label3 to label4 with label7;
+        catch java.lang.RuntimeException from label5 to label6 with label7;
+    }
+
+    public org.ehcache.core.spi.store.Store$ValueHolder replace(java.lang.Object, java.lang.Object) throws java.lang.NullPointerException, org.ehcache.spi.resilience.StoreAccessException
+    {
+        org.ehcache.core.statistics.OperationObserver $r3, $r11, $r13;
+        org.ehcache.core.events.StoreEventDispatcher $r5, $r8, $r15;
+        java.util.function.BiFunction r7;
+        org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore r0;
+        java.util.concurrent.atomic.AtomicReference $r4;
+        org.ehcache.core.spi.store.Store$ValueHolder r16;
+        org.ehcache.core.statistics.StoreOperationOutcomes$ReplaceOutcome $r10, $r12;
+        java.lang.Exception $r14;
+        org.ehcache.core.events.StoreEventSink r6;
+        java.lang.Object r1, r2, $r9;
+
+        r0 := @this: org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore;
+
+        r1 := @parameter0: java.lang.Object;
+
+        r2 := @parameter1: java.lang.Object;
+
+        virtualinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: void checkKey(java.lang.Object)>(r1);
+
+        virtualinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: void checkValue(java.lang.Object)>(r2);
+
+        $r3 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver replaceObserver>;
+
+        interfaceinvoke $r3.<org.ehcache.core.statistics.OperationObserver: void begin()>();
+
+        $r4 = new java.util.concurrent.atomic.AtomicReference;
+
+        specialinvoke $r4.<java.util.concurrent.atomic.AtomicReference: void <init>(java.lang.Object)>(null);
+
+        $r5 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.events.StoreEventDispatcher eventDispatcher>;
+
+        r6 = interfaceinvoke $r5.<org.ehcache.core.events.StoreEventDispatcher: org.ehcache.core.events.StoreEventSink eventSink()>();
+
+        r7 = staticinvoke <org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore$lambda_replace_7__212: java.util.function.BiFunction bootstrap$(org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore,org.ehcache.core.events.StoreEventSink,java.util.concurrent.atomic.AtomicReference,java.lang.Object)>(r0, r6, $r4, r2);
+
+     label1:
+        specialinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.impl.internal.store.offheap.OffHeapValueHolder computeWithRetry(java.lang.Object,java.util.function.BiFunction,boolean)>(r1, r7, 0);
+
+        $r8 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.events.StoreEventDispatcher eventDispatcher>;
+
+        interfaceinvoke $r8.<org.ehcache.core.events.StoreEventDispatcher: void releaseEventSink(org.ehcache.core.events.StoreEventSink)>(r6);
+
+        $r9 = virtualinvoke $r4.<java.util.concurrent.atomic.AtomicReference: java.lang.Object get()>();
+
+        r16 = (org.ehcache.core.spi.store.Store$ValueHolder) $r9;
+
+        if r16 == null goto label2;
+
+        $r13 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver replaceObserver>;
+
+        $r12 = <org.ehcache.core.statistics.StoreOperationOutcomes$ReplaceOutcome: org.ehcache.core.statistics.StoreOperationOutcomes$ReplaceOutcome REPLACED>;
+
+        interfaceinvoke $r13.<org.ehcache.core.statistics.OperationObserver: void end(java.lang.Enum)>($r12);
+
+        goto label3;
+
+     label2:
+        $r11 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver replaceObserver>;
+
+        $r10 = <org.ehcache.core.statistics.StoreOperationOutcomes$ReplaceOutcome: org.ehcache.core.statistics.StoreOperationOutcomes$ReplaceOutcome MISS>;
+
+        interfaceinvoke $r11.<org.ehcache.core.statistics.OperationObserver: void end(java.lang.Enum)>($r10);
+
+     label3:
+        return r16;
+
+     label4:
+        $r14 := @caughtexception;
+
+        $r15 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.events.StoreEventDispatcher eventDispatcher>;
+
+        interfaceinvoke $r15.<org.ehcache.core.events.StoreEventDispatcher: void releaseEventSinkAfterFailure(org.ehcache.core.events.StoreEventSink,java.lang.Throwable)>(r6, $r14);
+
+        throw $r14;
+
+        catch org.ehcache.spi.resilience.StoreAccessException from label1 to label3 with label4;
+        catch java.lang.RuntimeException from label1 to label3 with label4;
+    }
+
+    public org.ehcache.core.spi.store.Store$ReplaceStatus replace(java.lang.Object, java.lang.Object, java.lang.Object) throws java.lang.NullPointerException, java.lang.IllegalArgumentException, org.ehcache.spi.resilience.StoreAccessException
+    {
+        org.ehcache.core.statistics.OperationObserver $r4, $r12, $r16;
+        org.ehcache.core.events.StoreEventDispatcher $r6, $r10, $r19;
+        org.ehcache.core.statistics.StoreOperationOutcomes$ConditionalReplaceOutcome $r11, $r15;
+        java.util.function.BiFunction r9;
+        java.util.concurrent.atomic.AtomicBoolean $r5, $r8;
+        org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore r0;
+        boolean $z0, $z1;
+        java.lang.Exception $r18;
+        org.ehcache.core.events.StoreEventSink r7;
+        org.ehcache.core.spi.store.Store$ReplaceStatus $r13, $r14, $r17;
+        java.lang.Object r1, r2, r3;
+
+        r0 := @this: org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore;
+
+        r1 := @parameter0: java.lang.Object;
+
+        r2 := @parameter1: java.lang.Object;
+
+        r3 := @parameter2: java.lang.Object;
+
+        virtualinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: void checkKey(java.lang.Object)>(r1);
+
+        virtualinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: void checkValue(java.lang.Object)>(r2);
+
+        virtualinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: void checkValue(java.lang.Object)>(r3);
+
+        $r4 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver conditionalReplaceObserver>;
+
+        interfaceinvoke $r4.<org.ehcache.core.statistics.OperationObserver: void begin()>();
+
+        $r5 = new java.util.concurrent.atomic.AtomicBoolean;
+
+        specialinvoke $r5.<java.util.concurrent.atomic.AtomicBoolean: void <init>(boolean)>(0);
+
+        $r6 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.events.StoreEventDispatcher eventDispatcher>;
+
+        r7 = interfaceinvoke $r6.<org.ehcache.core.events.StoreEventDispatcher: org.ehcache.core.events.StoreEventSink eventSink()>();
+
+        $r8 = new java.util.concurrent.atomic.AtomicBoolean;
+
+        specialinvoke $r8.<java.util.concurrent.atomic.AtomicBoolean: void <init>()>();
+
+        r9 = staticinvoke <org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore$lambda_replace_8__213: java.util.function.BiFunction bootstrap$(org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore,org.ehcache.core.events.StoreEventSink,java.lang.Object,java.util.concurrent.atomic.AtomicBoolean,java.lang.Object,java.util.concurrent.atomic.AtomicBoolean)>(r0, r7, r2, $r5, r3, $r8);
+
+     label1:
+        specialinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.impl.internal.store.offheap.OffHeapValueHolder computeWithRetry(java.lang.Object,java.util.function.BiFunction,boolean)>(r1, r9, 0);
+
+        $r10 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.events.StoreEventDispatcher eventDispatcher>;
+
+        interfaceinvoke $r10.<org.ehcache.core.events.StoreEventDispatcher: void releaseEventSink(org.ehcache.core.events.StoreEventSink)>(r7);
+
+        $z0 = virtualinvoke $r5.<java.util.concurrent.atomic.AtomicBoolean: boolean get()>();
+
+        if $z0 == false goto label3;
+
+        $r16 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver conditionalReplaceObserver>;
+
+        $r15 = <org.ehcache.core.statistics.StoreOperationOutcomes$ConditionalReplaceOutcome: org.ehcache.core.statistics.StoreOperationOutcomes$ConditionalReplaceOutcome REPLACED>;
+
+        interfaceinvoke $r16.<org.ehcache.core.statistics.OperationObserver: void end(java.lang.Enum)>($r15);
+
+        $r17 = <org.ehcache.core.spi.store.Store$ReplaceStatus: org.ehcache.core.spi.store.Store$ReplaceStatus HIT>;
+
+     label2:
+        return $r17;
+
+     label3:
+        $r12 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver conditionalReplaceObserver>;
+
+        $r11 = <org.ehcache.core.statistics.StoreOperationOutcomes$ConditionalReplaceOutcome: org.ehcache.core.statistics.StoreOperationOutcomes$ConditionalReplaceOutcome MISS>;
+
+        interfaceinvoke $r12.<org.ehcache.core.statistics.OperationObserver: void end(java.lang.Enum)>($r11);
+
+        $z1 = virtualinvoke $r8.<java.util.concurrent.atomic.AtomicBoolean: boolean get()>();
+
+        if $z1 == false goto label5;
+
+        $r14 = <org.ehcache.core.spi.store.Store$ReplaceStatus: org.ehcache.core.spi.store.Store$ReplaceStatus MISS_PRESENT>;
+
+     label4:
+        return $r14;
+
+     label5:
+        $r13 = <org.ehcache.core.spi.store.Store$ReplaceStatus: org.ehcache.core.spi.store.Store$ReplaceStatus MISS_NOT_PRESENT>;
+
+     label6:
+        return $r13;
+
+     label7:
+        $r18 := @caughtexception;
+
+        $r19 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.events.StoreEventDispatcher eventDispatcher>;
+
+        interfaceinvoke $r19.<org.ehcache.core.events.StoreEventDispatcher: void releaseEventSinkAfterFailure(org.ehcache.core.events.StoreEventSink,java.lang.Throwable)>(r7, $r18);
+
+        throw $r18;
+
+        catch org.ehcache.spi.resilience.StoreAccessException from label1 to label2 with label7;
+        catch java.lang.RuntimeException from label1 to label2 with label7;
+        catch org.ehcache.spi.resilience.StoreAccessException from label3 to label4 with label7;
+        catch java.lang.RuntimeException from label3 to label4 with label7;
+        catch org.ehcache.spi.resilience.StoreAccessException from label5 to label6 with label7;
+        catch java.lang.RuntimeException from label5 to label6 with label7;
+    }
+
+    public void clear() throws org.ehcache.spi.resilience.StoreAccessException
+    {
+        org.ehcache.spi.resilience.StoreAccessException $r3;
+        java.lang.RuntimeException $r2;
+        org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore r0;
+        org.ehcache.impl.internal.store.offheap.EhcacheOffHeapBackingMap $r1;
+
+        r0 := @this: org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore;
+
+     label1:
+        $r1 = virtualinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.impl.internal.store.offheap.EhcacheOffHeapBackingMap backingMap()>();
+
+        interfaceinvoke $r1.<org.ehcache.impl.internal.store.offheap.EhcacheOffHeapBackingMap: void clear()>();
+
+     label2:
+        goto label4;
+
+     label3:
+        $r2 := @caughtexception;
+
+        $r3 = staticinvoke <org.ehcache.core.exceptions.StorePassThroughException: org.ehcache.spi.resilience.StoreAccessException handleException(java.lang.Exception)>($r2);
+
+        throw $r3;
+
+     label4:
+        return;
+
+        catch java.lang.RuntimeException from label1 to label2 with label3;
+    }
+
+    public org.ehcache.core.spi.store.events.StoreEventSource getStoreEventSource()
+    {
+        org.ehcache.core.events.StoreEventDispatcher $r1;
+        org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore r0;
+
+        r0 := @this: org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore;
+
+        $r1 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.events.StoreEventDispatcher eventDispatcher>;
+
+        return $r1;
+    }
+
+    public org.ehcache.core.spi.store.Store$Iterator iterator()
+    {
+        org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore r1;
+        org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore$1 $r0;
+
+        r1 := @this: org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore;
+
+        $r0 = new org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore$1;
+
+        specialinvoke $r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore$1: void <init>(org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore)>(r1);
+
+        return $r0;
+    }
+
+    public org.ehcache.core.spi.store.Store$ValueHolder getAndCompute(java.lang.Object, java.util.function.BiFunction) throws org.ehcache.spi.resilience.StoreAccessException
+    {
+        org.ehcache.core.statistics.OperationObserver $r2, $r11, $r13, $r15, $r17;
+        org.ehcache.core.events.StoreEventDispatcher $r6, $r21, $r23;
+        java.util.function.BiFunction r8, r9;
+        java.util.concurrent.atomic.AtomicBoolean $r3;
+        org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore r0;
+        java.util.concurrent.atomic.AtomicReference $r4, $r5;
+        org.ehcache.core.spi.store.Store$ValueHolder $r25;
+        boolean $z0, $z1;
+        java.lang.Exception $r20;
+        org.ehcache.core.statistics.StoreOperationOutcomes$ComputeOutcome $r10, $r12, $r14, $r16;
+        org.ehcache.core.events.StoreEventSink r7;
+        java.lang.Object r1, $r18, $r19, $r24;
+        org.ehcache.impl.internal.store.offheap.OffHeapValueHolder r22;
+
+        r0 := @this: org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore;
+
+        r1 := @parameter0: java.lang.Object;
+
+        r8 := @parameter1: java.util.function.BiFunction;
+
+        virtualinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: void checkKey(java.lang.Object)>(r1);
+
+        $r2 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver computeObserver>;
+
+        interfaceinvoke $r2.<org.ehcache.core.statistics.OperationObserver: void begin()>();
+
+        $r3 = new java.util.concurrent.atomic.AtomicBoolean;
+
+        specialinvoke $r3.<java.util.concurrent.atomic.AtomicBoolean: void <init>(boolean)>(0);
+
+        $r4 = new java.util.concurrent.atomic.AtomicReference;
+
+        specialinvoke $r4.<java.util.concurrent.atomic.AtomicReference: void <init>()>();
+
+        $r5 = new java.util.concurrent.atomic.AtomicReference;
+
+        specialinvoke $r5.<java.util.concurrent.atomic.AtomicReference: void <init>()>();
+
+        $r6 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.events.StoreEventDispatcher eventDispatcher>;
+
+        r7 = interfaceinvoke $r6.<org.ehcache.core.events.StoreEventDispatcher: org.ehcache.core.events.StoreEventSink eventSink()>();
+
+        r9 = staticinvoke <org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore$lambda_getAndCompute_9__214: java.util.function.BiFunction bootstrap$(org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore,org.ehcache.core.events.StoreEventSink,java.util.concurrent.atomic.AtomicReference,java.util.function.BiFunction,java.util.concurrent.atomic.AtomicBoolean,java.lang.Object,java.util.concurrent.atomic.AtomicReference)>(r0, r7, $r5, r8, $r3, r1, $r4);
+
+     label1:
+        r22 = specialinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.impl.internal.store.offheap.OffHeapValueHolder computeWithRetry(java.lang.Object,java.util.function.BiFunction,boolean)>(r1, r9, 0);
+
+        if r22 != null goto label2;
+
+        $r18 = virtualinvoke $r4.<java.util.concurrent.atomic.AtomicReference: java.lang.Object get()>();
+
+        if $r18 == null goto label2;
+
+        $r19 = virtualinvoke $r4.<java.util.concurrent.atomic.AtomicReference: java.lang.Object get()>();
+
+        r22 = (org.ehcache.impl.internal.store.offheap.OffHeapValueHolder) $r19;
+
+     label2:
+        $r23 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.events.StoreEventDispatcher eventDispatcher>;
+
+        interfaceinvoke $r23.<org.ehcache.core.events.StoreEventDispatcher: void releaseEventSink(org.ehcache.core.events.StoreEventSink)>(r7);
+
+        if r22 != null goto label4;
+
+        $z1 = virtualinvoke $r3.<java.util.concurrent.atomic.AtomicBoolean: boolean get()>();
+
+        if $z1 == false goto label3;
+
+        $r17 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver computeObserver>;
+
+        $r16 = <org.ehcache.core.statistics.StoreOperationOutcomes$ComputeOutcome: org.ehcache.core.statistics.StoreOperationOutcomes$ComputeOutcome REMOVED>;
+
+        interfaceinvoke $r17.<org.ehcache.core.statistics.OperationObserver: void end(java.lang.Enum)>($r16);
+
+        goto label6;
+
+     label3:
+        $r15 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver computeObserver>;
+
+        $r14 = <org.ehcache.core.statistics.StoreOperationOutcomes$ComputeOutcome: org.ehcache.core.statistics.StoreOperationOutcomes$ComputeOutcome MISS>;
+
+        interfaceinvoke $r15.<org.ehcache.core.statistics.OperationObserver: void end(java.lang.Enum)>($r14);
+
+        goto label6;
+
+     label4:
+        $z0 = virtualinvoke $r3.<java.util.concurrent.atomic.AtomicBoolean: boolean get()>();
+
+        if $z0 == false goto label5;
+
+        $r13 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver computeObserver>;
+
+        $r12 = <org.ehcache.core.statistics.StoreOperationOutcomes$ComputeOutcome: org.ehcache.core.statistics.StoreOperationOutcomes$ComputeOutcome PUT>;
+
+        interfaceinvoke $r13.<org.ehcache.core.statistics.OperationObserver: void end(java.lang.Enum)>($r12);
+
+        goto label6;
+
+     label5:
+        $r11 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver computeObserver>;
+
+        $r10 = <org.ehcache.core.statistics.StoreOperationOutcomes$ComputeOutcome: org.ehcache.core.statistics.StoreOperationOutcomes$ComputeOutcome HIT>;
+
+        interfaceinvoke $r11.<org.ehcache.core.statistics.OperationObserver: void end(java.lang.Enum)>($r10);
+
+     label6:
+        $r24 = virtualinvoke $r5.<java.util.concurrent.atomic.AtomicReference: java.lang.Object get()>();
+
+        $r25 = (org.ehcache.core.spi.store.Store$ValueHolder) $r24;
+
+     label7:
+        return $r25;
+
+     label8:
+        $r20 := @caughtexception;
+
+        $r21 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.events.StoreEventDispatcher eventDispatcher>;
+
+        interfaceinvoke $r21.<org.ehcache.core.events.StoreEventDispatcher: void releaseEventSinkAfterFailure(org.ehcache.core.events.StoreEventSink,java.lang.Throwable)>(r7, $r20);
+
+        throw $r20;
+
+        catch org.ehcache.spi.resilience.StoreAccessException from label1 to label7 with label8;
+        catch java.lang.RuntimeException from label1 to label7 with label8;
+    }
+
+    public org.ehcache.core.spi.store.Store$ValueHolder computeAndGet(java.lang.Object, java.util.function.BiFunction, java.util.function.Supplier, java.util.function.Supplier) throws org.ehcache.spi.resilience.StoreAccessException
+    {
+        org.ehcache.core.statistics.OperationObserver $r2, $r11, $r13, $r15, $r17;
+        org.ehcache.core.events.StoreEventDispatcher $r5, $r21, $r24;
+        java.util.function.BiFunction r7, r9;
+        java.util.concurrent.atomic.AtomicBoolean $r3;
+        org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore r0;
+        java.util.concurrent.atomic.AtomicReference $r4;
+        java.util.function.Supplier r8, r22;
+        boolean $z0, $z1;
+        java.lang.Exception $r20;
+        org.ehcache.core.statistics.StoreOperationOutcomes$ComputeOutcome $r10, $r12, $r14, $r16;
+        org.ehcache.core.events.StoreEventSink r6;
+        java.lang.Object r1, $r18, $r19;
+        org.ehcache.impl.internal.store.offheap.OffHeapValueHolder r23;
+
+        r0 := @this: org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore;
+
+        r1 := @parameter0: java.lang.Object;
+
+        r7 := @parameter1: java.util.function.BiFunction;
+
+        r8 := @parameter2: java.util.function.Supplier;
+
+        r22 := @parameter3: java.util.function.Supplier;
+
+        virtualinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: void checkKey(java.lang.Object)>(r1);
+
+        $r2 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver computeObserver>;
+
+        interfaceinvoke $r2.<org.ehcache.core.statistics.OperationObserver: void begin()>();
+
+        $r3 = new java.util.concurrent.atomic.AtomicBoolean;
+
+        specialinvoke $r3.<java.util.concurrent.atomic.AtomicBoolean: void <init>(boolean)>(0);
+
+        $r4 = new java.util.concurrent.atomic.AtomicReference;
+
+        specialinvoke $r4.<java.util.concurrent.atomic.AtomicReference: void <init>()>();
+
+        $r5 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.events.StoreEventDispatcher eventDispatcher>;
+
+        r6 = interfaceinvoke $r5.<org.ehcache.core.events.StoreEventDispatcher: org.ehcache.core.events.StoreEventSink eventSink()>();
+
+        r9 = staticinvoke <org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore$lambda_computeAndGet_10__215: java.util.function.BiFunction bootstrap$(org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore,org.ehcache.core.events.StoreEventSink,java.util.function.BiFunction,java.util.concurrent.atomic.AtomicBoolean,java.util.function.Supplier,java.util.concurrent.atomic.AtomicReference,java.lang.Object)>(r0, r6, r7, $r3, r8, $r4, r1);
+
+     label1:
+        r23 = specialinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.impl.internal.store.offheap.OffHeapValueHolder computeWithRetry(java.lang.Object,java.util.function.BiFunction,boolean)>(r1, r9, 0);
+
+        if r23 != null goto label2;
+
+        $r18 = virtualinvoke $r4.<java.util.concurrent.atomic.AtomicReference: java.lang.Object get()>();
+
+        if $r18 == null goto label2;
+
+        $r19 = virtualinvoke $r4.<java.util.concurrent.atomic.AtomicReference: java.lang.Object get()>();
+
+        r23 = (org.ehcache.impl.internal.store.offheap.OffHeapValueHolder) $r19;
+
+     label2:
+        $r24 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.events.StoreEventDispatcher eventDispatcher>;
+
+        interfaceinvoke $r24.<org.ehcache.core.events.StoreEventDispatcher: void releaseEventSink(org.ehcache.core.events.StoreEventSink)>(r6);
+
+        if r23 != null goto label4;
+
+        $z1 = virtualinvoke $r3.<java.util.concurrent.atomic.AtomicBoolean: boolean get()>();
+
+        if $z1 == false goto label3;
+
+        $r17 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver computeObserver>;
+
+        $r16 = <org.ehcache.core.statistics.StoreOperationOutcomes$ComputeOutcome: org.ehcache.core.statistics.StoreOperationOutcomes$ComputeOutcome REMOVED>;
+
+        interfaceinvoke $r17.<org.ehcache.core.statistics.OperationObserver: void end(java.lang.Enum)>($r16);
+
+        goto label6;
+
+     label3:
+        $r15 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver computeObserver>;
+
+        $r14 = <org.ehcache.core.statistics.StoreOperationOutcomes$ComputeOutcome: org.ehcache.core.statistics.StoreOperationOutcomes$ComputeOutcome MISS>;
+
+        interfaceinvoke $r15.<org.ehcache.core.statistics.OperationObserver: void end(java.lang.Enum)>($r14);
+
+        goto label6;
+
+     label4:
+        $z0 = virtualinvoke $r3.<java.util.concurrent.atomic.AtomicBoolean: boolean get()>();
+
+        if $z0 == false goto label5;
+
+        $r13 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver computeObserver>;
+
+        $r12 = <org.ehcache.core.statistics.StoreOperationOutcomes$ComputeOutcome: org.ehcache.core.statistics.StoreOperationOutcomes$ComputeOutcome PUT>;
+
+        interfaceinvoke $r13.<org.ehcache.core.statistics.OperationObserver: void end(java.lang.Enum)>($r12);
+
+        goto label6;
+
+     label5:
+        $r11 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver computeObserver>;
+
+        $r10 = <org.ehcache.core.statistics.StoreOperationOutcomes$ComputeOutcome: org.ehcache.core.statistics.StoreOperationOutcomes$ComputeOutcome HIT>;
+
+        interfaceinvoke $r11.<org.ehcache.core.statistics.OperationObserver: void end(java.lang.Enum)>($r10);
+
+     label6:
+        return r23;
+
+     label7:
+        $r20 := @caughtexception;
+
+        $r21 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.events.StoreEventDispatcher eventDispatcher>;
+
+        interfaceinvoke $r21.<org.ehcache.core.events.StoreEventDispatcher: void releaseEventSinkAfterFailure(org.ehcache.core.events.StoreEventSink,java.lang.Throwable)>(r6, $r20);
+
+        throw $r20;
+
+        catch org.ehcache.spi.resilience.StoreAccessException from label1 to label6 with label7;
+        catch java.lang.RuntimeException from label1 to label6 with label7;
+    }
+
+    public org.ehcache.core.spi.store.Store$ValueHolder computeIfAbsent(java.lang.Object, java.util.function.Function) throws org.ehcache.spi.resilience.StoreAccessException
+    {
+        java.lang.Object r1;
+        org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore r0;
+        java.util.function.Function r2;
+        org.ehcache.core.spi.store.Store$ValueHolder $r3;
+
+        r0 := @this: org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore;
+
+        r1 := @parameter0: java.lang.Object;
+
+        r2 := @parameter1: java.util.function.Function;
+
+        $r3 = specialinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.spi.store.Store$ValueHolder internalComputeIfAbsent(java.lang.Object,java.util.function.Function,boolean,boolean)>(r1, r2, 0, 0);
+
+        return $r3;
+    }
+
+    private org.ehcache.core.spi.store.Store$ValueHolder internalComputeIfAbsent(java.lang.Object, java.util.function.Function, boolean, boolean) throws org.ehcache.spi.resilience.StoreAccessException
+    {
+        org.ehcache.core.statistics.OperationObserver $r2, $r8, $r10, $r12, $r14, $r16, $r18, $r21;
+        org.ehcache.core.events.StoreEventDispatcher $r5, $r26, $r28;
+        org.ehcache.core.statistics.StoreOperationOutcomes$ComputeIfAbsentOutcome $r7, $r11, $r15;
+        java.util.function.BiFunction $r23;
+        org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore r0;
+        boolean z0, z1, $z2;
+        java.lang.Exception $r25;
+        org.ehcache.core.statistics.AuthoritativeTierOperationOutcomes$ComputeIfAbsentAndFaultOutcome $r9, $r13, $r17;
+        java.util.concurrent.atomic.AtomicBoolean $r3;
+        java.util.concurrent.atomic.AtomicReference $r4;
+        java.util.function.Function r6;
+        org.ehcache.core.events.StoreEventSink $r22;
+        java.lang.Object r1, $r19, $r20;
+        org.ehcache.impl.internal.store.offheap.OffHeapValueHolder $r24, r27;
+
+        r0 := @this: org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore;
+
+        r1 := @parameter0: java.lang.Object;
+
+        r6 := @parameter1: java.util.function.Function;
+
+        z0 := @parameter2: boolean;
+
+        z1 := @parameter3: boolean;
+
+        virtualinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: void checkKey(java.lang.Object)>(r1);
+
+        if z0 == false goto label01;
+
+        $r21 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver computeIfAbsentAndFaultObserver>;
+
+        interfaceinvoke $r21.<org.ehcache.core.statistics.OperationObserver: void begin()>();
+
+        goto label02;
+
+     label01:
+        $r2 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver computeIfAbsentObserver>;
+
+        interfaceinvoke $r2.<org.ehcache.core.statistics.OperationObserver: void begin()>();
+
+     label02:
+        $r3 = new java.util.concurrent.atomic.AtomicBoolean;
+
+        specialinvoke $r3.<java.util.concurrent.atomic.AtomicBoolean: void <init>(boolean)>(0);
+
+        $r4 = new java.util.concurrent.atomic.AtomicReference;
+
+        specialinvoke $r4.<java.util.concurrent.atomic.AtomicReference: void <init>()>();
+
+        $r5 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.events.StoreEventDispatcher eventDispatcher>;
+
+        $r22 = interfaceinvoke $r5.<org.ehcache.core.events.StoreEventDispatcher: org.ehcache.core.events.StoreEventSink eventSink()>();
+
+        $r23 = staticinvoke <org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore$lambda_internalComputeIfAbsent_11__216: java.util.function.BiFunction bootstrap$(org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore,org.ehcache.core.events.StoreEventSink,java.util.concurrent.atomic.AtomicBoolean,java.util.function.Function,boolean,java.util.concurrent.atomic.AtomicReference)>(r0, $r22, $r3, r6, z1, $r4);
+
+     label03:
+        $r24 = specialinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.impl.internal.store.offheap.OffHeapValueHolder computeWithRetry(java.lang.Object,java.util.function.BiFunction,boolean)>(r1, $r23, z0);
+
+        r27 = $r24;
+
+        if $r24 != null goto label04;
+
+        $r19 = virtualinvoke $r4.<java.util.concurrent.atomic.AtomicReference: java.lang.Object get()>();
+
+        if $r19 == null goto label04;
+
+        $r20 = virtualinvoke $r4.<java.util.concurrent.atomic.AtomicReference: java.lang.Object get()>();
+
+        r27 = (org.ehcache.impl.internal.store.offheap.OffHeapValueHolder) $r20;
+
+     label04:
+        $r28 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.events.StoreEventDispatcher eventDispatcher>;
+
+        interfaceinvoke $r28.<org.ehcache.core.events.StoreEventDispatcher: void releaseEventSink(org.ehcache.core.events.StoreEventSink)>($r22);
+
+        $z2 = virtualinvoke $r3.<java.util.concurrent.atomic.AtomicBoolean: boolean get()>();
+
+        if $z2 == false goto label08;
+
+        if r27 == null goto label06;
+
+        if z0 == false goto label05;
+
+        $r18 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver computeIfAbsentAndFaultObserver>;
+
+        $r17 = <org.ehcache.core.statistics.AuthoritativeTierOperationOutcomes$ComputeIfAbsentAndFaultOutcome: org.ehcache.core.statistics.AuthoritativeTierOperationOutcomes$ComputeIfAbsentAndFaultOutcome PUT>;
+
+        interfaceinvoke $r18.<org.ehcache.core.statistics.OperationObserver: void end(java.lang.Enum)>($r17);
+
+        goto label10;
+
+     label05:
+        $r16 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver computeIfAbsentObserver>;
+
+        $r15 = <org.ehcache.core.statistics.StoreOperationOutcomes$ComputeIfAbsentOutcome: org.ehcache.core.statistics.StoreOperationOutcomes$ComputeIfAbsentOutcome PUT>;
+
+        interfaceinvoke $r16.<org.ehcache.core.statistics.OperationObserver: void end(java.lang.Enum)>($r15);
+
+        goto label10;
+
+     label06:
+        if z0 == false goto label07;
+
+        $r14 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver computeIfAbsentAndFaultObserver>;
+
+        $r13 = <org.ehcache.core.statistics.AuthoritativeTierOperationOutcomes$ComputeIfAbsentAndFaultOutcome: org.ehcache.core.statistics.AuthoritativeTierOperationOutcomes$ComputeIfAbsentAndFaultOutcome NOOP>;
+
+        interfaceinvoke $r14.<org.ehcache.core.statistics.OperationObserver: void end(java.lang.Enum)>($r13);
+
+        goto label10;
+
+     label07:
+        $r12 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver computeIfAbsentObserver>;
+
+        $r11 = <org.ehcache.core.statistics.StoreOperationOutcomes$ComputeIfAbsentOutcome: org.ehcache.core.statistics.StoreOperationOutcomes$ComputeIfAbsentOutcome NOOP>;
+
+        interfaceinvoke $r12.<org.ehcache.core.statistics.OperationObserver: void end(java.lang.Enum)>($r11);
+
+        goto label10;
+
+     label08:
+        if z0 == false goto label09;
+
+        $r10 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver computeIfAbsentAndFaultObserver>;
+
+        $r9 = <org.ehcache.core.statistics.AuthoritativeTierOperationOutcomes$ComputeIfAbsentAndFaultOutcome: org.ehcache.core.statistics.AuthoritativeTierOperationOutcomes$ComputeIfAbsentAndFaultOutcome HIT>;
+
+        interfaceinvoke $r10.<org.ehcache.core.statistics.OperationObserver: void end(java.lang.Enum)>($r9);
+
+        goto label10;
+
+     label09:
+        $r8 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver computeIfAbsentObserver>;
+
+        $r7 = <org.ehcache.core.statistics.StoreOperationOutcomes$ComputeIfAbsentOutcome: org.ehcache.core.statistics.StoreOperationOutcomes$ComputeIfAbsentOutcome HIT>;
+
+        interfaceinvoke $r8.<org.ehcache.core.statistics.OperationObserver: void end(java.lang.Enum)>($r7);
+
+     label10:
+        return r27;
+
+     label11:
+        $r25 := @caughtexception;
+
+        $r26 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.events.StoreEventDispatcher eventDispatcher>;
+
+        interfaceinvoke $r26.<org.ehcache.core.events.StoreEventDispatcher: void releaseEventSinkAfterFailure(org.ehcache.core.events.StoreEventSink,java.lang.Throwable)>($r22, $r25);
+
+        throw $r25;
+
+        catch org.ehcache.spi.resilience.StoreAccessException from label03 to label10 with label11;
+        catch java.lang.RuntimeException from label03 to label10 with label11;
+    }
+
+    public java.util.Map bulkCompute(java.util.Set, java.util.function.Function) throws org.ehcache.spi.resilience.StoreAccessException
+    {
+        java.util.Map $r4;
+        java.util.Set r1;
+        org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore r0;
+        java.util.function.Function r2;
+        java.util.function.Supplier $r3;
+
+        r0 := @this: org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore;
+
+        r1 := @parameter0: java.util.Set;
+
+        r2 := @parameter1: java.util.function.Function;
+
+        $r3 = <org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: java.util.function.Supplier REPLACE_EQUALS_TRUE>;
+
+        $r4 = virtualinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: java.util.Map bulkCompute(java.util.Set,java.util.function.Function,java.util.function.Supplier)>(r1, r2, $r3);
+
+        return $r4;
+    }
+
+    public java.util.Map bulkCompute(java.util.Set, java.util.function.Function, java.util.function.Supplier) throws org.ehcache.spi.resilience.StoreAccessException
+    {
+        java.util.Iterator r2;
+        java.util.function.BiFunction r6;
+        java.util.Set r1;
+        java.util.HashMap $r0;
+        org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore r4;
+        java.util.function.Function r5;
+        java.util.function.Supplier r7, $r8;
+        org.ehcache.core.spi.store.Store$ValueHolder r9;
+        int $i0;
+        java.lang.Object r3;
+        boolean $z0;
+
+        r4 := @this: org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore;
+
+        r1 := @parameter0: java.util.Set;
+
+        r5 := @parameter1: java.util.function.Function;
+
+        r7 := @parameter2: java.util.function.Supplier;
+
+        $r0 = new java.util.HashMap;
+
+        $i0 = interfaceinvoke r1.<java.util.Set: int size()>();
+
+        specialinvoke $r0.<java.util.HashMap: void <init>(int)>($i0);
+
+        r2 = interfaceinvoke r1.<java.util.Set: java.util.Iterator iterator()>();
+
+     label1:
+        $z0 = interfaceinvoke r2.<java.util.Iterator: boolean hasNext()>();
+
+        if $z0 == false goto label2;
+
+        r3 = interfaceinvoke r2.<java.util.Iterator: java.lang.Object next()>();
+
+        virtualinvoke r4.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: void checkKey(java.lang.Object)>(r3);
+
+        r6 = staticinvoke <org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore$lambda_bulkCompute_12__217: java.util.function.BiFunction bootstrap$(org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore,java.util.function.Function)>(r4, r5);
+
+        $r8 = staticinvoke <org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore$lambda_bulkCompute_13__218: java.util.function.Supplier bootstrap$()>();
+
+        r9 = virtualinvoke r4.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.spi.store.Store$ValueHolder computeAndGet(java.lang.Object,java.util.function.BiFunction,java.util.function.Supplier,java.util.function.Supplier)>(r3, r6, r7, $r8);
+
+        interfaceinvoke $r0.<java.util.Map: java.lang.Object put(java.lang.Object,java.lang.Object)>(r3, r9);
+
+        goto label1;
+
+     label2:
+        return $r0;
+    }
+
+    public java.util.Map bulkComputeIfAbsent(java.util.Set, java.util.function.Function) throws org.ehcache.spi.resilience.StoreAccessException
+    {
+        java.util.Iterator r2;
+        java.util.Set r1;
+        java.util.HashMap $r0;
+        org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore r4;
+        java.util.function.Function r5, r6;
+        org.ehcache.core.spi.store.Store$ValueHolder r7;
+        int $i0;
+        java.lang.Object r3;
+        boolean $z0;
+
+        r4 := @this: org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore;
+
+        r1 := @parameter0: java.util.Set;
+
+        r5 := @parameter1: java.util.function.Function;
+
+        $r0 = new java.util.HashMap;
+
+        $i0 = interfaceinvoke r1.<java.util.Set: int size()>();
+
+        specialinvoke $r0.<java.util.HashMap: void <init>(int)>($i0);
+
+        r2 = interfaceinvoke r1.<java.util.Set: java.util.Iterator iterator()>();
+
+     label1:
+        $z0 = interfaceinvoke r2.<java.util.Iterator: boolean hasNext()>();
+
+        if $z0 == false goto label2;
+
+        r3 = interfaceinvoke r2.<java.util.Iterator: java.lang.Object next()>();
+
+        virtualinvoke r4.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: void checkKey(java.lang.Object)>(r3);
+
+        r6 = staticinvoke <org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore$lambda_bulkComputeIfAbsent_14__219: java.util.function.Function bootstrap$(org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore,java.util.function.Function)>(r4, r5);
+
+        r7 = virtualinvoke r4.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.spi.store.Store$ValueHolder computeIfAbsent(java.lang.Object,java.util.function.Function)>(r3, r6);
+
+        interfaceinvoke $r0.<java.util.Map: java.lang.Object put(java.lang.Object,java.lang.Object)>(r3, r7);
+
+        goto label1;
+
+     label2:
+        return $r0;
+    }
+
+    public org.ehcache.core.spi.store.Store$ValueHolder getAndFault(java.lang.Object) throws org.ehcache.spi.resilience.StoreAccessException
+    {
+        org.ehcache.core.statistics.OperationObserver $r2, $r11, $r13;
+        org.ehcache.core.events.StoreEventDispatcher $r3, $r9, $r15;
+        java.util.function.BiFunction $r5;
+        org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore r0;
+        org.ehcache.core.spi.store.Store$ValueHolder r8;
+        java.lang.RuntimeException $r14;
+        org.ehcache.impl.internal.store.offheap.EhcacheOffHeapBackingMap $r6;
+        org.ehcache.core.events.StoreEventSink r4;
+        org.ehcache.core.statistics.AuthoritativeTierOperationOutcomes$GetAndFaultOutcome $r10, $r12;
+        org.ehcache.spi.resilience.StoreAccessException $r16;
+        java.lang.Object r1, $r7;
+
+        r0 := @this: org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore;
+
+        r1 := @parameter0: java.lang.Object;
+
+        virtualinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: void checkKey(java.lang.Object)>(r1);
+
+        $r2 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver getAndFaultObserver>;
+
+        interfaceinvoke $r2.<org.ehcache.core.statistics.OperationObserver: void begin()>();
+
+        $r3 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.events.StoreEventDispatcher eventDispatcher>;
+
+        r4 = interfaceinvoke $r3.<org.ehcache.core.events.StoreEventDispatcher: org.ehcache.core.events.StoreEventSink eventSink()>();
+
+     label1:
+        $r6 = virtualinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.impl.internal.store.offheap.EhcacheOffHeapBackingMap backingMap()>();
+
+        $r5 = staticinvoke <org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore$lambda_getAndFault_15__220: java.util.function.BiFunction bootstrap$(org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore,org.ehcache.core.events.StoreEventSink)>(r0, r4);
+
+        $r7 = interfaceinvoke $r6.<org.ehcache.impl.internal.store.offheap.EhcacheOffHeapBackingMap: java.lang.Object computeIfPresentAndPin(java.lang.Object,java.util.function.BiFunction)>(r1, $r5);
+
+        r8 = (org.ehcache.core.spi.store.Store$ValueHolder) $r7;
+
+        $r9 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.events.StoreEventDispatcher eventDispatcher>;
+
+        interfaceinvoke $r9.<org.ehcache.core.events.StoreEventDispatcher: void releaseEventSink(org.ehcache.core.events.StoreEventSink)>(r4);
+
+        if r8 != null goto label2;
+
+        $r13 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver getAndFaultObserver>;
+
+        $r12 = <org.ehcache.core.statistics.AuthoritativeTierOperationOutcomes$GetAndFaultOutcome: org.ehcache.core.statistics.AuthoritativeTierOperationOutcomes$GetAndFaultOutcome MISS>;
+
+        interfaceinvoke $r13.<org.ehcache.core.statistics.OperationObserver: void end(java.lang.Enum)>($r12);
+
+        goto label3;
+
+     label2:
+        $r11 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver getAndFaultObserver>;
+
+        $r10 = <org.ehcache.core.statistics.AuthoritativeTierOperationOutcomes$GetAndFaultOutcome: org.ehcache.core.statistics.AuthoritativeTierOperationOutcomes$GetAndFaultOutcome HIT>;
+
+        interfaceinvoke $r11.<org.ehcache.core.statistics.OperationObserver: void end(java.lang.Enum)>($r10);
+
+     label3:
+        goto label5;
+
+     label4:
+        $r14 := @caughtexception;
+
+        $r15 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.events.StoreEventDispatcher eventDispatcher>;
+
+        interfaceinvoke $r15.<org.ehcache.core.events.StoreEventDispatcher: void releaseEventSinkAfterFailure(org.ehcache.core.events.StoreEventSink,java.lang.Throwable)>(r4, $r14);
+
+        $r16 = staticinvoke <org.ehcache.core.exceptions.StorePassThroughException: org.ehcache.spi.resilience.StoreAccessException handleException(java.lang.Exception)>($r14);
+
+        throw $r16;
+
+     label5:
+        return r8;
+
+        catch java.lang.RuntimeException from label1 to label3 with label4;
+    }
+
+    public org.ehcache.core.spi.store.Store$ValueHolder computeIfAbsentAndFault(java.lang.Object, java.util.function.Function) throws org.ehcache.spi.resilience.StoreAccessException
+    {
+        java.lang.Object r1;
+        org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore r0;
+        java.util.function.Function r2;
+        org.ehcache.core.spi.store.Store$ValueHolder $r3;
+
+        r0 := @this: org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore;
+
+        r1 := @parameter0: java.lang.Object;
+
+        r2 := @parameter1: java.util.function.Function;
+
+        $r3 = specialinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.spi.store.Store$ValueHolder internalComputeIfAbsent(java.lang.Object,java.util.function.Function,boolean,boolean)>(r1, r2, 1, 1);
+
+        return $r3;
+    }
+
+    public boolean flush(java.lang.Object, org.ehcache.core.spi.store.Store$ValueHolder)
+    {
+        org.ehcache.core.statistics.OperationObserver $r2, $r11, $r13;
+        org.ehcache.core.events.StoreEventDispatcher $r3, $r9, $r15;
+        java.util.function.BiFunction $r7;
+        org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore r0;
+        java.util.function.Function $r6;
+        org.ehcache.core.spi.store.Store$ValueHolder r5;
+        boolean z0;
+        java.lang.RuntimeException $r14;
+        org.ehcache.impl.internal.store.offheap.EhcacheOffHeapBackingMap $r8;
+        org.ehcache.core.events.StoreEventSink r4;
+        org.ehcache.core.statistics.AuthoritativeTierOperationOutcomes$FlushOutcome $r10, $r12;
+        java.lang.Object r1;
+
+        r0 := @this: org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore;
+
+        r1 := @parameter0: java.lang.Object;
+
+        r5 := @parameter1: org.ehcache.core.spi.store.Store$ValueHolder;
+
+        virtualinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: void checkKey(java.lang.Object)>(r1);
+
+        $r2 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver flushObserver>;
+
+        interfaceinvoke $r2.<org.ehcache.core.statistics.OperationObserver: void begin()>();
+
+        $r3 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.events.StoreEventDispatcher eventDispatcher>;
+
+        r4 = interfaceinvoke $r3.<org.ehcache.core.events.StoreEventDispatcher: org.ehcache.core.events.StoreEventSink eventSink()>();
+
+     label1:
+        $r8 = virtualinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.impl.internal.store.offheap.EhcacheOffHeapBackingMap backingMap()>();
+
+        $r7 = staticinvoke <org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore$lambda_flush_16__221: java.util.function.BiFunction bootstrap$(org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore,org.ehcache.core.spi.store.Store$ValueHolder,org.ehcache.core.events.StoreEventSink)>(r0, r5, r4);
+
+        $r6 = staticinvoke <org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore$lambda_flush_17__222: java.util.function.Function bootstrap$(org.ehcache.core.spi.store.Store$ValueHolder)>(r5);
+
+        z0 = interfaceinvoke $r8.<org.ehcache.impl.internal.store.offheap.EhcacheOffHeapBackingMap: boolean computeIfPinned(java.lang.Object,java.util.function.BiFunction,java.util.function.Function)>(r1, $r7, $r6);
+
+        $r9 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.events.StoreEventDispatcher eventDispatcher>;
+
+        interfaceinvoke $r9.<org.ehcache.core.events.StoreEventDispatcher: void releaseEventSink(org.ehcache.core.events.StoreEventSink)>(r4);
+
+        if z0 == false goto label3;
+
+        $r13 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver flushObserver>;
+
+        $r12 = <org.ehcache.core.statistics.AuthoritativeTierOperationOutcomes$FlushOutcome: org.ehcache.core.statistics.AuthoritativeTierOperationOutcomes$FlushOutcome HIT>;
+
+        interfaceinvoke $r13.<org.ehcache.core.statistics.OperationObserver: void end(java.lang.Enum)>($r12);
+
+     label2:
+        return 1;
+
+     label3:
+        $r11 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver flushObserver>;
+
+        $r10 = <org.ehcache.core.statistics.AuthoritativeTierOperationOutcomes$FlushOutcome: org.ehcache.core.statistics.AuthoritativeTierOperationOutcomes$FlushOutcome MISS>;
+
+        interfaceinvoke $r11.<org.ehcache.core.statistics.OperationObserver: void end(java.lang.Enum)>($r10);
+
+     label4:
+        return 0;
+
+     label5:
+        $r14 := @caughtexception;
+
+        $r15 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.events.StoreEventDispatcher eventDispatcher>;
+
+        interfaceinvoke $r15.<org.ehcache.core.events.StoreEventDispatcher: void releaseEventSinkAfterFailure(org.ehcache.core.events.StoreEventSink,java.lang.Throwable)>(r4, $r14);
+
+        throw $r14;
+
+        catch java.lang.RuntimeException from label1 to label2 with label5;
+        catch java.lang.RuntimeException from label3 to label4 with label5;
+    }
+
+    public void setInvalidationValve(org.ehcache.core.spi.store.tiering.AuthoritativeTier$InvalidationValve)
+    {
+        org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore r0;
+        org.ehcache.core.spi.store.tiering.AuthoritativeTier$InvalidationValve r1;
+
+        r0 := @this: org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore;
+
+        r1 := @parameter0: org.ehcache.core.spi.store.tiering.AuthoritativeTier$InvalidationValve;
+
+        r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.spi.store.tiering.AuthoritativeTier$InvalidationValve valve> = r1;
+
+        return;
+    }
+
+    public void setInvalidationListener(org.ehcache.core.spi.store.tiering.CachingTier$InvalidationListener)
+    {
+        org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore r0;
+        org.ehcache.core.spi.store.tiering.CachingTier$InvalidationListener r1;
+        org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore$BackingMapEvictionListener $r2;
+
+        r0 := @this: org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore;
+
+        r1 := @parameter0: org.ehcache.core.spi.store.tiering.CachingTier$InvalidationListener;
+
+        r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.spi.store.tiering.CachingTier$InvalidationListener invalidationListener> = r1;
+
+        $r2 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore$BackingMapEvictionListener mapEvictionListener>;
+
+        virtualinvoke $r2.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore$BackingMapEvictionListener: void setInvalidationListener(org.ehcache.core.spi.store.tiering.CachingTier$InvalidationListener)>(r1);
+
+        return;
+    }
+
+    public void invalidate(java.lang.Object) throws org.ehcache.spi.resilience.StoreAccessException
+    {
+        org.ehcache.core.statistics.OperationObserver $r1, $r7, $r9;
+        java.util.function.BiFunction $r4;
+        java.util.concurrent.atomic.AtomicBoolean $r2;
+        java.lang.RuntimeException $r10;
+        org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore r0;
+        org.ehcache.impl.internal.store.offheap.EhcacheOffHeapBackingMap $r5;
+        org.ehcache.spi.resilience.StoreAccessException $r11;
+        java.lang.Object r3;
+        org.ehcache.core.statistics.LowerCachingTierOperationsOutcome$InvalidateOutcome $r6, $r8;
+        boolean $z0;
+
+        r0 := @this: org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore;
+
+        r3 := @parameter0: java.lang.Object;
+
+        $r1 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver invalidateObserver>;
+
+        interfaceinvoke $r1.<org.ehcache.core.statistics.OperationObserver: void begin()>();
+
+        $r2 = new java.util.concurrent.atomic.AtomicBoolean;
+
+        specialinvoke $r2.<java.util.concurrent.atomic.AtomicBoolean: void <init>(boolean)>(0);
+
+     label1:
+        $r5 = virtualinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.impl.internal.store.offheap.EhcacheOffHeapBackingMap backingMap()>();
+
+        $r4 = staticinvoke <org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore$lambda_invalidate_18__223: java.util.function.BiFunction bootstrap$(org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore,java.util.concurrent.atomic.AtomicBoolean,java.lang.Object)>(r0, $r2, r3);
+
+        interfaceinvoke $r5.<org.ehcache.impl.internal.store.offheap.EhcacheOffHeapBackingMap: java.lang.Object computeIfPresent(java.lang.Object,java.util.function.BiFunction)>(r3, $r4);
+
+        $z0 = virtualinvoke $r2.<java.util.concurrent.atomic.AtomicBoolean: boolean get()>();
+
+        if $z0 == false goto label2;
+
+        $r9 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver invalidateObserver>;
+
+        $r8 = <org.ehcache.core.statistics.LowerCachingTierOperationsOutcome$InvalidateOutcome: org.ehcache.core.statistics.LowerCachingTierOperationsOutcome$InvalidateOutcome REMOVED>;
+
+        interfaceinvoke $r9.<org.ehcache.core.statistics.OperationObserver: void end(java.lang.Enum)>($r8);
+
+        goto label3;
+
+     label2:
+        $r7 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver invalidateObserver>;
+
+        $r6 = <org.ehcache.core.statistics.LowerCachingTierOperationsOutcome$InvalidateOutcome: org.ehcache.core.statistics.LowerCachingTierOperationsOutcome$InvalidateOutcome MISS>;
+
+        interfaceinvoke $r7.<org.ehcache.core.statistics.OperationObserver: void end(java.lang.Enum)>($r6);
+
+     label3:
+        goto label5;
+
+     label4:
+        $r10 := @caughtexception;
+
+        $r11 = staticinvoke <org.ehcache.core.exceptions.StorePassThroughException: org.ehcache.spi.resilience.StoreAccessException handleException(java.lang.Exception)>($r10);
+
+        throw $r11;
+
+     label5:
+        return;
+
+        catch java.lang.RuntimeException from label1 to label3 with label4;
+    }
+
+    public void invalidateAll() throws org.ehcache.spi.resilience.StoreAccessException
+    {
+        org.ehcache.core.statistics.OperationObserver $r1, $r6, $r8;
+        long l0;
+        org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore r0;
+        java.lang.String $r13;
+        boolean $z0;
+        java.util.Iterator r4;
+        java.util.Set $r3;
+        org.ehcache.impl.internal.store.offheap.EhcacheOffHeapBackingMap $r2;
+        org.ehcache.core.statistics.LowerCachingTierOperationsOutcome$InvalidateAllOutcome $r5, $r7;
+        org.ehcache.spi.resilience.StoreAccessException $r9, $r15, r16;
+        java.lang.StringBuilder $r10, $r11, $r12;
+        java.lang.Object r14;
+
+        r0 := @this: org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore;
+
+        $r1 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver invalidateAllObserver>;
+
+        interfaceinvoke $r1.<org.ehcache.core.statistics.OperationObserver: void begin()>();
+
+        r16 = null;
+
+        l0 = 0L;
+
+        $r2 = virtualinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.impl.internal.store.offheap.EhcacheOffHeapBackingMap backingMap()>();
+
+        $r3 = interfaceinvoke $r2.<org.ehcache.impl.internal.store.offheap.EhcacheOffHeapBackingMap: java.util.Set keySet()>();
+
+        r4 = interfaceinvoke $r3.<java.util.Set: java.util.Iterator iterator()>();
+
+     label1:
+        $z0 = interfaceinvoke r4.<java.util.Iterator: boolean hasNext()>();
+
+        if $z0 == false goto label6;
+
+        r14 = interfaceinvoke r4.<java.util.Iterator: java.lang.Object next()>();
+
+     label2:
+        virtualinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: void invalidate(java.lang.Object)>(r14);
+
+     label3:
+        goto label5;
+
+     label4:
+        $r15 := @caughtexception;
+
+        l0 = l0 + 1L;
+
+        if r16 != null goto label5;
+
+        r16 = $r15;
+
+     label5:
+        goto label1;
+
+     label6:
+        if r16 == null goto label7;
+
+        $r8 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver invalidateAllObserver>;
+
+        $r7 = <org.ehcache.core.statistics.LowerCachingTierOperationsOutcome$InvalidateAllOutcome: org.ehcache.core.statistics.LowerCachingTierOperationsOutcome$InvalidateAllOutcome FAILURE>;
+
+        interfaceinvoke $r8.<org.ehcache.core.statistics.OperationObserver: void end(java.lang.Enum)>($r7);
+
+        $r9 = new org.ehcache.spi.resilience.StoreAccessException;
+
+        $r10 = new java.lang.StringBuilder;
+
+        specialinvoke $r10.<java.lang.StringBuilder: void <init>()>();
+
+        $r11 = virtualinvoke $r10.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("invalidateAll failed - error count: ");
+
+        $r12 = virtualinvoke $r11.<java.lang.StringBuilder: java.lang.StringBuilder append(long)>(l0);
+
+        $r13 = virtualinvoke $r12.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        specialinvoke $r9.<org.ehcache.spi.resilience.StoreAccessException: void <init>(java.lang.String,java.lang.Throwable)>($r13, r16);
+
+        throw $r9;
+
+     label7:
+        $r6 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver invalidateAllObserver>;
+
+        $r5 = <org.ehcache.core.statistics.LowerCachingTierOperationsOutcome$InvalidateAllOutcome: org.ehcache.core.statistics.LowerCachingTierOperationsOutcome$InvalidateAllOutcome SUCCESS>;
+
+        interfaceinvoke $r6.<org.ehcache.core.statistics.OperationObserver: void end(java.lang.Enum)>($r5);
+
+        return;
+
+        catch org.ehcache.spi.resilience.StoreAccessException from label2 to label3 with label4;
+    }
+
+    public void invalidateAllWithHash(long)
+    {
+        org.ehcache.core.statistics.OperationObserver $r1, $r7;
+        long l0;
+        org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore r0;
+        org.ehcache.core.spi.store.Store$ValueHolder $r11;
+        java.util.Map r3;
+        int i1;
+        boolean $z0;
+        java.util.Map$Entry r9;
+        java.util.Iterator r5;
+        java.util.Set $r4;
+        org.ehcache.impl.internal.store.offheap.EhcacheOffHeapBackingMap $r2;
+        org.ehcache.core.statistics.LowerCachingTierOperationsOutcome$InvalidateAllWithHashOutcome $r6;
+        java.lang.Object $r8, $r10, $r12;
+
+        r0 := @this: org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore;
+
+        l0 := @parameter0: long;
+
+        $r1 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver invalidateAllWithHashObserver>;
+
+        interfaceinvoke $r1.<org.ehcache.core.statistics.OperationObserver: void begin()>();
+
+        i1 = staticinvoke <org.ehcache.impl.store.HashUtils: int longHashToInt(long)>(l0);
+
+        $r2 = virtualinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.impl.internal.store.offheap.EhcacheOffHeapBackingMap backingMap()>();
+
+        r3 = interfaceinvoke $r2.<org.ehcache.impl.internal.store.offheap.EhcacheOffHeapBackingMap: java.util.Map removeAllWithHash(int)>(i1);
+
+        $r4 = interfaceinvoke r3.<java.util.Map: java.util.Set entrySet()>();
+
+        r5 = interfaceinvoke $r4.<java.util.Set: java.util.Iterator iterator()>();
+
+     label1:
+        $z0 = interfaceinvoke r5.<java.util.Iterator: boolean hasNext()>();
+
+        if $z0 == false goto label2;
+
+        $r8 = interfaceinvoke r5.<java.util.Iterator: java.lang.Object next()>();
+
+        r9 = (java.util.Map$Entry) $r8;
+
+        $r12 = interfaceinvoke r9.<java.util.Map$Entry: java.lang.Object getKey()>();
+
+        $r10 = interfaceinvoke r9.<java.util.Map$Entry: java.lang.Object getValue()>();
+
+        $r11 = (org.ehcache.core.spi.store.Store$ValueHolder) $r10;
+
+        specialinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: void notifyInvalidation(java.lang.Object,org.ehcache.core.spi.store.Store$ValueHolder)>($r12, $r11);
+
+        goto label1;
+
+     label2:
+        $r7 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver invalidateAllWithHashObserver>;
+
+        $r6 = <org.ehcache.core.statistics.LowerCachingTierOperationsOutcome$InvalidateAllWithHashOutcome: org.ehcache.core.statistics.LowerCachingTierOperationsOutcome$InvalidateAllWithHashOutcome SUCCESS>;
+
+        interfaceinvoke $r7.<org.ehcache.core.statistics.OperationObserver: void end(java.lang.Enum)>($r6);
+
+        return;
+    }
+
+    private void notifyInvalidation(java.lang.Object, org.ehcache.core.spi.store.Store$ValueHolder)
+    {
+        org.ehcache.core.spi.store.tiering.CachingTier$InvalidationListener r1;
+        java.lang.Object r2;
+        org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore r0;
+        org.ehcache.core.spi.store.Store$ValueHolder r3;
+
+        r0 := @this: org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore;
+
+        r2 := @parameter0: java.lang.Object;
+
+        r3 := @parameter1: org.ehcache.core.spi.store.Store$ValueHolder;
+
+        r1 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.spi.store.tiering.CachingTier$InvalidationListener invalidationListener>;
+
+        if r1 == null goto label1;
+
+        interfaceinvoke r1.<org.ehcache.core.spi.store.tiering.CachingTier$InvalidationListener: void onInvalidation(java.lang.Object,org.ehcache.core.spi.store.Store$ValueHolder)>(r2, r3);
+
+     label1:
+        return;
+    }
+
+    public org.ehcache.core.spi.store.Store$ValueHolder getAndRemove(java.lang.Object) throws org.ehcache.spi.resilience.StoreAccessException
+    {
+        org.ehcache.core.statistics.OperationObserver $r2, $r8, $r10;
+        java.util.function.BiFunction r4;
+        java.lang.RuntimeException $r11;
+        org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore r0;
+        org.ehcache.impl.internal.store.offheap.EhcacheOffHeapBackingMap $r5;
+        java.util.concurrent.atomic.AtomicReference $r3;
+        org.ehcache.core.spi.store.Store$ValueHolder r13;
+        org.ehcache.spi.resilience.StoreAccessException $r12;
+        java.lang.Object r1, $r6;
+        org.ehcache.core.statistics.LowerCachingTierOperationsOutcome$GetAndRemoveOutcome $r7, $r9;
+
+        r0 := @this: org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore;
+
+        r1 := @parameter0: java.lang.Object;
+
+        virtualinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: void checkKey(java.lang.Object)>(r1);
+
+        $r2 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver getAndRemoveObserver>;
+
+        interfaceinvoke $r2.<org.ehcache.core.statistics.OperationObserver: void begin()>();
+
+        $r3 = new java.util.concurrent.atomic.AtomicReference;
+
+        specialinvoke $r3.<java.util.concurrent.atomic.AtomicReference: void <init>()>();
+
+        r4 = staticinvoke <org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore$lambda_getAndRemove_19__224: java.util.function.BiFunction bootstrap$(org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore,java.lang.Object,java.util.concurrent.atomic.AtomicReference)>(r0, r1, $r3);
+
+     label1:
+        $r5 = virtualinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.impl.internal.store.offheap.EhcacheOffHeapBackingMap backingMap()>();
+
+        interfaceinvoke $r5.<org.ehcache.impl.internal.store.offheap.EhcacheOffHeapBackingMap: java.lang.Object compute(java.lang.Object,java.util.function.BiFunction,boolean)>(r1, r4, 0);
+
+        $r6 = virtualinvoke $r3.<java.util.concurrent.atomic.AtomicReference: java.lang.Object get()>();
+
+        r13 = (org.ehcache.core.spi.store.Store$ValueHolder) $r6;
+
+        if r13 != null goto label2;
+
+        $r10 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver getAndRemoveObserver>;
+
+        $r9 = <org.ehcache.core.statistics.LowerCachingTierOperationsOutcome$GetAndRemoveOutcome: org.ehcache.core.statistics.LowerCachingTierOperationsOutcome$GetAndRemoveOutcome MISS>;
+
+        interfaceinvoke $r10.<org.ehcache.core.statistics.OperationObserver: void end(java.lang.Enum)>($r9);
+
+        goto label3;
+
+     label2:
+        $r8 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver getAndRemoveObserver>;
+
+        $r7 = <org.ehcache.core.statistics.LowerCachingTierOperationsOutcome$GetAndRemoveOutcome: org.ehcache.core.statistics.LowerCachingTierOperationsOutcome$GetAndRemoveOutcome HIT_REMOVED>;
+
+        interfaceinvoke $r8.<org.ehcache.core.statistics.OperationObserver: void end(java.lang.Enum)>($r7);
+
+     label3:
+        return r13;
+
+     label4:
+        $r11 := @caughtexception;
+
+        $r12 = staticinvoke <org.ehcache.core.exceptions.StorePassThroughException: org.ehcache.spi.resilience.StoreAccessException handleException(java.lang.Exception)>($r11);
+
+        throw $r12;
+
+        catch java.lang.RuntimeException from label1 to label3 with label4;
+    }
+
+    public org.ehcache.core.spi.store.Store$ValueHolder installMapping(java.lang.Object, java.util.function.Function) throws org.ehcache.spi.resilience.StoreAccessException
+    {
+        org.ehcache.core.statistics.OperationObserver $r1, $r7, $r9;
+        java.util.function.BiFunction r4;
+        org.ehcache.core.statistics.LowerCachingTierOperationsOutcome$InstallMappingOutcome $r6, $r8;
+        java.lang.RuntimeException $r10;
+        org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore r0;
+        java.util.function.Function r2;
+        org.ehcache.spi.resilience.StoreAccessException $r11;
+        java.lang.Object r3;
+        org.ehcache.impl.internal.store.offheap.OffHeapValueHolder r5;
+
+        r0 := @this: org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore;
+
+        r3 := @parameter0: java.lang.Object;
+
+        r2 := @parameter1: java.util.function.Function;
+
+        $r1 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver installMappingObserver>;
+
+        interfaceinvoke $r1.<org.ehcache.core.statistics.OperationObserver: void begin()>();
+
+        r4 = staticinvoke <org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore$lambda_installMapping_20__225: java.util.function.BiFunction bootstrap$(org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore,java.util.function.Function,java.lang.Object)>(r0, r2, r3);
+
+     label1:
+        r5 = specialinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.impl.internal.store.offheap.OffHeapValueHolder computeWithRetry(java.lang.Object,java.util.function.BiFunction,boolean)>(r3, r4, 0);
+
+        if r5 == null goto label2;
+
+        $r9 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver installMappingObserver>;
+
+        $r8 = <org.ehcache.core.statistics.LowerCachingTierOperationsOutcome$InstallMappingOutcome: org.ehcache.core.statistics.LowerCachingTierOperationsOutcome$InstallMappingOutcome PUT>;
+
+        interfaceinvoke $r9.<org.ehcache.core.statistics.OperationObserver: void end(java.lang.Enum)>($r8);
+
+        goto label3;
+
+     label2:
+        $r7 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver installMappingObserver>;
+
+        $r6 = <org.ehcache.core.statistics.LowerCachingTierOperationsOutcome$InstallMappingOutcome: org.ehcache.core.statistics.LowerCachingTierOperationsOutcome$InstallMappingOutcome NOOP>;
+
+        interfaceinvoke $r7.<org.ehcache.core.statistics.OperationObserver: void end(java.lang.Enum)>($r6);
+
+     label3:
+        return r5;
+
+     label4:
+        $r10 := @caughtexception;
+
+        $r11 = staticinvoke <org.ehcache.core.exceptions.StorePassThroughException: org.ehcache.spi.resilience.StoreAccessException handleException(java.lang.Exception)>($r10);
+
+        throw $r11;
+
+        catch java.lang.RuntimeException from label1 to label3 with label4;
+    }
+
+    private org.ehcache.impl.internal.store.offheap.OffHeapValueHolder computeWithRetry(java.lang.Object, java.util.function.BiFunction, boolean) throws org.ehcache.spi.resilience.StoreAccessException
+    {
+        java.lang.Throwable $r7;
+        java.util.function.BiFunction r2;
+        org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore r0;
+        java.lang.String $r17;
+        boolean z0;
+        java.lang.RuntimeException $r5, $r9;
+        org.ehcache.impl.internal.store.offheap.EhcacheOffHeapBackingMap $r3, $r20;
+        org.ehcache.spi.resilience.StoreAccessException $r6, $r10, $r12;
+        java.lang.Object r1, $r4, $r21;
+        java.lang.StringBuilder $r13, $r14, $r15, $r16;
+        org.ehcache.impl.internal.store.offheap.SwitchableEvictionAdvisor $r8, $r19, $r22;
+        org.ehcache.shadow.org.terracotta.offheapstore.exceptions.OversizeMappingException $r11, $r18;
+        org.ehcache.impl.internal.store.offheap.OffHeapValueHolder r23;
+
+        r0 := @this: org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore;
+
+        r1 := @parameter0: java.lang.Object;
+
+        r2 := @parameter1: java.util.function.BiFunction;
+
+        z0 := @parameter2: boolean;
+
+     label01:
+        $r3 = virtualinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.impl.internal.store.offheap.EhcacheOffHeapBackingMap backingMap()>();
+
+        $r4 = interfaceinvoke $r3.<org.ehcache.impl.internal.store.offheap.EhcacheOffHeapBackingMap: java.lang.Object compute(java.lang.Object,java.util.function.BiFunction,boolean)>(r1, r2, z0);
+
+        r23 = (org.ehcache.impl.internal.store.offheap.OffHeapValueHolder) $r4;
+
+     label02:
+        goto label12;
+
+     label03:
+        $r18 := @caughtexception;
+
+     label04:
+        $r19 = virtualinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.impl.internal.store.offheap.SwitchableEvictionAdvisor evictionAdvisor()>();
+
+        interfaceinvoke $r19.<org.ehcache.impl.internal.store.offheap.SwitchableEvictionAdvisor: void setSwitchedOn(boolean)>(0);
+
+        specialinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: void invokeValve()>();
+
+        $r20 = virtualinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.impl.internal.store.offheap.EhcacheOffHeapBackingMap backingMap()>();
+
+        $r21 = interfaceinvoke $r20.<org.ehcache.impl.internal.store.offheap.EhcacheOffHeapBackingMap: java.lang.Object compute(java.lang.Object,java.util.function.BiFunction,boolean)>(r1, r2, z0);
+
+        r23 = (org.ehcache.impl.internal.store.offheap.OffHeapValueHolder) $r21;
+
+     label05:
+        $r22 = virtualinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.impl.internal.store.offheap.SwitchableEvictionAdvisor evictionAdvisor()>();
+
+        interfaceinvoke $r22.<org.ehcache.impl.internal.store.offheap.SwitchableEvictionAdvisor: void setSwitchedOn(boolean)>(1);
+
+        goto label10;
+
+     label06:
+        $r11 := @caughtexception;
+
+        $r12 = new org.ehcache.spi.resilience.StoreAccessException;
+
+        $r13 = new java.lang.StringBuilder;
+
+        specialinvoke $r13.<java.lang.StringBuilder: void <init>()>();
+
+        $r14 = virtualinvoke $r13.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("The element with key \'");
+
+        $r15 = virtualinvoke $r14.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.Object)>(r1);
+
+        $r16 = virtualinvoke $r15.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("\' is too large to be stored in this offheap store.");
+
+        $r17 = virtualinvoke $r16.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        specialinvoke $r12.<org.ehcache.spi.resilience.StoreAccessException: void <init>(java.lang.String,java.lang.Throwable)>($r17, $r11);
+
+        throw $r12;
+
+     label07:
+        $r9 := @caughtexception;
+
+        $r10 = staticinvoke <org.ehcache.core.exceptions.StorePassThroughException: org.ehcache.spi.resilience.StoreAccessException handleException(java.lang.Exception)>($r9);
+
+        throw $r10;
+
+     label08:
+        $r7 := @caughtexception;
+
+     label09:
+        $r8 = virtualinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.impl.internal.store.offheap.SwitchableEvictionAdvisor evictionAdvisor()>();
+
+        interfaceinvoke $r8.<org.ehcache.impl.internal.store.offheap.SwitchableEvictionAdvisor: void setSwitchedOn(boolean)>(1);
+
+        throw $r7;
+
+     label10:
+        goto label12;
+
+     label11:
+        $r5 := @caughtexception;
+
+        $r6 = staticinvoke <org.ehcache.core.exceptions.StorePassThroughException: org.ehcache.spi.resilience.StoreAccessException handleException(java.lang.Exception)>($r5);
+
+        throw $r6;
+
+     label12:
+        return r23;
+
+        catch org.ehcache.shadow.org.terracotta.offheapstore.exceptions.OversizeMappingException from label01 to label02 with label03;
+        catch org.ehcache.shadow.org.terracotta.offheapstore.exceptions.OversizeMappingException from label04 to label05 with label06;
+        catch java.lang.RuntimeException from label04 to label05 with label07;
+        catch java.lang.Throwable from label04 to label05 with label08;
+        catch java.lang.Throwable from label06 to label09 with label08;
+        catch java.lang.RuntimeException from label01 to label02 with label11;
+    }
+
+    private boolean safeEquals(java.lang.Object, java.lang.Object)
+    {
+        java.lang.Object r0, r1;
+        org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore r2;
+        boolean $z0, $z1;
+
+        r2 := @this: org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore;
+
+        r0 := @parameter0: java.lang.Object;
+
+        r1 := @parameter1: java.lang.Object;
+
+        if r0 == r1 goto label1;
+
+        if r0 == null goto label2;
+
+        $z0 = virtualinvoke r0.<java.lang.Object: boolean equals(java.lang.Object)>(r1);
+
+        if $z0 == false goto label2;
+
+     label1:
+        $z1 = 1;
+
+        goto label3;
+
+     label2:
+        $z1 = 0;
+
+     label3:
+        return $z1;
+    }
+
+    private org.ehcache.impl.internal.store.offheap.OffHeapValueHolder setAccessTimeAndExpiryThenReturnMapping(java.lang.Object, org.ehcache.impl.internal.store.offheap.OffHeapValueHolder, long, org.ehcache.core.events.StoreEventSink)
+    {
+        org.slf4j.Logger $r7;
+        long l0;
+        java.lang.RuntimeException $r6;
+        org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore r0;
+        org.ehcache.expiry.ExpiryPolicy $r3;
+        org.ehcache.core.events.StoreEventSink r5;
+        java.time.Duration $r4, r8;
+        java.lang.Object r1;
+        org.ehcache.impl.internal.store.offheap.OffHeapValueHolder r2;
+        boolean $z0, $z1;
+
+        r0 := @this: org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore;
+
+        r1 := @parameter0: java.lang.Object;
+
+        r2 := @parameter1: org.ehcache.impl.internal.store.offheap.OffHeapValueHolder;
+
+        l0 := @parameter2: long;
+
+        r5 := @parameter3: org.ehcache.core.events.StoreEventSink;
+
+        r8 = <java.time.Duration: java.time.Duration ZERO>;
+
+     label1:
+        $r3 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.expiry.ExpiryPolicy expiry>;
+
+        r8 = interfaceinvoke $r3.<org.ehcache.expiry.ExpiryPolicy: java.time.Duration getExpiryForAccess(java.lang.Object,java.util.function.Supplier)>(r1, r2);
+
+        if r8 == null goto label2;
+
+        $z1 = virtualinvoke r8.<java.time.Duration: boolean isNegative()>();
+
+        if $z1 == false goto label2;
+
+        r8 = <java.time.Duration: java.time.Duration ZERO>;
+
+     label2:
+        goto label4;
+
+     label3:
+        $r6 := @caughtexception;
+
+        $r7 = <org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.slf4j.Logger LOG>;
+
+        interfaceinvoke $r7.<org.slf4j.Logger: void error(java.lang.String,java.lang.Throwable)>("Expiry computation caused an exception - Expiry duration will be 0 ", $r6);
+
+     label4:
+        $r4 = <java.time.Duration: java.time.Duration ZERO>;
+
+        $z0 = virtualinvoke $r4.<java.time.Duration: boolean equals(java.lang.Object)>(r8);
+
+        if $z0 == false goto label5;
+
+        specialinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: void onExpiration(java.lang.Object,org.ehcache.core.spi.store.Store$ValueHolder,org.ehcache.core.events.StoreEventSink)>(r1, r2, r5);
+
+        return null;
+
+     label5:
+        virtualinvoke r2.<org.ehcache.impl.internal.store.offheap.OffHeapValueHolder: void accessed(long,java.time.Duration)>(l0, r8);
+
+        virtualinvoke r2.<org.ehcache.impl.internal.store.offheap.OffHeapValueHolder: void writeBack()>();
+
+        return r2;
+
+        catch java.lang.RuntimeException from label1 to label2 with label3;
+    }
+
+    private org.ehcache.impl.internal.store.offheap.OffHeapValueHolder newUpdatedValueHolder(java.lang.Object, java.lang.Object, org.ehcache.impl.internal.store.offheap.OffHeapValueHolder, long, org.ehcache.core.events.StoreEventSink)
+    {
+        org.ehcache.impl.internal.store.offheap.BasicOffHeapValueHolder $r7, $r9, $r11;
+        long l0, $l1, $l2, $l3, $l4, $l5;
+        org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore r4;
+        java.util.function.Supplier $r13;
+        org.ehcache.expiry.ExpiryPolicy $r5;
+        java.time.Duration $r6, r16;
+        boolean $z0, $z1, $z2;
+        org.slf4j.Logger $r15;
+        java.lang.RuntimeException $r14;
+        org.ehcache.impl.internal.store.offheap.EhcacheOffHeapBackingMap $r8, $r10, $r12;
+        org.ehcache.core.events.StoreEventSink r0;
+        java.lang.Object r1, r3;
+        org.ehcache.impl.internal.store.offheap.OffHeapValueHolder r2;
+
+        r4 := @this: org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore;
+
+        r1 := @parameter0: java.lang.Object;
+
+        r3 := @parameter1: java.lang.Object;
+
+        r2 := @parameter2: org.ehcache.impl.internal.store.offheap.OffHeapValueHolder;
+
+        l0 := @parameter3: long;
+
+        r0 := @parameter4: org.ehcache.core.events.StoreEventSink;
+
+        interfaceinvoke r0.<org.ehcache.core.events.StoreEventSink: void updated(java.lang.Object,java.util.function.Supplier,java.lang.Object)>(r1, r2, r3);
+
+        r16 = <java.time.Duration: java.time.Duration ZERO>;
+
+     label1:
+        $r5 = r4.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.expiry.ExpiryPolicy expiry>;
+
+        r16 = interfaceinvoke $r5.<org.ehcache.expiry.ExpiryPolicy: java.time.Duration getExpiryForUpdate(java.lang.Object,java.util.function.Supplier,java.lang.Object)>(r1, r2, r3);
+
+        if r16 == null goto label2;
+
+        $z2 = virtualinvoke r16.<java.time.Duration: boolean isNegative()>();
+
+        if $z2 == false goto label2;
+
+        r16 = <java.time.Duration: java.time.Duration ZERO>;
+
+     label2:
+        goto label4;
+
+     label3:
+        $r14 := @caughtexception;
+
+        $r15 = <org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.slf4j.Logger LOG>;
+
+        interfaceinvoke $r15.<org.slf4j.Logger: void error(java.lang.String,java.lang.Throwable)>("Expiry computation caused an exception - Expiry duration will be 0 ", $r14);
+
+     label4:
+        $r6 = <java.time.Duration: java.time.Duration ZERO>;
+
+        $z0 = virtualinvoke $r6.<java.time.Duration: boolean equals(java.lang.Object)>(r16);
+
+        if $z0 == false goto label5;
+
+        $r13 = staticinvoke <org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore$lambda_newUpdatedValueHolder_22__226: java.util.function.Supplier bootstrap$(java.lang.Object)>(r3);
+
+        interfaceinvoke r0.<org.ehcache.core.events.StoreEventSink: void expired(java.lang.Object,java.util.function.Supplier)>(r1, $r13);
+
+        return null;
+
+     label5:
+        if r16 != null goto label6;
+
+        $r11 = new org.ehcache.impl.internal.store.offheap.BasicOffHeapValueHolder;
+
+        $r12 = virtualinvoke r4.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.impl.internal.store.offheap.EhcacheOffHeapBackingMap backingMap()>();
+
+        $l5 = interfaceinvoke $r12.<org.ehcache.impl.internal.store.offheap.EhcacheOffHeapBackingMap: long nextIdFor(java.lang.Object)>(r1);
+
+        $l4 = virtualinvoke r2.<org.ehcache.impl.internal.store.offheap.OffHeapValueHolder: long expirationTime()>();
+
+        specialinvoke $r11.<org.ehcache.impl.internal.store.offheap.BasicOffHeapValueHolder: void <init>(long,java.lang.Object,long,long)>($l5, r3, l0, $l4);
+
+        return $r11;
+
+     label6:
+        $z1 = staticinvoke <org.ehcache.core.config.ExpiryUtils: boolean isExpiryDurationInfinite(java.time.Duration)>(r16);
+
+        if $z1 == false goto label7;
+
+        $r9 = new org.ehcache.impl.internal.store.offheap.BasicOffHeapValueHolder;
+
+        $r10 = virtualinvoke r4.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.impl.internal.store.offheap.EhcacheOffHeapBackingMap backingMap()>();
+
+        $l3 = interfaceinvoke $r10.<org.ehcache.impl.internal.store.offheap.EhcacheOffHeapBackingMap: long nextIdFor(java.lang.Object)>(r1);
+
+        specialinvoke $r9.<org.ehcache.impl.internal.store.offheap.BasicOffHeapValueHolder: void <init>(long,java.lang.Object,long,long)>($l3, r3, l0, -1L);
+
+        return $r9;
+
+     label7:
+        $r7 = new org.ehcache.impl.internal.store.offheap.BasicOffHeapValueHolder;
+
+        $r8 = virtualinvoke r4.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.impl.internal.store.offheap.EhcacheOffHeapBackingMap backingMap()>();
+
+        $l2 = interfaceinvoke $r8.<org.ehcache.impl.internal.store.offheap.EhcacheOffHeapBackingMap: long nextIdFor(java.lang.Object)>(r1);
+
+        $l1 = staticinvoke <org.ehcache.core.config.ExpiryUtils: long getExpirationMillis(long,java.time.Duration)>(l0, r16);
+
+        specialinvoke $r7.<org.ehcache.impl.internal.store.offheap.BasicOffHeapValueHolder: void <init>(long,java.lang.Object,long,long)>($l2, r3, l0, $l1);
+
+        return $r7;
+
+        catch java.lang.RuntimeException from label1 to label2 with label3;
+    }
+
+    private org.ehcache.impl.internal.store.offheap.OffHeapValueHolder newCreateValueHolder(java.lang.Object, java.lang.Object, long, org.ehcache.core.events.StoreEventSink)
+    {
+        org.ehcache.impl.internal.store.offheap.BasicOffHeapValueHolder $r6;
+        long l0, $l1, $l2;
+        org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore r2;
+        org.ehcache.impl.internal.store.offheap.EhcacheOffHeapBackingMap $r7;
+        org.ehcache.expiry.ExpiryPolicy $r3;
+        org.ehcache.core.events.StoreEventSink r5;
+        java.time.Duration r4;
+        java.lang.Object r0, r1;
+        boolean $z0, $z1;
+
+        r2 := @this: org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore;
+
+        r1 := @parameter0: java.lang.Object;
+
+        r0 := @parameter1: java.lang.Object;
+
+        l0 := @parameter2: long;
+
+        r5 := @parameter3: org.ehcache.core.events.StoreEventSink;
+
+        staticinvoke <java.util.Objects: java.lang.Object requireNonNull(java.lang.Object)>(r0);
+
+        $r3 = r2.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.expiry.ExpiryPolicy expiry>;
+
+        r4 = staticinvoke <org.ehcache.core.config.ExpiryUtils: java.time.Duration getExpiryForCreation(java.lang.Object,java.lang.Object,org.ehcache.expiry.ExpiryPolicy)>(r1, r0, $r3);
+
+        $z0 = virtualinvoke r4.<java.time.Duration: boolean isZero()>();
+
+        if $z0 == false goto label1;
+
+        return null;
+
+     label1:
+        interfaceinvoke r5.<org.ehcache.core.events.StoreEventSink: void created(java.lang.Object,java.lang.Object)>(r1, r0);
+
+        $z1 = staticinvoke <org.ehcache.core.config.ExpiryUtils: boolean isExpiryDurationInfinite(java.time.Duration)>(r4);
+
+        if $z1 == false goto label2;
+
+        $l2 = -1L;
+
+        goto label3;
+
+     label2:
+        $l2 = staticinvoke <org.ehcache.core.config.ExpiryUtils: long getExpirationMillis(long,java.time.Duration)>(l0, r4);
+
+     label3:
+        $r6 = new org.ehcache.impl.internal.store.offheap.BasicOffHeapValueHolder;
+
+        $r7 = virtualinvoke r2.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.impl.internal.store.offheap.EhcacheOffHeapBackingMap backingMap()>();
+
+        $l1 = interfaceinvoke $r7.<org.ehcache.impl.internal.store.offheap.EhcacheOffHeapBackingMap: long nextIdFor(java.lang.Object)>(r1);
+
+        specialinvoke $r6.<org.ehcache.impl.internal.store.offheap.BasicOffHeapValueHolder: void <init>(long,java.lang.Object,long,long)>($l1, r0, l0, $l2);
+
+        return $r6;
+    }
+
+    private org.ehcache.impl.internal.store.offheap.OffHeapValueHolder newTransferValueHolder(org.ehcache.core.spi.store.Store$ValueHolder)
+    {
+        org.ehcache.impl.internal.store.offheap.BasicOffHeapValueHolder $r1;
+        long $l0, $l1, $l2, $l3, $l4, $l5, $l6, $l7;
+        org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore r8;
+        java.nio.ByteBuffer $r6;
+        org.ehcache.core.spi.store.Store$ValueHolder r0;
+        boolean $z0, $z1;
+        org.ehcache.impl.internal.store.offheap.BinaryOffHeapValueHolder $r4;
+        org.ehcache.impl.internal.store.BinaryValueHolder $r3, $r5;
+        java.lang.Object $r2, $r7;
+
+        r8 := @this: org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore;
+
+        r0 := @parameter0: org.ehcache.core.spi.store.Store$ValueHolder;
+
+        $z0 = r0 instanceof org.ehcache.impl.internal.store.BinaryValueHolder;
+
+        if $z0 == false goto label1;
+
+        $r3 = (org.ehcache.impl.internal.store.BinaryValueHolder) r0;
+
+        $z1 = interfaceinvoke $r3.<org.ehcache.impl.internal.store.BinaryValueHolder: boolean isBinaryValueAvailable()>();
+
+        if $z1 == false goto label1;
+
+        $r4 = new org.ehcache.impl.internal.store.offheap.BinaryOffHeapValueHolder;
+
+        $l7 = interfaceinvoke r0.<org.ehcache.core.spi.store.Store$ValueHolder: long getId()>();
+
+        $r7 = interfaceinvoke r0.<org.ehcache.core.spi.store.Store$ValueHolder: java.lang.Object get()>();
+
+        $r5 = (org.ehcache.impl.internal.store.BinaryValueHolder) r0;
+
+        $r6 = interfaceinvoke $r5.<org.ehcache.impl.internal.store.BinaryValueHolder: java.nio.ByteBuffer getBinaryValue()>();
+
+        $l6 = interfaceinvoke r0.<org.ehcache.core.spi.store.Store$ValueHolder: long creationTime()>();
+
+        $l5 = interfaceinvoke r0.<org.ehcache.core.spi.store.Store$ValueHolder: long expirationTime()>();
+
+        $l4 = interfaceinvoke r0.<org.ehcache.core.spi.store.Store$ValueHolder: long lastAccessTime()>();
+
+        specialinvoke $r4.<org.ehcache.impl.internal.store.offheap.BinaryOffHeapValueHolder: void <init>(long,java.lang.Object,java.nio.ByteBuffer,long,long,long)>($l7, $r7, $r6, $l6, $l5, $l4);
+
+        return $r4;
+
+     label1:
+        $r1 = new org.ehcache.impl.internal.store.offheap.BasicOffHeapValueHolder;
+
+        $l3 = interfaceinvoke r0.<org.ehcache.core.spi.store.Store$ValueHolder: long getId()>();
+
+        $r2 = interfaceinvoke r0.<org.ehcache.core.spi.store.Store$ValueHolder: java.lang.Object get()>();
+
+        $l2 = interfaceinvoke r0.<org.ehcache.core.spi.store.Store$ValueHolder: long creationTime()>();
+
+        $l1 = interfaceinvoke r0.<org.ehcache.core.spi.store.Store$ValueHolder: long expirationTime()>();
+
+        $l0 = interfaceinvoke r0.<org.ehcache.core.spi.store.Store$ValueHolder: long lastAccessTime()>();
+
+        specialinvoke $r1.<org.ehcache.impl.internal.store.offheap.BasicOffHeapValueHolder: void <init>(long,java.lang.Object,long,long,long)>($l3, $r2, $l2, $l1, $l0);
+
+        return $r1;
+    }
+
+    private void invokeValve() throws org.ehcache.spi.resilience.StoreAccessException
+    {
+        org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore r0;
+        org.ehcache.core.spi.store.tiering.AuthoritativeTier$InvalidationValve r1;
+
+        r0 := @this: org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore;
+
+        r1 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.spi.store.tiering.AuthoritativeTier$InvalidationValve valve>;
+
+        if r1 == null goto label1;
+
+        interfaceinvoke r1.<org.ehcache.core.spi.store.tiering.AuthoritativeTier$InvalidationValve: void invalidateAll()>();
+
+     label1:
+        return;
+    }
+
+    private void onExpirationInCachingTier(org.ehcache.core.spi.store.Store$ValueHolder, java.lang.Object)
+    {
+        org.ehcache.core.statistics.OperationObserver $r1, $r6;
+        org.ehcache.core.spi.store.tiering.CachingTier$InvalidationListener $r4;
+        org.ehcache.core.statistics.StoreOperationOutcomes$ExpirationOutcome $r5;
+        java.lang.Object r2;
+        org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore r0;
+        org.ehcache.core.spi.store.Store$ValueHolder r3;
+
+        r0 := @this: org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore;
+
+        r3 := @parameter0: org.ehcache.core.spi.store.Store$ValueHolder;
+
+        r2 := @parameter1: java.lang.Object;
+
+        $r1 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver expirationObserver>;
+
+        interfaceinvoke $r1.<org.ehcache.core.statistics.OperationObserver: void begin()>();
+
+        $r4 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.spi.store.tiering.CachingTier$InvalidationListener invalidationListener>;
+
+        interfaceinvoke $r4.<org.ehcache.core.spi.store.tiering.CachingTier$InvalidationListener: void onInvalidation(java.lang.Object,org.ehcache.core.spi.store.Store$ValueHolder)>(r2, r3);
+
+        $r6 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver expirationObserver>;
+
+        $r5 = <org.ehcache.core.statistics.StoreOperationOutcomes$ExpirationOutcome: org.ehcache.core.statistics.StoreOperationOutcomes$ExpirationOutcome SUCCESS>;
+
+        interfaceinvoke $r6.<org.ehcache.core.statistics.OperationObserver: void end(java.lang.Enum)>($r5);
+
+        return;
+    }
+
+    private void onExpiration(java.lang.Object, org.ehcache.core.spi.store.Store$ValueHolder, org.ehcache.core.events.StoreEventSink)
+    {
+        org.ehcache.core.statistics.OperationObserver $r1, $r7;
+        org.ehcache.core.statistics.StoreOperationOutcomes$ExpirationOutcome $r6;
+        org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore r0;
+        org.ehcache.core.spi.store.Store$ValueHolder r4;
+        org.ehcache.core.events.StoreEventSink r2;
+        org.ehcache.core.spi.store.tiering.CachingTier$InvalidationListener $r5;
+        java.lang.Object r3;
+
+        r0 := @this: org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore;
+
+        r3 := @parameter0: java.lang.Object;
+
+        r4 := @parameter1: org.ehcache.core.spi.store.Store$ValueHolder;
+
+        r2 := @parameter2: org.ehcache.core.events.StoreEventSink;
+
+        $r1 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver expirationObserver>;
+
+        interfaceinvoke $r1.<org.ehcache.core.statistics.OperationObserver: void begin()>();
+
+        interfaceinvoke r2.<org.ehcache.core.events.StoreEventSink: void expired(java.lang.Object,java.util.function.Supplier)>(r3, r4);
+
+        $r5 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.spi.store.tiering.CachingTier$InvalidationListener invalidationListener>;
+
+        interfaceinvoke $r5.<org.ehcache.core.spi.store.tiering.CachingTier$InvalidationListener: void onInvalidation(java.lang.Object,org.ehcache.core.spi.store.Store$ValueHolder)>(r3, r4);
+
+        $r7 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.statistics.OperationObserver expirationObserver>;
+
+        $r6 = <org.ehcache.core.statistics.StoreOperationOutcomes$ExpirationOutcome: org.ehcache.core.statistics.StoreOperationOutcomes$ExpirationOutcome SUCCESS>;
+
+        interfaceinvoke $r7.<org.ehcache.core.statistics.OperationObserver: void end(java.lang.Enum)>($r6);
+
+        return;
+    }
+
+    protected abstract org.ehcache.impl.internal.store.offheap.EhcacheOffHeapBackingMap backingMap();
+
+    protected abstract org.ehcache.impl.internal.store.offheap.SwitchableEvictionAdvisor evictionAdvisor();
+
+    protected org.ehcache.impl.internal.store.offheap.portability.OffHeapValueHolderPortability createValuePortability(org.ehcache.spi.serialization.Serializer)
+    {
+        org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore r2;
+        org.ehcache.impl.internal.store.offheap.portability.OffHeapValueHolderPortability $r0;
+        org.ehcache.spi.serialization.Serializer r1;
+
+        r2 := @this: org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore;
+
+        r1 := @parameter0: org.ehcache.spi.serialization.Serializer;
+
+        $r0 = new org.ehcache.impl.internal.store.offheap.portability.OffHeapValueHolderPortability;
+
+        specialinvoke $r0.<org.ehcache.impl.internal.store.offheap.portability.OffHeapValueHolderPortability: void <init>(org.ehcache.spi.serialization.Serializer)>(r1);
+
+        return $r0;
+    }
+
+    protected static org.ehcache.impl.internal.store.offheap.SwitchableEvictionAdvisor wrap(org.ehcache.config.EvictionAdvisor)
+    {
+        org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore$OffHeapEvictionAdvisorWrapper $r0;
+        org.ehcache.config.EvictionAdvisor r1;
+
+        r1 := @parameter0: org.ehcache.config.EvictionAdvisor;
+
+        $r0 = new org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore$OffHeapEvictionAdvisorWrapper;
+
+        specialinvoke $r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore$OffHeapEvictionAdvisorWrapper: void <init>(org.ehcache.config.EvictionAdvisor,org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore$1)>(r1, null);
+
+        return $r0;
+    }
+
+    public static java.lang.Object lambda$newUpdatedValueHolder$22(java.lang.Object)
+    {
+        java.lang.Object r0;
+
+        r0 := @parameter0: java.lang.Object;
+
+        return r0;
+    }
+
+    public static java.lang.Boolean lambda$static$21()
+    {
+        java.lang.Boolean $r0;
+
+        $r0 = <java.lang.Boolean: java.lang.Boolean TRUE>;
+
+        return $r0;
+    }
+
+    public org.ehcache.impl.internal.store.offheap.OffHeapValueHolder lambda$installMapping$20(java.util.function.Function, java.lang.Object, java.lang.Object, org.ehcache.impl.internal.store.offheap.OffHeapValueHolder)
+    {
+        org.ehcache.core.spi.time.TimeSource $r6;
+        long $l0;
+        java.lang.AssertionError $r9;
+        org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore r5;
+        java.util.function.Function r1;
+        org.ehcache.core.spi.store.Store$ValueHolder r4;
+        java.lang.Object r2, $r3, r8;
+        org.ehcache.impl.internal.store.offheap.OffHeapValueHolder r0, $r7;
+        boolean $z0;
+
+        r5 := @this: org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore;
+
+        r1 := @parameter0: java.util.function.Function;
+
+        r8 := @parameter1: java.lang.Object;
+
+        r2 := @parameter2: java.lang.Object;
+
+        r0 := @parameter3: org.ehcache.impl.internal.store.offheap.OffHeapValueHolder;
+
+        if r0 == null goto label1;
+
+        $r9 = new java.lang.AssertionError;
+
+        specialinvoke $r9.<java.lang.AssertionError: void <init>()>();
+
+        throw $r9;
+
+     label1:
+        $r3 = interfaceinvoke r1.<java.util.function.Function: java.lang.Object apply(java.lang.Object)>(r2);
+
+        r4 = (org.ehcache.core.spi.store.Store$ValueHolder) $r3;
+
+        if r4 == null goto label3;
+
+        $r6 = r5.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.spi.time.TimeSource timeSource>;
+
+        $l0 = interfaceinvoke $r6.<org.ehcache.core.spi.time.TimeSource: long getTimeMillis()>();
+
+        $z0 = interfaceinvoke r4.<org.ehcache.core.spi.store.Store$ValueHolder: boolean isExpired(long)>($l0);
+
+        if $z0 == false goto label2;
+
+        specialinvoke r5.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: void onExpirationInCachingTier(org.ehcache.core.spi.store.Store$ValueHolder,java.lang.Object)>(r4, r8);
+
+        return null;
+
+     label2:
+        $r7 = specialinvoke r5.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.impl.internal.store.offheap.OffHeapValueHolder newTransferValueHolder(org.ehcache.core.spi.store.Store$ValueHolder)>(r4);
+
+        return $r7;
+
+     label3:
+        return null;
+    }
+
+    public org.ehcache.impl.internal.store.offheap.OffHeapValueHolder lambda$getAndRemove$19(java.lang.Object, java.util.concurrent.atomic.AtomicReference, java.lang.Object, org.ehcache.impl.internal.store.offheap.OffHeapValueHolder)
+    {
+        org.ehcache.core.spi.time.TimeSource $r1;
+        long l0;
+        org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore r0;
+        java.util.concurrent.atomic.AtomicReference r4;
+        java.lang.Object r3, r5;
+        org.ehcache.impl.internal.store.offheap.OffHeapValueHolder r2;
+        boolean $z0;
+
+        r0 := @this: org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore;
+
+        r3 := @parameter0: java.lang.Object;
+
+        r4 := @parameter1: java.util.concurrent.atomic.AtomicReference;
+
+        r5 := @parameter2: java.lang.Object;
+
+        r2 := @parameter3: org.ehcache.impl.internal.store.offheap.OffHeapValueHolder;
+
+        $r1 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.spi.time.TimeSource timeSource>;
+
+        l0 = interfaceinvoke $r1.<org.ehcache.core.spi.time.TimeSource: long getTimeMillis()>();
+
+        if r2 == null goto label1;
+
+        $z0 = virtualinvoke r2.<org.ehcache.impl.internal.store.offheap.OffHeapValueHolder: boolean isExpired(long)>(l0);
+
+        if $z0 == false goto label3;
+
+     label1:
+        if r2 == null goto label2;
+
+        specialinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: void onExpirationInCachingTier(org.ehcache.core.spi.store.Store$ValueHolder,java.lang.Object)>(r2, r3);
+
+     label2:
+        return null;
+
+     label3:
+        virtualinvoke r2.<org.ehcache.impl.internal.store.offheap.OffHeapValueHolder: void detach()>();
+
+        virtualinvoke r4.<java.util.concurrent.atomic.AtomicReference: void set(java.lang.Object)>(r2);
+
+        return null;
+    }
+
+    public org.ehcache.impl.internal.store.offheap.OffHeapValueHolder lambda$invalidate$18(java.util.concurrent.atomic.AtomicBoolean, java.lang.Object, java.lang.Object, org.ehcache.impl.internal.store.offheap.OffHeapValueHolder)
+    {
+        java.util.concurrent.atomic.AtomicBoolean r0;
+        java.lang.Object r2, r4;
+        org.ehcache.impl.internal.store.offheap.OffHeapValueHolder r3;
+        org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore r1;
+
+        r1 := @this: org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore;
+
+        r0 := @parameter0: java.util.concurrent.atomic.AtomicBoolean;
+
+        r2 := @parameter1: java.lang.Object;
+
+        r4 := @parameter2: java.lang.Object;
+
+        r3 := @parameter3: org.ehcache.impl.internal.store.offheap.OffHeapValueHolder;
+
+        virtualinvoke r0.<java.util.concurrent.atomic.AtomicBoolean: void set(boolean)>(1);
+
+        specialinvoke r1.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: void notifyInvalidation(java.lang.Object,org.ehcache.core.spi.store.Store$ValueHolder)>(r2, r3);
+
+        return null;
+    }
+
+    public static java.lang.Boolean lambda$flush$17(org.ehcache.core.spi.store.Store$ValueHolder, org.ehcache.impl.internal.store.offheap.OffHeapValueHolder)
+    {
+        byte $b2;
+        java.lang.Boolean $r2;
+        long $l0, $l1;
+        org.ehcache.impl.internal.store.offheap.OffHeapValueHolder r0;
+        org.ehcache.core.spi.store.Store$ValueHolder r1;
+        boolean $z0;
+
+        r1 := @parameter0: org.ehcache.core.spi.store.Store$ValueHolder;
+
+        r0 := @parameter1: org.ehcache.impl.internal.store.offheap.OffHeapValueHolder;
+
+        $l1 = virtualinvoke r0.<org.ehcache.impl.internal.store.offheap.OffHeapValueHolder: long getId()>();
+
+        $l0 = interfaceinvoke r1.<org.ehcache.core.spi.store.Store$ValueHolder: long getId()>();
+
+        $b2 = $l1 cmp $l0;
+
+        if $b2 != 0 goto label1;
+
+        $z0 = 1;
+
+        goto label2;
+
+     label1:
+        $z0 = 0;
+
+     label2:
+        $r2 = staticinvoke <java.lang.Boolean: java.lang.Boolean valueOf(boolean)>($z0);
+
+        return $r2;
+    }
+
+    public org.ehcache.impl.internal.store.offheap.OffHeapValueHolder lambda$flush$16(org.ehcache.core.spi.store.Store$ValueHolder, org.ehcache.core.events.StoreEventSink, java.lang.Object, org.ehcache.impl.internal.store.offheap.OffHeapValueHolder)
+    {
+        org.ehcache.core.spi.time.TimeSource $r3;
+        long $l0, $l1, $l3;
+        org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore r2;
+        org.ehcache.core.spi.store.Store$ValueHolder r1;
+        org.ehcache.core.events.StoreEventSink r5;
+        byte $b2;
+        java.lang.Object r4;
+        org.ehcache.impl.internal.store.offheap.OffHeapValueHolder r0;
+        boolean $z0;
+
+        r2 := @this: org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore;
+
+        r1 := @parameter0: org.ehcache.core.spi.store.Store$ValueHolder;
+
+        r5 := @parameter1: org.ehcache.core.events.StoreEventSink;
+
+        r4 := @parameter2: java.lang.Object;
+
+        r0 := @parameter3: org.ehcache.impl.internal.store.offheap.OffHeapValueHolder;
+
+        $l1 = virtualinvoke r0.<org.ehcache.impl.internal.store.offheap.OffHeapValueHolder: long getId()>();
+
+        $l0 = interfaceinvoke r1.<org.ehcache.core.spi.store.Store$ValueHolder: long getId()>();
+
+        $b2 = $l1 cmp $l0;
+
+        if $b2 != 0 goto label2;
+
+        $r3 = r2.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.spi.time.TimeSource timeSource>;
+
+        $l3 = interfaceinvoke $r3.<org.ehcache.core.spi.time.TimeSource: long getTimeMillis()>();
+
+        $z0 = interfaceinvoke r1.<org.ehcache.core.spi.store.Store$ValueHolder: boolean isExpired(long)>($l3);
+
+        if $z0 == false goto label1;
+
+        specialinvoke r2.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: void onExpiration(java.lang.Object,org.ehcache.core.spi.store.Store$ValueHolder,org.ehcache.core.events.StoreEventSink)>(r4, r0, r5);
+
+        return null;
+
+     label1:
+        virtualinvoke r0.<org.ehcache.impl.internal.store.offheap.OffHeapValueHolder: void updateMetadata(org.ehcache.core.spi.store.Store$ValueHolder)>(r1);
+
+        virtualinvoke r0.<org.ehcache.impl.internal.store.offheap.OffHeapValueHolder: void writeBack()>();
+
+     label2:
+        return r0;
+    }
+
+    public org.ehcache.impl.internal.store.offheap.OffHeapValueHolder lambda$getAndFault$15(org.ehcache.core.events.StoreEventSink, java.lang.Object, org.ehcache.impl.internal.store.offheap.OffHeapValueHolder)
+    {
+        org.ehcache.core.events.StoreEventSink r4;
+        org.ehcache.core.spi.time.TimeSource $r2;
+        long $l0;
+        java.lang.Object r3;
+        org.ehcache.impl.internal.store.offheap.OffHeapValueHolder r0;
+        org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore r1;
+        boolean $z0;
+
+        r1 := @this: org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore;
+
+        r4 := @parameter0: org.ehcache.core.events.StoreEventSink;
+
+        r3 := @parameter1: java.lang.Object;
+
+        r0 := @parameter2: org.ehcache.impl.internal.store.offheap.OffHeapValueHolder;
+
+        $r2 = r1.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.spi.time.TimeSource timeSource>;
+
+        $l0 = interfaceinvoke $r2.<org.ehcache.core.spi.time.TimeSource: long getTimeMillis()>();
+
+        $z0 = virtualinvoke r0.<org.ehcache.impl.internal.store.offheap.OffHeapValueHolder: boolean isExpired(long)>($l0);
+
+        if $z0 == false goto label1;
+
+        specialinvoke r1.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: void onExpiration(java.lang.Object,org.ehcache.core.spi.store.Store$ValueHolder,org.ehcache.core.events.StoreEventSink)>(r3, r0, r4);
+
+        return null;
+
+     label1:
+        virtualinvoke r0.<org.ehcache.impl.internal.store.offheap.OffHeapValueHolder: void detach()>();
+
+        return r0;
+    }
+
+    public java.lang.Object lambda$bulkComputeIfAbsent$14(java.util.function.Function, java.lang.Object)
+    {
+        java.util.Map$Entry r7;
+        java.util.Iterator r5;
+        java.util.Set $r2;
+        org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore r8;
+        java.util.function.Function r0;
+        java.lang.Iterable $r4;
+        java.lang.Object r1, $r3, $r6, $r9, $r10;
+
+        r8 := @this: org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore;
+
+        r0 := @parameter0: java.util.function.Function;
+
+        r1 := @parameter1: java.lang.Object;
+
+        $r2 = staticinvoke <java.util.Collections: java.util.Set singleton(java.lang.Object)>(r1);
+
+        $r3 = interfaceinvoke r0.<java.util.function.Function: java.lang.Object apply(java.lang.Object)>($r2);
+
+        $r4 = (java.lang.Iterable) $r3;
+
+        r5 = interfaceinvoke $r4.<java.lang.Iterable: java.util.Iterator iterator()>();
+
+        $r6 = interfaceinvoke r5.<java.util.Iterator: java.lang.Object next()>();
+
+        r7 = (java.util.Map$Entry) $r6;
+
+        if r7 == null goto label1;
+
+        $r9 = interfaceinvoke r7.<java.util.Map$Entry: java.lang.Object getKey()>();
+
+        virtualinvoke r8.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: void checkKey(java.lang.Object)>($r9);
+
+        $r10 = interfaceinvoke r7.<java.util.Map$Entry: java.lang.Object getValue()>();
+
+        return $r10;
+
+     label1:
+        return null;
+    }
+
+    public static java.lang.Boolean lambda$bulkCompute$13()
+    {
+        java.lang.Boolean $r0;
+
+        $r0 = staticinvoke <java.lang.Boolean: java.lang.Boolean valueOf(boolean)>(0);
+
+        return $r0;
+    }
+
+    public java.lang.Object lambda$bulkCompute$12(java.util.function.Function, java.lang.Object, java.lang.Object)
+    {
+        java.util.Map$Entry r10;
+        java.util.Iterator r8;
+        java.util.Set $r5;
+        org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore$2 $r0;
+        org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore r1;
+        java.util.function.Function r4;
+        java.lang.Iterable $r7;
+        java.lang.Object r2, r3, $r6, $r9, $r11, $r12;
+
+        r1 := @this: org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore;
+
+        r4 := @parameter0: java.util.function.Function;
+
+        r2 := @parameter1: java.lang.Object;
+
+        r3 := @parameter2: java.lang.Object;
+
+        $r0 = new org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore$2;
+
+        specialinvoke $r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore$2: void <init>(org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore,java.lang.Object,java.lang.Object)>(r1, r2, r3);
+
+        $r5 = staticinvoke <java.util.Collections: java.util.Set singleton(java.lang.Object)>($r0);
+
+        $r6 = interfaceinvoke r4.<java.util.function.Function: java.lang.Object apply(java.lang.Object)>($r5);
+
+        $r7 = (java.lang.Iterable) $r6;
+
+        r8 = interfaceinvoke $r7.<java.lang.Iterable: java.util.Iterator iterator()>();
+
+        $r9 = interfaceinvoke r8.<java.util.Iterator: java.lang.Object next()>();
+
+        r10 = (java.util.Map$Entry) $r9;
+
+        if r10 == null goto label1;
+
+        $r11 = interfaceinvoke r10.<java.util.Map$Entry: java.lang.Object getKey()>();
+
+        virtualinvoke r1.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: void checkKey(java.lang.Object)>($r11);
+
+        $r12 = interfaceinvoke r10.<java.util.Map$Entry: java.lang.Object getValue()>();
+
+        return $r12;
+
+     label1:
+        return null;
+    }
+
+    public org.ehcache.impl.internal.store.offheap.OffHeapValueHolder lambda$internalComputeIfAbsent$11(org.ehcache.core.events.StoreEventSink, java.util.concurrent.atomic.AtomicBoolean, java.util.function.Function, boolean, java.util.concurrent.atomic.AtomicReference, java.lang.Object, org.ehcache.impl.internal.store.offheap.OffHeapValueHolder)
+    {
+        org.ehcache.core.spi.time.TimeSource $r1;
+        java.util.concurrent.atomic.AtomicBoolean r3;
+        long l0;
+        org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore r0;
+        java.util.function.Function r4;
+        java.util.concurrent.atomic.AtomicReference r9;
+        org.ehcache.core.events.StoreEventSink r6;
+        java.lang.Object r5, $r8;
+        org.ehcache.impl.internal.store.offheap.OffHeapValueHolder r2, $r7, r10;
+        boolean $z0, z1;
+
+        r0 := @this: org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore;
+
+        r6 := @parameter0: org.ehcache.core.events.StoreEventSink;
+
+        r3 := @parameter1: java.util.concurrent.atomic.AtomicBoolean;
+
+        r4 := @parameter2: java.util.function.Function;
+
+        z1 := @parameter3: boolean;
+
+        r9 := @parameter4: java.util.concurrent.atomic.AtomicReference;
+
+        r5 := @parameter5: java.lang.Object;
+
+        r2 := @parameter6: org.ehcache.impl.internal.store.offheap.OffHeapValueHolder;
+
+        $r1 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.spi.time.TimeSource timeSource>;
+
+        l0 = interfaceinvoke $r1.<org.ehcache.core.spi.time.TimeSource: long getTimeMillis()>();
+
+        if r2 == null goto label1;
+
+        $z0 = virtualinvoke r2.<org.ehcache.impl.internal.store.offheap.OffHeapValueHolder: boolean isExpired(long)>(l0);
+
+        if $z0 == false goto label4;
+
+     label1:
+        if r2 == null goto label2;
+
+        specialinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: void onExpiration(java.lang.Object,org.ehcache.core.spi.store.Store$ValueHolder,org.ehcache.core.events.StoreEventSink)>(r5, r2, r6);
+
+     label2:
+        virtualinvoke r3.<java.util.concurrent.atomic.AtomicBoolean: void set(boolean)>(1);
+
+        $r8 = interfaceinvoke r4.<java.util.function.Function: java.lang.Object apply(java.lang.Object)>(r5);
+
+        if $r8 != null goto label3;
+
+        return null;
+
+     label3:
+        virtualinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: void checkValue(java.lang.Object)>($r8);
+
+        $r7 = specialinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.impl.internal.store.offheap.OffHeapValueHolder newCreateValueHolder(java.lang.Object,java.lang.Object,long,org.ehcache.core.events.StoreEventSink)>(r5, $r8, l0, r6);
+
+        return $r7;
+
+     label4:
+        r10 = specialinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.impl.internal.store.offheap.OffHeapValueHolder setAccessTimeAndExpiryThenReturnMapping(java.lang.Object,org.ehcache.impl.internal.store.offheap.OffHeapValueHolder,long,org.ehcache.core.events.StoreEventSink)>(r5, r2, l0, r6);
+
+        if r10 == null goto label6;
+
+        if z1 == false goto label5;
+
+        virtualinvoke r2.<org.ehcache.impl.internal.store.offheap.OffHeapValueHolder: void detach()>();
+
+        goto label7;
+
+     label5:
+        virtualinvoke r2.<org.ehcache.impl.internal.store.offheap.OffHeapValueHolder: void forceDeserialization()>();
+
+        goto label7;
+
+     label6:
+        virtualinvoke r9.<java.util.concurrent.atomic.AtomicReference: void set(java.lang.Object)>(r2);
+
+     label7:
+        return r10;
+    }
+
+    public org.ehcache.impl.internal.store.offheap.OffHeapValueHolder lambda$computeAndGet$10(org.ehcache.core.events.StoreEventSink, java.util.function.BiFunction, java.util.concurrent.atomic.AtomicBoolean, java.util.function.Supplier, java.util.concurrent.atomic.AtomicReference, java.lang.Object, java.lang.Object, org.ehcache.impl.internal.store.offheap.OffHeapValueHolder)
+    {
+        org.ehcache.impl.internal.store.offheap.BasicOffHeapValueHolder $r9;
+        java.util.function.BiFunction r2;
+        java.util.concurrent.atomic.AtomicBoolean r4;
+        long l0, $l1;
+        org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore r0;
+        java.util.concurrent.atomic.AtomicReference r8;
+        java.util.function.Supplier r10;
+        java.lang.Boolean $r12;
+        boolean $z0, $z1, $z2;
+        org.ehcache.core.spi.time.TimeSource $r1;
+        org.ehcache.core.events.StoreEventSink r6;
+        java.lang.Object r3, r5, $r11, $r13, r15;
+        org.ehcache.impl.internal.store.offheap.OffHeapValueHolder $r7, r14, r16, r17;
+
+        r0 := @this: org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore;
+
+        r6 := @parameter0: org.ehcache.core.events.StoreEventSink;
+
+        r2 := @parameter1: java.util.function.BiFunction;
+
+        r4 := @parameter2: java.util.concurrent.atomic.AtomicBoolean;
+
+        r10 := @parameter3: java.util.function.Supplier;
+
+        r8 := @parameter4: java.util.concurrent.atomic.AtomicReference;
+
+        r5 := @parameter5: java.lang.Object;
+
+        r3 := @parameter6: java.lang.Object;
+
+        r14 := @parameter7: org.ehcache.impl.internal.store.offheap.OffHeapValueHolder;
+
+        $r1 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.spi.time.TimeSource timeSource>;
+
+        l0 = interfaceinvoke $r1.<org.ehcache.core.spi.time.TimeSource: long getTimeMillis()>();
+
+        r15 = null;
+
+        if r14 == null goto label01;
+
+        $z2 = virtualinvoke r14.<org.ehcache.impl.internal.store.offheap.OffHeapValueHolder: boolean isExpired(long)>(l0);
+
+        if $z2 == false goto label03;
+
+     label01:
+        if r14 == null goto label02;
+
+        specialinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: void onExpiration(java.lang.Object,org.ehcache.core.spi.store.Store$ValueHolder,org.ehcache.core.events.StoreEventSink)>(r3, r14, r6);
+
+     label02:
+        r14 = null;
+
+        goto label04;
+
+     label03:
+        r15 = virtualinvoke r14.<org.ehcache.impl.internal.store.offheap.OffHeapValueHolder: java.lang.Object get()>();
+
+     label04:
+        $r13 = interfaceinvoke r2.<java.util.function.BiFunction: java.lang.Object apply(java.lang.Object,java.lang.Object)>(r3, r15);
+
+        if $r13 != null goto label06;
+
+        if r14 == null goto label05;
+
+        virtualinvoke r4.<java.util.concurrent.atomic.AtomicBoolean: void set(boolean)>(1);
+
+        interfaceinvoke r6.<org.ehcache.core.events.StoreEventSink: void removed(java.lang.Object,java.util.function.Supplier)>(r3, r14);
+
+     label05:
+        return null;
+
+     label06:
+        $z0 = specialinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: boolean safeEquals(java.lang.Object,java.lang.Object)>(r15, $r13);
+
+        if $z0 == false goto label09;
+
+        $r11 = interfaceinvoke r10.<java.util.function.Supplier: java.lang.Object get()>();
+
+        $r12 = (java.lang.Boolean) $r11;
+
+        $z1 = virtualinvoke $r12.<java.lang.Boolean: boolean booleanValue()>();
+
+        if $z1 != 0 goto label09;
+
+        if r14 == null goto label08;
+
+        r16 = specialinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.impl.internal.store.offheap.OffHeapValueHolder setAccessTimeAndExpiryThenReturnMapping(java.lang.Object,org.ehcache.impl.internal.store.offheap.OffHeapValueHolder,long,org.ehcache.core.events.StoreEventSink)>(r3, r14, l0, r6);
+
+        if r16 != null goto label07;
+
+        virtualinvoke r8.<java.util.concurrent.atomic.AtomicReference: void set(java.lang.Object)>(r14);
+
+     label07:
+        return r16;
+
+     label08:
+        return null;
+
+     label09:
+        virtualinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: void checkValue(java.lang.Object)>($r13);
+
+        virtualinvoke r4.<java.util.concurrent.atomic.AtomicBoolean: void set(boolean)>(1);
+
+        if r14 == null goto label11;
+
+        r17 = specialinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.impl.internal.store.offheap.OffHeapValueHolder newUpdatedValueHolder(java.lang.Object,java.lang.Object,org.ehcache.impl.internal.store.offheap.OffHeapValueHolder,long,org.ehcache.core.events.StoreEventSink)>(r5, $r13, r14, l0, r6);
+
+        if r17 != null goto label10;
+
+        $r9 = new org.ehcache.impl.internal.store.offheap.BasicOffHeapValueHolder;
+
+        $l1 = virtualinvoke r14.<org.ehcache.impl.internal.store.offheap.OffHeapValueHolder: long getId()>();
+
+        specialinvoke $r9.<org.ehcache.impl.internal.store.offheap.BasicOffHeapValueHolder: void <init>(long,java.lang.Object,long,long)>($l1, $r13, l0, l0);
+
+        virtualinvoke r8.<java.util.concurrent.atomic.AtomicReference: void set(java.lang.Object)>($r9);
+
+     label10:
+        return r17;
+
+     label11:
+        $r7 = specialinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.impl.internal.store.offheap.OffHeapValueHolder newCreateValueHolder(java.lang.Object,java.lang.Object,long,org.ehcache.core.events.StoreEventSink)>(r5, $r13, l0, r6);
+
+        return $r7;
+    }
+
+    public org.ehcache.impl.internal.store.offheap.OffHeapValueHolder lambda$getAndCompute$9(org.ehcache.core.events.StoreEventSink, java.util.concurrent.atomic.AtomicReference, java.util.function.BiFunction, java.util.concurrent.atomic.AtomicBoolean, java.lang.Object, java.util.concurrent.atomic.AtomicReference, java.lang.Object, org.ehcache.impl.internal.store.offheap.OffHeapValueHolder)
+    {
+        org.ehcache.impl.internal.store.offheap.BasicOffHeapValueHolder $r10;
+        java.util.function.BiFunction r2;
+        java.util.concurrent.atomic.AtomicBoolean r4;
+        long l0, $l1;
+        org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore r0;
+        java.util.concurrent.atomic.AtomicReference r9, r11;
+        boolean $z0;
+        org.ehcache.core.spi.time.TimeSource $r1;
+        org.ehcache.core.events.StoreEventSink r6;
+        java.lang.Object r3, r5, $r12, r14;
+        org.ehcache.impl.internal.store.offheap.OffHeapValueHolder $r7, r8, r13;
+
+        r0 := @this: org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore;
+
+        r6 := @parameter0: org.ehcache.core.events.StoreEventSink;
+
+        r11 := @parameter1: java.util.concurrent.atomic.AtomicReference;
+
+        r2 := @parameter2: java.util.function.BiFunction;
+
+        r4 := @parameter3: java.util.concurrent.atomic.AtomicBoolean;
+
+        r5 := @parameter4: java.lang.Object;
+
+        r9 := @parameter5: java.util.concurrent.atomic.AtomicReference;
+
+        r3 := @parameter6: java.lang.Object;
+
+        r13 := @parameter7: org.ehcache.impl.internal.store.offheap.OffHeapValueHolder;
+
+        $r1 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.spi.time.TimeSource timeSource>;
+
+        l0 = interfaceinvoke $r1.<org.ehcache.core.spi.time.TimeSource: long getTimeMillis()>();
+
+        r14 = null;
+
+        if r13 == null goto label1;
+
+        $z0 = virtualinvoke r13.<org.ehcache.impl.internal.store.offheap.OffHeapValueHolder: boolean isExpired(long)>(l0);
+
+        if $z0 == false goto label3;
+
+     label1:
+        if r13 == null goto label2;
+
+        specialinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: void onExpiration(java.lang.Object,org.ehcache.core.spi.store.Store$ValueHolder,org.ehcache.core.events.StoreEventSink)>(r3, r13, r6);
+
+     label2:
+        r13 = null;
+
+        goto label4;
+
+     label3:
+        r14 = virtualinvoke r13.<org.ehcache.impl.internal.store.offheap.OffHeapValueHolder: java.lang.Object get()>();
+
+        virtualinvoke r11.<java.util.concurrent.atomic.AtomicReference: void set(java.lang.Object)>(r13);
+
+     label4:
+        $r12 = interfaceinvoke r2.<java.util.function.BiFunction: java.lang.Object apply(java.lang.Object,java.lang.Object)>(r3, r14);
+
+        if $r12 != null goto label6;
+
+        if r13 == null goto label5;
+
+        virtualinvoke r4.<java.util.concurrent.atomic.AtomicBoolean: void set(boolean)>(1);
+
+        interfaceinvoke r6.<org.ehcache.core.events.StoreEventSink: void removed(java.lang.Object,java.util.function.Supplier)>(r3, r13);
+
+     label5:
+        return null;
+
+     label6:
+        virtualinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: void checkValue(java.lang.Object)>($r12);
+
+        virtualinvoke r4.<java.util.concurrent.atomic.AtomicBoolean: void set(boolean)>(1);
+
+        if r13 == null goto label8;
+
+        r8 = specialinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.impl.internal.store.offheap.OffHeapValueHolder newUpdatedValueHolder(java.lang.Object,java.lang.Object,org.ehcache.impl.internal.store.offheap.OffHeapValueHolder,long,org.ehcache.core.events.StoreEventSink)>(r5, $r12, r13, l0, r6);
+
+        if r8 != null goto label7;
+
+        $r10 = new org.ehcache.impl.internal.store.offheap.BasicOffHeapValueHolder;
+
+        $l1 = virtualinvoke r13.<org.ehcache.impl.internal.store.offheap.OffHeapValueHolder: long getId()>();
+
+        specialinvoke $r10.<org.ehcache.impl.internal.store.offheap.BasicOffHeapValueHolder: void <init>(long,java.lang.Object,long,long)>($l1, $r12, l0, l0);
+
+        virtualinvoke r9.<java.util.concurrent.atomic.AtomicReference: void set(java.lang.Object)>($r10);
+
+     label7:
+        return r8;
+
+     label8:
+        $r7 = specialinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.impl.internal.store.offheap.OffHeapValueHolder newCreateValueHolder(java.lang.Object,java.lang.Object,long,org.ehcache.core.events.StoreEventSink)>(r5, $r12, l0, r6);
+
+        return $r7;
+    }
+
+    public org.ehcache.impl.internal.store.offheap.OffHeapValueHolder lambda$replace$8(org.ehcache.core.events.StoreEventSink, java.lang.Object, java.util.concurrent.atomic.AtomicBoolean, java.lang.Object, java.util.concurrent.atomic.AtomicBoolean, java.lang.Object, org.ehcache.impl.internal.store.offheap.OffHeapValueHolder)
+    {
+        org.ehcache.core.spi.time.TimeSource $r1;
+        java.util.concurrent.atomic.AtomicBoolean r7, r9;
+        long l0;
+        org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore r0;
+        org.ehcache.core.events.StoreEventSink r4;
+        java.lang.Object r3, r5, $r6, r10;
+        org.ehcache.impl.internal.store.offheap.OffHeapValueHolder r2, $r8, $r11;
+        boolean $z0, $z1;
+
+        r0 := @this: org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore;
+
+        r4 := @parameter0: org.ehcache.core.events.StoreEventSink;
+
+        r5 := @parameter1: java.lang.Object;
+
+        r9 := @parameter2: java.util.concurrent.atomic.AtomicBoolean;
+
+        r10 := @parameter3: java.lang.Object;
+
+        r7 := @parameter4: java.util.concurrent.atomic.AtomicBoolean;
+
+        r3 := @parameter5: java.lang.Object;
+
+        r2 := @parameter6: org.ehcache.impl.internal.store.offheap.OffHeapValueHolder;
+
+        $r1 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.spi.time.TimeSource timeSource>;
+
+        l0 = interfaceinvoke $r1.<org.ehcache.core.spi.time.TimeSource: long getTimeMillis()>();
+
+        if r2 == null goto label1;
+
+        $z0 = virtualinvoke r2.<org.ehcache.impl.internal.store.offheap.OffHeapValueHolder: boolean isExpired(long)>(l0);
+
+        if $z0 == false goto label3;
+
+     label1:
+        if r2 == null goto label2;
+
+        specialinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: void onExpiration(java.lang.Object,org.ehcache.core.spi.store.Store$ValueHolder,org.ehcache.core.events.StoreEventSink)>(r3, r2, r4);
+
+     label2:
+        return null;
+
+     label3:
+        $r6 = virtualinvoke r2.<org.ehcache.impl.internal.store.offheap.OffHeapValueHolder: java.lang.Object get()>();
+
+        $z1 = virtualinvoke r5.<java.lang.Object: boolean equals(java.lang.Object)>($r6);
+
+        if $z1 == false goto label4;
+
+        virtualinvoke r9.<java.util.concurrent.atomic.AtomicBoolean: void set(boolean)>(1);
+
+        $r11 = specialinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.impl.internal.store.offheap.OffHeapValueHolder newUpdatedValueHolder(java.lang.Object,java.lang.Object,org.ehcache.impl.internal.store.offheap.OffHeapValueHolder,long,org.ehcache.core.events.StoreEventSink)>(r3, r10, r2, l0, r4);
+
+        return $r11;
+
+     label4:
+        virtualinvoke r7.<java.util.concurrent.atomic.AtomicBoolean: void set(boolean)>(1);
+
+        $r8 = specialinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.impl.internal.store.offheap.OffHeapValueHolder setAccessTimeAndExpiryThenReturnMapping(java.lang.Object,org.ehcache.impl.internal.store.offheap.OffHeapValueHolder,long,org.ehcache.core.events.StoreEventSink)>(r3, r2, l0, r4);
+
+        return $r8;
+    }
+
+    public org.ehcache.impl.internal.store.offheap.OffHeapValueHolder lambda$replace$7(org.ehcache.core.events.StoreEventSink, java.util.concurrent.atomic.AtomicReference, java.lang.Object, java.lang.Object, org.ehcache.impl.internal.store.offheap.OffHeapValueHolder)
+    {
+        org.ehcache.core.spi.time.TimeSource $r1;
+        long l0;
+        org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore r0;
+        java.util.concurrent.atomic.AtomicReference r5;
+        org.ehcache.core.events.StoreEventSink r4;
+        java.lang.Object r3, r6;
+        org.ehcache.impl.internal.store.offheap.OffHeapValueHolder r2, $r7;
+        boolean $z0;
+
+        r0 := @this: org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore;
+
+        r4 := @parameter0: org.ehcache.core.events.StoreEventSink;
+
+        r5 := @parameter1: java.util.concurrent.atomic.AtomicReference;
+
+        r6 := @parameter2: java.lang.Object;
+
+        r3 := @parameter3: java.lang.Object;
+
+        r2 := @parameter4: org.ehcache.impl.internal.store.offheap.OffHeapValueHolder;
+
+        $r1 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.spi.time.TimeSource timeSource>;
+
+        l0 = interfaceinvoke $r1.<org.ehcache.core.spi.time.TimeSource: long getTimeMillis()>();
+
+        if r2 == null goto label1;
+
+        $z0 = virtualinvoke r2.<org.ehcache.impl.internal.store.offheap.OffHeapValueHolder: boolean isExpired(long)>(l0);
+
+        if $z0 == false goto label3;
+
+     label1:
+        if r2 == null goto label2;
+
+        specialinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: void onExpiration(java.lang.Object,org.ehcache.core.spi.store.Store$ValueHolder,org.ehcache.core.events.StoreEventSink)>(r3, r2, r4);
+
+     label2:
+        return null;
+
+     label3:
+        virtualinvoke r2.<org.ehcache.impl.internal.store.offheap.OffHeapValueHolder: void forceDeserialization()>();
+
+        virtualinvoke r5.<java.util.concurrent.atomic.AtomicReference: void set(java.lang.Object)>(r2);
+
+        $r7 = specialinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.impl.internal.store.offheap.OffHeapValueHolder newUpdatedValueHolder(java.lang.Object,java.lang.Object,org.ehcache.impl.internal.store.offheap.OffHeapValueHolder,long,org.ehcache.core.events.StoreEventSink)>(r3, r6, r2, l0, r4);
+
+        return $r7;
+    }
+
+    public org.ehcache.impl.internal.store.offheap.OffHeapValueHolder lambda$remove$6(org.ehcache.core.events.StoreEventSink, java.lang.Object, java.util.concurrent.atomic.AtomicBoolean, java.util.concurrent.atomic.AtomicBoolean, java.lang.Object, org.ehcache.impl.internal.store.offheap.OffHeapValueHolder)
+    {
+        org.ehcache.core.spi.time.TimeSource $r1;
+        java.util.concurrent.atomic.AtomicBoolean r5, r9;
+        long l0;
+        org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore r0;
+        org.ehcache.core.events.StoreEventSink r7;
+        java.lang.Object r3, $r4, r6;
+        org.ehcache.impl.internal.store.offheap.OffHeapValueHolder r2, $r8;
+        boolean $z0, $z1;
+
+        r0 := @this: org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore;
+
+        r7 := @parameter0: org.ehcache.core.events.StoreEventSink;
+
+        r3 := @parameter1: java.lang.Object;
+
+        r9 := @parameter2: java.util.concurrent.atomic.AtomicBoolean;
+
+        r5 := @parameter3: java.util.concurrent.atomic.AtomicBoolean;
+
+        r6 := @parameter4: java.lang.Object;
+
+        r2 := @parameter5: org.ehcache.impl.internal.store.offheap.OffHeapValueHolder;
+
+        $r1 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.spi.time.TimeSource timeSource>;
+
+        l0 = interfaceinvoke $r1.<org.ehcache.core.spi.time.TimeSource: long getTimeMillis()>();
+
+        $z0 = virtualinvoke r2.<org.ehcache.impl.internal.store.offheap.OffHeapValueHolder: boolean isExpired(long)>(l0);
+
+        if $z0 == false goto label1;
+
+        specialinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: void onExpiration(java.lang.Object,org.ehcache.core.spi.store.Store$ValueHolder,org.ehcache.core.events.StoreEventSink)>(r6, r2, r7);
+
+        return null;
+
+     label1:
+        $r4 = virtualinvoke r2.<org.ehcache.impl.internal.store.offheap.OffHeapValueHolder: java.lang.Object get()>();
+
+        $z1 = virtualinvoke $r4.<java.lang.Object: boolean equals(java.lang.Object)>(r3);
+
+        if $z1 == false goto label2;
+
+        virtualinvoke r9.<java.util.concurrent.atomic.AtomicBoolean: void set(boolean)>(1);
+
+        interfaceinvoke r7.<org.ehcache.core.events.StoreEventSink: void removed(java.lang.Object,java.util.function.Supplier)>(r6, r2);
+
+        return null;
+
+     label2:
+        virtualinvoke r5.<java.util.concurrent.atomic.AtomicBoolean: void set(boolean)>(1);
+
+        $r8 = specialinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.impl.internal.store.offheap.OffHeapValueHolder setAccessTimeAndExpiryThenReturnMapping(java.lang.Object,org.ehcache.impl.internal.store.offheap.OffHeapValueHolder,long,org.ehcache.core.events.StoreEventSink)>(r6, r2, l0, r7);
+
+        return $r8;
+    }
+
+    public org.ehcache.impl.internal.store.offheap.OffHeapValueHolder lambda$remove$5(long, org.ehcache.core.events.StoreEventSink, java.util.concurrent.atomic.AtomicBoolean, java.lang.Object, org.ehcache.impl.internal.store.offheap.OffHeapValueHolder)
+    {
+        org.ehcache.core.events.StoreEventSink r2;
+        java.util.concurrent.atomic.AtomicBoolean r1;
+        java.lang.Object r3;
+        long l0;
+        org.ehcache.impl.internal.store.offheap.OffHeapValueHolder r0;
+        org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore r4;
+        boolean $z0;
+
+        r4 := @this: org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore;
+
+        l0 := @parameter0: long;
+
+        r2 := @parameter1: org.ehcache.core.events.StoreEventSink;
+
+        r1 := @parameter2: java.util.concurrent.atomic.AtomicBoolean;
+
+        r3 := @parameter3: java.lang.Object;
+
+        r0 := @parameter4: org.ehcache.impl.internal.store.offheap.OffHeapValueHolder;
+
+        if r0 == null goto label1;
+
+        $z0 = virtualinvoke r0.<org.ehcache.impl.internal.store.offheap.OffHeapValueHolder: boolean isExpired(long)>(l0);
+
+        if $z0 == false goto label1;
+
+        specialinvoke r4.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: void onExpiration(java.lang.Object,org.ehcache.core.spi.store.Store$ValueHolder,org.ehcache.core.events.StoreEventSink)>(r3, r0, r2);
+
+        return null;
+
+     label1:
+        if r0 == null goto label2;
+
+        virtualinvoke r1.<java.util.concurrent.atomic.AtomicBoolean: void set(boolean)>(1);
+
+        interfaceinvoke r2.<org.ehcache.core.events.StoreEventSink: void removed(java.lang.Object,java.util.function.Supplier)>(r3, r0);
+
+     label2:
+        return null;
+    }
+
+    public org.ehcache.impl.internal.store.offheap.OffHeapValueHolder lambda$putIfAbsent$4(org.ehcache.core.events.StoreEventSink, java.lang.Object, java.util.concurrent.atomic.AtomicReference, java.lang.Object, org.ehcache.impl.internal.store.offheap.OffHeapValueHolder)
+    {
+        org.ehcache.core.spi.time.TimeSource $r1;
+        long l0;
+        org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore r0;
+        java.util.concurrent.atomic.AtomicReference r7;
+        org.ehcache.core.events.StoreEventSink r5;
+        java.lang.Object r3, r4;
+        org.ehcache.impl.internal.store.offheap.OffHeapValueHolder r2, $r6, $r8;
+        boolean $z0;
+
+        r0 := @this: org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore;
+
+        r5 := @parameter0: org.ehcache.core.events.StoreEventSink;
+
+        r4 := @parameter1: java.lang.Object;
+
+        r7 := @parameter2: java.util.concurrent.atomic.AtomicReference;
+
+        r3 := @parameter3: java.lang.Object;
+
+        r2 := @parameter4: org.ehcache.impl.internal.store.offheap.OffHeapValueHolder;
+
+        $r1 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.spi.time.TimeSource timeSource>;
+
+        l0 = interfaceinvoke $r1.<org.ehcache.core.spi.time.TimeSource: long getTimeMillis()>();
+
+        if r2 == null goto label1;
+
+        $z0 = virtualinvoke r2.<org.ehcache.impl.internal.store.offheap.OffHeapValueHolder: boolean isExpired(long)>(l0);
+
+        if $z0 == false goto label3;
+
+     label1:
+        if r2 == null goto label2;
+
+        specialinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: void onExpiration(java.lang.Object,org.ehcache.core.spi.store.Store$ValueHolder,org.ehcache.core.events.StoreEventSink)>(r3, r2, r5);
+
+     label2:
+        $r6 = specialinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.impl.internal.store.offheap.OffHeapValueHolder newCreateValueHolder(java.lang.Object,java.lang.Object,long,org.ehcache.core.events.StoreEventSink)>(r3, r4, l0, r5);
+
+        return $r6;
+
+     label3:
+        virtualinvoke r2.<org.ehcache.impl.internal.store.offheap.OffHeapValueHolder: void forceDeserialization()>();
+
+        virtualinvoke r7.<java.util.concurrent.atomic.AtomicReference: void set(java.lang.Object)>(r2);
+
+        $r8 = specialinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.impl.internal.store.offheap.OffHeapValueHolder setAccessTimeAndExpiryThenReturnMapping(java.lang.Object,org.ehcache.impl.internal.store.offheap.OffHeapValueHolder,long,org.ehcache.core.events.StoreEventSink)>(r3, r2, l0, r5);
+
+        return $r8;
+    }
+
+    public org.ehcache.impl.internal.store.offheap.OffHeapValueHolder lambda$put$3(long, java.lang.Object, java.lang.Object, org.ehcache.core.events.StoreEventSink, java.util.concurrent.atomic.AtomicBoolean, java.lang.Object, org.ehcache.impl.internal.store.offheap.OffHeapValueHolder)
+    {
+        java.util.concurrent.atomic.AtomicBoolean r4;
+        long l0;
+        org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore r0;
+        org.ehcache.core.events.StoreEventSink r3;
+        java.lang.Object r1, r2, r5;
+        org.ehcache.impl.internal.store.offheap.OffHeapValueHolder r6, r7, r8;
+        boolean $z0, $z1;
+
+        r0 := @this: org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore;
+
+        l0 := @parameter0: long;
+
+        r1 := @parameter1: java.lang.Object;
+
+        r2 := @parameter2: java.lang.Object;
+
+        r3 := @parameter3: org.ehcache.core.events.StoreEventSink;
+
+        r4 := @parameter4: java.util.concurrent.atomic.AtomicBoolean;
+
+        r5 := @parameter5: java.lang.Object;
+
+        r6 := @parameter6: org.ehcache.impl.internal.store.offheap.OffHeapValueHolder;
+
+        if r6 == null goto label1;
+
+        $z0 = virtualinvoke r6.<org.ehcache.impl.internal.store.offheap.OffHeapValueHolder: boolean isExpired(long)>(l0);
+
+        if $z0 == false goto label1;
+
+        r6 = null;
+
+     label1:
+        if r6 != null goto label4;
+
+        r7 = specialinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.impl.internal.store.offheap.OffHeapValueHolder newCreateValueHolder(java.lang.Object,java.lang.Object,long,org.ehcache.core.events.StoreEventSink)>(r1, r2, l0, r3);
+
+        if r7 == null goto label2;
+
+        $z1 = 1;
+
+        goto label3;
+
+     label2:
+        $z1 = 0;
+
+     label3:
+        virtualinvoke r4.<java.util.concurrent.atomic.AtomicBoolean: void set(boolean)>($z1);
+
+        return r7;
+
+     label4:
+        r8 = specialinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.impl.internal.store.offheap.OffHeapValueHolder newUpdatedValueHolder(java.lang.Object,java.lang.Object,org.ehcache.impl.internal.store.offheap.OffHeapValueHolder,long,org.ehcache.core.events.StoreEventSink)>(r1, r2, r6, l0, r3);
+
+        virtualinvoke r4.<java.util.concurrent.atomic.AtomicBoolean: void set(boolean)>(1);
+
+        return r8;
+    }
+
+    public org.ehcache.impl.internal.store.offheap.OffHeapValueHolder lambda$internalGet$2(org.ehcache.core.events.StoreEventSink, boolean, java.util.concurrent.atomic.AtomicReference, boolean, java.lang.Object, org.ehcache.impl.internal.store.offheap.OffHeapValueHolder)
+    {
+        org.ehcache.core.spi.time.TimeSource $r1;
+        long l0;
+        org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore r0;
+        java.util.concurrent.atomic.AtomicReference r6;
+        org.ehcache.core.events.StoreEventSink r4;
+        java.lang.Object r3;
+        org.ehcache.impl.internal.store.offheap.OffHeapValueHolder r2, r5;
+        boolean $z0, z1, z2;
+
+        r0 := @this: org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore;
+
+        r4 := @parameter0: org.ehcache.core.events.StoreEventSink;
+
+        z1 := @parameter1: boolean;
+
+        r6 := @parameter2: java.util.concurrent.atomic.AtomicReference;
+
+        z2 := @parameter3: boolean;
+
+        r3 := @parameter4: java.lang.Object;
+
+        r2 := @parameter5: org.ehcache.impl.internal.store.offheap.OffHeapValueHolder;
+
+        $r1 = r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.spi.time.TimeSource timeSource>;
+
+        l0 = interfaceinvoke $r1.<org.ehcache.core.spi.time.TimeSource: long getTimeMillis()>();
+
+        $z0 = virtualinvoke r2.<org.ehcache.impl.internal.store.offheap.OffHeapValueHolder: boolean isExpired(long)>(l0);
+
+        if $z0 == false goto label1;
+
+        specialinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: void onExpiration(java.lang.Object,org.ehcache.core.spi.store.Store$ValueHolder,org.ehcache.core.events.StoreEventSink)>(r3, r2, r4);
+
+        return null;
+
+     label1:
+        if z1 == false goto label3;
+
+        virtualinvoke r2.<org.ehcache.impl.internal.store.offheap.OffHeapValueHolder: void forceDeserialization()>();
+
+        r5 = specialinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.impl.internal.store.offheap.OffHeapValueHolder setAccessTimeAndExpiryThenReturnMapping(java.lang.Object,org.ehcache.impl.internal.store.offheap.OffHeapValueHolder,long,org.ehcache.core.events.StoreEventSink)>(r3, r2, l0, r4);
+
+        if r5 != null goto label2;
+
+        virtualinvoke r6.<java.util.concurrent.atomic.AtomicReference: void set(java.lang.Object)>(r2);
+
+     label2:
+        return r5;
+
+     label3:
+        if z2 == false goto label4;
+
+        virtualinvoke r2.<org.ehcache.impl.internal.store.offheap.OffHeapValueHolder: void forceDeserialization()>();
+
+     label4:
+        return r2;
+    }
+
+    public java.io.Serializable lambda$registerStatistic$1(java.util.function.Function)
+    {
+        java.lang.Object $r3;
+        org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore r0;
+        org.ehcache.impl.internal.store.offheap.EhcacheOffHeapBackingMap r1;
+        java.util.function.Function r2;
+        java.io.Serializable $r4;
+
+        r0 := @this: org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore;
+
+        r2 := @parameter0: java.util.function.Function;
+
+        r1 = virtualinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.impl.internal.store.offheap.EhcacheOffHeapBackingMap backingMap()>();
+
+        if r1 != null goto label1;
+
+        $r4 = null;
+
+        goto label2;
+
+     label1:
+        $r3 = interfaceinvoke r2.<java.util.function.Function: java.lang.Object apply(java.lang.Object)>(r1);
+
+        $r4 = (java.io.Serializable) $r3;
+
+     label2:
+        return $r4;
+    }
+
+    public static void lambda$static$0(java.lang.Object, org.ehcache.core.spi.store.Store$ValueHolder)
+    {
+        java.lang.Object r0;
+        org.ehcache.core.spi.store.Store$ValueHolder r1;
+
+        r0 := @parameter0: java.lang.Object;
+
+        r1 := @parameter1: org.ehcache.core.spi.store.Store$ValueHolder;
+
+        return;
+    }
+
+    static org.slf4j.Logger access$200()
+    {
+        org.slf4j.Logger $r0;
+
+        $r0 = <org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.slf4j.Logger LOG>;
+
+        return $r0;
+    }
+
+    static org.ehcache.core.spi.store.tiering.CachingTier$InvalidationListener access$300()
+    {
+        org.ehcache.core.spi.store.tiering.CachingTier$InvalidationListener $r0;
+
+        $r0 = <org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.spi.store.tiering.CachingTier$InvalidationListener NULL_INVALIDATION_LISTENER>;
+
+        return $r0;
+    }
+
+    static void <clinit>()
+    {
+        org.slf4j.Logger $r0;
+        org.ehcache.core.spi.store.tiering.CachingTier$InvalidationListener $r1;
+        java.util.function.Supplier $r2;
+
+        $r0 = staticinvoke <org.slf4j.LoggerFactory: org.slf4j.Logger getLogger(java.lang.Class)>(class "Lorg/ehcache/impl/internal/store/offheap/AbstractOffHeapStore;");
+
+        <org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.slf4j.Logger LOG> = $r0;
+
+        $r1 = staticinvoke <org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore$lambda_static_0__227: org.ehcache.core.spi.store.tiering.CachingTier$InvalidationListener bootstrap$()>();
+
+        <org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: org.ehcache.core.spi.store.tiering.CachingTier$InvalidationListener NULL_INVALIDATION_LISTENER> = $r1;
+
+        $r2 = staticinvoke <org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore$lambda_static_21__228: java.util.function.Supplier bootstrap$()>();
+
+        <org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: java.util.function.Supplier REPLACE_EQUALS_TRUE> = $r2;
+
+        return;
+    }
+}

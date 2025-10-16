@@ -1,0 +1,2862 @@
+public class org.h2.mvstore.db.MVTable extends org.h2.table.TableBase
+{
+    public static final org.h2.util.DebuggingThreadLocal WAITING_FOR_LOCK;
+    public static final org.h2.util.DebuggingThreadLocal EXCLUSIVE_LOCKS;
+    public static final org.h2.util.DebuggingThreadLocal SHARED_LOCKS;
+    private static final java.lang.String NO_EXTRA_INFO;
+    private final boolean containsLargeObject;
+    private volatile org.h2.engine.SessionLocal lockExclusiveSession;
+    private final java.util.concurrent.ConcurrentHashMap lockSharedSessions;
+    private org.h2.table.Column rowIdColumn;
+    private final org.h2.mvstore.db.MVPrimaryIndex primaryIndex;
+    private final java.util.ArrayList indexes;
+    private final java.util.concurrent.atomic.AtomicLong lastModificationId;
+    private final java.util.ArrayDeque waitingSessions;
+    private final org.h2.message.Trace traceLock;
+    private final java.util.concurrent.atomic.AtomicInteger changesUntilAnalyze;
+    private int nextAnalyze;
+    private final org.h2.mvstore.db.Store store;
+    private final org.h2.mvstore.tx.TransactionStore transactionStore;
+
+    public void <init>(org.h2.command.ddl.CreateTableData, org.h2.mvstore.db.Store)
+    {
+        org.h2.mvstore.db.MVPrimaryIndex $r13, $r18;
+        org.h2.mvstore.db.MVTable r0;
+        java.util.concurrent.atomic.AtomicInteger $r22;
+        org.h2.engine.Database $r7, $r11, $r14;
+        boolean $z0, $z1, z2;
+        org.h2.message.Trace $r12;
+        org.h2.table.IndexColumn[] $r17;
+        java.util.concurrent.ConcurrentHashMap $r2;
+        org.h2.value.TypeInfo $r21;
+        org.h2.command.ddl.CreateTableData r1;
+        java.util.ArrayList $r3, $r19;
+        org.h2.table.Column r20;
+        org.h2.index.IndexType $r16;
+        int i0, $i1, $i2, $i3, $i4, $i5, i6;
+        org.h2.mvstore.db.Store r9;
+        java.util.concurrent.atomic.AtomicLong $r4;
+        org.h2.mvstore.tx.TransactionStore $r10;
+        org.h2.engine.DbSettings $r8;
+        java.util.ArrayDeque $r5;
+        org.h2.table.Column[] r6, $r15;
+
+        r0 := @this: org.h2.mvstore.db.MVTable;
+
+        r1 := @parameter0: org.h2.command.ddl.CreateTableData;
+
+        r9 := @parameter1: org.h2.mvstore.db.Store;
+
+        specialinvoke r0.<org.h2.table.TableBase: void <init>(org.h2.command.ddl.CreateTableData)>(r1);
+
+        $r2 = new java.util.concurrent.ConcurrentHashMap;
+
+        specialinvoke $r2.<java.util.concurrent.ConcurrentHashMap: void <init>()>();
+
+        r0.<org.h2.mvstore.db.MVTable: java.util.concurrent.ConcurrentHashMap lockSharedSessions> = $r2;
+
+        $r3 = staticinvoke <org.h2.util.Utils: java.util.ArrayList newSmallArrayList()>();
+
+        r0.<org.h2.mvstore.db.MVTable: java.util.ArrayList indexes> = $r3;
+
+        $r4 = new java.util.concurrent.atomic.AtomicLong;
+
+        specialinvoke $r4.<java.util.concurrent.atomic.AtomicLong: void <init>()>();
+
+        r0.<org.h2.mvstore.db.MVTable: java.util.concurrent.atomic.AtomicLong lastModificationId> = $r4;
+
+        $r5 = new java.util.ArrayDeque;
+
+        specialinvoke $r5.<java.util.ArrayDeque: void <init>()>();
+
+        r0.<org.h2.mvstore.db.MVTable: java.util.ArrayDeque waitingSessions> = $r5;
+
+        $z0 = r1.<org.h2.command.ddl.CreateTableData: boolean isHidden>;
+
+        r0.<org.h2.mvstore.db.MVTable: boolean isHidden> = $z0;
+
+        z2 = 0;
+
+        r6 = virtualinvoke r0.<org.h2.mvstore.db.MVTable: org.h2.table.Column[] getColumns()>();
+
+        i0 = lengthof r6;
+
+        i6 = 0;
+
+     label1:
+        if i6 >= i0 goto label3;
+
+        r20 = r6[i6];
+
+        $r21 = virtualinvoke r20.<org.h2.table.Column: org.h2.value.TypeInfo getType()>();
+
+        $i5 = virtualinvoke $r21.<org.h2.value.TypeInfo: int getValueType()>();
+
+        $z1 = staticinvoke <org.h2.value.DataType: boolean isLargeObject(int)>($i5);
+
+        if $z1 == false goto label2;
+
+        z2 = 1;
+
+        goto label3;
+
+     label2:
+        i6 = i6 + 1;
+
+        goto label1;
+
+     label3:
+        r0.<org.h2.mvstore.db.MVTable: boolean containsLargeObject> = z2;
+
+        $r7 = r0.<org.h2.mvstore.db.MVTable: org.h2.engine.Database database>;
+
+        $r8 = virtualinvoke $r7.<org.h2.engine.Database: org.h2.engine.DbSettings getSettings()>();
+
+        $i1 = $r8.<org.h2.engine.DbSettings: int analyzeAuto>;
+
+        r0.<org.h2.mvstore.db.MVTable: int nextAnalyze> = $i1;
+
+        $i2 = r0.<org.h2.mvstore.db.MVTable: int nextAnalyze>;
+
+        if $i2 > 0 goto label4;
+
+        $r22 = null;
+
+        goto label5;
+
+     label4:
+        $r22 = new java.util.concurrent.atomic.AtomicInteger;
+
+        $i3 = r0.<org.h2.mvstore.db.MVTable: int nextAnalyze>;
+
+        specialinvoke $r22.<java.util.concurrent.atomic.AtomicInteger: void <init>(int)>($i3);
+
+     label5:
+        r0.<org.h2.mvstore.db.MVTable: java.util.concurrent.atomic.AtomicInteger changesUntilAnalyze> = $r22;
+
+        r0.<org.h2.mvstore.db.MVTable: org.h2.mvstore.db.Store store> = r9;
+
+        $r10 = virtualinvoke r9.<org.h2.mvstore.db.Store: org.h2.mvstore.tx.TransactionStore getTransactionStore()>();
+
+        r0.<org.h2.mvstore.db.MVTable: org.h2.mvstore.tx.TransactionStore transactionStore> = $r10;
+
+        $r11 = r0.<org.h2.mvstore.db.MVTable: org.h2.engine.Database database>;
+
+        $r12 = virtualinvoke $r11.<org.h2.engine.Database: org.h2.message.Trace getTrace(int)>(7);
+
+        r0.<org.h2.mvstore.db.MVTable: org.h2.message.Trace traceLock> = $r12;
+
+        $r13 = new org.h2.mvstore.db.MVPrimaryIndex;
+
+        $r14 = r0.<org.h2.mvstore.db.MVTable: org.h2.engine.Database database>;
+
+        $i4 = virtualinvoke r0.<org.h2.mvstore.db.MVTable: int getId()>();
+
+        $r15 = virtualinvoke r0.<org.h2.mvstore.db.MVTable: org.h2.table.Column[] getColumns()>();
+
+        $r17 = staticinvoke <org.h2.table.IndexColumn: org.h2.table.IndexColumn[] wrap(org.h2.table.Column[])>($r15);
+
+        $r16 = staticinvoke <org.h2.index.IndexType: org.h2.index.IndexType createScan(boolean)>(1);
+
+        specialinvoke $r13.<org.h2.mvstore.db.MVPrimaryIndex: void <init>(org.h2.engine.Database,org.h2.mvstore.db.MVTable,int,org.h2.table.IndexColumn[],org.h2.index.IndexType)>($r14, r0, $i4, $r17, $r16);
+
+        r0.<org.h2.mvstore.db.MVTable: org.h2.mvstore.db.MVPrimaryIndex primaryIndex> = $r13;
+
+        $r19 = r0.<org.h2.mvstore.db.MVTable: java.util.ArrayList indexes>;
+
+        $r18 = r0.<org.h2.mvstore.db.MVTable: org.h2.mvstore.db.MVPrimaryIndex primaryIndex>;
+
+        virtualinvoke $r19.<java.util.ArrayList: boolean add(java.lang.Object)>($r18);
+
+        return;
+    }
+
+    public java.lang.String getMapName()
+    {
+        org.h2.mvstore.db.MVPrimaryIndex $r1;
+        java.lang.String $r2;
+        org.h2.mvstore.db.MVTable r0;
+
+        r0 := @this: org.h2.mvstore.db.MVTable;
+
+        $r1 = r0.<org.h2.mvstore.db.MVTable: org.h2.mvstore.db.MVPrimaryIndex primaryIndex>;
+
+        $r2 = virtualinvoke $r1.<org.h2.mvstore.db.MVPrimaryIndex: java.lang.String getMapName()>();
+
+        return $r2;
+    }
+
+    public boolean lock(org.h2.engine.SessionLocal, int)
+    {
+        java.lang.Throwable $r13, $r14;
+        org.h2.mvstore.db.MVTable r0;
+        org.h2.engine.Database $r1;
+        java.lang.Thread $r4;
+        int $i0, i1;
+        java.lang.String $r9;
+        boolean $z0, $z1, $z2, $z3, $z4;
+        java.util.concurrent.ConcurrentHashMap $r10, $r11;
+        org.h2.engine.SessionLocal r2, $r3, $r12;
+        java.util.ArrayDeque $r5, $r6, $r15;
+        org.h2.util.DebuggingThreadLocal $r7, $r8, $r16;
+
+        r0 := @this: org.h2.mvstore.db.MVTable;
+
+        r2 := @parameter0: org.h2.engine.SessionLocal;
+
+        i1 := @parameter1: int;
+
+        $r1 = r0.<org.h2.mvstore.db.MVTable: org.h2.engine.Database database>;
+
+        $i0 = virtualinvoke $r1.<org.h2.engine.Database: int getLockMode()>();
+
+        if $i0 != 0 goto label01;
+
+        virtualinvoke r2.<org.h2.engine.SessionLocal: void registerTableAsUpdated(org.h2.table.Table)>(r0);
+
+        return 0;
+
+     label01:
+        if i1 != 0 goto label02;
+
+        $r12 = r0.<org.h2.mvstore.db.MVTable: org.h2.engine.SessionLocal lockExclusiveSession>;
+
+        if $r12 != null goto label02;
+
+        return 0;
+
+     label02:
+        $r3 = r0.<org.h2.mvstore.db.MVTable: org.h2.engine.SessionLocal lockExclusiveSession>;
+
+        if $r3 != r2 goto label03;
+
+        return 1;
+
+     label03:
+        if i1 == 2 goto label04;
+
+        $r11 = r0.<org.h2.mvstore.db.MVTable: java.util.concurrent.ConcurrentHashMap lockSharedSessions>;
+
+        $z3 = virtualinvoke $r11.<java.util.concurrent.ConcurrentHashMap: boolean containsKey(java.lang.Object)>(r2);
+
+        if $z3 == false goto label04;
+
+        return 1;
+
+     label04:
+        entermonitor r0;
+
+     label05:
+        if i1 == 2 goto label07;
+
+        $r10 = r0.<org.h2.mvstore.db.MVTable: java.util.concurrent.ConcurrentHashMap lockSharedSessions>;
+
+        $z2 = virtualinvoke $r10.<java.util.concurrent.ConcurrentHashMap: boolean containsKey(java.lang.Object)>(r2);
+
+        if $z2 == false goto label07;
+
+        exitmonitor r0;
+
+     label06:
+        return 1;
+
+     label07:
+        $r4 = staticinvoke <java.lang.Thread: java.lang.Thread currentThread()>();
+
+        virtualinvoke r2.<org.h2.engine.SessionLocal: void setWaitForLock(org.h2.table.Table,java.lang.Thread)>(r0, $r4);
+
+        $z0 = <org.h2.engine.SysProperties: boolean THREAD_DEADLOCK_DETECTOR>;
+
+        if $z0 == false goto label08;
+
+        $r8 = <org.h2.mvstore.db.MVTable: org.h2.util.DebuggingThreadLocal WAITING_FOR_LOCK>;
+
+        $r9 = virtualinvoke r0.<org.h2.mvstore.db.MVTable: java.lang.String getName()>();
+
+        virtualinvoke $r8.<org.h2.util.DebuggingThreadLocal: void set(java.lang.Object)>($r9);
+
+     label08:
+        $r5 = r0.<org.h2.mvstore.db.MVTable: java.util.ArrayDeque waitingSessions>;
+
+        virtualinvoke $r5.<java.util.ArrayDeque: void addLast(java.lang.Object)>(r2);
+
+     label09:
+        specialinvoke r0.<org.h2.mvstore.db.MVTable: void doLock1(org.h2.engine.SessionLocal,int)>(r2, i1);
+
+     label10:
+        virtualinvoke r2.<org.h2.engine.SessionLocal: void setWaitForLock(org.h2.table.Table,java.lang.Thread)>(null, null);
+
+        $z1 = <org.h2.engine.SysProperties: boolean THREAD_DEADLOCK_DETECTOR>;
+
+        if $z1 == false goto label11;
+
+        $r7 = <org.h2.mvstore.db.MVTable: org.h2.util.DebuggingThreadLocal WAITING_FOR_LOCK>;
+
+        virtualinvoke $r7.<org.h2.util.DebuggingThreadLocal: void remove()>();
+
+     label11:
+        $r6 = r0.<org.h2.mvstore.db.MVTable: java.util.ArrayDeque waitingSessions>;
+
+        virtualinvoke $r6.<java.util.ArrayDeque: boolean remove(java.lang.Object)>(r2);
+
+        goto label15;
+
+     label12:
+        $r14 := @caughtexception;
+
+     label13:
+        virtualinvoke r2.<org.h2.engine.SessionLocal: void setWaitForLock(org.h2.table.Table,java.lang.Thread)>(null, null);
+
+        $z4 = <org.h2.engine.SysProperties: boolean THREAD_DEADLOCK_DETECTOR>;
+
+        if $z4 == false goto label14;
+
+        $r16 = <org.h2.mvstore.db.MVTable: org.h2.util.DebuggingThreadLocal WAITING_FOR_LOCK>;
+
+        virtualinvoke $r16.<org.h2.util.DebuggingThreadLocal: void remove()>();
+
+     label14:
+        $r15 = r0.<org.h2.mvstore.db.MVTable: java.util.ArrayDeque waitingSessions>;
+
+        virtualinvoke $r15.<java.util.ArrayDeque: boolean remove(java.lang.Object)>(r2);
+
+        throw $r14;
+
+     label15:
+        exitmonitor r0;
+
+     label16:
+        goto label19;
+
+     label17:
+        $r13 := @caughtexception;
+
+        exitmonitor r0;
+
+     label18:
+        throw $r13;
+
+     label19:
+        return 0;
+
+        catch java.lang.Throwable from label09 to label10 with label12;
+        catch java.lang.Throwable from label12 to label13 with label12;
+        catch java.lang.Throwable from label05 to label06 with label17;
+        catch java.lang.Throwable from label07 to label16 with label17;
+        catch java.lang.Throwable from label17 to label18 with label17;
+    }
+
+    private void doLock1(org.h2.engine.SessionLocal, int)
+    {
+        org.h2.message.DbException $r9, $r11;
+        org.h2.mvstore.db.MVTable r0;
+        byte $b1, $b3, $b6;
+        boolean $z0, z1;
+        org.h2.engine.SessionLocal r1, $r12;
+        long $l2, $l4, $l5, $l9, $l10, l11, l12;
+        java.util.ArrayList r14;
+        int i0, $i7, $i8, $i14, $i15, $i17;
+        org.h2.mvstore.db.MVTable$TraceLockEvent $r2, $r5, $r6;
+        java.lang.String $r7, $r8, $r10;
+        java.lang.InterruptedException $r13;
+        java.lang.Object $r4;
+        java.util.ArrayDeque $r3;
+
+        r0 := @this: org.h2.mvstore.db.MVTable;
+
+        r1 := @parameter0: org.h2.engine.SessionLocal;
+
+        i0 := @parameter1: int;
+
+        $r2 = <org.h2.mvstore.db.MVTable$TraceLockEvent: org.h2.mvstore.db.MVTable$TraceLockEvent TRACE_LOCK_REQUESTING_FOR>;
+
+        specialinvoke r0.<org.h2.mvstore.db.MVTable: void traceLock(org.h2.engine.SessionLocal,int,org.h2.mvstore.db.MVTable$TraceLockEvent,java.lang.String)>(r1, i0, $r2, "");
+
+        l11 = 0L;
+
+        z1 = 0;
+
+     label01:
+        $r3 = r0.<org.h2.mvstore.db.MVTable: java.util.ArrayDeque waitingSessions>;
+
+        $r4 = virtualinvoke $r3.<java.util.ArrayDeque: java.lang.Object getFirst()>();
+
+        if $r4 != r1 goto label02;
+
+        $r12 = r0.<org.h2.mvstore.db.MVTable: org.h2.engine.SessionLocal lockExclusiveSession>;
+
+        if $r12 != null goto label02;
+
+        $z0 = specialinvoke r0.<org.h2.mvstore.db.MVTable: boolean doLock2(org.h2.engine.SessionLocal,int)>(r1, i0);
+
+        if $z0 == false goto label02;
+
+        return;
+
+     label02:
+        if z1 == false goto label04;
+
+        r14 = virtualinvoke r0.<org.h2.mvstore.db.MVTable: java.util.ArrayList checkDeadlock(org.h2.engine.SessionLocal,org.h2.engine.SessionLocal,java.util.Set)>(r1, null, null);
+
+        if r14 == null goto label03;
+
+        $r10 = staticinvoke <org.h2.mvstore.db.MVTable: java.lang.String getDeadlockDetails(java.util.ArrayList,int)>(r14, i0);
+
+        $i14 = (int) 40001;
+
+        $r11 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException get(int,java.lang.String)>($i14, $r10);
+
+        throw $r11;
+
+     label03:
+        goto label05;
+
+     label04:
+        z1 = 1;
+
+     label05:
+        $l10 = staticinvoke <java.lang.System: long nanoTime()>();
+
+        $b1 = l11 cmp 0L;
+
+        if $b1 != 0 goto label06;
+
+        $i8 = virtualinvoke r1.<org.h2.engine.SessionLocal: int getLockTimeout()>();
+
+        l11 = staticinvoke <org.h2.util.Utils: long nanoTimePlusMillis(long,int)>($l10, $i8);
+
+        goto label07;
+
+     label06:
+        $l2 = $l10 - l11;
+
+        $b3 = $l2 cmp 0L;
+
+        $i15 = (int) $b3;
+
+        if $i15 < 0 goto label07;
+
+        $r6 = <org.h2.mvstore.db.MVTable$TraceLockEvent: org.h2.mvstore.db.MVTable$TraceLockEvent TRACE_LOCK_TIMEOUT_AFTER>;
+
+        $i7 = virtualinvoke r1.<org.h2.engine.SessionLocal: int getLockTimeout()>();
+
+        $r7 = staticinvoke <java.lang.Integer: java.lang.String toString(int)>($i7);
+
+        specialinvoke r0.<org.h2.mvstore.db.MVTable: void traceLock(org.h2.engine.SessionLocal,int,org.h2.mvstore.db.MVTable$TraceLockEvent,java.lang.String)>(r1, i0, $r6, $r7);
+
+        $r8 = virtualinvoke r0.<org.h2.mvstore.db.MVTable: java.lang.String getName()>();
+
+        $i17 = (int) 50200;
+
+        $r9 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException get(int,java.lang.String)>($i17, $r8);
+
+        throw $r9;
+
+     label07:
+        $r5 = <org.h2.mvstore.db.MVTable$TraceLockEvent: org.h2.mvstore.db.MVTable$TraceLockEvent TRACE_LOCK_WAITING_FOR>;
+
+        specialinvoke r0.<org.h2.mvstore.db.MVTable: void traceLock(org.h2.engine.SessionLocal,int,org.h2.mvstore.db.MVTable$TraceLockEvent,java.lang.String)>(r1, i0, $r5, "");
+
+        $l4 = l11 - $l10;
+
+        $l5 = $l4 / 1000000L;
+
+        $l9 = staticinvoke <java.lang.Math: long min(long,long)>(100L, $l5);
+
+        l12 = $l9;
+
+        $b6 = $l9 cmp 0L;
+
+        if $b6 != 0 goto label08;
+
+        l12 = 1L;
+
+     label08:
+        virtualinvoke r0.<java.lang.Object: void wait(long)>(l12);
+
+     label09:
+        goto label11;
+
+     label10:
+        $r13 := @caughtexception;
+
+     label11:
+        goto label01;
+
+        catch java.lang.InterruptedException from label07 to label09 with label10;
+    }
+
+    private boolean doLock2(org.h2.engine.SessionLocal, int)
+    {
+        org.h2.mvstore.db.MVTable r0;
+        int i0, i1;
+        org.h2.mvstore.db.MVTable$TraceLockEvent $r4, $r6, $r9;
+        boolean $z0, $z1, $z2;
+        java.util.concurrent.ConcurrentHashMap $r1, $r3, $r7;
+        org.h2.engine.SessionLocal r2;
+        java.lang.Object $r8;
+        org.h2.util.DebuggingThreadLocal $r5, $r10;
+
+        r0 := @this: org.h2.mvstore.db.MVTable;
+
+        r2 := @parameter0: org.h2.engine.SessionLocal;
+
+        i0 := @parameter1: int;
+
+        lookupswitch(i0)
+        {
+            case 1: goto label5;
+            case 2: goto label1;
+            default: goto label6;
+        };
+
+     label1:
+        $r1 = r0.<org.h2.mvstore.db.MVTable: java.util.concurrent.ConcurrentHashMap lockSharedSessions>;
+
+        i1 = virtualinvoke $r1.<java.util.concurrent.ConcurrentHashMap: int size()>();
+
+        if i1 != 0 goto label2;
+
+        $r6 = <org.h2.mvstore.db.MVTable$TraceLockEvent: org.h2.mvstore.db.MVTable$TraceLockEvent TRACE_LOCK_ADDED_FOR>;
+
+        specialinvoke r0.<org.h2.mvstore.db.MVTable: void traceLock(org.h2.engine.SessionLocal,int,org.h2.mvstore.db.MVTable$TraceLockEvent,java.lang.String)>(r2, i0, $r6, "");
+
+        virtualinvoke r2.<org.h2.engine.SessionLocal: void registerTableAsLocked(org.h2.table.Table)>(r0);
+
+        goto label4;
+
+     label2:
+        if i1 != 1 goto label3;
+
+        $r3 = r0.<org.h2.mvstore.db.MVTable: java.util.concurrent.ConcurrentHashMap lockSharedSessions>;
+
+        $z0 = virtualinvoke $r3.<java.util.concurrent.ConcurrentHashMap: boolean containsKey(java.lang.Object)>(r2);
+
+        if $z0 == false goto label3;
+
+        $r4 = <org.h2.mvstore.db.MVTable$TraceLockEvent: org.h2.mvstore.db.MVTable$TraceLockEvent TRACE_LOCK_ADD_UPGRADED_FOR>;
+
+        specialinvoke r0.<org.h2.mvstore.db.MVTable: void traceLock(org.h2.engine.SessionLocal,int,org.h2.mvstore.db.MVTable$TraceLockEvent,java.lang.String)>(r2, i0, $r4, "");
+
+        goto label4;
+
+     label3:
+        return 0;
+
+     label4:
+        r0.<org.h2.mvstore.db.MVTable: org.h2.engine.SessionLocal lockExclusiveSession> = r2;
+
+        $z1 = <org.h2.engine.SysProperties: boolean THREAD_DEADLOCK_DETECTOR>;
+
+        if $z1 == false goto label6;
+
+        $r5 = <org.h2.mvstore.db.MVTable: org.h2.util.DebuggingThreadLocal EXCLUSIVE_LOCKS>;
+
+        specialinvoke r0.<org.h2.mvstore.db.MVTable: void addLockToDebugList(org.h2.util.DebuggingThreadLocal)>($r5);
+
+        goto label6;
+
+     label5:
+        $r7 = r0.<org.h2.mvstore.db.MVTable: java.util.concurrent.ConcurrentHashMap lockSharedSessions>;
+
+        $r8 = virtualinvoke $r7.<java.util.concurrent.ConcurrentHashMap: java.lang.Object putIfAbsent(java.lang.Object,java.lang.Object)>(r2, r2);
+
+        if $r8 != null goto label6;
+
+        $r9 = <org.h2.mvstore.db.MVTable$TraceLockEvent: org.h2.mvstore.db.MVTable$TraceLockEvent TRACE_LOCK_OK>;
+
+        specialinvoke r0.<org.h2.mvstore.db.MVTable: void traceLock(org.h2.engine.SessionLocal,int,org.h2.mvstore.db.MVTable$TraceLockEvent,java.lang.String)>(r2, i0, $r9, "");
+
+        virtualinvoke r2.<org.h2.engine.SessionLocal: void registerTableAsLocked(org.h2.table.Table)>(r0);
+
+        $z2 = <org.h2.engine.SysProperties: boolean THREAD_DEADLOCK_DETECTOR>;
+
+        if $z2 == false goto label6;
+
+        $r10 = <org.h2.mvstore.db.MVTable: org.h2.util.DebuggingThreadLocal SHARED_LOCKS>;
+
+        specialinvoke r0.<org.h2.mvstore.db.MVTable: void addLockToDebugList(org.h2.util.DebuggingThreadLocal)>($r10);
+
+     label6:
+        return 1;
+    }
+
+    private void addLockToDebugList(org.h2.util.DebuggingThreadLocal)
+    {
+        org.h2.mvstore.db.MVTable r2;
+        java.lang.Object $r1;
+        java.lang.String $r3;
+        org.h2.util.DebuggingThreadLocal r0;
+        java.util.ArrayList $r4, r5;
+
+        r2 := @this: org.h2.mvstore.db.MVTable;
+
+        r0 := @parameter0: org.h2.util.DebuggingThreadLocal;
+
+        $r1 = virtualinvoke r0.<org.h2.util.DebuggingThreadLocal: java.lang.Object get()>();
+
+        r5 = (java.util.ArrayList) $r1;
+
+        if r5 != null goto label1;
+
+        $r4 = new java.util.ArrayList;
+
+        specialinvoke $r4.<java.util.ArrayList: void <init>()>();
+
+        r5 = $r4;
+
+        virtualinvoke r0.<org.h2.util.DebuggingThreadLocal: void set(java.lang.Object)>($r4);
+
+     label1:
+        $r3 = virtualinvoke r2.<org.h2.mvstore.db.MVTable: java.lang.String getName()>();
+
+        virtualinvoke r5.<java.util.ArrayList: boolean add(java.lang.Object)>($r3);
+
+        return;
+    }
+
+    private void traceLock(org.h2.engine.SessionLocal, int, org.h2.mvstore.db.MVTable$TraceLockEvent, java.lang.String)
+    {
+        org.h2.message.Trace $r1, $r4;
+        java.lang.Object[] $r2;
+        org.h2.engine.SessionLocal r3;
+        java.lang.Integer $r5;
+        org.h2.mvstore.db.MVTable r0;
+        int $i0, i1;
+        org.h2.mvstore.db.MVTable$TraceLockEvent r7;
+        java.lang.String $r6, $r8, $r9, r10;
+        boolean $z0;
+
+        r0 := @this: org.h2.mvstore.db.MVTable;
+
+        r3 := @parameter0: org.h2.engine.SessionLocal;
+
+        i1 := @parameter1: int;
+
+        r7 := @parameter2: org.h2.mvstore.db.MVTable$TraceLockEvent;
+
+        r10 := @parameter3: java.lang.String;
+
+        $r1 = r0.<org.h2.mvstore.db.MVTable: org.h2.message.Trace traceLock>;
+
+        $z0 = virtualinvoke $r1.<org.h2.message.Trace: boolean isDebugEnabled()>();
+
+        if $z0 == false goto label1;
+
+        $r4 = r0.<org.h2.mvstore.db.MVTable: org.h2.message.Trace traceLock>;
+
+        $r2 = newarray (java.lang.Object)[5];
+
+        $i0 = virtualinvoke r3.<org.h2.engine.SessionLocal: int getId()>();
+
+        $r5 = staticinvoke <java.lang.Integer: java.lang.Integer valueOf(int)>($i0);
+
+        $r2[0] = $r5;
+
+        $r6 = staticinvoke <org.h2.mvstore.db.MVTable: java.lang.String lockTypeToString(int)>(i1);
+
+        $r2[1] = $r6;
+
+        $r8 = virtualinvoke r7.<org.h2.mvstore.db.MVTable$TraceLockEvent: java.lang.String getEventText()>();
+
+        $r2[2] = $r8;
+
+        $r9 = virtualinvoke r0.<org.h2.mvstore.db.MVTable: java.lang.String getName()>();
+
+        $r2[3] = $r9;
+
+        $r2[4] = r10;
+
+        virtualinvoke $r4.<org.h2.message.Trace: void debug(java.lang.String,java.lang.Object[])>("{0} {1} {2} {3} {4}", $r2);
+
+     label1:
+        return;
+    }
+
+    public void unlock(org.h2.engine.SessionLocal)
+    {
+        java.lang.Throwable $r14;
+        java.util.ArrayList r15, r16;
+        org.h2.mvstore.db.MVTable r0;
+        byte b0, $b1;
+        org.h2.engine.Database $r1;
+        org.h2.mvstore.db.MVTable$TraceLockEvent $r17;
+        java.lang.String $r9, $r13;
+        boolean $z0, $z1, $z2;
+        java.util.concurrent.ConcurrentHashMap $r4, $r10;
+        org.h2.engine.SessionLocal r2, $r3;
+        java.lang.Object $r5, $r8, $r12;
+        java.util.ArrayDeque $r6;
+        org.h2.util.DebuggingThreadLocal $r7, $r11;
+
+        r0 := @this: org.h2.mvstore.db.MVTable;
+
+        r2 := @parameter0: org.h2.engine.SessionLocal;
+
+        $r1 = r0.<org.h2.mvstore.db.MVTable: org.h2.engine.Database database>;
+
+        if $r1 == null goto label10;
+
+        $r3 = r0.<org.h2.mvstore.db.MVTable: org.h2.engine.SessionLocal lockExclusiveSession>;
+
+        if $r3 != r2 goto label02;
+
+        b0 = 2;
+
+        $r10 = r0.<org.h2.mvstore.db.MVTable: java.util.concurrent.ConcurrentHashMap lockSharedSessions>;
+
+        virtualinvoke $r10.<java.util.concurrent.ConcurrentHashMap: java.lang.Object remove(java.lang.Object)>(r2);
+
+        r0.<org.h2.mvstore.db.MVTable: org.h2.engine.SessionLocal lockExclusiveSession> = null;
+
+        $z2 = <org.h2.engine.SysProperties: boolean THREAD_DEADLOCK_DETECTOR>;
+
+        if $z2 == false goto label05;
+
+        $r11 = <org.h2.mvstore.db.MVTable: org.h2.util.DebuggingThreadLocal EXCLUSIVE_LOCKS>;
+
+        $r12 = virtualinvoke $r11.<org.h2.util.DebuggingThreadLocal: java.lang.Object get()>();
+
+        r15 = (java.util.ArrayList) $r12;
+
+        if r15 == null goto label01;
+
+        $r13 = virtualinvoke r0.<org.h2.mvstore.db.MVTable: java.lang.String getName()>();
+
+        virtualinvoke r15.<java.util.ArrayList: boolean remove(java.lang.Object)>($r13);
+
+     label01:
+        goto label05;
+
+     label02:
+        $r4 = r0.<org.h2.mvstore.db.MVTable: java.util.concurrent.ConcurrentHashMap lockSharedSessions>;
+
+        $r5 = virtualinvoke $r4.<java.util.concurrent.ConcurrentHashMap: java.lang.Object remove(java.lang.Object)>(r2);
+
+        if $r5 == null goto label03;
+
+        $b1 = 1;
+
+        goto label04;
+
+     label03:
+        $b1 = 0;
+
+     label04:
+        b0 = $b1;
+
+        $z0 = <org.h2.engine.SysProperties: boolean THREAD_DEADLOCK_DETECTOR>;
+
+        if $z0 == false goto label05;
+
+        $r7 = <org.h2.mvstore.db.MVTable: org.h2.util.DebuggingThreadLocal SHARED_LOCKS>;
+
+        $r8 = virtualinvoke $r7.<org.h2.util.DebuggingThreadLocal: java.lang.Object get()>();
+
+        r16 = (java.util.ArrayList) $r8;
+
+        if r16 == null goto label05;
+
+        $r9 = virtualinvoke r0.<org.h2.mvstore.db.MVTable: java.lang.String getName()>();
+
+        virtualinvoke r16.<java.util.ArrayList: boolean remove(java.lang.Object)>($r9);
+
+     label05:
+        $r17 = <org.h2.mvstore.db.MVTable$TraceLockEvent: org.h2.mvstore.db.MVTable$TraceLockEvent TRACE_LOCK_UNLOCK>;
+
+        specialinvoke r0.<org.h2.mvstore.db.MVTable: void traceLock(org.h2.engine.SessionLocal,int,org.h2.mvstore.db.MVTable$TraceLockEvent,java.lang.String)>(r2, b0, $r17, "");
+
+        if b0 == false goto label10;
+
+        $r6 = r0.<org.h2.mvstore.db.MVTable: java.util.ArrayDeque waitingSessions>;
+
+        $z1 = virtualinvoke $r6.<java.util.ArrayDeque: boolean isEmpty()>();
+
+        if $z1 != 0 goto label10;
+
+        entermonitor r0;
+
+     label06:
+        virtualinvoke r0.<java.lang.Object: void notifyAll()>();
+
+        exitmonitor r0;
+
+     label07:
+        goto label10;
+
+     label08:
+        $r14 := @caughtexception;
+
+        exitmonitor r0;
+
+     label09:
+        throw $r14;
+
+     label10:
+        return;
+
+        catch java.lang.Throwable from label06 to label07 with label08;
+        catch java.lang.Throwable from label08 to label09 with label08;
+    }
+
+    public void close(org.h2.engine.SessionLocal)
+    {
+        org.h2.engine.SessionLocal r1;
+        org.h2.mvstore.db.MVTable r0;
+
+        r0 := @this: org.h2.mvstore.db.MVTable;
+
+        r1 := @parameter0: org.h2.engine.SessionLocal;
+
+        return;
+    }
+
+    public org.h2.result.Row getRow(org.h2.engine.SessionLocal, long)
+    {
+        org.h2.mvstore.db.MVTable r0;
+        org.h2.result.Row $r3;
+        long l0;
+        org.h2.mvstore.db.MVPrimaryIndex $r2;
+        org.h2.engine.SessionLocal r1;
+
+        r0 := @this: org.h2.mvstore.db.MVTable;
+
+        r1 := @parameter0: org.h2.engine.SessionLocal;
+
+        l0 := @parameter1: long;
+
+        $r2 = r0.<org.h2.mvstore.db.MVTable: org.h2.mvstore.db.MVPrimaryIndex primaryIndex>;
+
+        $r3 = virtualinvoke $r2.<org.h2.mvstore.db.MVPrimaryIndex: org.h2.result.Row getRow(org.h2.engine.SessionLocal,long)>(r1, l0);
+
+        return $r3;
+    }
+
+    public org.h2.index.Index addIndex(org.h2.engine.SessionLocal, java.lang.String, int, org.h2.table.IndexColumn[], int, org.h2.index.IndexType, boolean, java.lang.String)
+    {
+        org.h2.mvstore.db.MVSecondaryIndex $r31;
+        org.h2.mvstore.db.MVPrimaryIndex $r3, $r5, $r15, $r17;
+        org.h2.mvstore.db.MVTable r0;
+        byte $b2;
+        org.h2.engine.Database $r2, $r4, $r9, $r12, $r14, $r23;
+        boolean $z0, z1, $z2, $z3, $z4, $z5, $z6, z7, $z9, $z10, $z11;
+        org.h2.table.IndexColumn[] r24, r25;
+        org.h2.engine.SessionLocal r7;
+        org.h2.mvstore.db.MVIndex r26;
+        java.lang.StringBuilder $r20, $r21, $r28;
+        long $l1;
+        org.h2.mvstore.db.MVDelegateIndex $r29;
+        java.util.ArrayList $r27;
+        org.h2.mvstore.db.MVSpatialIndex $r30;
+        org.h2.index.IndexType r1;
+        int $i0, i3, i4, $i5, i6, $i8, $i10, $i12, $i14, $i16;
+        java.lang.String r8, $r10, r11, $r22;
+        org.h2.mvstore.tx.TransactionStore $r19;
+
+        r0 := @this: org.h2.mvstore.db.MVTable;
+
+        r7 := @parameter0: org.h2.engine.SessionLocal;
+
+        r8 := @parameter1: java.lang.String;
+
+        i3 := @parameter2: int;
+
+        r24 := @parameter3: org.h2.table.IndexColumn[];
+
+        i4 := @parameter4: int;
+
+        r1 := @parameter5: org.h2.index.IndexType;
+
+        z7 := @parameter6: boolean;
+
+        r11 := @parameter7: java.lang.String;
+
+        $r2 = r0.<org.h2.mvstore.db.MVTable: org.h2.engine.Database database>;
+
+        r25 = staticinvoke <org.h2.mvstore.db.MVTable: org.h2.table.IndexColumn[] prepareColumns(org.h2.engine.Database,org.h2.table.IndexColumn[],org.h2.index.IndexType)>($r2, r24, r1);
+
+        $z0 = virtualinvoke r0.<org.h2.mvstore.db.MVTable: boolean isTemporary()>();
+
+        if $z0 == false goto label01;
+
+        $z6 = virtualinvoke r0.<org.h2.mvstore.db.MVTable: boolean isGlobalTemporary()>();
+
+        if $z6 != 0 goto label01;
+
+        $z11 = 1;
+
+        $z10 = 1;
+
+        goto label02;
+
+     label01:
+        $z11 = 0;
+
+        $z10 = 0;
+
+     label02:
+        z1 = $z11;
+
+        if $z10 != 0 goto label03;
+
+        $r23 = r0.<org.h2.mvstore.db.MVTable: org.h2.engine.Database database>;
+
+        virtualinvoke $r23.<org.h2.engine.Database: boolean lockMeta(org.h2.engine.SessionLocal)>(r7);
+
+     label03:
+        $r3 = r0.<org.h2.mvstore.db.MVTable: org.h2.mvstore.db.MVPrimaryIndex primaryIndex>;
+
+        $i0 = virtualinvoke $r3.<org.h2.mvstore.db.MVPrimaryIndex: int getMainIndexColumn()>();
+
+        $i8 = (int) -1;
+
+        if $i0 == $i8 goto label04;
+
+        $i10 = (int) -1;
+
+        $i5 = $i10;
+
+        goto label05;
+
+     label04:
+        $i5 = staticinvoke <org.h2.mvstore.db.MVTable: int getMainIndexColumn(org.h2.index.IndexType,org.h2.table.IndexColumn[])>(r1, r25);
+
+     label05:
+        i6 = $i5;
+
+        $r4 = r0.<org.h2.mvstore.db.MVTable: org.h2.engine.Database database>;
+
+        $z2 = virtualinvoke $r4.<org.h2.engine.Database: boolean isStarting()>();
+
+        if $z2 == false goto label06;
+
+        $r19 = r0.<org.h2.mvstore.db.MVTable: org.h2.mvstore.tx.TransactionStore transactionStore>;
+
+        $r28 = new java.lang.StringBuilder;
+
+        specialinvoke $r28.<java.lang.StringBuilder: void <init>()>();
+
+        $r20 = virtualinvoke $r28.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("index.");
+
+        $r21 = virtualinvoke $r20.<java.lang.StringBuilder: java.lang.StringBuilder append(int)>(i3);
+
+        $r22 = virtualinvoke $r21.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        $z5 = virtualinvoke $r19.<org.h2.mvstore.tx.TransactionStore: boolean hasMap(java.lang.String)>($r22);
+
+        if $z5 == false goto label07;
+
+        $i12 = (int) -1;
+
+        i6 = $i12;
+
+        goto label07;
+
+     label06:
+        $r5 = r0.<org.h2.mvstore.db.MVTable: org.h2.mvstore.db.MVPrimaryIndex primaryIndex>;
+
+        $l1 = virtualinvoke $r5.<org.h2.mvstore.db.MVPrimaryIndex: long getRowCountMax()>();
+
+        $b2 = $l1 cmp 0L;
+
+        if $b2 == false goto label07;
+
+        $i14 = (int) -1;
+
+        i6 = $i14;
+
+     label07:
+        $i16 = (int) -1;
+
+        if i6 == $i16 goto label08;
+
+        $r15 = r0.<org.h2.mvstore.db.MVTable: org.h2.mvstore.db.MVPrimaryIndex primaryIndex>;
+
+        virtualinvoke $r15.<org.h2.mvstore.db.MVPrimaryIndex: void setMainIndexColumn(int)>(i6);
+
+        $r29 = new org.h2.mvstore.db.MVDelegateIndex;
+
+        $r17 = r0.<org.h2.mvstore.db.MVTable: org.h2.mvstore.db.MVPrimaryIndex primaryIndex>;
+
+        specialinvoke $r29.<org.h2.mvstore.db.MVDelegateIndex: void <init>(org.h2.mvstore.db.MVTable,int,java.lang.String,org.h2.mvstore.db.MVPrimaryIndex,org.h2.index.IndexType)>(r0, i3, r8, $r17, r1);
+
+        r26 = $r29;
+
+        goto label10;
+
+     label08:
+        $z3 = virtualinvoke r1.<org.h2.index.IndexType: boolean isSpatial()>();
+
+        if $z3 == false goto label09;
+
+        $r30 = new org.h2.mvstore.db.MVSpatialIndex;
+
+        $r14 = virtualinvoke r7.<org.h2.engine.SessionLocal: org.h2.engine.Database getDatabase()>();
+
+        specialinvoke $r30.<org.h2.mvstore.db.MVSpatialIndex: void <init>(org.h2.engine.Database,org.h2.mvstore.db.MVTable,int,java.lang.String,org.h2.table.IndexColumn[],int,org.h2.index.IndexType)>($r14, r0, i3, r8, r25, i4, r1);
+
+        r26 = $r30;
+
+        goto label10;
+
+     label09:
+        $r31 = new org.h2.mvstore.db.MVSecondaryIndex;
+
+        $r9 = virtualinvoke r7.<org.h2.engine.SessionLocal: org.h2.engine.Database getDatabase()>();
+
+        specialinvoke $r31.<org.h2.mvstore.db.MVSecondaryIndex: void <init>(org.h2.engine.Database,org.h2.mvstore.db.MVTable,int,java.lang.String,org.h2.table.IndexColumn[],int,org.h2.index.IndexType)>($r9, r0, i3, r8, r25, i4, r1);
+
+        r26 = $r31;
+
+     label10:
+        $z9 = virtualinvoke r26.<org.h2.mvstore.db.MVIndex: boolean needRebuild()>();
+
+        if $z9 == false goto label11;
+
+        specialinvoke r0.<org.h2.mvstore.db.MVTable: void rebuildIndex(org.h2.engine.SessionLocal,org.h2.mvstore.db.MVIndex,java.lang.String)>(r7, r26, r8);
+
+     label11:
+        $z4 = virtualinvoke r0.<org.h2.mvstore.db.MVTable: boolean isTemporary()>();
+
+        virtualinvoke r26.<org.h2.mvstore.db.MVIndex: void setTemporary(boolean)>($z4);
+
+        $r10 = virtualinvoke r26.<org.h2.mvstore.db.MVIndex: java.lang.String getCreateSQL()>();
+
+        if $r10 == null goto label13;
+
+        virtualinvoke r26.<org.h2.mvstore.db.MVIndex: void setComment(java.lang.String)>(r11);
+
+        if z1 == false goto label12;
+
+        virtualinvoke r7.<org.h2.engine.SessionLocal: void addLocalTempTableIndex(org.h2.index.Index)>(r26);
+
+        goto label13;
+
+     label12:
+        $r12 = r0.<org.h2.mvstore.db.MVTable: org.h2.engine.Database database>;
+
+        virtualinvoke $r12.<org.h2.engine.Database: void addSchemaObject(org.h2.engine.SessionLocal,org.h2.schema.SchemaObject)>(r7, r26);
+
+     label13:
+        $r27 = r0.<org.h2.mvstore.db.MVTable: java.util.ArrayList indexes>;
+
+        virtualinvoke $r27.<java.util.ArrayList: boolean add(java.lang.Object)>(r26);
+
+        virtualinvoke r0.<org.h2.mvstore.db.MVTable: void setModified()>();
+
+        return r26;
+    }
+
+    private void rebuildIndex(org.h2.engine.SessionLocal, org.h2.mvstore.db.MVIndex, java.lang.String)
+    {
+        org.h2.message.Trace $r5;
+        org.h2.message.DbException $r4, $r6;
+        org.h2.engine.SessionLocal r0;
+        org.h2.schema.Schema $r8;
+        org.h2.mvstore.db.MVTable r2;
+        org.h2.mvstore.db.MVIndex r3;
+        org.h2.engine.Database $r1;
+        java.lang.String r7;
+        boolean $z0, $z1;
+
+        r2 := @this: org.h2.mvstore.db.MVTable;
+
+        r0 := @parameter0: org.h2.engine.SessionLocal;
+
+        r3 := @parameter1: org.h2.mvstore.db.MVIndex;
+
+        r7 := @parameter2: java.lang.String;
+
+     label01:
+        $r1 = virtualinvoke r0.<org.h2.engine.SessionLocal: org.h2.engine.Database getDatabase()>();
+
+        $z0 = virtualinvoke $r1.<org.h2.engine.Database: boolean isPersistent()>();
+
+        if $z0 == false goto label02;
+
+        $z1 = r3 instanceof org.h2.mvstore.db.MVSpatialIndex;
+
+        if $z1 == false goto label03;
+
+     label02:
+        specialinvoke r2.<org.h2.mvstore.db.MVTable: void rebuildIndexBuffered(org.h2.engine.SessionLocal,org.h2.index.Index)>(r0, r3);
+
+        goto label04;
+
+     label03:
+        specialinvoke r2.<org.h2.mvstore.db.MVTable: void rebuildIndexBlockMerge(org.h2.engine.SessionLocal,org.h2.mvstore.db.MVIndex)>(r0, r3);
+
+     label04:
+        goto label10;
+
+     label05:
+        $r6 := @caughtexception;
+
+        $r8 = virtualinvoke r2.<org.h2.mvstore.db.MVTable: org.h2.schema.Schema getSchema()>();
+
+        virtualinvoke $r8.<org.h2.schema.Schema: void freeUniqueName(java.lang.String)>(r7);
+
+     label06:
+        virtualinvoke r3.<org.h2.mvstore.db.MVIndex: void remove(org.h2.engine.SessionLocal)>(r0);
+
+     label07:
+        goto label09;
+
+     label08:
+        $r4 := @caughtexception;
+
+        $r5 = r2.<org.h2.mvstore.db.MVTable: org.h2.message.Trace trace>;
+
+        virtualinvoke $r5.<org.h2.message.Trace: void error(java.lang.Throwable,java.lang.String)>($r4, "could not remove index");
+
+        throw $r4;
+
+     label09:
+        throw $r6;
+
+     label10:
+        return;
+
+        catch org.h2.message.DbException from label01 to label04 with label05;
+        catch org.h2.message.DbException from label06 to label07 with label08;
+    }
+
+    private void rebuildIndexBlockMerge(org.h2.engine.SessionLocal, org.h2.mvstore.db.MVIndex)
+    {
+        org.h2.index.Index r2;
+        org.h2.mvstore.db.MVTable r0;
+        byte $b3;
+        org.h2.engine.Database $r4, $r6, $r25;
+        org.h2.result.Row r27;
+        boolean $z0, $z1;
+        org.h2.engine.SessionLocal r1;
+        org.h2.index.Cursor r3;
+        org.h2.mvstore.db.MVIndex r11;
+        java.lang.StringBuilder $r8, $r10, $r13, $r14, $r17, $r18, $r19, $r21, $r22;
+        long l0, $l4, l6, l7;
+        java.util.ArrayList $r7, r16;
+        int $i1, i2, $i5;
+        java.lang.String $r9, $r12, r15, $r20, $r23, r26, r28;
+        org.h2.mvstore.db.Store r5;
+        java.lang.RuntimeException $r24;
+
+        r0 := @this: org.h2.mvstore.db.MVTable;
+
+        r1 := @parameter0: org.h2.engine.SessionLocal;
+
+        r11 := @parameter1: org.h2.mvstore.db.MVIndex;
+
+        r2 = virtualinvoke r0.<org.h2.mvstore.db.MVTable: org.h2.index.Index getScanIndex(org.h2.engine.SessionLocal)>(r1);
+
+        l6 = virtualinvoke r2.<org.h2.index.Index: long getRowCount(org.h2.engine.SessionLocal)>(r1);
+
+        l0 = l6;
+
+        r3 = virtualinvoke r2.<org.h2.index.Index: org.h2.index.Cursor find(org.h2.engine.SessionLocal,org.h2.result.SearchRow,org.h2.result.SearchRow)>(r1, null, null);
+
+        l7 = 0L;
+
+        $r4 = virtualinvoke r1.<org.h2.engine.SessionLocal: org.h2.engine.Database getDatabase()>();
+
+        r5 = virtualinvoke $r4.<org.h2.engine.Database: org.h2.mvstore.db.Store getStore()>();
+
+        $r6 = r0.<org.h2.mvstore.db.MVTable: org.h2.engine.Database database>;
+
+        $i1 = virtualinvoke $r6.<org.h2.engine.Database: int getMaxMemoryRows()>();
+
+        i2 = $i1 / 2;
+
+        $r7 = new java.util.ArrayList;
+
+        specialinvoke $r7.<java.util.ArrayList: void <init>(int)>(i2);
+
+        $r8 = new java.lang.StringBuilder;
+
+        specialinvoke $r8.<java.lang.StringBuilder: void <init>()>();
+
+        $r9 = virtualinvoke r0.<org.h2.mvstore.db.MVTable: java.lang.String getName()>();
+
+        $r10 = virtualinvoke $r8.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r9);
+
+        $r13 = virtualinvoke $r10.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(58);
+
+        $r12 = virtualinvoke r11.<org.h2.mvstore.db.MVIndex: java.lang.String getName()>();
+
+        $r14 = virtualinvoke $r13.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r12);
+
+        r15 = virtualinvoke $r14.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        r16 = staticinvoke <org.h2.util.Utils: java.util.ArrayList newSmallArrayList()>();
+
+     label1:
+        $z0 = interfaceinvoke r3.<org.h2.index.Cursor: boolean next()>();
+
+        if $z0 == false goto label3;
+
+        r27 = interfaceinvoke r3.<org.h2.index.Cursor: org.h2.result.Row get()>();
+
+        virtualinvoke $r7.<java.util.ArrayList: boolean add(java.lang.Object)>(r27);
+
+        $r25 = r0.<org.h2.mvstore.db.MVTable: org.h2.engine.Database database>;
+
+        $l4 = l7;
+
+        l7 = l7 + 1L;
+
+        virtualinvoke $r25.<org.h2.engine.Database: void setProgress(int,java.lang.String,long,long)>(1, r15, $l4, l0);
+
+        $i5 = virtualinvoke $r7.<java.util.ArrayList: int size()>();
+
+        if $i5 < i2 goto label2;
+
+        staticinvoke <org.h2.mvstore.db.MVTable: void sortRows(java.util.ArrayList,org.h2.index.Index)>($r7, r11);
+
+        r26 = virtualinvoke r5.<org.h2.mvstore.db.Store: java.lang.String nextTemporaryMapName()>();
+
+        virtualinvoke r11.<org.h2.mvstore.db.MVIndex: void addRowsToBuffer(java.util.List,java.lang.String)>($r7, r26);
+
+        virtualinvoke r16.<java.util.ArrayList: boolean add(java.lang.Object)>(r26);
+
+        virtualinvoke $r7.<java.util.ArrayList: void clear()>();
+
+     label2:
+        l6 = l6 - 1L;
+
+        goto label1;
+
+     label3:
+        staticinvoke <org.h2.mvstore.db.MVTable: void sortRows(java.util.ArrayList,org.h2.index.Index)>($r7, r11);
+
+        $z1 = virtualinvoke r16.<java.util.ArrayList: boolean isEmpty()>();
+
+        if $z1 != 0 goto label4;
+
+        r28 = virtualinvoke r5.<org.h2.mvstore.db.Store: java.lang.String nextTemporaryMapName()>();
+
+        virtualinvoke r11.<org.h2.mvstore.db.MVIndex: void addRowsToBuffer(java.util.List,java.lang.String)>($r7, r28);
+
+        virtualinvoke r16.<java.util.ArrayList: boolean add(java.lang.Object)>(r28);
+
+        virtualinvoke $r7.<java.util.ArrayList: void clear()>();
+
+        virtualinvoke r11.<org.h2.mvstore.db.MVIndex: void addBufferedRows(java.util.List)>(r16);
+
+        goto label5;
+
+     label4:
+        staticinvoke <org.h2.mvstore.db.MVTable: void addRowsToIndex(org.h2.engine.SessionLocal,java.util.ArrayList,org.h2.index.Index)>(r1, $r7, r11);
+
+     label5:
+        $b3 = l6 cmp 0L;
+
+        if $b3 == false goto label6;
+
+        $r17 = new java.lang.StringBuilder;
+
+        specialinvoke $r17.<java.lang.StringBuilder: void <init>()>();
+
+        $r18 = virtualinvoke $r17.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("rowcount remaining=");
+
+        $r19 = virtualinvoke $r18.<java.lang.StringBuilder: java.lang.StringBuilder append(long)>(l6);
+
+        $r21 = virtualinvoke $r19.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(32);
+
+        $r20 = virtualinvoke r0.<org.h2.mvstore.db.MVTable: java.lang.String getName()>();
+
+        $r22 = virtualinvoke $r21.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r20);
+
+        $r23 = virtualinvoke $r22.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        $r24 = staticinvoke <org.h2.message.DbException: java.lang.RuntimeException getInternalError(java.lang.String)>($r23);
+
+        throw $r24;
+
+     label6:
+        return;
+    }
+
+    private void rebuildIndexBuffered(org.h2.engine.SessionLocal, org.h2.index.Index)
+    {
+        org.h2.index.Index r2, r9;
+        org.h2.mvstore.db.MVTable r0;
+        byte $b5;
+        org.h2.engine.Database $r4, $r23;
+        org.h2.result.Row r22;
+        boolean $z0;
+        org.h2.engine.SessionLocal r1;
+        org.h2.index.Cursor r3;
+        java.lang.StringBuilder $r6, $r8, $r11, $r12, $r14, $r15, $r16, $r18, $r19;
+        long l0, $l2, $l3, $l6, l8, l9;
+        java.util.ArrayList $r5;
+        int $i1, i4, $i7;
+        java.lang.String $r7, $r10, r13, $r17, $r20;
+        java.lang.RuntimeException $r21;
+
+        r0 := @this: org.h2.mvstore.db.MVTable;
+
+        r1 := @parameter0: org.h2.engine.SessionLocal;
+
+        r9 := @parameter1: org.h2.index.Index;
+
+        r2 = virtualinvoke r0.<org.h2.mvstore.db.MVTable: org.h2.index.Index getScanIndex(org.h2.engine.SessionLocal)>(r1);
+
+        l8 = virtualinvoke r2.<org.h2.index.Index: long getRowCount(org.h2.engine.SessionLocal)>(r1);
+
+        l0 = l8;
+
+        r3 = virtualinvoke r2.<org.h2.index.Index: org.h2.index.Cursor find(org.h2.engine.SessionLocal,org.h2.result.SearchRow,org.h2.result.SearchRow)>(r1, null, null);
+
+        l9 = 0L;
+
+        $r4 = r0.<org.h2.mvstore.db.MVTable: org.h2.engine.Database database>;
+
+        $i1 = virtualinvoke $r4.<org.h2.engine.Database: int getMaxMemoryRows()>();
+
+        $l2 = (long) $i1;
+
+        $l3 = staticinvoke <java.lang.Math: long min(long,long)>(l8, $l2);
+
+        i4 = (int) $l3;
+
+        $r5 = new java.util.ArrayList;
+
+        specialinvoke $r5.<java.util.ArrayList: void <init>(int)>(i4);
+
+        $r6 = new java.lang.StringBuilder;
+
+        specialinvoke $r6.<java.lang.StringBuilder: void <init>()>();
+
+        $r7 = virtualinvoke r0.<org.h2.mvstore.db.MVTable: java.lang.String getName()>();
+
+        $r8 = virtualinvoke $r6.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r7);
+
+        $r11 = virtualinvoke $r8.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(58);
+
+        $r10 = virtualinvoke r9.<org.h2.index.Index: java.lang.String getName()>();
+
+        $r12 = virtualinvoke $r11.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r10);
+
+        r13 = virtualinvoke $r12.<java.lang.StringBuilder: java.lang.String toString()>();
+
+     label1:
+        $z0 = interfaceinvoke r3.<org.h2.index.Cursor: boolean next()>();
+
+        if $z0 == false goto label3;
+
+        r22 = interfaceinvoke r3.<org.h2.index.Cursor: org.h2.result.Row get()>();
+
+        virtualinvoke $r5.<java.util.ArrayList: boolean add(java.lang.Object)>(r22);
+
+        $r23 = r0.<org.h2.mvstore.db.MVTable: org.h2.engine.Database database>;
+
+        $l6 = l9;
+
+        l9 = l9 + 1L;
+
+        virtualinvoke $r23.<org.h2.engine.Database: void setProgress(int,java.lang.String,long,long)>(1, r13, $l6, l0);
+
+        $i7 = virtualinvoke $r5.<java.util.ArrayList: int size()>();
+
+        if $i7 < i4 goto label2;
+
+        staticinvoke <org.h2.mvstore.db.MVTable: void addRowsToIndex(org.h2.engine.SessionLocal,java.util.ArrayList,org.h2.index.Index)>(r1, $r5, r9);
+
+     label2:
+        l8 = l8 - 1L;
+
+        goto label1;
+
+     label3:
+        staticinvoke <org.h2.mvstore.db.MVTable: void addRowsToIndex(org.h2.engine.SessionLocal,java.util.ArrayList,org.h2.index.Index)>(r1, $r5, r9);
+
+        $b5 = l8 cmp 0L;
+
+        if $b5 == false goto label4;
+
+        $r14 = new java.lang.StringBuilder;
+
+        specialinvoke $r14.<java.lang.StringBuilder: void <init>()>();
+
+        $r15 = virtualinvoke $r14.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("rowcount remaining=");
+
+        $r16 = virtualinvoke $r15.<java.lang.StringBuilder: java.lang.StringBuilder append(long)>(l8);
+
+        $r18 = virtualinvoke $r16.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(32);
+
+        $r17 = virtualinvoke r0.<org.h2.mvstore.db.MVTable: java.lang.String getName()>();
+
+        $r19 = virtualinvoke $r18.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r17);
+
+        $r20 = virtualinvoke $r19.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        $r21 = staticinvoke <org.h2.message.DbException: java.lang.RuntimeException getInternalError(java.lang.String)>($r20);
+
+        throw $r21;
+
+     label4:
+        return;
+    }
+
+    public void removeRow(org.h2.engine.SessionLocal, org.h2.result.Row)
+    {
+        java.lang.Throwable $r7, $r9;
+        long l0;
+        org.h2.message.DbException $r8;
+        org.h2.engine.SessionLocal r1;
+        org.h2.index.Index r10;
+        java.util.ArrayList $r3, $r4;
+        org.h2.mvstore.tx.Transaction r2;
+        org.h2.mvstore.db.MVTable r0;
+        int $i1, i2, $i4;
+        org.h2.result.Row r6;
+        java.lang.Object $r5;
+
+        r0 := @this: org.h2.mvstore.db.MVTable;
+
+        r1 := @parameter0: org.h2.engine.SessionLocal;
+
+        r6 := @parameter1: org.h2.result.Row;
+
+        specialinvoke r0.<org.h2.mvstore.db.MVTable: void syncLastModificationIdWithDatabase()>();
+
+        r2 = virtualinvoke r1.<org.h2.engine.SessionLocal: org.h2.mvstore.tx.Transaction getTransaction()>();
+
+        l0 = virtualinvoke r2.<org.h2.mvstore.tx.Transaction: long setSavepoint()>();
+
+     label1:
+        $r3 = r0.<org.h2.mvstore.db.MVTable: java.util.ArrayList indexes>;
+
+        $i1 = virtualinvoke $r3.<java.util.ArrayList: int size()>();
+
+        i2 = $i1 - 1;
+
+     label2:
+        if i2 < 0 goto label3;
+
+        $r4 = r0.<org.h2.mvstore.db.MVTable: java.util.ArrayList indexes>;
+
+        $r5 = virtualinvoke $r4.<java.util.ArrayList: java.lang.Object get(int)>(i2);
+
+        r10 = (org.h2.index.Index) $r5;
+
+        virtualinvoke r10.<org.h2.index.Index: void remove(org.h2.engine.SessionLocal,org.h2.result.Row)>(r1, r6);
+
+        $i4 = (int) -1;
+
+        i2 = i2 + $i4;
+
+        goto label2;
+
+     label3:
+        goto label9;
+
+     label4:
+        $r9 := @caughtexception;
+
+     label5:
+        virtualinvoke r2.<org.h2.mvstore.tx.Transaction: void rollbackToSavepoint(long)>(l0);
+
+     label6:
+        goto label8;
+
+     label7:
+        $r7 := @caughtexception;
+
+        virtualinvoke $r9.<java.lang.Throwable: void addSuppressed(java.lang.Throwable)>($r7);
+
+     label8:
+        $r8 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException convert(java.lang.Throwable)>($r9);
+
+        throw $r8;
+
+     label9:
+        specialinvoke r0.<org.h2.mvstore.db.MVTable: void analyzeIfRequired(org.h2.engine.SessionLocal)>(r1);
+
+        return;
+
+        catch java.lang.Throwable from label1 to label3 with label4;
+        catch java.lang.Throwable from label5 to label6 with label7;
+    }
+
+    public long truncate(org.h2.engine.SessionLocal)
+    {
+        long l0;
+        org.h2.engine.SessionLocal r1;
+        org.h2.index.Index r7;
+        java.util.ArrayList $r2, $r5;
+        org.h2.mvstore.db.MVTable r0;
+        java.util.concurrent.atomic.AtomicInteger $r3, $r4;
+        int $i1, $i2, i3, $i5;
+        java.lang.Object $r6;
+
+        r0 := @this: org.h2.mvstore.db.MVTable;
+
+        r1 := @parameter0: org.h2.engine.SessionLocal;
+
+        specialinvoke r0.<org.h2.mvstore.db.MVTable: void syncLastModificationIdWithDatabase()>();
+
+        l0 = virtualinvoke r0.<org.h2.mvstore.db.MVTable: long getRowCountApproximation(org.h2.engine.SessionLocal)>(r1);
+
+        $r2 = r0.<org.h2.mvstore.db.MVTable: java.util.ArrayList indexes>;
+
+        $i1 = virtualinvoke $r2.<java.util.ArrayList: int size()>();
+
+        i3 = $i1 - 1;
+
+     label1:
+        if i3 < 0 goto label2;
+
+        $r5 = r0.<org.h2.mvstore.db.MVTable: java.util.ArrayList indexes>;
+
+        $r6 = virtualinvoke $r5.<java.util.ArrayList: java.lang.Object get(int)>(i3);
+
+        r7 = (org.h2.index.Index) $r6;
+
+        virtualinvoke r7.<org.h2.index.Index: void truncate(org.h2.engine.SessionLocal)>(r1);
+
+        $i5 = (int) -1;
+
+        i3 = i3 + $i5;
+
+        goto label1;
+
+     label2:
+        $r3 = r0.<org.h2.mvstore.db.MVTable: java.util.concurrent.atomic.AtomicInteger changesUntilAnalyze>;
+
+        if $r3 == null goto label3;
+
+        $r4 = r0.<org.h2.mvstore.db.MVTable: java.util.concurrent.atomic.AtomicInteger changesUntilAnalyze>;
+
+        $i2 = r0.<org.h2.mvstore.db.MVTable: int nextAnalyze>;
+
+        virtualinvoke $r4.<java.util.concurrent.atomic.AtomicInteger: void set(int)>($i2);
+
+     label3:
+        return l0;
+    }
+
+    public void addRow(org.h2.engine.SessionLocal, org.h2.result.Row)
+    {
+        java.lang.Throwable $r6, $r8;
+        java.util.Iterator r9;
+        long l0;
+        org.h2.message.DbException $r7;
+        org.h2.engine.SessionLocal r1;
+        org.h2.index.Index r10;
+        java.util.ArrayList $r3;
+        org.h2.mvstore.tx.Transaction r2;
+        org.h2.mvstore.db.MVTable r0;
+        org.h2.result.Row r5;
+        java.lang.Object $r4;
+        boolean $z0;
+
+        r0 := @this: org.h2.mvstore.db.MVTable;
+
+        r1 := @parameter0: org.h2.engine.SessionLocal;
+
+        r5 := @parameter1: org.h2.result.Row;
+
+        specialinvoke r0.<org.h2.mvstore.db.MVTable: void syncLastModificationIdWithDatabase()>();
+
+        r2 = virtualinvoke r1.<org.h2.engine.SessionLocal: org.h2.mvstore.tx.Transaction getTransaction()>();
+
+        l0 = virtualinvoke r2.<org.h2.mvstore.tx.Transaction: long setSavepoint()>();
+
+     label1:
+        $r3 = r0.<org.h2.mvstore.db.MVTable: java.util.ArrayList indexes>;
+
+        r9 = virtualinvoke $r3.<java.util.ArrayList: java.util.Iterator iterator()>();
+
+     label2:
+        $z0 = interfaceinvoke r9.<java.util.Iterator: boolean hasNext()>();
+
+        if $z0 == false goto label3;
+
+        $r4 = interfaceinvoke r9.<java.util.Iterator: java.lang.Object next()>();
+
+        r10 = (org.h2.index.Index) $r4;
+
+        virtualinvoke r10.<org.h2.index.Index: void add(org.h2.engine.SessionLocal,org.h2.result.Row)>(r1, r5);
+
+        goto label2;
+
+     label3:
+        goto label9;
+
+     label4:
+        $r8 := @caughtexception;
+
+     label5:
+        virtualinvoke r2.<org.h2.mvstore.tx.Transaction: void rollbackToSavepoint(long)>(l0);
+
+     label6:
+        goto label8;
+
+     label7:
+        $r6 := @caughtexception;
+
+        virtualinvoke $r8.<java.lang.Throwable: void addSuppressed(java.lang.Throwable)>($r6);
+
+     label8:
+        $r7 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException convert(java.lang.Throwable)>($r8);
+
+        throw $r7;
+
+     label9:
+        specialinvoke r0.<org.h2.mvstore.db.MVTable: void analyzeIfRequired(org.h2.engine.SessionLocal)>(r1);
+
+        return;
+
+        catch java.lang.Throwable from label1 to label3 with label4;
+        catch java.lang.Throwable from label5 to label6 with label7;
+    }
+
+    public void updateRow(org.h2.engine.SessionLocal, org.h2.result.Row, org.h2.result.Row)
+    {
+        java.lang.Throwable $r7, $r9;
+        java.util.Iterator r10;
+        long $l0, l1;
+        org.h2.message.DbException $r8;
+        org.h2.engine.SessionLocal r3;
+        org.h2.index.Index r11;
+        java.util.ArrayList $r5;
+        org.h2.mvstore.tx.Transaction r4;
+        org.h2.mvstore.db.MVTable r2;
+        org.h2.result.Row r0, r1;
+        java.lang.Object $r6;
+        boolean $z0;
+
+        r2 := @this: org.h2.mvstore.db.MVTable;
+
+        r3 := @parameter0: org.h2.engine.SessionLocal;
+
+        r1 := @parameter1: org.h2.result.Row;
+
+        r0 := @parameter2: org.h2.result.Row;
+
+        $l0 = virtualinvoke r1.<org.h2.result.Row: long getKey()>();
+
+        virtualinvoke r0.<org.h2.result.Row: void setKey(long)>($l0);
+
+        specialinvoke r2.<org.h2.mvstore.db.MVTable: void syncLastModificationIdWithDatabase()>();
+
+        r4 = virtualinvoke r3.<org.h2.engine.SessionLocal: org.h2.mvstore.tx.Transaction getTransaction()>();
+
+        l1 = virtualinvoke r4.<org.h2.mvstore.tx.Transaction: long setSavepoint()>();
+
+     label1:
+        $r5 = r2.<org.h2.mvstore.db.MVTable: java.util.ArrayList indexes>;
+
+        r10 = virtualinvoke $r5.<java.util.ArrayList: java.util.Iterator iterator()>();
+
+     label2:
+        $z0 = interfaceinvoke r10.<java.util.Iterator: boolean hasNext()>();
+
+        if $z0 == false goto label3;
+
+        $r6 = interfaceinvoke r10.<java.util.Iterator: java.lang.Object next()>();
+
+        r11 = (org.h2.index.Index) $r6;
+
+        virtualinvoke r11.<org.h2.index.Index: void update(org.h2.engine.SessionLocal,org.h2.result.Row,org.h2.result.Row)>(r3, r1, r0);
+
+        goto label2;
+
+     label3:
+        goto label9;
+
+     label4:
+        $r9 := @caughtexception;
+
+     label5:
+        virtualinvoke r4.<org.h2.mvstore.tx.Transaction: void rollbackToSavepoint(long)>(l1);
+
+     label6:
+        goto label8;
+
+     label7:
+        $r7 := @caughtexception;
+
+        virtualinvoke $r9.<java.lang.Throwable: void addSuppressed(java.lang.Throwable)>($r7);
+
+     label8:
+        $r8 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException convert(java.lang.Throwable)>($r9);
+
+        throw $r8;
+
+     label9:
+        specialinvoke r2.<org.h2.mvstore.db.MVTable: void analyzeIfRequired(org.h2.engine.SessionLocal)>(r3);
+
+        return;
+
+        catch java.lang.Throwable from label1 to label3 with label4;
+        catch java.lang.Throwable from label5 to label6 with label7;
+    }
+
+    public org.h2.result.Row lockRow(org.h2.engine.SessionLocal, org.h2.result.Row)
+    {
+        org.h2.mvstore.db.MVTable r0;
+        org.h2.result.Row r2, r4;
+        org.h2.mvstore.db.MVPrimaryIndex $r3;
+        org.h2.engine.SessionLocal r1;
+        boolean $z0;
+
+        r0 := @this: org.h2.mvstore.db.MVTable;
+
+        r1 := @parameter0: org.h2.engine.SessionLocal;
+
+        r2 := @parameter1: org.h2.result.Row;
+
+        $r3 = r0.<org.h2.mvstore.db.MVTable: org.h2.mvstore.db.MVPrimaryIndex primaryIndex>;
+
+        r4 = virtualinvoke $r3.<org.h2.mvstore.db.MVPrimaryIndex: org.h2.result.Row lockRow(org.h2.engine.SessionLocal,org.h2.result.Row)>(r1, r2);
+
+        if r4 == null goto label1;
+
+        $z0 = virtualinvoke r2.<org.h2.result.Row: boolean hasSharedData(org.h2.result.Row)>(r4);
+
+        if $z0 != 0 goto label2;
+
+     label1:
+        specialinvoke r0.<org.h2.mvstore.db.MVTable: void syncLastModificationIdWithDatabase()>();
+
+     label2:
+        return r4;
+    }
+
+    private void analyzeIfRequired(org.h2.engine.SessionLocal)
+    {
+        org.h2.engine.SessionLocal r4;
+        org.h2.mvstore.db.MVTable r0;
+        java.util.concurrent.atomic.AtomicInteger $r1, $r2, $r3;
+        int $i0, $i1, $i2, $i3, $i4;
+
+        r0 := @this: org.h2.mvstore.db.MVTable;
+
+        r4 := @parameter0: org.h2.engine.SessionLocal;
+
+        $r1 = r0.<org.h2.mvstore.db.MVTable: java.util.concurrent.atomic.AtomicInteger changesUntilAnalyze>;
+
+        if $r1 == null goto label2;
+
+        $r2 = r0.<org.h2.mvstore.db.MVTable: java.util.concurrent.atomic.AtomicInteger changesUntilAnalyze>;
+
+        $i0 = virtualinvoke $r2.<java.util.concurrent.atomic.AtomicInteger: int decrementAndGet()>();
+
+        if $i0 != 0 goto label2;
+
+        $i1 = r0.<org.h2.mvstore.db.MVTable: int nextAnalyze>;
+
+        if $i1 > 1073741823 goto label1;
+
+        $i3 = r0.<org.h2.mvstore.db.MVTable: int nextAnalyze>;
+
+        $i4 = $i3 * 2;
+
+        r0.<org.h2.mvstore.db.MVTable: int nextAnalyze> = $i4;
+
+     label1:
+        $r3 = r0.<org.h2.mvstore.db.MVTable: java.util.concurrent.atomic.AtomicInteger changesUntilAnalyze>;
+
+        $i2 = r0.<org.h2.mvstore.db.MVTable: int nextAnalyze>;
+
+        virtualinvoke $r3.<java.util.concurrent.atomic.AtomicInteger: void set(int)>($i2);
+
+        virtualinvoke r4.<org.h2.engine.SessionLocal: void markTableForAnalyze(org.h2.table.Table)>(r0);
+
+     label2:
+        return;
+    }
+
+    public org.h2.index.Index getScanIndex(org.h2.engine.SessionLocal)
+    {
+        org.h2.mvstore.db.MVPrimaryIndex $r1;
+        org.h2.engine.SessionLocal r2;
+        org.h2.mvstore.db.MVTable r0;
+
+        r0 := @this: org.h2.mvstore.db.MVTable;
+
+        r2 := @parameter0: org.h2.engine.SessionLocal;
+
+        $r1 = r0.<org.h2.mvstore.db.MVTable: org.h2.mvstore.db.MVPrimaryIndex primaryIndex>;
+
+        return $r1;
+    }
+
+    public java.util.ArrayList getIndexes()
+    {
+        org.h2.mvstore.db.MVTable r0;
+        java.util.ArrayList $r1;
+
+        r0 := @this: org.h2.mvstore.db.MVTable;
+
+        $r1 = r0.<org.h2.mvstore.db.MVTable: java.util.ArrayList indexes>;
+
+        return $r1;
+    }
+
+    public long getMaxDataModificationId()
+    {
+        java.util.concurrent.atomic.AtomicLong $r1;
+        long $l0;
+        org.h2.mvstore.db.MVTable r0;
+
+        r0 := @this: org.h2.mvstore.db.MVTable;
+
+        $r1 = r0.<org.h2.mvstore.db.MVTable: java.util.concurrent.atomic.AtomicLong lastModificationId>;
+
+        $l0 = virtualinvoke $r1.<java.util.concurrent.atomic.AtomicLong: long get()>();
+
+        return $l0;
+    }
+
+    public void removeChildrenAndResources(org.h2.engine.SessionLocal)
+    {
+        org.h2.mvstore.db.MVPrimaryIndex $r4;
+        org.h2.index.Index r8;
+        java.util.ArrayList $r5, $r6, $r10, $r15;
+        org.h2.mvstore.db.MVTable r0;
+        org.h2.engine.Database $r1, $r11, $r12, $r14;
+        int $i0, $i1;
+        java.lang.String $r9;
+        boolean $z0;
+        org.h2.mvstore.db.Store $r2;
+        org.h2.engine.SessionLocal r3;
+        org.h2.store.LobStorageInterface $r13;
+        java.lang.Object $r7;
+
+        r0 := @this: org.h2.mvstore.db.MVTable;
+
+        r3 := @parameter0: org.h2.engine.SessionLocal;
+
+        $z0 = r0.<org.h2.mvstore.db.MVTable: boolean containsLargeObject>;
+
+        if $z0 == false goto label1;
+
+        virtualinvoke r0.<org.h2.mvstore.db.MVTable: long truncate(org.h2.engine.SessionLocal)>(r3);
+
+        $r12 = r0.<org.h2.mvstore.db.MVTable: org.h2.engine.Database database>;
+
+        $r13 = virtualinvoke $r12.<org.h2.engine.Database: org.h2.store.LobStorageInterface getLobStorage()>();
+
+        $i0 = virtualinvoke r0.<org.h2.mvstore.db.MVTable: int getId()>();
+
+        interfaceinvoke $r13.<org.h2.store.LobStorageInterface: void removeAllForTable(int)>($i0);
+
+        $r14 = r0.<org.h2.mvstore.db.MVTable: org.h2.engine.Database database>;
+
+        virtualinvoke $r14.<org.h2.engine.Database: boolean lockMeta(org.h2.engine.SessionLocal)>(r3);
+
+     label1:
+        $r1 = r0.<org.h2.mvstore.db.MVTable: org.h2.engine.Database database>;
+
+        $r2 = virtualinvoke $r1.<org.h2.engine.Database: org.h2.mvstore.db.Store getStore()>();
+
+        virtualinvoke $r2.<org.h2.mvstore.db.Store: void removeTable(org.h2.mvstore.db.MVTable)>(r0);
+
+        specialinvoke r0.<org.h2.table.TableBase: void removeChildrenAndResources(org.h2.engine.SessionLocal)>(r3);
+
+     label2:
+        $r15 = r0.<org.h2.mvstore.db.MVTable: java.util.ArrayList indexes>;
+
+        $i1 = virtualinvoke $r15.<java.util.ArrayList: int size()>();
+
+        if $i1 <= 1 goto label4;
+
+        $r6 = r0.<org.h2.mvstore.db.MVTable: java.util.ArrayList indexes>;
+
+        $r7 = virtualinvoke $r6.<java.util.ArrayList: java.lang.Object get(int)>(1);
+
+        r8 = (org.h2.index.Index) $r7;
+
+        virtualinvoke r8.<org.h2.index.Index: void remove(org.h2.engine.SessionLocal)>(r3);
+
+        $r9 = virtualinvoke r8.<org.h2.index.Index: java.lang.String getName()>();
+
+        if $r9 == null goto label3;
+
+        $r11 = r0.<org.h2.mvstore.db.MVTable: org.h2.engine.Database database>;
+
+        virtualinvoke $r11.<org.h2.engine.Database: void removeSchemaObject(org.h2.engine.SessionLocal,org.h2.schema.SchemaObject)>(r3, r8);
+
+     label3:
+        $r10 = r0.<org.h2.mvstore.db.MVTable: java.util.ArrayList indexes>;
+
+        virtualinvoke $r10.<java.util.ArrayList: boolean remove(java.lang.Object)>(r8);
+
+        goto label2;
+
+     label4:
+        $r4 = r0.<org.h2.mvstore.db.MVTable: org.h2.mvstore.db.MVPrimaryIndex primaryIndex>;
+
+        virtualinvoke $r4.<org.h2.mvstore.db.MVPrimaryIndex: void remove(org.h2.engine.SessionLocal)>(r3);
+
+        $r5 = r0.<org.h2.mvstore.db.MVTable: java.util.ArrayList indexes>;
+
+        virtualinvoke $r5.<java.util.ArrayList: void clear()>();
+
+        virtualinvoke r0.<org.h2.mvstore.db.MVTable: void close(org.h2.engine.SessionLocal)>(r3);
+
+        virtualinvoke r0.<org.h2.mvstore.db.MVTable: void invalidate()>();
+
+        return;
+    }
+
+    public long getRowCount(org.h2.engine.SessionLocal)
+    {
+        org.h2.mvstore.db.MVTable r0;
+        org.h2.mvstore.db.MVPrimaryIndex $r2;
+        long $l0;
+        org.h2.engine.SessionLocal r1;
+
+        r0 := @this: org.h2.mvstore.db.MVTable;
+
+        r1 := @parameter0: org.h2.engine.SessionLocal;
+
+        $r2 = r0.<org.h2.mvstore.db.MVTable: org.h2.mvstore.db.MVPrimaryIndex primaryIndex>;
+
+        $l0 = virtualinvoke $r2.<org.h2.mvstore.db.MVPrimaryIndex: long getRowCount(org.h2.engine.SessionLocal)>(r1);
+
+        return $l0;
+    }
+
+    public long getRowCountApproximation(org.h2.engine.SessionLocal)
+    {
+        org.h2.mvstore.db.MVTable r0;
+        org.h2.mvstore.db.MVPrimaryIndex $r2;
+        long $l0;
+        org.h2.engine.SessionLocal r1;
+
+        r0 := @this: org.h2.mvstore.db.MVTable;
+
+        r1 := @parameter0: org.h2.engine.SessionLocal;
+
+        $r2 = r0.<org.h2.mvstore.db.MVTable: org.h2.mvstore.db.MVPrimaryIndex primaryIndex>;
+
+        $l0 = virtualinvoke $r2.<org.h2.mvstore.db.MVPrimaryIndex: long getRowCountApproximation(org.h2.engine.SessionLocal)>(r1);
+
+        return $l0;
+    }
+
+    public long getDiskSpaceUsed()
+    {
+        org.h2.mvstore.db.MVPrimaryIndex $r1;
+        long $l0;
+        org.h2.mvstore.db.MVTable r0;
+
+        r0 := @this: org.h2.mvstore.db.MVTable;
+
+        $r1 = r0.<org.h2.mvstore.db.MVTable: org.h2.mvstore.db.MVPrimaryIndex primaryIndex>;
+
+        $l0 = virtualinvoke $r1.<org.h2.mvstore.db.MVPrimaryIndex: long getDiskSpaceUsed()>();
+
+        return $l0;
+    }
+
+    org.h2.mvstore.tx.Transaction getTransactionBegin()
+    {
+        org.h2.mvstore.tx.Transaction $r2;
+        org.h2.mvstore.tx.TransactionStore $r1;
+        org.h2.mvstore.db.MVTable r0;
+
+        r0 := @this: org.h2.mvstore.db.MVTable;
+
+        $r1 = r0.<org.h2.mvstore.db.MVTable: org.h2.mvstore.tx.TransactionStore transactionStore>;
+
+        $r2 = virtualinvoke $r1.<org.h2.mvstore.tx.TransactionStore: org.h2.mvstore.tx.Transaction begin()>();
+
+        return $r2;
+    }
+
+    public boolean isRowLockable()
+    {
+        org.h2.mvstore.db.MVTable r0;
+
+        r0 := @this: org.h2.mvstore.db.MVTable;
+
+        return 1;
+    }
+
+    public void commit()
+    {
+        org.h2.mvstore.db.MVTable r0;
+        org.h2.engine.Database $r1;
+
+        r0 := @this: org.h2.mvstore.db.MVTable;
+
+        $r1 = r0.<org.h2.mvstore.db.MVTable: org.h2.engine.Database database>;
+
+        if $r1 == null goto label1;
+
+        specialinvoke r0.<org.h2.mvstore.db.MVTable: void syncLastModificationIdWithDatabase()>();
+
+     label1:
+        return;
+    }
+
+    private void syncLastModificationIdWithDatabase()
+    {
+        long l0, $l2;
+        java.util.concurrent.atomic.AtomicLong $r2, $r3;
+        org.h2.mvstore.db.MVTable r0;
+        byte $b1;
+        org.h2.engine.Database $r1;
+        int $i3;
+        boolean $z0;
+
+        r0 := @this: org.h2.mvstore.db.MVTable;
+
+        $r1 = r0.<org.h2.mvstore.db.MVTable: org.h2.engine.Database database>;
+
+        l0 = virtualinvoke $r1.<org.h2.engine.Database: long getNextModificationDataId()>();
+
+     label1:
+        $r2 = r0.<org.h2.mvstore.db.MVTable: java.util.concurrent.atomic.AtomicLong lastModificationId>;
+
+        $l2 = virtualinvoke $r2.<java.util.concurrent.atomic.AtomicLong: long get()>();
+
+        $b1 = l0 cmp $l2;
+
+        $i3 = (int) $b1;
+
+        if $i3 <= 0 goto label2;
+
+        $r3 = r0.<org.h2.mvstore.db.MVTable: java.util.concurrent.atomic.AtomicLong lastModificationId>;
+
+        $z0 = virtualinvoke $r3.<java.util.concurrent.atomic.AtomicLong: boolean compareAndSet(long,long)>($l2, l0);
+
+        if $z0 == false goto label1;
+
+     label2:
+        return;
+    }
+
+    org.h2.message.DbException convertException(org.h2.mvstore.MVStoreException)
+    {
+        org.h2.mvstore.db.Store $r2;
+        org.h2.message.DbException $r3, $r6, $r9;
+        java.lang.String[] $r4, $r7;
+        org.h2.mvstore.MVStoreException r0;
+        org.h2.mvstore.db.MVTable r1;
+        int i0, $i2;
+        java.lang.String $r5, $r8;
+
+        r1 := @this: org.h2.mvstore.db.MVTable;
+
+        r0 := @parameter0: org.h2.mvstore.MVStoreException;
+
+        i0 = virtualinvoke r0.<org.h2.mvstore.MVStoreException: int getErrorCode()>();
+
+        if i0 != 101 goto label1;
+
+        $r7 = newarray (java.lang.String)[1];
+
+        $r8 = virtualinvoke r1.<org.h2.mvstore.db.MVTable: java.lang.String getName()>();
+
+        $r7[0] = $r8;
+
+        $r9 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException get(int,java.lang.Throwable,java.lang.String[])>(90131, r0, $r7);
+
+        throw $r9;
+
+     label1:
+        if i0 != 105 goto label2;
+
+        $r4 = newarray (java.lang.String)[1];
+
+        $r5 = virtualinvoke r1.<org.h2.mvstore.db.MVTable: java.lang.String getName()>();
+
+        $r4[0] = $r5;
+
+        $i2 = (int) 40001;
+
+        $r6 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException get(int,java.lang.Throwable,java.lang.String[])>($i2, r0, $r4);
+
+        throw $r6;
+
+     label2:
+        $r2 = r1.<org.h2.mvstore.db.MVTable: org.h2.mvstore.db.Store store>;
+
+        $r3 = virtualinvoke $r2.<org.h2.mvstore.db.Store: org.h2.message.DbException convertMVStoreException(org.h2.mvstore.MVStoreException)>(r0);
+
+        return $r3;
+    }
+
+    public int getMainIndexColumn()
+    {
+        int $i0;
+        org.h2.mvstore.db.MVPrimaryIndex $r1;
+        org.h2.mvstore.db.MVTable r0;
+
+        r0 := @this: org.h2.mvstore.db.MVTable;
+
+        $r1 = r0.<org.h2.mvstore.db.MVTable: org.h2.mvstore.db.MVPrimaryIndex primaryIndex>;
+
+        $i0 = virtualinvoke $r1.<org.h2.mvstore.db.MVPrimaryIndex: int getMainIndexColumn()>();
+
+        return $i0;
+    }
+
+    private static void addRowsToIndex(org.h2.engine.SessionLocal, java.util.ArrayList, org.h2.index.Index)
+    {
+        java.util.Iterator r2;
+        org.h2.result.Row r4;
+        java.lang.Object $r3;
+        org.h2.engine.SessionLocal r5;
+        org.h2.index.Index r1;
+        java.util.ArrayList r0;
+        boolean $z0;
+
+        r5 := @parameter0: org.h2.engine.SessionLocal;
+
+        r0 := @parameter1: java.util.ArrayList;
+
+        r1 := @parameter2: org.h2.index.Index;
+
+        staticinvoke <org.h2.mvstore.db.MVTable: void sortRows(java.util.ArrayList,org.h2.index.Index)>(r0, r1);
+
+        r2 = virtualinvoke r0.<java.util.ArrayList: java.util.Iterator iterator()>();
+
+     label1:
+        $z0 = interfaceinvoke r2.<java.util.Iterator: boolean hasNext()>();
+
+        if $z0 == false goto label2;
+
+        $r3 = interfaceinvoke r2.<java.util.Iterator: java.lang.Object next()>();
+
+        r4 = (org.h2.result.Row) $r3;
+
+        virtualinvoke r1.<org.h2.index.Index: void add(org.h2.engine.SessionLocal,org.h2.result.Row)>(r5, r4);
+
+        goto label1;
+
+     label2:
+        virtualinvoke r0.<java.util.ArrayList: void clear()>();
+
+        return;
+    }
+
+    private static java.lang.String getDeadlockDetails(java.util.ArrayList, int)
+    {
+        java.util.ArrayList r1;
+        org.h2.mvstore.db.MVTable $r24;
+        java.lang.Thread r7;
+        int i0;
+        java.lang.String $r3, $r10, $r13, $r16, $r23;
+        org.h2.table.Table r6, r22;
+        boolean $z0, $z1, $z2, z3;
+        java.util.Iterator r2, r20;
+        java.util.Set $r19;
+        org.h2.engine.SessionLocal r5, $r25;
+        java.lang.StringBuilder $r0, $r8, $r9, $r11, $r12, $r14, $r15, $r17, $r18;
+        java.lang.Object $r4, $r21;
+
+        r1 := @parameter0: java.util.ArrayList;
+
+        i0 := @parameter1: int;
+
+        $r0 = new java.lang.StringBuilder;
+
+        specialinvoke $r0.<java.lang.StringBuilder: void <init>()>();
+
+        r2 = virtualinvoke r1.<java.util.ArrayList: java.util.Iterator iterator()>();
+
+     label1:
+        $z0 = interfaceinvoke r2.<java.util.Iterator: boolean hasNext()>();
+
+        if $z0 == false goto label7;
+
+        $r4 = interfaceinvoke r2.<java.util.Iterator: java.lang.Object next()>();
+
+        r5 = (org.h2.engine.SessionLocal) $r4;
+
+        r6 = virtualinvoke r5.<org.h2.engine.SessionLocal: org.h2.table.Table getWaitForLock()>();
+
+        r7 = virtualinvoke r5.<org.h2.engine.SessionLocal: java.lang.Thread getWaitForLockThread()>();
+
+        $r8 = virtualinvoke $r0.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("\nSession ");
+
+        $r9 = virtualinvoke $r8.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.Object)>(r5);
+
+        $r11 = virtualinvoke $r9.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(" on thread ");
+
+        $r10 = virtualinvoke r7.<java.lang.Thread: java.lang.String getName()>();
+
+        $r12 = virtualinvoke $r11.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r10);
+
+        $r14 = virtualinvoke $r12.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(" is waiting to lock ");
+
+        $r13 = virtualinvoke r6.<org.h2.table.Table: java.lang.String toString()>();
+
+        $r15 = virtualinvoke $r14.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r13);
+
+        $r17 = virtualinvoke $r15.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(" (");
+
+        $r16 = staticinvoke <org.h2.mvstore.db.MVTable: java.lang.String lockTypeToString(int)>(i0);
+
+        $r18 = virtualinvoke $r17.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r16);
+
+        virtualinvoke $r18.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(") while locking ");
+
+        z3 = 0;
+
+        $r19 = virtualinvoke r5.<org.h2.engine.SessionLocal: java.util.Set getLocks()>();
+
+        r20 = interfaceinvoke $r19.<java.util.Set: java.util.Iterator iterator()>();
+
+     label2:
+        $z1 = interfaceinvoke r20.<java.util.Iterator: boolean hasNext()>();
+
+        if $z1 == false goto label6;
+
+        $r21 = interfaceinvoke r20.<java.util.Iterator: java.lang.Object next()>();
+
+        r22 = (org.h2.table.Table) $r21;
+
+        if z3 == false goto label3;
+
+        virtualinvoke $r0.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(", ");
+
+     label3:
+        z3 = 1;
+
+        $r23 = virtualinvoke r22.<org.h2.table.Table: java.lang.String toString()>();
+
+        virtualinvoke $r0.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r23);
+
+        $z2 = r22 instanceof org.h2.mvstore.db.MVTable;
+
+        if $z2 == false goto label5;
+
+        $r24 = (org.h2.mvstore.db.MVTable) r22;
+
+        $r25 = $r24.<org.h2.mvstore.db.MVTable: org.h2.engine.SessionLocal lockExclusiveSession>;
+
+        if $r25 != r5 goto label4;
+
+        virtualinvoke $r0.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(" (exclusive)");
+
+        goto label5;
+
+     label4:
+        virtualinvoke $r0.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(" (shared)");
+
+     label5:
+        goto label2;
+
+     label6:
+        virtualinvoke $r0.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(46);
+
+        goto label1;
+
+     label7:
+        $r3 = virtualinvoke $r0.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        return $r3;
+    }
+
+    private static java.lang.String lockTypeToString(int)
+    {
+        int i0;
+        java.lang.String $r0;
+
+        i0 := @parameter0: int;
+
+        if i0 != 0 goto label1;
+
+        $r0 = "shared read";
+
+        goto label3;
+
+     label1:
+        if i0 != 1 goto label2;
+
+        $r0 = "shared write";
+
+        goto label3;
+
+     label2:
+        $r0 = "exclusive";
+
+     label3:
+        return $r0;
+    }
+
+    private static void sortRows(java.util.ArrayList, org.h2.index.Index)
+    {
+        java.util.Comparator $r2;
+        org.h2.index.Index r1;
+        java.util.ArrayList r0;
+
+        r0 := @parameter0: java.util.ArrayList;
+
+        r1 := @parameter1: org.h2.index.Index;
+
+        virtualinvoke r1.<java.lang.Object: java.lang.Class getClass()>();
+
+        $r2 = staticinvoke <org.h2.mvstore.db.MVTable$compareRows__39: java.util.Comparator bootstrap$(org.h2.index.Index)>(r1);
+
+        virtualinvoke r0.<java.util.ArrayList: void sort(java.util.Comparator)>($r2);
+
+        return;
+    }
+
+    public boolean canDrop()
+    {
+        org.h2.mvstore.db.MVTable r0;
+
+        r0 := @this: org.h2.mvstore.db.MVTable;
+
+        return 1;
+    }
+
+    public boolean canGetRowCount(org.h2.engine.SessionLocal)
+    {
+        org.h2.engine.SessionLocal r1;
+        org.h2.mvstore.db.MVTable r0;
+
+        r0 := @this: org.h2.mvstore.db.MVTable;
+
+        r1 := @parameter0: org.h2.engine.SessionLocal;
+
+        return 1;
+    }
+
+    public boolean canTruncate()
+    {
+        java.util.Iterator r3;
+        org.h2.constraint.ConstraintReferential r8;
+        java.util.ArrayList r2;
+        org.h2.constraint.Constraint$Type $r6, $r7;
+        org.h2.mvstore.db.MVTable r0;
+        org.h2.engine.Database $r1;
+        java.lang.Object $r4;
+        org.h2.table.Table $r9;
+        org.h2.constraint.Constraint r5;
+        boolean $z0, $z1, $z2;
+
+        r0 := @this: org.h2.mvstore.db.MVTable;
+
+        $z0 = virtualinvoke r0.<org.h2.mvstore.db.MVTable: boolean getCheckForeignKeyConstraints()>();
+
+        if $z0 == false goto label4;
+
+        $r1 = r0.<org.h2.mvstore.db.MVTable: org.h2.engine.Database database>;
+
+        $z1 = virtualinvoke $r1.<org.h2.engine.Database: boolean getReferentialIntegrity()>();
+
+        if $z1 == false goto label4;
+
+        r2 = virtualinvoke r0.<org.h2.mvstore.db.MVTable: java.util.ArrayList getConstraints()>();
+
+        if r2 == null goto label4;
+
+        r3 = virtualinvoke r2.<java.util.ArrayList: java.util.Iterator iterator()>();
+
+     label1:
+        $z2 = interfaceinvoke r3.<java.util.Iterator: boolean hasNext()>();
+
+        if $z2 == false goto label4;
+
+        $r4 = interfaceinvoke r3.<java.util.Iterator: java.lang.Object next()>();
+
+        r5 = (org.h2.constraint.Constraint) $r4;
+
+        $r7 = virtualinvoke r5.<org.h2.constraint.Constraint: org.h2.constraint.Constraint$Type getConstraintType()>();
+
+        $r6 = <org.h2.constraint.Constraint$Type: org.h2.constraint.Constraint$Type REFERENTIAL>;
+
+        if $r7 == $r6 goto label2;
+
+        goto label1;
+
+     label2:
+        r8 = (org.h2.constraint.ConstraintReferential) r5;
+
+        $r9 = virtualinvoke r8.<org.h2.constraint.ConstraintReferential: org.h2.table.Table getRefTable()>();
+
+        if $r9 != r0 goto label3;
+
+        return 0;
+
+     label3:
+        goto label1;
+
+     label4:
+        return 1;
+    }
+
+    public java.util.ArrayList checkDeadlock(org.h2.engine.SessionLocal, org.h2.engine.SessionLocal, java.util.Set)
+    {
+        java.lang.Throwable $r11;
+        java.util.ArrayList $r8, r14;
+        java.util.HashSet $r9;
+        org.h2.mvstore.db.MVTable r0;
+        org.h2.table.Table r6, r16;
+        boolean $z0, $z1;
+        java.util.Iterator $r10;
+        java.util.concurrent.ConcurrentHashMap $r3;
+        java.util.Set r13;
+        org.h2.engine.SessionLocal r2, $r7, r12, r15;
+        java.util.concurrent.ConcurrentHashMap$KeySetView $r4;
+        java.lang.Class $r1;
+        java.lang.Object $r5;
+
+        r0 := @this: org.h2.mvstore.db.MVTable;
+
+        r2 := @parameter0: org.h2.engine.SessionLocal;
+
+        r12 := @parameter1: org.h2.engine.SessionLocal;
+
+        r13 := @parameter2: java.util.Set;
+
+        $r1 = virtualinvoke r0.<java.lang.Object: java.lang.Class getClass()>();
+
+        entermonitor $r1;
+
+     label01:
+        if r12 != null goto label02;
+
+        r12 = r2;
+
+        $r9 = new java.util.HashSet;
+
+        specialinvoke $r9.<java.util.HashSet: void <init>()>();
+
+        r13 = $r9;
+
+        goto label06;
+
+     label02:
+        if r12 != r2 goto label04;
+
+        $r8 = new java.util.ArrayList;
+
+        specialinvoke $r8.<java.util.ArrayList: void <init>(int)>(0);
+
+        exitmonitor $r1;
+
+     label03:
+        return $r8;
+
+     label04:
+        $z0 = interfaceinvoke r13.<java.util.Set: boolean contains(java.lang.Object)>(r2);
+
+        if $z0 == false goto label06;
+
+        exitmonitor $r1;
+
+     label05:
+        return null;
+
+     label06:
+        interfaceinvoke r13.<java.util.Set: boolean add(java.lang.Object)>(r2);
+
+        r14 = null;
+
+        $r3 = r0.<org.h2.mvstore.db.MVTable: java.util.concurrent.ConcurrentHashMap lockSharedSessions>;
+
+        $r4 = virtualinvoke $r3.<java.util.concurrent.ConcurrentHashMap: java.util.concurrent.ConcurrentHashMap$KeySetView keySet()>();
+
+        $r10 = virtualinvoke $r4.<java.util.concurrent.ConcurrentHashMap$KeySetView: java.util.Iterator iterator()>();
+
+     label07:
+        $z1 = interfaceinvoke $r10.<java.util.Iterator: boolean hasNext()>();
+
+        if $z1 == false goto label10;
+
+        $r5 = interfaceinvoke $r10.<java.util.Iterator: java.lang.Object next()>();
+
+        r15 = (org.h2.engine.SessionLocal) $r5;
+
+        if r15 != r2 goto label08;
+
+        goto label07;
+
+     label08:
+        r6 = virtualinvoke r15.<org.h2.engine.SessionLocal: org.h2.table.Table getWaitForLock()>();
+
+        if r6 == null goto label09;
+
+        r14 = virtualinvoke r6.<org.h2.table.Table: java.util.ArrayList checkDeadlock(org.h2.engine.SessionLocal,org.h2.engine.SessionLocal,java.util.Set)>(r15, r12, r13);
+
+        if r14 == null goto label09;
+
+        virtualinvoke r14.<java.util.ArrayList: boolean add(java.lang.Object)>(r2);
+
+        goto label10;
+
+     label09:
+        goto label07;
+
+     label10:
+        $r7 = r0.<org.h2.mvstore.db.MVTable: org.h2.engine.SessionLocal lockExclusiveSession>;
+
+        if r14 != null goto label11;
+
+        if $r7 == null goto label11;
+
+        r16 = virtualinvoke $r7.<org.h2.engine.SessionLocal: org.h2.table.Table getWaitForLock()>();
+
+        if r16 == null goto label11;
+
+        r14 = virtualinvoke r16.<org.h2.table.Table: java.util.ArrayList checkDeadlock(org.h2.engine.SessionLocal,org.h2.engine.SessionLocal,java.util.Set)>($r7, r12, r13);
+
+        if r14 == null goto label11;
+
+        virtualinvoke r14.<java.util.ArrayList: boolean add(java.lang.Object)>(r2);
+
+     label11:
+        exitmonitor $r1;
+
+     label12:
+        return r14;
+
+     label13:
+        $r11 := @caughtexception;
+
+        exitmonitor $r1;
+
+     label14:
+        throw $r11;
+
+        catch java.lang.Throwable from label01 to label03 with label13;
+        catch java.lang.Throwable from label04 to label05 with label13;
+        catch java.lang.Throwable from label06 to label12 with label13;
+        catch java.lang.Throwable from label13 to label14 with label13;
+    }
+
+    public void checkSupportAlter()
+    {
+        org.h2.mvstore.db.MVTable r0;
+
+        r0 := @this: org.h2.mvstore.db.MVTable;
+
+        return;
+    }
+
+    public boolean getContainsLargeObject()
+    {
+        org.h2.mvstore.db.MVTable r0;
+        boolean $z0;
+
+        r0 := @this: org.h2.mvstore.db.MVTable;
+
+        $z0 = r0.<org.h2.mvstore.db.MVTable: boolean containsLargeObject>;
+
+        return $z0;
+    }
+
+    public org.h2.table.Column getRowIdColumn()
+    {
+        org.h2.value.TypeInfo $r4;
+        org.h2.table.Column $r1, $r2, $r5, $r6, $r7;
+        org.h2.mvstore.db.MVTable r0;
+        int $i1;
+
+        r0 := @this: org.h2.mvstore.db.MVTable;
+
+        $r1 = r0.<org.h2.mvstore.db.MVTable: org.h2.table.Column rowIdColumn>;
+
+        if $r1 != null goto label1;
+
+        $r7 = new org.h2.table.Column;
+
+        $r4 = <org.h2.value.TypeInfo: org.h2.value.TypeInfo TYPE_BIGINT>;
+
+        $i1 = (int) -1;
+
+        specialinvoke $r7.<org.h2.table.Column: void <init>(java.lang.String,org.h2.value.TypeInfo,org.h2.table.Table,int)>("_ROWID_", $r4, r0, $i1);
+
+        r0.<org.h2.mvstore.db.MVTable: org.h2.table.Column rowIdColumn> = $r7;
+
+        $r5 = r0.<org.h2.mvstore.db.MVTable: org.h2.table.Column rowIdColumn>;
+
+        virtualinvoke $r5.<org.h2.table.Column: void setRowId(boolean)>(1);
+
+        $r6 = r0.<org.h2.mvstore.db.MVTable: org.h2.table.Column rowIdColumn>;
+
+        virtualinvoke $r6.<org.h2.table.Column: void setNullable(boolean)>(0);
+
+     label1:
+        $r2 = r0.<org.h2.mvstore.db.MVTable: org.h2.table.Column rowIdColumn>;
+
+        return $r2;
+    }
+
+    public org.h2.table.TableType getTableType()
+    {
+        org.h2.mvstore.db.MVTable r1;
+        org.h2.table.TableType $r0;
+
+        r1 := @this: org.h2.mvstore.db.MVTable;
+
+        $r0 = <org.h2.table.TableType: org.h2.table.TableType TABLE>;
+
+        return $r0;
+    }
+
+    public boolean isDeterministic()
+    {
+        org.h2.mvstore.db.MVTable r0;
+
+        r0 := @this: org.h2.mvstore.db.MVTable;
+
+        return 1;
+    }
+
+    public boolean isLockedExclusively()
+    {
+        org.h2.engine.SessionLocal $r1;
+        org.h2.mvstore.db.MVTable r0;
+        boolean $z0;
+
+        r0 := @this: org.h2.mvstore.db.MVTable;
+
+        $r1 = r0.<org.h2.mvstore.db.MVTable: org.h2.engine.SessionLocal lockExclusiveSession>;
+
+        if $r1 == null goto label1;
+
+        $z0 = 1;
+
+        goto label2;
+
+     label1:
+        $z0 = 0;
+
+     label2:
+        return $z0;
+    }
+
+    public boolean isLockedExclusivelyBy(org.h2.engine.SessionLocal)
+    {
+        org.h2.mvstore.db.MVTable r0;
+        org.h2.engine.SessionLocal r1, $r2;
+        boolean $z0;
+
+        r0 := @this: org.h2.mvstore.db.MVTable;
+
+        r1 := @parameter0: org.h2.engine.SessionLocal;
+
+        $r2 = r0.<org.h2.mvstore.db.MVTable: org.h2.engine.SessionLocal lockExclusiveSession>;
+
+        if $r2 != r1 goto label1;
+
+        $z0 = 1;
+
+        goto label2;
+
+     label1:
+        $z0 = 0;
+
+     label2:
+        return $z0;
+    }
+
+    protected void invalidate()
+    {
+        org.h2.mvstore.db.MVTable r0;
+
+        r0 := @this: org.h2.mvstore.db.MVTable;
+
+        specialinvoke r0.<org.h2.table.TableBase: void invalidate()>();
+
+        r0.<org.h2.mvstore.db.MVTable: org.h2.engine.SessionLocal lockExclusiveSession> = null;
+
+        return;
+    }
+
+    public java.lang.String toString()
+    {
+        java.lang.String $r1;
+        org.h2.mvstore.db.MVTable r0;
+
+        r0 := @this: org.h2.mvstore.db.MVTable;
+
+        $r1 = virtualinvoke r0.<org.h2.mvstore.db.MVTable: java.lang.String getTraceSQL()>();
+
+        return $r1;
+    }
+
+    private static org.h2.table.IndexColumn[] prepareColumns(org.h2.engine.Database, org.h2.table.IndexColumn[], org.h2.index.IndexType)
+    {
+        org.h2.message.DbException $r9;
+        org.h2.table.Column $r5, $r7, r13;
+        org.h2.index.IndexType r0;
+        org.h2.engine.Database r2;
+        int i0, $i1, $i2, i3, i4, i5, i6, i7, i8, i9;
+        java.lang.String $r4, $r8;
+        boolean $z0, $z1, $z2;
+        org.h2.mode.DefaultNullOrdering r16;
+        org.h2.table.IndexColumn[] r10, r11, r14;
+        org.h2.table.IndexColumn $r3, $r6, r12, r15, r17;
+        java.lang.Object $r1;
+
+        r2 := @parameter0: org.h2.engine.Database;
+
+        r10 := @parameter1: org.h2.table.IndexColumn[];
+
+        r0 := @parameter2: org.h2.index.IndexType;
+
+        $z0 = virtualinvoke r0.<org.h2.index.IndexType: boolean isPrimaryKey()>();
+
+        if $z0 == false goto label06;
+
+        r11 = r10;
+
+        i3 = lengthof r10;
+
+        i4 = 0;
+
+     label01:
+        if i4 >= i3 goto label03;
+
+        r12 = r11[i4];
+
+        r13 = r12.<org.h2.table.IndexColumn: org.h2.table.Column column>;
+
+        $z2 = virtualinvoke r13.<org.h2.table.Column: boolean isNullable()>();
+
+        if $z2 == false goto label02;
+
+        $r8 = virtualinvoke r13.<org.h2.table.Column: java.lang.String getName()>();
+
+        $r9 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException get(int,java.lang.String)>(90023, $r8);
+
+        throw $r9;
+
+     label02:
+        i4 = i4 + 1;
+
+        goto label01;
+
+     label03:
+        r14 = r10;
+
+        i5 = lengthof r10;
+
+        i6 = 0;
+
+     label04:
+        if i6 >= i5 goto label05;
+
+        r15 = r14[i6];
+
+        $r7 = r15.<org.h2.table.IndexColumn: org.h2.table.Column column>;
+
+        virtualinvoke $r7.<org.h2.table.Column: void setPrimaryKey(boolean)>(1);
+
+        i6 = i6 + 1;
+
+        goto label04;
+
+     label05:
+        goto label11;
+
+     label06:
+        $z1 = virtualinvoke r0.<org.h2.index.IndexType: boolean isSpatial()>();
+
+        if $z1 != 0 goto label11;
+
+        i7 = 0;
+
+        i8 = lengthof r10;
+
+     label07:
+        if i7 >= i8 goto label08;
+
+        $r6 = r10[i7];
+
+        $i1 = $r6.<org.h2.table.IndexColumn: int sortType>;
+
+        $i2 = $i1 & 6;
+
+        if $i2 == false goto label08;
+
+        i7 = i7 + 1;
+
+        goto label07;
+
+     label08:
+        if i7 == i8 goto label11;
+
+        $r1 = virtualinvoke r10.<java.lang.Object: java.lang.Object clone()>();
+
+        r10 = (org.h2.table.IndexColumn[]) $r1;
+
+        r16 = virtualinvoke r2.<org.h2.engine.Database: org.h2.mode.DefaultNullOrdering getDefaultNullOrdering()>();
+
+     label09:
+        if i7 >= i8 goto label11;
+
+        r17 = r10[i7];
+
+        i9 = r17.<org.h2.table.IndexColumn: int sortType>;
+
+        i0 = virtualinvoke r16.<org.h2.mode.DefaultNullOrdering: int addExplicitNullOrdering(int)>(i9);
+
+        if i0 == i9 goto label10;
+
+        $r3 = new org.h2.table.IndexColumn;
+
+        $r4 = r17.<org.h2.table.IndexColumn: java.lang.String columnName>;
+
+        specialinvoke $r3.<org.h2.table.IndexColumn: void <init>(java.lang.String,int)>($r4, i0);
+
+        $r5 = r17.<org.h2.table.IndexColumn: org.h2.table.Column column>;
+
+        $r3.<org.h2.table.IndexColumn: org.h2.table.Column column> = $r5;
+
+        r10[i7] = $r3;
+
+     label10:
+        i7 = i7 + 1;
+
+        goto label09;
+
+     label11:
+        return r10;
+    }
+
+    static void <clinit>()
+    {
+        org.h2.util.DebuggingThreadLocal $r0, $r1, $r2;
+        boolean $z0;
+
+        <org.h2.mvstore.db.MVTable: java.lang.String NO_EXTRA_INFO> = "";
+
+        $z0 = <org.h2.engine.SysProperties: boolean THREAD_DEADLOCK_DETECTOR>;
+
+        if $z0 == false goto label1;
+
+        $r0 = new org.h2.util.DebuggingThreadLocal;
+
+        specialinvoke $r0.<org.h2.util.DebuggingThreadLocal: void <init>()>();
+
+        <org.h2.mvstore.db.MVTable: org.h2.util.DebuggingThreadLocal WAITING_FOR_LOCK> = $r0;
+
+        $r1 = new org.h2.util.DebuggingThreadLocal;
+
+        specialinvoke $r1.<org.h2.util.DebuggingThreadLocal: void <init>()>();
+
+        <org.h2.mvstore.db.MVTable: org.h2.util.DebuggingThreadLocal EXCLUSIVE_LOCKS> = $r1;
+
+        $r2 = new org.h2.util.DebuggingThreadLocal;
+
+        specialinvoke $r2.<org.h2.util.DebuggingThreadLocal: void <init>()>();
+
+        <org.h2.mvstore.db.MVTable: org.h2.util.DebuggingThreadLocal SHARED_LOCKS> = $r2;
+
+        goto label2;
+
+     label1:
+        <org.h2.mvstore.db.MVTable: org.h2.util.DebuggingThreadLocal WAITING_FOR_LOCK> = null;
+
+        <org.h2.mvstore.db.MVTable: org.h2.util.DebuggingThreadLocal EXCLUSIVE_LOCKS> = null;
+
+        <org.h2.mvstore.db.MVTable: org.h2.util.DebuggingThreadLocal SHARED_LOCKS> = null;
+
+     label2:
+        return;
+    }
+}

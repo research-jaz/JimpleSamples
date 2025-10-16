@@ -1,0 +1,225 @@
+public class org.hibernate.event.internal.DefaultAutoFlushEventListener extends org.hibernate.event.internal.AbstractFlushingEventListener implements org.hibernate.event.spi.AutoFlushEventListener
+{
+    private static final org.hibernate.internal.CoreMessageLogger LOG;
+
+    public void <init>()
+    {
+        org.hibernate.event.internal.DefaultAutoFlushEventListener r0;
+
+        r0 := @this: org.hibernate.event.internal.DefaultAutoFlushEventListener;
+
+        specialinvoke r0.<org.hibernate.event.internal.AbstractFlushingEventListener: void <init>()>();
+
+        return;
+    }
+
+    public void onAutoFlush(org.hibernate.event.spi.AutoFlushEvent) throws org.hibernate.HibernateException
+    {
+        java.lang.Throwable $r9;
+        org.hibernate.internal.CoreMessageLogger $r5, $r6;
+        org.hibernate.event.internal.DefaultAutoFlushEventListener r3;
+        org.hibernate.event.spi.EventSource r1;
+        org.hibernate.engine.spi.SessionEventListenerManager r2;
+        int i0, $i1, $i2, $i3, $i4;
+        org.hibernate.engine.spi.SessionFactoryImplementor $r7;
+        boolean $z0, $z1, $z2;
+        org.hibernate.engine.spi.ActionQueue r4;
+        org.hibernate.stat.spi.StatisticsImplementor r8;
+        org.hibernate.event.spi.AutoFlushEvent r0;
+
+        r3 := @this: org.hibernate.event.internal.DefaultAutoFlushEventListener;
+
+        r0 := @parameter0: org.hibernate.event.spi.AutoFlushEvent;
+
+        r1 = virtualinvoke r0.<org.hibernate.event.spi.AutoFlushEvent: org.hibernate.event.spi.EventSource getSession()>();
+
+        r2 = interfaceinvoke r1.<org.hibernate.event.spi.EventSource: org.hibernate.engine.spi.SessionEventListenerManager getEventListenerManager()>();
+
+     label1:
+        interfaceinvoke r2.<org.hibernate.engine.spi.SessionEventListenerManager: void partialFlushStart()>();
+
+        $z0 = specialinvoke r3.<org.hibernate.event.internal.DefaultAutoFlushEventListener: boolean flushMightBeNeeded(org.hibernate.event.spi.EventSource)>(r1);
+
+        if $z0 == false goto label4;
+
+        r4 = interfaceinvoke r1.<org.hibernate.event.spi.EventSource: org.hibernate.engine.spi.ActionQueue getActionQueue()>();
+
+        i0 = virtualinvoke r4.<org.hibernate.engine.spi.ActionQueue: int numberOfCollectionRemovals()>();
+
+        virtualinvoke r3.<org.hibernate.event.internal.DefaultAutoFlushEventListener: void flushEverythingToExecutions(org.hibernate.event.spi.FlushEvent)>(r0);
+
+        $z1 = specialinvoke r3.<org.hibernate.event.internal.DefaultAutoFlushEventListener: boolean flushIsReallyNeeded(org.hibernate.event.spi.AutoFlushEvent,org.hibernate.event.spi.EventSource)>(r0, r1);
+
+        if $z1 == false goto label3;
+
+        $r6 = <org.hibernate.event.internal.DefaultAutoFlushEventListener: org.hibernate.internal.CoreMessageLogger LOG>;
+
+        interfaceinvoke $r6.<org.hibernate.internal.CoreMessageLogger: void trace(java.lang.Object)>("Need to execute flush");
+
+        virtualinvoke r0.<org.hibernate.event.spi.AutoFlushEvent: void setFlushRequired(boolean)>(1);
+
+        virtualinvoke r3.<org.hibernate.event.internal.DefaultAutoFlushEventListener: void performExecutions(org.hibernate.event.spi.EventSource)>(r1);
+
+        virtualinvoke r3.<org.hibernate.event.internal.DefaultAutoFlushEventListener: void postFlush(org.hibernate.engine.spi.SessionImplementor)>(r1);
+
+        virtualinvoke r3.<org.hibernate.event.internal.DefaultAutoFlushEventListener: void postPostFlush(org.hibernate.engine.spi.SessionImplementor)>(r1);
+
+        $r7 = interfaceinvoke r1.<org.hibernate.event.spi.EventSource: org.hibernate.engine.spi.SessionFactoryImplementor getFactory()>();
+
+        r8 = interfaceinvoke $r7.<org.hibernate.engine.spi.SessionFactoryImplementor: org.hibernate.stat.spi.StatisticsImplementor getStatistics()>();
+
+        $z2 = interfaceinvoke r8.<org.hibernate.stat.spi.StatisticsImplementor: boolean isStatisticsEnabled()>();
+
+        if $z2 == false goto label2;
+
+        interfaceinvoke r8.<org.hibernate.stat.spi.StatisticsImplementor: void flush()>();
+
+     label2:
+        goto label4;
+
+     label3:
+        $r5 = <org.hibernate.event.internal.DefaultAutoFlushEventListener: org.hibernate.internal.CoreMessageLogger LOG>;
+
+        interfaceinvoke $r5.<org.hibernate.internal.CoreMessageLogger: void trace(java.lang.Object)>("Don\'t need to execute flush");
+
+        virtualinvoke r0.<org.hibernate.event.spi.AutoFlushEvent: void setFlushRequired(boolean)>(0);
+
+        virtualinvoke r4.<org.hibernate.engine.spi.ActionQueue: void clearFromFlushNeededCheck(int)>(i0);
+
+     label4:
+        $i3 = virtualinvoke r0.<org.hibernate.event.spi.AutoFlushEvent: int getNumberOfEntitiesProcessed()>();
+
+        $i4 = virtualinvoke r0.<org.hibernate.event.spi.AutoFlushEvent: int getNumberOfEntitiesProcessed()>();
+
+        interfaceinvoke r2.<org.hibernate.engine.spi.SessionEventListenerManager: void partialFlushEnd(int,int)>($i3, $i4);
+
+        goto label7;
+
+     label5:
+        $r9 := @caughtexception;
+
+     label6:
+        $i2 = virtualinvoke r0.<org.hibernate.event.spi.AutoFlushEvent: int getNumberOfEntitiesProcessed()>();
+
+        $i1 = virtualinvoke r0.<org.hibernate.event.spi.AutoFlushEvent: int getNumberOfEntitiesProcessed()>();
+
+        interfaceinvoke r2.<org.hibernate.engine.spi.SessionEventListenerManager: void partialFlushEnd(int,int)>($i2, $i1);
+
+        throw $r9;
+
+     label7:
+        return;
+
+        catch java.lang.Throwable from label1 to label4 with label5;
+        catch java.lang.Throwable from label5 to label6 with label5;
+    }
+
+    private boolean flushIsReallyNeeded(org.hibernate.event.spi.AutoFlushEvent, org.hibernate.event.spi.EventSource)
+    {
+        org.hibernate.event.internal.DefaultAutoFlushEventListener r6;
+        org.hibernate.event.spi.EventSource r0;
+        java.util.Set $r4;
+        org.hibernate.FlushMode $r1, $r2;
+        org.hibernate.event.spi.AutoFlushEvent r3;
+        org.hibernate.engine.spi.ActionQueue $r5;
+        boolean $z0, $z1;
+
+        r6 := @this: org.hibernate.event.internal.DefaultAutoFlushEventListener;
+
+        r3 := @parameter0: org.hibernate.event.spi.AutoFlushEvent;
+
+        r0 := @parameter1: org.hibernate.event.spi.EventSource;
+
+        $r2 = interfaceinvoke r0.<org.hibernate.event.spi.EventSource: org.hibernate.FlushMode getHibernateFlushMode()>();
+
+        $r1 = <org.hibernate.FlushMode: org.hibernate.FlushMode ALWAYS>;
+
+        if $r2 == $r1 goto label1;
+
+        $r5 = interfaceinvoke r0.<org.hibernate.event.spi.EventSource: org.hibernate.engine.spi.ActionQueue getActionQueue()>();
+
+        $r4 = virtualinvoke r3.<org.hibernate.event.spi.AutoFlushEvent: java.util.Set getQuerySpaces()>();
+
+        $z0 = virtualinvoke $r5.<org.hibernate.engine.spi.ActionQueue: boolean areTablesToBeUpdated(java.util.Set)>($r4);
+
+        if $z0 == false goto label2;
+
+     label1:
+        $z1 = 1;
+
+        goto label3;
+
+     label2:
+        $z1 = 0;
+
+     label3:
+        return $z1;
+    }
+
+    private boolean flushMightBeNeeded(org.hibernate.event.spi.EventSource)
+    {
+        org.hibernate.event.internal.DefaultAutoFlushEventListener r4;
+        org.hibernate.event.spi.EventSource r0;
+        org.hibernate.FlushMode $r2, $r3;
+        org.hibernate.engine.spi.PersistenceContext r1;
+        int $i0, $i1, $i2;
+        boolean $z0, $z1;
+
+        r4 := @this: org.hibernate.event.internal.DefaultAutoFlushEventListener;
+
+        r0 := @parameter0: org.hibernate.event.spi.EventSource;
+
+        r1 = interfaceinvoke r0.<org.hibernate.event.spi.EventSource: org.hibernate.engine.spi.PersistenceContext getPersistenceContextInternal()>();
+
+        $r3 = interfaceinvoke r0.<org.hibernate.event.spi.EventSource: org.hibernate.FlushMode getHibernateFlushMode()>();
+
+        $r2 = <org.hibernate.FlushMode: org.hibernate.FlushMode AUTO>;
+
+        $z0 = virtualinvoke $r3.<org.hibernate.FlushMode: boolean lessThan(org.hibernate.FlushMode)>($r2);
+
+        if $z0 != 0 goto label2;
+
+        $i0 = interfaceinvoke r0.<org.hibernate.event.spi.EventSource: int getDontFlushFromFind()>();
+
+        if $i0 != 0 goto label2;
+
+        $i1 = interfaceinvoke r1.<org.hibernate.engine.spi.PersistenceContext: int getNumberOfManagedEntities()>();
+
+        if $i1 > 0 goto label1;
+
+        $i2 = interfaceinvoke r1.<org.hibernate.engine.spi.PersistenceContext: int getCollectionEntriesSize()>();
+
+        if $i2 <= 0 goto label2;
+
+     label1:
+        $z1 = 1;
+
+        goto label3;
+
+     label2:
+        $z1 = 0;
+
+     label3:
+        return $z1;
+    }
+
+    static void <clinit>()
+    {
+        org.hibernate.internal.CoreMessageLogger $r3;
+        java.lang.Class $r0;
+        java.lang.Object $r2;
+        java.lang.String $r1;
+
+        $r0 = class "Lorg/hibernate/event/internal/DefaultAutoFlushEventListener;";
+
+        $r1 = virtualinvoke $r0.<java.lang.Class: java.lang.String getName()>();
+
+        $r2 = staticinvoke <org.jboss.logging.Logger: java.lang.Object getMessageLogger(java.lang.Class,java.lang.String)>(class "Lorg/hibernate/internal/CoreMessageLogger;", $r1);
+
+        $r3 = (org.hibernate.internal.CoreMessageLogger) $r2;
+
+        <org.hibernate.event.internal.DefaultAutoFlushEventListener: org.hibernate.internal.CoreMessageLogger LOG> = $r3;
+
+        return;
+    }
+}

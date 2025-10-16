@@ -1,0 +1,299 @@
+class org.postgresql.hostchooser.MultiHostChooser extends java.lang.Object implements org.postgresql.hostchooser.HostChooser
+{
+    private org.postgresql.util.HostSpec[] hostSpecs;
+    private final org.postgresql.hostchooser.HostRequirement targetServerType;
+    private int hostRecheckTime;
+    private boolean loadBalance;
+
+    void <init>(org.postgresql.util.HostSpec[], org.postgresql.hostchooser.HostRequirement, java.util.Properties)
+    {
+        java.util.Properties r3;
+        org.postgresql.hostchooser.HostRequirement r2;
+        org.postgresql.util.HostSpec[] r1;
+        java.lang.RuntimeException $r7;
+        org.postgresql.PGProperty $r4, $r5;
+        org.postgresql.util.PSQLException $r6;
+        org.postgresql.hostchooser.MultiHostChooser r0;
+        int $i0, $i1;
+        boolean $z0;
+
+        r0 := @this: org.postgresql.hostchooser.MultiHostChooser;
+
+        r1 := @parameter0: org.postgresql.util.HostSpec[];
+
+        r2 := @parameter1: org.postgresql.hostchooser.HostRequirement;
+
+        r3 := @parameter2: java.util.Properties;
+
+        specialinvoke r0.<java.lang.Object: void <init>()>();
+
+        r0.<org.postgresql.hostchooser.MultiHostChooser: org.postgresql.util.HostSpec[] hostSpecs> = r1;
+
+        r0.<org.postgresql.hostchooser.MultiHostChooser: org.postgresql.hostchooser.HostRequirement targetServerType> = r2;
+
+     label1:
+        $r4 = <org.postgresql.PGProperty: org.postgresql.PGProperty HOST_RECHECK_SECONDS>;
+
+        $i0 = virtualinvoke $r4.<org.postgresql.PGProperty: int getInt(java.util.Properties)>(r3);
+
+        $i1 = $i0 * 1000;
+
+        r0.<org.postgresql.hostchooser.MultiHostChooser: int hostRecheckTime> = $i1;
+
+        $r5 = <org.postgresql.PGProperty: org.postgresql.PGProperty LOAD_BALANCE_HOSTS>;
+
+        $z0 = virtualinvoke $r5.<org.postgresql.PGProperty: boolean getBoolean(java.util.Properties)>(r3);
+
+        r0.<org.postgresql.hostchooser.MultiHostChooser: boolean loadBalance> = $z0;
+
+     label2:
+        goto label4;
+
+     label3:
+        $r6 := @caughtexception;
+
+        $r7 = new java.lang.RuntimeException;
+
+        specialinvoke $r7.<java.lang.RuntimeException: void <init>(java.lang.Throwable)>($r6);
+
+        throw $r7;
+
+     label4:
+        return;
+
+        catch org.postgresql.util.PSQLException from label1 to label2 with label3;
+    }
+
+    public java.util.Iterator iterator()
+    {
+        java.util.Iterator r5;
+        org.postgresql.hostchooser.HostRequirement $r2;
+        org.postgresql.util.HostSpec[] $r1;
+        java.util.ArrayList $r4;
+        java.util.List $r3, r6;
+        org.postgresql.hostchooser.MultiHostChooser r0;
+        boolean $z0, $z1;
+
+        r0 := @this: org.postgresql.hostchooser.MultiHostChooser;
+
+        r5 = specialinvoke r0.<org.postgresql.hostchooser.MultiHostChooser: java.util.Iterator candidateIterator()>();
+
+        $z0 = interfaceinvoke r5.<java.util.Iterator: boolean hasNext()>();
+
+        if $z0 != 0 goto label2;
+
+        $r1 = r0.<org.postgresql.hostchooser.MultiHostChooser: org.postgresql.util.HostSpec[] hostSpecs>;
+
+        r6 = staticinvoke <java.util.Arrays: java.util.List asList(java.lang.Object[])>($r1);
+
+        $z1 = r0.<org.postgresql.hostchooser.MultiHostChooser: boolean loadBalance>;
+
+        if $z1 == false goto label1;
+
+        $r4 = new java.util.ArrayList;
+
+        specialinvoke $r4.<java.util.ArrayList: void <init>(java.util.Collection)>(r6);
+
+        r6 = $r4;
+
+        staticinvoke <java.util.Collections: void shuffle(java.util.List)>($r4);
+
+     label1:
+        $r2 = r0.<org.postgresql.hostchooser.MultiHostChooser: org.postgresql.hostchooser.HostRequirement targetServerType>;
+
+        $r3 = specialinvoke r0.<org.postgresql.hostchooser.MultiHostChooser: java.util.List withReqStatus(org.postgresql.hostchooser.HostRequirement,java.util.List)>($r2, r6);
+
+        r5 = interfaceinvoke $r3.<java.util.List: java.util.Iterator iterator()>();
+
+     label2:
+        return r5;
+    }
+
+    private java.util.Iterator candidateIterator()
+    {
+        org.postgresql.hostchooser.HostRequirement $r1, $r2, $r3, $r4, $r5, $r14, $r15, $r16, $r19;
+        org.postgresql.util.HostSpec $r8, $r11;
+        int $i0, $i1;
+        boolean $z0, $z1, $z2;
+        java.util.Iterator $r18, $r22;
+        org.postgresql.hostchooser.CandidateHost $r7, $r10;
+        java.util.List $r12, $r13, $r17, r20, $r21;
+        org.postgresql.hostchooser.MultiHostChooser r0;
+        java.lang.Object $r6, $r9;
+
+        r0 := @this: org.postgresql.hostchooser.MultiHostChooser;
+
+        $r2 = r0.<org.postgresql.hostchooser.MultiHostChooser: org.postgresql.hostchooser.HostRequirement targetServerType>;
+
+        $r1 = <org.postgresql.hostchooser.HostRequirement: org.postgresql.hostchooser.HostRequirement preferSecondary>;
+
+        if $r2 == $r1 goto label1;
+
+        $r15 = r0.<org.postgresql.hostchooser.MultiHostChooser: org.postgresql.hostchooser.HostRequirement targetServerType>;
+
+        $r14 = <org.postgresql.hostchooser.HostRequirement: org.postgresql.hostchooser.HostRequirement preferPrimary>;
+
+        if $r15 == $r14 goto label1;
+
+        $r16 = r0.<org.postgresql.hostchooser.MultiHostChooser: org.postgresql.hostchooser.HostRequirement targetServerType>;
+
+        $r17 = specialinvoke r0.<org.postgresql.hostchooser.MultiHostChooser: java.util.List getCandidateHosts(org.postgresql.hostchooser.HostRequirement)>($r16);
+
+        $r18 = interfaceinvoke $r17.<java.util.List: java.util.Iterator iterator()>();
+
+        return $r18;
+
+     label1:
+        $r4 = r0.<org.postgresql.hostchooser.MultiHostChooser: org.postgresql.hostchooser.HostRequirement targetServerType>;
+
+        $r3 = <org.postgresql.hostchooser.HostRequirement: org.postgresql.hostchooser.HostRequirement preferSecondary>;
+
+        if $r4 != $r3 goto label2;
+
+        $r19 = <org.postgresql.hostchooser.HostRequirement: org.postgresql.hostchooser.HostRequirement secondary>;
+
+        goto label3;
+
+     label2:
+        $r19 = <org.postgresql.hostchooser.HostRequirement: org.postgresql.hostchooser.HostRequirement primary>;
+
+     label3:
+        $r12 = specialinvoke r0.<org.postgresql.hostchooser.MultiHostChooser: java.util.List getCandidateHosts(org.postgresql.hostchooser.HostRequirement)>($r19);
+
+        r20 = $r12;
+
+        $r5 = <org.postgresql.hostchooser.HostRequirement: org.postgresql.hostchooser.HostRequirement any>;
+
+        $r13 = specialinvoke r0.<org.postgresql.hostchooser.MultiHostChooser: java.util.List getCandidateHosts(org.postgresql.hostchooser.HostRequirement)>($r5);
+
+        $z0 = interfaceinvoke $r12.<java.util.List: boolean isEmpty()>();
+
+        if $z0 != 0 goto label4;
+
+        $z1 = interfaceinvoke $r13.<java.util.List: boolean isEmpty()>();
+
+        if $z1 != 0 goto label4;
+
+        $i0 = interfaceinvoke $r12.<java.util.List: int size()>();
+
+        $i1 = $i0 - 1;
+
+        $r6 = interfaceinvoke $r12.<java.util.List: java.lang.Object get(int)>($i1);
+
+        $r7 = (org.postgresql.hostchooser.CandidateHost) $r6;
+
+        $r8 = $r7.<org.postgresql.hostchooser.CandidateHost: org.postgresql.util.HostSpec hostSpec>;
+
+        $r9 = interfaceinvoke $r13.<java.util.List: java.lang.Object get(int)>(0);
+
+        $r10 = (org.postgresql.hostchooser.CandidateHost) $r9;
+
+        $r11 = $r10.<org.postgresql.hostchooser.CandidateHost: org.postgresql.util.HostSpec hostSpec>;
+
+        $z2 = virtualinvoke $r8.<org.postgresql.util.HostSpec: boolean equals(java.lang.Object)>($r11);
+
+        if $z2 == false goto label4;
+
+        r20 = specialinvoke r0.<org.postgresql.hostchooser.MultiHostChooser: java.util.List rtrim(int,java.util.List)>(1, $r12);
+
+     label4:
+        $r21 = specialinvoke r0.<org.postgresql.hostchooser.MultiHostChooser: java.util.List append(java.util.List,java.util.List)>(r20, $r13);
+
+        $r22 = interfaceinvoke $r21.<java.util.List: java.util.Iterator iterator()>();
+
+        return $r22;
+    }
+
+    private java.util.List getCandidateHosts(org.postgresql.hostchooser.HostRequirement)
+    {
+        org.postgresql.hostchooser.HostRequirement r1;
+        org.postgresql.util.HostSpec[] $r2;
+        long $l1;
+        java.util.List r3, $r4;
+        org.postgresql.hostchooser.MultiHostChooser r0;
+        int $i0;
+        boolean $z0;
+
+        r0 := @this: org.postgresql.hostchooser.MultiHostChooser;
+
+        r1 := @parameter0: org.postgresql.hostchooser.HostRequirement;
+
+        $r2 = r0.<org.postgresql.hostchooser.MultiHostChooser: org.postgresql.util.HostSpec[] hostSpecs>;
+
+        $i0 = r0.<org.postgresql.hostchooser.MultiHostChooser: int hostRecheckTime>;
+
+        $l1 = (long) $i0;
+
+        r3 = staticinvoke <org.postgresql.hostchooser.GlobalHostStatusTracker: java.util.List getCandidateHosts(org.postgresql.util.HostSpec[],org.postgresql.hostchooser.HostRequirement,long)>($r2, r1, $l1);
+
+        $z0 = r0.<org.postgresql.hostchooser.MultiHostChooser: boolean loadBalance>;
+
+        if $z0 == false goto label1;
+
+        staticinvoke <java.util.Collections: void shuffle(java.util.List)>(r3);
+
+     label1:
+        $r4 = specialinvoke r0.<org.postgresql.hostchooser.MultiHostChooser: java.util.List withReqStatus(org.postgresql.hostchooser.HostRequirement,java.util.List)>(r1, r3);
+
+        return $r4;
+    }
+
+    private java.util.List withReqStatus(org.postgresql.hostchooser.HostRequirement, java.util.List)
+    {
+        org.postgresql.hostchooser.MultiHostChooser$1 $r0;
+        java.util.List r2;
+        org.postgresql.hostchooser.HostRequirement r3;
+        org.postgresql.hostchooser.MultiHostChooser r1;
+
+        r1 := @this: org.postgresql.hostchooser.MultiHostChooser;
+
+        r3 := @parameter0: org.postgresql.hostchooser.HostRequirement;
+
+        r2 := @parameter1: java.util.List;
+
+        $r0 = new org.postgresql.hostchooser.MultiHostChooser$1;
+
+        specialinvoke $r0.<org.postgresql.hostchooser.MultiHostChooser$1: void <init>(org.postgresql.hostchooser.MultiHostChooser,java.util.List,org.postgresql.hostchooser.HostRequirement)>(r1, r2, r3);
+
+        return $r0;
+    }
+
+    private java.util.List append(java.util.List, java.util.List)
+    {
+        org.postgresql.hostchooser.MultiHostChooser$2 $r0;
+        java.util.List r2, r3;
+        org.postgresql.hostchooser.MultiHostChooser r1;
+
+        r1 := @this: org.postgresql.hostchooser.MultiHostChooser;
+
+        r2 := @parameter0: java.util.List;
+
+        r3 := @parameter1: java.util.List;
+
+        $r0 = new org.postgresql.hostchooser.MultiHostChooser$2;
+
+        specialinvoke $r0.<org.postgresql.hostchooser.MultiHostChooser$2: void <init>(org.postgresql.hostchooser.MultiHostChooser,java.util.List,java.util.List)>(r1, r2, r3);
+
+        return $r0;
+    }
+
+    private java.util.List rtrim(int, java.util.List)
+    {
+        java.util.List r2;
+        org.postgresql.hostchooser.MultiHostChooser$3 $r0;
+        org.postgresql.hostchooser.MultiHostChooser r1;
+        int i0;
+
+        r1 := @this: org.postgresql.hostchooser.MultiHostChooser;
+
+        i0 := @parameter0: int;
+
+        r2 := @parameter1: java.util.List;
+
+        $r0 = new org.postgresql.hostchooser.MultiHostChooser$3;
+
+        specialinvoke $r0.<org.postgresql.hostchooser.MultiHostChooser$3: void <init>(org.postgresql.hostchooser.MultiHostChooser,java.util.List,int)>(r1, r2, i0);
+
+        return $r0;
+    }
+}

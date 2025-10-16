@@ -1,0 +1,1041 @@
+public class org.apache.http.impl.conn.BasicHttpClientConnectionManager extends java.lang.Object implements org.apache.http.conn.HttpClientConnectionManager, java.io.Closeable
+{
+    private final org.apache.commons.logging.Log log;
+    private final org.apache.http.conn.HttpClientConnectionOperator connectionOperator;
+    private final org.apache.http.conn.HttpConnectionFactory connFactory;
+    private org.apache.http.conn.ManagedHttpClientConnection conn;
+    private org.apache.http.conn.routing.HttpRoute route;
+    private java.lang.Object state;
+    private long updated;
+    private long expiry;
+    private boolean leased;
+    private org.apache.http.config.SocketConfig socketConfig;
+    private org.apache.http.config.ConnectionConfig connConfig;
+    private final java.util.concurrent.atomic.AtomicBoolean isShutdown;
+
+    private static org.apache.http.config.Registry getDefaultRegistry()
+    {
+        org.apache.http.config.Registry $r5;
+        org.apache.http.config.RegistryBuilder $r1, $r3, $r4;
+        org.apache.http.conn.socket.PlainConnectionSocketFactory $r0;
+        org.apache.http.conn.ssl.SSLConnectionSocketFactory $r2;
+
+        $r1 = staticinvoke <org.apache.http.config.RegistryBuilder: org.apache.http.config.RegistryBuilder create()>();
+
+        $r0 = staticinvoke <org.apache.http.conn.socket.PlainConnectionSocketFactory: org.apache.http.conn.socket.PlainConnectionSocketFactory getSocketFactory()>();
+
+        $r3 = virtualinvoke $r1.<org.apache.http.config.RegistryBuilder: org.apache.http.config.RegistryBuilder register(java.lang.String,java.lang.Object)>("http", $r0);
+
+        $r2 = staticinvoke <org.apache.http.conn.ssl.SSLConnectionSocketFactory: org.apache.http.conn.ssl.SSLConnectionSocketFactory getSocketFactory()>();
+
+        $r4 = virtualinvoke $r3.<org.apache.http.config.RegistryBuilder: org.apache.http.config.RegistryBuilder register(java.lang.String,java.lang.Object)>("https", $r2);
+
+        $r5 = virtualinvoke $r4.<org.apache.http.config.RegistryBuilder: org.apache.http.config.Registry build()>();
+
+        return $r5;
+    }
+
+    public void <init>(org.apache.http.config.Lookup, org.apache.http.conn.HttpConnectionFactory, org.apache.http.conn.SchemePortResolver, org.apache.http.conn.DnsResolver)
+    {
+        org.apache.http.impl.conn.BasicHttpClientConnectionManager r0;
+        org.apache.http.impl.conn.DefaultHttpClientConnectionOperator $r1;
+        org.apache.http.conn.SchemePortResolver r3;
+        org.apache.http.conn.HttpConnectionFactory r5;
+        org.apache.http.conn.DnsResolver r4;
+        org.apache.http.config.Lookup r2;
+
+        r0 := @this: org.apache.http.impl.conn.BasicHttpClientConnectionManager;
+
+        r2 := @parameter0: org.apache.http.config.Lookup;
+
+        r5 := @parameter1: org.apache.http.conn.HttpConnectionFactory;
+
+        r3 := @parameter2: org.apache.http.conn.SchemePortResolver;
+
+        r4 := @parameter3: org.apache.http.conn.DnsResolver;
+
+        $r1 = new org.apache.http.impl.conn.DefaultHttpClientConnectionOperator;
+
+        specialinvoke $r1.<org.apache.http.impl.conn.DefaultHttpClientConnectionOperator: void <init>(org.apache.http.config.Lookup,org.apache.http.conn.SchemePortResolver,org.apache.http.conn.DnsResolver)>(r2, r3, r4);
+
+        specialinvoke r0.<org.apache.http.impl.conn.BasicHttpClientConnectionManager: void <init>(org.apache.http.conn.HttpClientConnectionOperator,org.apache.http.conn.HttpConnectionFactory)>($r1, r5);
+
+        return;
+    }
+
+    public void <init>(org.apache.http.conn.HttpClientConnectionOperator, org.apache.http.conn.HttpConnectionFactory)
+    {
+        org.apache.http.config.SocketConfig $r7;
+        java.util.concurrent.atomic.AtomicBoolean $r9;
+        org.apache.http.config.ConnectionConfig $r8;
+        org.apache.http.impl.conn.BasicHttpClientConnectionManager r0;
+        org.apache.http.conn.HttpConnectionFactory r6, $r10;
+        org.apache.http.conn.HttpClientConnectionOperator r3, $r5;
+        java.lang.Class $r1;
+        org.apache.commons.logging.Log $r2;
+        java.lang.Object $r4;
+
+        r0 := @this: org.apache.http.impl.conn.BasicHttpClientConnectionManager;
+
+        r3 := @parameter0: org.apache.http.conn.HttpClientConnectionOperator;
+
+        r6 := @parameter1: org.apache.http.conn.HttpConnectionFactory;
+
+        specialinvoke r0.<java.lang.Object: void <init>()>();
+
+        $r1 = virtualinvoke r0.<java.lang.Object: java.lang.Class getClass()>();
+
+        $r2 = staticinvoke <org.apache.commons.logging.LogFactory: org.apache.commons.logging.Log getLog(java.lang.Class)>($r1);
+
+        r0.<org.apache.http.impl.conn.BasicHttpClientConnectionManager: org.apache.commons.logging.Log log> = $r2;
+
+        $r4 = staticinvoke <org.apache.http.util.Args: java.lang.Object notNull(java.lang.Object,java.lang.String)>(r3, "Connection operator");
+
+        $r5 = (org.apache.http.conn.HttpClientConnectionOperator) $r4;
+
+        r0.<org.apache.http.impl.conn.BasicHttpClientConnectionManager: org.apache.http.conn.HttpClientConnectionOperator connectionOperator> = $r5;
+
+        if r6 == null goto label1;
+
+        $r10 = r6;
+
+        goto label2;
+
+     label1:
+        $r10 = <org.apache.http.impl.conn.ManagedHttpClientConnectionFactory: org.apache.http.impl.conn.ManagedHttpClientConnectionFactory INSTANCE>;
+
+     label2:
+        r0.<org.apache.http.impl.conn.BasicHttpClientConnectionManager: org.apache.http.conn.HttpConnectionFactory connFactory> = $r10;
+
+        r0.<org.apache.http.impl.conn.BasicHttpClientConnectionManager: long expiry> = 9223372036854775807L;
+
+        $r7 = <org.apache.http.config.SocketConfig: org.apache.http.config.SocketConfig DEFAULT>;
+
+        r0.<org.apache.http.impl.conn.BasicHttpClientConnectionManager: org.apache.http.config.SocketConfig socketConfig> = $r7;
+
+        $r8 = <org.apache.http.config.ConnectionConfig: org.apache.http.config.ConnectionConfig DEFAULT>;
+
+        r0.<org.apache.http.impl.conn.BasicHttpClientConnectionManager: org.apache.http.config.ConnectionConfig connConfig> = $r8;
+
+        $r9 = new java.util.concurrent.atomic.AtomicBoolean;
+
+        specialinvoke $r9.<java.util.concurrent.atomic.AtomicBoolean: void <init>(boolean)>(0);
+
+        r0.<org.apache.http.impl.conn.BasicHttpClientConnectionManager: java.util.concurrent.atomic.AtomicBoolean isShutdown> = $r9;
+
+        return;
+    }
+
+    public void <init>(org.apache.http.config.Lookup, org.apache.http.conn.HttpConnectionFactory)
+    {
+        org.apache.http.impl.conn.BasicHttpClientConnectionManager r0;
+        org.apache.http.config.Lookup r1;
+        org.apache.http.conn.HttpConnectionFactory r2;
+
+        r0 := @this: org.apache.http.impl.conn.BasicHttpClientConnectionManager;
+
+        r1 := @parameter0: org.apache.http.config.Lookup;
+
+        r2 := @parameter1: org.apache.http.conn.HttpConnectionFactory;
+
+        specialinvoke r0.<org.apache.http.impl.conn.BasicHttpClientConnectionManager: void <init>(org.apache.http.config.Lookup,org.apache.http.conn.HttpConnectionFactory,org.apache.http.conn.SchemePortResolver,org.apache.http.conn.DnsResolver)>(r1, r2, null, null);
+
+        return;
+    }
+
+    public void <init>(org.apache.http.config.Lookup)
+    {
+        org.apache.http.impl.conn.BasicHttpClientConnectionManager r0;
+        org.apache.http.config.Lookup r1;
+
+        r0 := @this: org.apache.http.impl.conn.BasicHttpClientConnectionManager;
+
+        r1 := @parameter0: org.apache.http.config.Lookup;
+
+        specialinvoke r0.<org.apache.http.impl.conn.BasicHttpClientConnectionManager: void <init>(org.apache.http.config.Lookup,org.apache.http.conn.HttpConnectionFactory,org.apache.http.conn.SchemePortResolver,org.apache.http.conn.DnsResolver)>(r1, null, null, null);
+
+        return;
+    }
+
+    public void <init>()
+    {
+        org.apache.http.impl.conn.BasicHttpClientConnectionManager r0;
+        org.apache.http.config.Lookup $r2;
+        org.apache.http.config.Registry $r1;
+
+        r0 := @this: org.apache.http.impl.conn.BasicHttpClientConnectionManager;
+
+        $r1 = staticinvoke <org.apache.http.impl.conn.BasicHttpClientConnectionManager: org.apache.http.config.Registry getDefaultRegistry()>();
+
+        $r2 = (org.apache.http.config.Lookup) $r1;
+
+        specialinvoke r0.<org.apache.http.impl.conn.BasicHttpClientConnectionManager: void <init>(org.apache.http.config.Lookup,org.apache.http.conn.HttpConnectionFactory,org.apache.http.conn.SchemePortResolver,org.apache.http.conn.DnsResolver)>($r2, null, null, null);
+
+        return;
+    }
+
+    protected void finalize() throws java.lang.Throwable
+    {
+        org.apache.http.impl.conn.BasicHttpClientConnectionManager r0;
+        java.lang.Throwable $r1;
+
+        r0 := @this: org.apache.http.impl.conn.BasicHttpClientConnectionManager;
+
+     label1:
+        virtualinvoke r0.<org.apache.http.impl.conn.BasicHttpClientConnectionManager: void shutdown()>();
+
+     label2:
+        specialinvoke r0.<java.lang.Object: void finalize()>();
+
+        goto label5;
+
+     label3:
+        $r1 := @caughtexception;
+
+     label4:
+        specialinvoke r0.<java.lang.Object: void finalize()>();
+
+        throw $r1;
+
+     label5:
+        return;
+
+        catch java.lang.Throwable from label1 to label2 with label3;
+        catch java.lang.Throwable from label3 to label4 with label3;
+    }
+
+    public void close()
+    {
+        org.apache.http.impl.conn.BasicHttpClientConnectionManager r0;
+        java.util.concurrent.atomic.AtomicBoolean $r1;
+        boolean $z0;
+
+        r0 := @this: org.apache.http.impl.conn.BasicHttpClientConnectionManager;
+
+        $r1 = r0.<org.apache.http.impl.conn.BasicHttpClientConnectionManager: java.util.concurrent.atomic.AtomicBoolean isShutdown>;
+
+        $z0 = virtualinvoke $r1.<java.util.concurrent.atomic.AtomicBoolean: boolean compareAndSet(boolean,boolean)>(0, 1);
+
+        if $z0 == false goto label1;
+
+        specialinvoke r0.<org.apache.http.impl.conn.BasicHttpClientConnectionManager: void closeConnection()>();
+
+     label1:
+        return;
+    }
+
+    org.apache.http.conn.routing.HttpRoute getRoute()
+    {
+        org.apache.http.impl.conn.BasicHttpClientConnectionManager r0;
+        org.apache.http.conn.routing.HttpRoute $r1;
+
+        r0 := @this: org.apache.http.impl.conn.BasicHttpClientConnectionManager;
+
+        $r1 = r0.<org.apache.http.impl.conn.BasicHttpClientConnectionManager: org.apache.http.conn.routing.HttpRoute route>;
+
+        return $r1;
+    }
+
+    java.lang.Object getState()
+    {
+        org.apache.http.impl.conn.BasicHttpClientConnectionManager r0;
+        java.lang.Object $r1;
+
+        r0 := @this: org.apache.http.impl.conn.BasicHttpClientConnectionManager;
+
+        $r1 = r0.<org.apache.http.impl.conn.BasicHttpClientConnectionManager: java.lang.Object state>;
+
+        return $r1;
+    }
+
+    public synchronized org.apache.http.config.SocketConfig getSocketConfig()
+    {
+        org.apache.http.impl.conn.BasicHttpClientConnectionManager r0;
+        org.apache.http.config.SocketConfig $r1;
+
+        r0 := @this: org.apache.http.impl.conn.BasicHttpClientConnectionManager;
+
+        $r1 = r0.<org.apache.http.impl.conn.BasicHttpClientConnectionManager: org.apache.http.config.SocketConfig socketConfig>;
+
+        return $r1;
+    }
+
+    public synchronized void setSocketConfig(org.apache.http.config.SocketConfig)
+    {
+        org.apache.http.impl.conn.BasicHttpClientConnectionManager r0;
+        org.apache.http.config.SocketConfig r1, $r2;
+
+        r0 := @this: org.apache.http.impl.conn.BasicHttpClientConnectionManager;
+
+        r1 := @parameter0: org.apache.http.config.SocketConfig;
+
+        if r1 == null goto label1;
+
+        $r2 = r1;
+
+        goto label2;
+
+     label1:
+        $r2 = <org.apache.http.config.SocketConfig: org.apache.http.config.SocketConfig DEFAULT>;
+
+     label2:
+        r0.<org.apache.http.impl.conn.BasicHttpClientConnectionManager: org.apache.http.config.SocketConfig socketConfig> = $r2;
+
+        return;
+    }
+
+    public synchronized org.apache.http.config.ConnectionConfig getConnectionConfig()
+    {
+        org.apache.http.impl.conn.BasicHttpClientConnectionManager r0;
+        org.apache.http.config.ConnectionConfig $r1;
+
+        r0 := @this: org.apache.http.impl.conn.BasicHttpClientConnectionManager;
+
+        $r1 = r0.<org.apache.http.impl.conn.BasicHttpClientConnectionManager: org.apache.http.config.ConnectionConfig connConfig>;
+
+        return $r1;
+    }
+
+    public synchronized void setConnectionConfig(org.apache.http.config.ConnectionConfig)
+    {
+        org.apache.http.impl.conn.BasicHttpClientConnectionManager r0;
+        org.apache.http.config.ConnectionConfig r1, $r2;
+
+        r0 := @this: org.apache.http.impl.conn.BasicHttpClientConnectionManager;
+
+        r1 := @parameter0: org.apache.http.config.ConnectionConfig;
+
+        if r1 == null goto label1;
+
+        $r2 = r1;
+
+        goto label2;
+
+     label1:
+        $r2 = <org.apache.http.config.ConnectionConfig: org.apache.http.config.ConnectionConfig DEFAULT>;
+
+     label2:
+        r0.<org.apache.http.impl.conn.BasicHttpClientConnectionManager: org.apache.http.config.ConnectionConfig connConfig> = $r2;
+
+        return;
+    }
+
+    public final org.apache.http.conn.ConnectionRequest requestConnection(org.apache.http.conn.routing.HttpRoute, java.lang.Object)
+    {
+        org.apache.http.impl.conn.BasicHttpClientConnectionManager r2;
+        org.apache.http.impl.conn.BasicHttpClientConnectionManager$1 $r1;
+        java.lang.Object r3;
+        org.apache.http.conn.routing.HttpRoute r0;
+
+        r2 := @this: org.apache.http.impl.conn.BasicHttpClientConnectionManager;
+
+        r0 := @parameter0: org.apache.http.conn.routing.HttpRoute;
+
+        r3 := @parameter1: java.lang.Object;
+
+        staticinvoke <org.apache.http.util.Args: java.lang.Object notNull(java.lang.Object,java.lang.String)>(r0, "Route");
+
+        $r1 = new org.apache.http.impl.conn.BasicHttpClientConnectionManager$1;
+
+        specialinvoke $r1.<org.apache.http.impl.conn.BasicHttpClientConnectionManager$1: void <init>(org.apache.http.impl.conn.BasicHttpClientConnectionManager,org.apache.http.conn.routing.HttpRoute,java.lang.Object)>(r2, r0, r3);
+
+        return $r1;
+    }
+
+    private synchronized void closeConnection()
+    {
+        java.io.IOException $r4;
+        org.apache.http.impl.conn.BasicHttpClientConnectionManager r0;
+        org.apache.commons.logging.Log $r2, $r5, $r6;
+        org.apache.http.conn.ManagedHttpClientConnection $r1, $r3;
+        boolean $z0;
+
+        r0 := @this: org.apache.http.impl.conn.BasicHttpClientConnectionManager;
+
+        $r1 = r0.<org.apache.http.impl.conn.BasicHttpClientConnectionManager: org.apache.http.conn.ManagedHttpClientConnection conn>;
+
+        if $r1 == null goto label5;
+
+        $r2 = r0.<org.apache.http.impl.conn.BasicHttpClientConnectionManager: org.apache.commons.logging.Log log>;
+
+        interfaceinvoke $r2.<org.apache.commons.logging.Log: void debug(java.lang.Object)>("Closing connection");
+
+     label1:
+        $r3 = r0.<org.apache.http.impl.conn.BasicHttpClientConnectionManager: org.apache.http.conn.ManagedHttpClientConnection conn>;
+
+        interfaceinvoke $r3.<org.apache.http.conn.ManagedHttpClientConnection: void close()>();
+
+     label2:
+        goto label4;
+
+     label3:
+        $r4 := @caughtexception;
+
+        $r5 = r0.<org.apache.http.impl.conn.BasicHttpClientConnectionManager: org.apache.commons.logging.Log log>;
+
+        $z0 = interfaceinvoke $r5.<org.apache.commons.logging.Log: boolean isDebugEnabled()>();
+
+        if $z0 == false goto label4;
+
+        $r6 = r0.<org.apache.http.impl.conn.BasicHttpClientConnectionManager: org.apache.commons.logging.Log log>;
+
+        interfaceinvoke $r6.<org.apache.commons.logging.Log: void debug(java.lang.Object,java.lang.Throwable)>("I/O exception closing connection", $r4);
+
+     label4:
+        r0.<org.apache.http.impl.conn.BasicHttpClientConnectionManager: org.apache.http.conn.ManagedHttpClientConnection conn> = null;
+
+     label5:
+        return;
+
+        catch java.io.IOException from label1 to label2 with label3;
+    }
+
+    private void checkExpiry()
+    {
+        java.util.Date $r10;
+        long $l0, $l1, $l3;
+        org.apache.http.impl.conn.BasicHttpClientConnectionManager r0;
+        byte $b2;
+        int $i4;
+        org.apache.commons.logging.Log $r2, $r4;
+        java.lang.StringBuilder $r6, $r7, $r9;
+        java.lang.String $r8;
+        org.apache.http.conn.ManagedHttpClientConnection $r1;
+        boolean $z0;
+
+        r0 := @this: org.apache.http.impl.conn.BasicHttpClientConnectionManager;
+
+        $r1 = r0.<org.apache.http.impl.conn.BasicHttpClientConnectionManager: org.apache.http.conn.ManagedHttpClientConnection conn>;
+
+        if $r1 == null goto label2;
+
+        $l1 = staticinvoke <java.lang.System: long currentTimeMillis()>();
+
+        $l0 = r0.<org.apache.http.impl.conn.BasicHttpClientConnectionManager: long expiry>;
+
+        $b2 = $l1 cmp $l0;
+
+        $i4 = (int) $b2;
+
+        if $i4 < 0 goto label2;
+
+        $r2 = r0.<org.apache.http.impl.conn.BasicHttpClientConnectionManager: org.apache.commons.logging.Log log>;
+
+        $z0 = interfaceinvoke $r2.<org.apache.commons.logging.Log: boolean isDebugEnabled()>();
+
+        if $z0 == false goto label1;
+
+        $r4 = r0.<org.apache.http.impl.conn.BasicHttpClientConnectionManager: org.apache.commons.logging.Log log>;
+
+        $r9 = new java.lang.StringBuilder;
+
+        specialinvoke $r9.<java.lang.StringBuilder: void <init>()>();
+
+        $r6 = virtualinvoke $r9.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("Connection expired @ ");
+
+        $r10 = new java.util.Date;
+
+        $l3 = r0.<org.apache.http.impl.conn.BasicHttpClientConnectionManager: long expiry>;
+
+        specialinvoke $r10.<java.util.Date: void <init>(long)>($l3);
+
+        $r7 = virtualinvoke $r6.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.Object)>($r10);
+
+        $r8 = virtualinvoke $r7.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        interfaceinvoke $r4.<org.apache.commons.logging.Log: void debug(java.lang.Object)>($r8);
+
+     label1:
+        specialinvoke r0.<org.apache.http.impl.conn.BasicHttpClientConnectionManager: void closeConnection()>();
+
+     label2:
+        return;
+    }
+
+    synchronized org.apache.http.HttpClientConnection getConnection(org.apache.http.conn.routing.HttpRoute, java.lang.Object)
+    {
+        org.apache.http.config.SocketConfig $r6;
+        java.util.concurrent.atomic.AtomicBoolean $r1;
+        org.apache.http.conn.routing.HttpRoute r3, $r4;
+        org.apache.http.conn.HttpConnectionFactory $r10;
+        int $i0;
+        java.lang.String $r18;
+        boolean $z0, $z1, $z2, $z3, $z4, $z5, $z6;
+        org.apache.http.config.ConnectionConfig $r9;
+        org.apache.http.impl.conn.BasicHttpClientConnectionManager r0;
+        org.apache.commons.logging.Log $r2, $r15;
+        java.lang.Object r5, $r13;
+        java.lang.StringBuilder $r14, $r16, $r17;
+        org.apache.http.conn.ManagedHttpClientConnection $r7, $r8, $r12, $r19;
+        org.apache.http.HttpConnection $r11;
+
+        r0 := @this: org.apache.http.impl.conn.BasicHttpClientConnectionManager;
+
+        r3 := @parameter0: org.apache.http.conn.routing.HttpRoute;
+
+        r5 := @parameter1: java.lang.Object;
+
+        $r1 = r0.<org.apache.http.impl.conn.BasicHttpClientConnectionManager: java.util.concurrent.atomic.AtomicBoolean isShutdown>;
+
+        $z0 = virtualinvoke $r1.<java.util.concurrent.atomic.AtomicBoolean: boolean get()>();
+
+        if $z0 != 0 goto label1;
+
+        $z5 = 1;
+
+        goto label2;
+
+     label1:
+        $z5 = 0;
+
+     label2:
+        staticinvoke <org.apache.http.util.Asserts: void check(boolean,java.lang.String)>($z5, "Connection manager has been shut down");
+
+        $r2 = r0.<org.apache.http.impl.conn.BasicHttpClientConnectionManager: org.apache.commons.logging.Log log>;
+
+        $z1 = interfaceinvoke $r2.<org.apache.commons.logging.Log: boolean isDebugEnabled()>();
+
+        if $z1 == false goto label3;
+
+        $r15 = r0.<org.apache.http.impl.conn.BasicHttpClientConnectionManager: org.apache.commons.logging.Log log>;
+
+        $r14 = new java.lang.StringBuilder;
+
+        specialinvoke $r14.<java.lang.StringBuilder: void <init>()>();
+
+        $r16 = virtualinvoke $r14.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("Get connection for route ");
+
+        $r17 = virtualinvoke $r16.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.Object)>(r3);
+
+        $r18 = virtualinvoke $r17.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        interfaceinvoke $r15.<org.apache.commons.logging.Log: void debug(java.lang.Object)>($r18);
+
+     label3:
+        $z2 = r0.<org.apache.http.impl.conn.BasicHttpClientConnectionManager: boolean leased>;
+
+        if $z2 != 0 goto label4;
+
+        $z6 = 1;
+
+        goto label5;
+
+     label4:
+        $z6 = 0;
+
+     label5:
+        staticinvoke <org.apache.http.util.Asserts: void check(boolean,java.lang.String)>($z6, "Connection is still allocated");
+
+        $r4 = r0.<org.apache.http.impl.conn.BasicHttpClientConnectionManager: org.apache.http.conn.routing.HttpRoute route>;
+
+        $z3 = staticinvoke <org.apache.http.util.LangUtils: boolean equals(java.lang.Object,java.lang.Object)>($r4, r3);
+
+        if $z3 == false goto label6;
+
+        $r13 = r0.<org.apache.http.impl.conn.BasicHttpClientConnectionManager: java.lang.Object state>;
+
+        $z4 = staticinvoke <org.apache.http.util.LangUtils: boolean equals(java.lang.Object,java.lang.Object)>($r13, r5);
+
+        if $z4 != 0 goto label7;
+
+     label6:
+        specialinvoke r0.<org.apache.http.impl.conn.BasicHttpClientConnectionManager: void closeConnection()>();
+
+     label7:
+        r0.<org.apache.http.impl.conn.BasicHttpClientConnectionManager: org.apache.http.conn.routing.HttpRoute route> = r3;
+
+        r0.<org.apache.http.impl.conn.BasicHttpClientConnectionManager: java.lang.Object state> = r5;
+
+        specialinvoke r0.<org.apache.http.impl.conn.BasicHttpClientConnectionManager: void checkExpiry()>();
+
+        $r19 = r0.<org.apache.http.impl.conn.BasicHttpClientConnectionManager: org.apache.http.conn.ManagedHttpClientConnection conn>;
+
+        if $r19 != null goto label8;
+
+        $r10 = r0.<org.apache.http.impl.conn.BasicHttpClientConnectionManager: org.apache.http.conn.HttpConnectionFactory connFactory>;
+
+        $r9 = r0.<org.apache.http.impl.conn.BasicHttpClientConnectionManager: org.apache.http.config.ConnectionConfig connConfig>;
+
+        $r11 = interfaceinvoke $r10.<org.apache.http.conn.HttpConnectionFactory: org.apache.http.HttpConnection create(java.lang.Object,org.apache.http.config.ConnectionConfig)>(r3, $r9);
+
+        $r12 = (org.apache.http.conn.ManagedHttpClientConnection) $r11;
+
+        r0.<org.apache.http.impl.conn.BasicHttpClientConnectionManager: org.apache.http.conn.ManagedHttpClientConnection conn> = $r12;
+
+     label8:
+        $r7 = r0.<org.apache.http.impl.conn.BasicHttpClientConnectionManager: org.apache.http.conn.ManagedHttpClientConnection conn>;
+
+        $r6 = r0.<org.apache.http.impl.conn.BasicHttpClientConnectionManager: org.apache.http.config.SocketConfig socketConfig>;
+
+        $i0 = virtualinvoke $r6.<org.apache.http.config.SocketConfig: int getSoTimeout()>();
+
+        interfaceinvoke $r7.<org.apache.http.conn.ManagedHttpClientConnection: void setSocketTimeout(int)>($i0);
+
+        r0.<org.apache.http.impl.conn.BasicHttpClientConnectionManager: boolean leased> = 1;
+
+        $r8 = r0.<org.apache.http.impl.conn.BasicHttpClientConnectionManager: org.apache.http.conn.ManagedHttpClientConnection conn>;
+
+        return $r8;
+    }
+
+    public synchronized void releaseConnection(org.apache.http.HttpClientConnection, java.lang.Object, long, java.util.concurrent.TimeUnit)
+    {
+        byte $b5, $b6;
+        boolean $z0, $z1, $z2, $z3, $z4;
+        org.apache.http.impl.conn.BasicHttpClientConnectionManager r1;
+        java.lang.StringBuilder $r12, $r13, $r16, $r17, $r18, $r19, $r22, $r23, $r27, $r28, $r29;
+        java.lang.Throwable $r25;
+        java.util.concurrent.atomic.AtomicBoolean $r4;
+        long $l0, l1, $l2, $l3, $l4;
+        int $i7, $i8;
+        java.lang.String $r14, $r24, r26;
+        org.apache.http.HttpClientConnection r0;
+        java.util.concurrent.TimeUnit r9;
+        org.apache.commons.logging.Log $r3, $r8, $r11, $r21;
+        java.lang.Object r6;
+        org.apache.http.conn.ManagedHttpClientConnection $r2, $r5, $r7;
+
+        r1 := @this: org.apache.http.impl.conn.BasicHttpClientConnectionManager;
+
+        r0 := @parameter0: org.apache.http.HttpClientConnection;
+
+        r6 := @parameter1: java.lang.Object;
+
+        l1 := @parameter2: long;
+
+        r9 := @parameter3: java.util.concurrent.TimeUnit;
+
+        staticinvoke <org.apache.http.util.Args: java.lang.Object notNull(java.lang.Object,java.lang.String)>(r0, "Connection");
+
+        $r2 = r1.<org.apache.http.impl.conn.BasicHttpClientConnectionManager: org.apache.http.conn.ManagedHttpClientConnection conn>;
+
+        if r0 != $r2 goto label01;
+
+        $z4 = 1;
+
+        goto label02;
+
+     label01:
+        $z4 = 0;
+
+     label02:
+        staticinvoke <org.apache.http.util.Asserts: void check(boolean,java.lang.String)>($z4, "Connection not obtained from this manager");
+
+        $r3 = r1.<org.apache.http.impl.conn.BasicHttpClientConnectionManager: org.apache.commons.logging.Log log>;
+
+        $z0 = interfaceinvoke $r3.<org.apache.commons.logging.Log: boolean isDebugEnabled()>();
+
+        if $z0 == false goto label03;
+
+        $r21 = r1.<org.apache.http.impl.conn.BasicHttpClientConnectionManager: org.apache.commons.logging.Log log>;
+
+        $r27 = new java.lang.StringBuilder;
+
+        specialinvoke $r27.<java.lang.StringBuilder: void <init>()>();
+
+        $r22 = virtualinvoke $r27.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("Releasing connection ");
+
+        $r23 = virtualinvoke $r22.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.Object)>(r0);
+
+        $r24 = virtualinvoke $r23.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        interfaceinvoke $r21.<org.apache.commons.logging.Log: void debug(java.lang.Object)>($r24);
+
+     label03:
+        $r4 = r1.<org.apache.http.impl.conn.BasicHttpClientConnectionManager: java.util.concurrent.atomic.AtomicBoolean isShutdown>;
+
+        $z1 = virtualinvoke $r4.<java.util.concurrent.atomic.AtomicBoolean: boolean get()>();
+
+        if $z1 == false goto label04;
+
+        return;
+
+     label04:
+        $l0 = staticinvoke <java.lang.System: long currentTimeMillis()>();
+
+        r1.<org.apache.http.impl.conn.BasicHttpClientConnectionManager: long updated> = $l0;
+
+        $r5 = r1.<org.apache.http.impl.conn.BasicHttpClientConnectionManager: org.apache.http.conn.ManagedHttpClientConnection conn>;
+
+        $z2 = interfaceinvoke $r5.<org.apache.http.conn.ManagedHttpClientConnection: boolean isOpen()>();
+
+        if $z2 != 0 goto label05;
+
+        r1.<org.apache.http.impl.conn.BasicHttpClientConnectionManager: org.apache.http.conn.ManagedHttpClientConnection conn> = null;
+
+        r1.<org.apache.http.impl.conn.BasicHttpClientConnectionManager: org.apache.http.conn.routing.HttpRoute route> = null;
+
+        r1.<org.apache.http.impl.conn.BasicHttpClientConnectionManager: org.apache.http.conn.ManagedHttpClientConnection conn> = null;
+
+        r1.<org.apache.http.impl.conn.BasicHttpClientConnectionManager: long expiry> = 9223372036854775807L;
+
+        goto label10;
+
+     label05:
+        r1.<org.apache.http.impl.conn.BasicHttpClientConnectionManager: java.lang.Object state> = r6;
+
+        $r7 = r1.<org.apache.http.impl.conn.BasicHttpClientConnectionManager: org.apache.http.conn.ManagedHttpClientConnection conn>;
+
+        interfaceinvoke $r7.<org.apache.http.conn.ManagedHttpClientConnection: void setSocketTimeout(int)>(0);
+
+        $r8 = r1.<org.apache.http.impl.conn.BasicHttpClientConnectionManager: org.apache.commons.logging.Log log>;
+
+        $z3 = interfaceinvoke $r8.<org.apache.commons.logging.Log: boolean isDebugEnabled()>();
+
+        if $z3 == false goto label08;
+
+        $b5 = l1 cmp 0L;
+
+        $i7 = (int) $b5;
+
+        if $i7 <= 0 goto label06;
+
+        $r28 = new java.lang.StringBuilder;
+
+        specialinvoke $r28.<java.lang.StringBuilder: void <init>()>();
+
+        $r16 = virtualinvoke $r28.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("for ");
+
+        $r17 = virtualinvoke $r16.<java.lang.StringBuilder: java.lang.StringBuilder append(long)>(l1);
+
+        $r18 = virtualinvoke $r17.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(" ");
+
+        $r19 = virtualinvoke $r18.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.Object)>(r9);
+
+        r26 = virtualinvoke $r19.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        goto label07;
+
+     label06:
+        r26 = "indefinitely";
+
+     label07:
+        $r11 = r1.<org.apache.http.impl.conn.BasicHttpClientConnectionManager: org.apache.commons.logging.Log log>;
+
+        $r29 = new java.lang.StringBuilder;
+
+        specialinvoke $r29.<java.lang.StringBuilder: void <init>()>();
+
+        $r12 = virtualinvoke $r29.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("Connection can be kept alive ");
+
+        $r13 = virtualinvoke $r12.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r26);
+
+        $r14 = virtualinvoke $r13.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        interfaceinvoke $r11.<org.apache.commons.logging.Log: void debug(java.lang.Object)>($r14);
+
+     label08:
+        $b6 = l1 cmp 0L;
+
+        $i8 = (int) $b6;
+
+        if $i8 <= 0 goto label09;
+
+        $l2 = r1.<org.apache.http.impl.conn.BasicHttpClientConnectionManager: long updated>;
+
+        $l3 = virtualinvoke r9.<java.util.concurrent.TimeUnit: long toMillis(long)>(l1);
+
+        $l4 = $l2 + $l3;
+
+        r1.<org.apache.http.impl.conn.BasicHttpClientConnectionManager: long expiry> = $l4;
+
+        goto label10;
+
+     label09:
+        r1.<org.apache.http.impl.conn.BasicHttpClientConnectionManager: long expiry> = 9223372036854775807L;
+
+     label10:
+        r1.<org.apache.http.impl.conn.BasicHttpClientConnectionManager: boolean leased> = 0;
+
+        goto label13;
+
+     label11:
+        $r25 := @caughtexception;
+
+     label12:
+        r1.<org.apache.http.impl.conn.BasicHttpClientConnectionManager: boolean leased> = 0;
+
+        throw $r25;
+
+     label13:
+        return;
+
+        catch java.lang.Throwable from label04 to label10 with label11;
+        catch java.lang.Throwable from label11 to label12 with label11;
+    }
+
+    public void connect(org.apache.http.HttpClientConnection, org.apache.http.conn.routing.HttpRoute, int, org.apache.http.protocol.HttpContext) throws java.io.IOException
+    {
+        org.apache.http.HttpClientConnection r0;
+        org.apache.http.config.SocketConfig $r6;
+        org.apache.http.conn.routing.HttpRoute r1;
+        java.net.InetSocketAddress $r9;
+        org.apache.http.impl.conn.BasicHttpClientConnectionManager r2;
+        org.apache.http.protocol.HttpContext r5;
+        int i0;
+        org.apache.http.conn.HttpClientConnectionOperator $r8;
+        org.apache.http.conn.ManagedHttpClientConnection $r3, $r7;
+        org.apache.http.HttpHost $r4, r10;
+        boolean $z0;
+
+        r2 := @this: org.apache.http.impl.conn.BasicHttpClientConnectionManager;
+
+        r0 := @parameter0: org.apache.http.HttpClientConnection;
+
+        r1 := @parameter1: org.apache.http.conn.routing.HttpRoute;
+
+        i0 := @parameter2: int;
+
+        r5 := @parameter3: org.apache.http.protocol.HttpContext;
+
+        staticinvoke <org.apache.http.util.Args: java.lang.Object notNull(java.lang.Object,java.lang.String)>(r0, "Connection");
+
+        staticinvoke <org.apache.http.util.Args: java.lang.Object notNull(java.lang.Object,java.lang.String)>(r1, "HTTP route");
+
+        $r3 = r2.<org.apache.http.impl.conn.BasicHttpClientConnectionManager: org.apache.http.conn.ManagedHttpClientConnection conn>;
+
+        if r0 != $r3 goto label1;
+
+        $z0 = 1;
+
+        goto label2;
+
+     label1:
+        $z0 = 0;
+
+     label2:
+        staticinvoke <org.apache.http.util.Asserts: void check(boolean,java.lang.String)>($z0, "Connection not obtained from this manager");
+
+        $r4 = virtualinvoke r1.<org.apache.http.conn.routing.HttpRoute: org.apache.http.HttpHost getProxyHost()>();
+
+        if $r4 == null goto label3;
+
+        r10 = virtualinvoke r1.<org.apache.http.conn.routing.HttpRoute: org.apache.http.HttpHost getProxyHost()>();
+
+        goto label4;
+
+     label3:
+        r10 = virtualinvoke r1.<org.apache.http.conn.routing.HttpRoute: org.apache.http.HttpHost getTargetHost()>();
+
+     label4:
+        $r9 = virtualinvoke r1.<org.apache.http.conn.routing.HttpRoute: java.net.InetSocketAddress getLocalSocketAddress()>();
+
+        $r8 = r2.<org.apache.http.impl.conn.BasicHttpClientConnectionManager: org.apache.http.conn.HttpClientConnectionOperator connectionOperator>;
+
+        $r7 = r2.<org.apache.http.impl.conn.BasicHttpClientConnectionManager: org.apache.http.conn.ManagedHttpClientConnection conn>;
+
+        $r6 = r2.<org.apache.http.impl.conn.BasicHttpClientConnectionManager: org.apache.http.config.SocketConfig socketConfig>;
+
+        interfaceinvoke $r8.<org.apache.http.conn.HttpClientConnectionOperator: void connect(org.apache.http.conn.ManagedHttpClientConnection,org.apache.http.HttpHost,java.net.InetSocketAddress,int,org.apache.http.config.SocketConfig,org.apache.http.protocol.HttpContext)>($r7, r10, $r9, i0, $r6, r5);
+
+        return;
+    }
+
+    public void upgrade(org.apache.http.HttpClientConnection, org.apache.http.conn.routing.HttpRoute, org.apache.http.protocol.HttpContext) throws java.io.IOException
+    {
+        org.apache.http.HttpClientConnection r0;
+        org.apache.http.conn.routing.HttpRoute r1;
+        org.apache.http.impl.conn.BasicHttpClientConnectionManager r2;
+        org.apache.http.protocol.HttpContext r6;
+        org.apache.http.conn.HttpClientConnectionOperator $r4;
+        org.apache.http.conn.ManagedHttpClientConnection $r3, $r5;
+        org.apache.http.HttpHost $r7;
+        boolean $z0;
+
+        r2 := @this: org.apache.http.impl.conn.BasicHttpClientConnectionManager;
+
+        r0 := @parameter0: org.apache.http.HttpClientConnection;
+
+        r1 := @parameter1: org.apache.http.conn.routing.HttpRoute;
+
+        r6 := @parameter2: org.apache.http.protocol.HttpContext;
+
+        staticinvoke <org.apache.http.util.Args: java.lang.Object notNull(java.lang.Object,java.lang.String)>(r0, "Connection");
+
+        staticinvoke <org.apache.http.util.Args: java.lang.Object notNull(java.lang.Object,java.lang.String)>(r1, "HTTP route");
+
+        $r3 = r2.<org.apache.http.impl.conn.BasicHttpClientConnectionManager: org.apache.http.conn.ManagedHttpClientConnection conn>;
+
+        if r0 != $r3 goto label1;
+
+        $z0 = 1;
+
+        goto label2;
+
+     label1:
+        $z0 = 0;
+
+     label2:
+        staticinvoke <org.apache.http.util.Asserts: void check(boolean,java.lang.String)>($z0, "Connection not obtained from this manager");
+
+        $r4 = r2.<org.apache.http.impl.conn.BasicHttpClientConnectionManager: org.apache.http.conn.HttpClientConnectionOperator connectionOperator>;
+
+        $r5 = r2.<org.apache.http.impl.conn.BasicHttpClientConnectionManager: org.apache.http.conn.ManagedHttpClientConnection conn>;
+
+        $r7 = virtualinvoke r1.<org.apache.http.conn.routing.HttpRoute: org.apache.http.HttpHost getTargetHost()>();
+
+        interfaceinvoke $r4.<org.apache.http.conn.HttpClientConnectionOperator: void upgrade(org.apache.http.conn.ManagedHttpClientConnection,org.apache.http.HttpHost,org.apache.http.protocol.HttpContext)>($r5, $r7, r6);
+
+        return;
+    }
+
+    public void routeComplete(org.apache.http.HttpClientConnection, org.apache.http.conn.routing.HttpRoute, org.apache.http.protocol.HttpContext) throws java.io.IOException
+    {
+        org.apache.http.impl.conn.BasicHttpClientConnectionManager r0;
+        org.apache.http.HttpClientConnection r1;
+        org.apache.http.protocol.HttpContext r3;
+        org.apache.http.conn.routing.HttpRoute r2;
+
+        r0 := @this: org.apache.http.impl.conn.BasicHttpClientConnectionManager;
+
+        r1 := @parameter0: org.apache.http.HttpClientConnection;
+
+        r2 := @parameter1: org.apache.http.conn.routing.HttpRoute;
+
+        r3 := @parameter2: org.apache.http.protocol.HttpContext;
+
+        return;
+    }
+
+    public synchronized void closeExpiredConnections()
+    {
+        org.apache.http.impl.conn.BasicHttpClientConnectionManager r0;
+        java.util.concurrent.atomic.AtomicBoolean $r1;
+        boolean $z0, $z1;
+
+        r0 := @this: org.apache.http.impl.conn.BasicHttpClientConnectionManager;
+
+        $r1 = r0.<org.apache.http.impl.conn.BasicHttpClientConnectionManager: java.util.concurrent.atomic.AtomicBoolean isShutdown>;
+
+        $z0 = virtualinvoke $r1.<java.util.concurrent.atomic.AtomicBoolean: boolean get()>();
+
+        if $z0 == false goto label1;
+
+        return;
+
+     label1:
+        $z1 = r0.<org.apache.http.impl.conn.BasicHttpClientConnectionManager: boolean leased>;
+
+        if $z1 != 0 goto label2;
+
+        specialinvoke r0.<org.apache.http.impl.conn.BasicHttpClientConnectionManager: void checkExpiry()>();
+
+     label2:
+        return;
+    }
+
+    public synchronized void closeIdleConnections(long, java.util.concurrent.TimeUnit)
+    {
+        java.util.concurrent.atomic.AtomicBoolean $r2;
+        long l0, $l2, $l3, $l5, l6;
+        java.util.concurrent.TimeUnit r0;
+        org.apache.http.impl.conn.BasicHttpClientConnectionManager r1;
+        byte $b1, $b4;
+        int $i7, $i8;
+        boolean $z0, $z1;
+
+        r1 := @this: org.apache.http.impl.conn.BasicHttpClientConnectionManager;
+
+        l0 := @parameter0: long;
+
+        r0 := @parameter1: java.util.concurrent.TimeUnit;
+
+        staticinvoke <org.apache.http.util.Args: java.lang.Object notNull(java.lang.Object,java.lang.String)>(r0, "Time unit");
+
+        $r2 = r1.<org.apache.http.impl.conn.BasicHttpClientConnectionManager: java.util.concurrent.atomic.AtomicBoolean isShutdown>;
+
+        $z0 = virtualinvoke $r2.<java.util.concurrent.atomic.AtomicBoolean: boolean get()>();
+
+        if $z0 == false goto label1;
+
+        return;
+
+     label1:
+        $z1 = r1.<org.apache.http.impl.conn.BasicHttpClientConnectionManager: boolean leased>;
+
+        if $z1 != 0 goto label3;
+
+        l6 = virtualinvoke r0.<java.util.concurrent.TimeUnit: long toMillis(long)>(l0);
+
+        $b1 = l6 cmp 0L;
+
+        $i7 = (int) $b1;
+
+        if $i7 >= 0 goto label2;
+
+        l6 = 0L;
+
+     label2:
+        $l2 = staticinvoke <java.lang.System: long currentTimeMillis()>();
+
+        $l5 = $l2 - l6;
+
+        $l3 = r1.<org.apache.http.impl.conn.BasicHttpClientConnectionManager: long updated>;
+
+        $b4 = $l3 cmp $l5;
+
+        $i8 = (int) $b4;
+
+        if $i8 > 0 goto label3;
+
+        specialinvoke r1.<org.apache.http.impl.conn.BasicHttpClientConnectionManager: void closeConnection()>();
+
+     label3:
+        return;
+    }
+
+    public void shutdown()
+    {
+        java.util.concurrent.atomic.AtomicBoolean $r1;
+        java.io.IOException $r5;
+        org.apache.http.impl.conn.BasicHttpClientConnectionManager r0;
+        org.apache.commons.logging.Log $r3, $r6, $r7;
+        org.apache.http.conn.ManagedHttpClientConnection $r2, $r4;
+        boolean $z0, $z1;
+
+        r0 := @this: org.apache.http.impl.conn.BasicHttpClientConnectionManager;
+
+        $r1 = r0.<org.apache.http.impl.conn.BasicHttpClientConnectionManager: java.util.concurrent.atomic.AtomicBoolean isShutdown>;
+
+        $z0 = virtualinvoke $r1.<java.util.concurrent.atomic.AtomicBoolean: boolean compareAndSet(boolean,boolean)>(0, 1);
+
+        if $z0 == false goto label5;
+
+        $r2 = r0.<org.apache.http.impl.conn.BasicHttpClientConnectionManager: org.apache.http.conn.ManagedHttpClientConnection conn>;
+
+        if $r2 == null goto label5;
+
+        $r3 = r0.<org.apache.http.impl.conn.BasicHttpClientConnectionManager: org.apache.commons.logging.Log log>;
+
+        interfaceinvoke $r3.<org.apache.commons.logging.Log: void debug(java.lang.Object)>("Shutting down connection");
+
+     label1:
+        $r4 = r0.<org.apache.http.impl.conn.BasicHttpClientConnectionManager: org.apache.http.conn.ManagedHttpClientConnection conn>;
+
+        interfaceinvoke $r4.<org.apache.http.conn.ManagedHttpClientConnection: void shutdown()>();
+
+     label2:
+        goto label4;
+
+     label3:
+        $r5 := @caughtexception;
+
+        $r6 = r0.<org.apache.http.impl.conn.BasicHttpClientConnectionManager: org.apache.commons.logging.Log log>;
+
+        $z1 = interfaceinvoke $r6.<org.apache.commons.logging.Log: boolean isDebugEnabled()>();
+
+        if $z1 == false goto label4;
+
+        $r7 = r0.<org.apache.http.impl.conn.BasicHttpClientConnectionManager: org.apache.commons.logging.Log log>;
+
+        interfaceinvoke $r7.<org.apache.commons.logging.Log: void debug(java.lang.Object,java.lang.Throwable)>("I/O exception shutting down connection", $r5);
+
+     label4:
+        r0.<org.apache.http.impl.conn.BasicHttpClientConnectionManager: org.apache.http.conn.ManagedHttpClientConnection conn> = null;
+
+     label5:
+        return;
+
+        catch java.io.IOException from label1 to label2 with label3;
+    }
+}

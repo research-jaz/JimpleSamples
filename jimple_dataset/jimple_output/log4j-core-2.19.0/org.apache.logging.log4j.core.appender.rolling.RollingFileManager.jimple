@@ -1,0 +1,1872 @@
+public class org.apache.logging.log4j.core.appender.rolling.RollingFileManager extends org.apache.logging.log4j.core.appender.FileManager
+{
+    private static org.apache.logging.log4j.core.appender.rolling.RollingFileManager$RollingFileManagerFactory factory;
+    private static final int MAX_TRIES;
+    private static final int MIN_DURATION;
+    private static final java.nio.file.attribute.FileTime EPOCH;
+    protected long size;
+    private long initialTime;
+    private volatile org.apache.logging.log4j.core.appender.rolling.PatternProcessor patternProcessor;
+    private final java.util.concurrent.Semaphore semaphore;
+    private final org.apache.logging.log4j.core.util.Log4jThreadFactory threadFactory;
+    private volatile org.apache.logging.log4j.core.appender.rolling.TriggeringPolicy triggeringPolicy;
+    private volatile org.apache.logging.log4j.core.appender.rolling.RolloverStrategy rolloverStrategy;
+    private volatile boolean renameEmptyFiles;
+    private volatile boolean initialized;
+    private volatile java.lang.String fileName;
+    private final boolean directWrite;
+    private final java.util.concurrent.CopyOnWriteArrayList rolloverListeners;
+    private final java.util.concurrent.ExecutorService asyncExecutor;
+    private static final java.util.concurrent.atomic.AtomicReferenceFieldUpdater triggeringPolicyUpdater;
+    private static final java.util.concurrent.atomic.AtomicReferenceFieldUpdater rolloverStrategyUpdater;
+    private static final java.util.concurrent.atomic.AtomicReferenceFieldUpdater patternProcessorUpdater;
+
+    protected void <init>(java.lang.String, java.lang.String, java.io.OutputStream, boolean, long, long, org.apache.logging.log4j.core.appender.rolling.TriggeringPolicy, org.apache.logging.log4j.core.appender.rolling.RolloverStrategy, java.lang.String, org.apache.logging.log4j.core.Layout, int, boolean)
+    {
+        byte[] $r8;
+        long l0, l1;
+        java.nio.ByteBuffer $r9;
+        org.apache.logging.log4j.core.appender.rolling.RollingFileManager r0;
+        int $i2, i3;
+        java.lang.String r1, r2, r6;
+        boolean z0, z1;
+        java.io.OutputStream r3;
+        org.apache.logging.log4j.core.appender.rolling.TriggeringPolicy r4;
+        org.apache.logging.log4j.core.appender.rolling.RolloverStrategy r5;
+        org.apache.logging.log4j.core.Layout r7;
+
+        r0 := @this: org.apache.logging.log4j.core.appender.rolling.RollingFileManager;
+
+        r1 := @parameter0: java.lang.String;
+
+        r2 := @parameter1: java.lang.String;
+
+        r3 := @parameter2: java.io.OutputStream;
+
+        z0 := @parameter3: boolean;
+
+        l0 := @parameter4: long;
+
+        l1 := @parameter5: long;
+
+        r4 := @parameter6: org.apache.logging.log4j.core.appender.rolling.TriggeringPolicy;
+
+        r5 := @parameter7: org.apache.logging.log4j.core.appender.rolling.RolloverStrategy;
+
+        r6 := @parameter8: java.lang.String;
+
+        r7 := @parameter9: org.apache.logging.log4j.core.Layout;
+
+        i3 := @parameter10: int;
+
+        z1 := @parameter11: boolean;
+
+        $i2 = <org.apache.logging.log4j.core.util.Constants: int ENCODER_BYTE_BUFFER_SIZE>;
+
+        $r8 = newarray (byte)[$i2];
+
+        $r9 = staticinvoke <java.nio.ByteBuffer: java.nio.ByteBuffer wrap(byte[])>($r8);
+
+        specialinvoke r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: void <init>(java.lang.String,java.lang.String,java.io.OutputStream,boolean,long,long,org.apache.logging.log4j.core.appender.rolling.TriggeringPolicy,org.apache.logging.log4j.core.appender.rolling.RolloverStrategy,java.lang.String,org.apache.logging.log4j.core.Layout,boolean,java.nio.ByteBuffer)>(r1, r2, r3, z0, l0, l1, r4, r5, r6, r7, z1, $r9);
+
+        return;
+    }
+
+    protected void <init>(java.lang.String, java.lang.String, java.io.OutputStream, boolean, long, long, org.apache.logging.log4j.core.appender.rolling.TriggeringPolicy, org.apache.logging.log4j.core.appender.rolling.RolloverStrategy, java.lang.String, org.apache.logging.log4j.core.Layout, boolean, java.nio.ByteBuffer)
+    {
+        java.util.concurrent.ThreadPoolExecutor $r10;
+        long l0, l1;
+        java.nio.ByteBuffer r6;
+        org.apache.logging.log4j.core.appender.rolling.RollingFileManager r0;
+        java.lang.String r1, r2, r4, $r18;
+        boolean z0, z1, $z2;
+        java.io.OutputStream r3;
+        org.apache.logging.log4j.core.appender.rolling.TriggeringPolicy r14;
+        java.util.concurrent.Semaphore $r7;
+        org.apache.logging.log4j.core.appender.rolling.RollingFileManager$EmptyQueue $r11;
+        java.util.concurrent.TimeUnit $r12;
+        org.apache.logging.log4j.core.appender.rolling.RolloverStrategy r15;
+        org.apache.logging.log4j.core.appender.rolling.PatternProcessor $r16, $r17;
+        org.apache.logging.log4j.core.Layout r5;
+        org.apache.logging.log4j.core.util.Log4jThreadFactory $r8, $r13;
+        java.util.concurrent.CopyOnWriteArrayList $r9;
+
+        r0 := @this: org.apache.logging.log4j.core.appender.rolling.RollingFileManager;
+
+        r1 := @parameter0: java.lang.String;
+
+        r2 := @parameter1: java.lang.String;
+
+        r3 := @parameter2: java.io.OutputStream;
+
+        z0 := @parameter3: boolean;
+
+        l0 := @parameter4: long;
+
+        l1 := @parameter5: long;
+
+        r14 := @parameter6: org.apache.logging.log4j.core.appender.rolling.TriggeringPolicy;
+
+        r15 := @parameter7: org.apache.logging.log4j.core.appender.rolling.RolloverStrategy;
+
+        r4 := @parameter8: java.lang.String;
+
+        r5 := @parameter9: org.apache.logging.log4j.core.Layout;
+
+        z1 := @parameter10: boolean;
+
+        r6 := @parameter11: java.nio.ByteBuffer;
+
+        if r1 == null goto label1;
+
+        $r18 = r1;
+
+        goto label2;
+
+     label1:
+        $r18 = r2;
+
+     label2:
+        specialinvoke r0.<org.apache.logging.log4j.core.appender.FileManager: void <init>(java.lang.String,java.io.OutputStream,boolean,boolean,java.lang.String,org.apache.logging.log4j.core.Layout,boolean,java.nio.ByteBuffer)>($r18, r3, z0, 0, r4, r5, z1, r6);
+
+        $r7 = new java.util.concurrent.Semaphore;
+
+        specialinvoke $r7.<java.util.concurrent.Semaphore: void <init>(int)>(1);
+
+        r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: java.util.concurrent.Semaphore semaphore> = $r7;
+
+        $r8 = staticinvoke <org.apache.logging.log4j.core.util.Log4jThreadFactory: org.apache.logging.log4j.core.util.Log4jThreadFactory createThreadFactory(java.lang.String)>("RollingFileManager");
+
+        r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: org.apache.logging.log4j.core.util.Log4jThreadFactory threadFactory> = $r8;
+
+        $r9 = new java.util.concurrent.CopyOnWriteArrayList;
+
+        specialinvoke $r9.<java.util.concurrent.CopyOnWriteArrayList: void <init>()>();
+
+        r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: java.util.concurrent.CopyOnWriteArrayList rolloverListeners> = $r9;
+
+        $r10 = new java.util.concurrent.ThreadPoolExecutor;
+
+        $r12 = <java.util.concurrent.TimeUnit: java.util.concurrent.TimeUnit MILLISECONDS>;
+
+        $r11 = new org.apache.logging.log4j.core.appender.rolling.RollingFileManager$EmptyQueue;
+
+        specialinvoke $r11.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager$EmptyQueue: void <init>()>();
+
+        $r13 = r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: org.apache.logging.log4j.core.util.Log4jThreadFactory threadFactory>;
+
+        specialinvoke $r10.<java.util.concurrent.ThreadPoolExecutor: void <init>(int,int,long,java.util.concurrent.TimeUnit,java.util.concurrent.BlockingQueue,java.util.concurrent.ThreadFactory)>(0, 2147483647, 0L, $r12, $r11, $r13);
+
+        r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: java.util.concurrent.ExecutorService asyncExecutor> = $r10;
+
+        r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: long size> = l0;
+
+        r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: long initialTime> = l1;
+
+        r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: org.apache.logging.log4j.core.appender.rolling.TriggeringPolicy triggeringPolicy> = r14;
+
+        r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: org.apache.logging.log4j.core.appender.rolling.RolloverStrategy rolloverStrategy> = r15;
+
+        $r16 = new org.apache.logging.log4j.core.appender.rolling.PatternProcessor;
+
+        specialinvoke $r16.<org.apache.logging.log4j.core.appender.rolling.PatternProcessor: void <init>(java.lang.String)>(r2);
+
+        r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: org.apache.logging.log4j.core.appender.rolling.PatternProcessor patternProcessor> = $r16;
+
+        $r17 = r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: org.apache.logging.log4j.core.appender.rolling.PatternProcessor patternProcessor>;
+
+        virtualinvoke $r17.<org.apache.logging.log4j.core.appender.rolling.PatternProcessor: void setPrevFileTime(long)>(l1);
+
+        r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: java.lang.String fileName> = r1;
+
+        $z2 = r15 instanceof org.apache.logging.log4j.core.appender.rolling.DirectWriteRolloverStrategy;
+
+        r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: boolean directWrite> = $z2;
+
+        return;
+    }
+
+    protected void <init>(org.apache.logging.log4j.core.LoggerContext, java.lang.String, java.lang.String, java.io.OutputStream, boolean, boolean, long, long, org.apache.logging.log4j.core.appender.rolling.TriggeringPolicy, org.apache.logging.log4j.core.appender.rolling.RolloverStrategy, java.lang.String, org.apache.logging.log4j.core.Layout, boolean, java.nio.ByteBuffer)
+    {
+        java.util.concurrent.ThreadPoolExecutor $r11;
+        org.apache.logging.log4j.core.LoggerContext r1;
+        long l0, l1;
+        java.nio.ByteBuffer r7;
+        org.apache.logging.log4j.core.appender.rolling.RollingFileManager r0;
+        java.lang.String r2, r3, r5, $r19;
+        boolean z0, z1, z2, $z3;
+        java.io.OutputStream r4;
+        org.apache.logging.log4j.core.appender.rolling.TriggeringPolicy r15;
+        java.util.concurrent.Semaphore $r8;
+        org.apache.logging.log4j.core.appender.rolling.RollingFileManager$EmptyQueue $r12;
+        java.util.concurrent.TimeUnit $r13;
+        org.apache.logging.log4j.core.appender.rolling.RolloverStrategy r16;
+        org.apache.logging.log4j.core.appender.rolling.PatternProcessor $r17, $r18;
+        org.apache.logging.log4j.core.Layout r6;
+        org.apache.logging.log4j.core.util.Log4jThreadFactory $r9, $r14;
+        java.util.concurrent.CopyOnWriteArrayList $r10;
+
+        r0 := @this: org.apache.logging.log4j.core.appender.rolling.RollingFileManager;
+
+        r1 := @parameter0: org.apache.logging.log4j.core.LoggerContext;
+
+        r2 := @parameter1: java.lang.String;
+
+        r3 := @parameter2: java.lang.String;
+
+        r4 := @parameter3: java.io.OutputStream;
+
+        z0 := @parameter4: boolean;
+
+        z1 := @parameter5: boolean;
+
+        l0 := @parameter6: long;
+
+        l1 := @parameter7: long;
+
+        r15 := @parameter8: org.apache.logging.log4j.core.appender.rolling.TriggeringPolicy;
+
+        r16 := @parameter9: org.apache.logging.log4j.core.appender.rolling.RolloverStrategy;
+
+        r5 := @parameter10: java.lang.String;
+
+        r6 := @parameter11: org.apache.logging.log4j.core.Layout;
+
+        z2 := @parameter12: boolean;
+
+        r7 := @parameter13: java.nio.ByteBuffer;
+
+        if r2 == null goto label1;
+
+        $r19 = r2;
+
+        goto label2;
+
+     label1:
+        $r19 = r3;
+
+     label2:
+        specialinvoke r0.<org.apache.logging.log4j.core.appender.FileManager: void <init>(org.apache.logging.log4j.core.LoggerContext,java.lang.String,java.io.OutputStream,boolean,boolean,boolean,java.lang.String,org.apache.logging.log4j.core.Layout,boolean,java.nio.ByteBuffer)>(r1, $r19, r4, z0, 0, z1, r5, r6, z2, r7);
+
+        $r8 = new java.util.concurrent.Semaphore;
+
+        specialinvoke $r8.<java.util.concurrent.Semaphore: void <init>(int)>(1);
+
+        r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: java.util.concurrent.Semaphore semaphore> = $r8;
+
+        $r9 = staticinvoke <org.apache.logging.log4j.core.util.Log4jThreadFactory: org.apache.logging.log4j.core.util.Log4jThreadFactory createThreadFactory(java.lang.String)>("RollingFileManager");
+
+        r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: org.apache.logging.log4j.core.util.Log4jThreadFactory threadFactory> = $r9;
+
+        $r10 = new java.util.concurrent.CopyOnWriteArrayList;
+
+        specialinvoke $r10.<java.util.concurrent.CopyOnWriteArrayList: void <init>()>();
+
+        r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: java.util.concurrent.CopyOnWriteArrayList rolloverListeners> = $r10;
+
+        $r11 = new java.util.concurrent.ThreadPoolExecutor;
+
+        $r13 = <java.util.concurrent.TimeUnit: java.util.concurrent.TimeUnit MILLISECONDS>;
+
+        $r12 = new org.apache.logging.log4j.core.appender.rolling.RollingFileManager$EmptyQueue;
+
+        specialinvoke $r12.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager$EmptyQueue: void <init>()>();
+
+        $r14 = r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: org.apache.logging.log4j.core.util.Log4jThreadFactory threadFactory>;
+
+        specialinvoke $r11.<java.util.concurrent.ThreadPoolExecutor: void <init>(int,int,long,java.util.concurrent.TimeUnit,java.util.concurrent.BlockingQueue,java.util.concurrent.ThreadFactory)>(0, 2147483647, 0L, $r13, $r12, $r14);
+
+        r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: java.util.concurrent.ExecutorService asyncExecutor> = $r11;
+
+        r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: long size> = l0;
+
+        r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: long initialTime> = l1;
+
+        r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: org.apache.logging.log4j.core.appender.rolling.TriggeringPolicy triggeringPolicy> = r15;
+
+        r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: org.apache.logging.log4j.core.appender.rolling.RolloverStrategy rolloverStrategy> = r16;
+
+        $r17 = new org.apache.logging.log4j.core.appender.rolling.PatternProcessor;
+
+        specialinvoke $r17.<org.apache.logging.log4j.core.appender.rolling.PatternProcessor: void <init>(java.lang.String)>(r3);
+
+        r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: org.apache.logging.log4j.core.appender.rolling.PatternProcessor patternProcessor> = $r17;
+
+        $r18 = r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: org.apache.logging.log4j.core.appender.rolling.PatternProcessor patternProcessor>;
+
+        virtualinvoke $r18.<org.apache.logging.log4j.core.appender.rolling.PatternProcessor: void setPrevFileTime(long)>(l1);
+
+        r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: java.lang.String fileName> = r2;
+
+        $z3 = r16 instanceof org.apache.logging.log4j.core.appender.rolling.DirectWriteRolloverStrategy;
+
+        r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: boolean directWrite> = $z3;
+
+        return;
+    }
+
+    protected void <init>(org.apache.logging.log4j.core.LoggerContext, java.lang.String, java.lang.String, java.io.OutputStream, boolean, boolean, long, long, org.apache.logging.log4j.core.appender.rolling.TriggeringPolicy, org.apache.logging.log4j.core.appender.rolling.RolloverStrategy, java.lang.String, org.apache.logging.log4j.core.Layout, java.lang.String, java.lang.String, java.lang.String, boolean, java.nio.ByteBuffer)
+    {
+        java.util.concurrent.ThreadPoolExecutor $r14;
+        org.apache.logging.log4j.core.LoggerContext r1;
+        long l0, l1;
+        java.nio.ByteBuffer r10;
+        org.apache.logging.log4j.core.appender.rolling.RollingFileManager r0;
+        java.lang.String r2, r3, r5, r7, r8, r9, $r22;
+        boolean z0, z1, z2, $z3;
+        java.io.OutputStream r4;
+        org.apache.logging.log4j.core.appender.rolling.TriggeringPolicy r20;
+        java.util.concurrent.Semaphore $r11;
+        org.apache.logging.log4j.core.appender.rolling.RollingFileManager$EmptyQueue $r15;
+        java.util.concurrent.TimeUnit $r16;
+        org.apache.logging.log4j.core.appender.rolling.RolloverStrategy r21;
+        org.apache.logging.log4j.core.appender.rolling.PatternProcessor $r18, $r19;
+        org.apache.logging.log4j.core.Layout r6;
+        org.apache.logging.log4j.core.util.Log4jThreadFactory $r12, $r17;
+        java.util.concurrent.CopyOnWriteArrayList $r13;
+
+        r0 := @this: org.apache.logging.log4j.core.appender.rolling.RollingFileManager;
+
+        r1 := @parameter0: org.apache.logging.log4j.core.LoggerContext;
+
+        r2 := @parameter1: java.lang.String;
+
+        r3 := @parameter2: java.lang.String;
+
+        r4 := @parameter3: java.io.OutputStream;
+
+        z0 := @parameter4: boolean;
+
+        z1 := @parameter5: boolean;
+
+        l0 := @parameter6: long;
+
+        l1 := @parameter7: long;
+
+        r20 := @parameter8: org.apache.logging.log4j.core.appender.rolling.TriggeringPolicy;
+
+        r21 := @parameter9: org.apache.logging.log4j.core.appender.rolling.RolloverStrategy;
+
+        r5 := @parameter10: java.lang.String;
+
+        r6 := @parameter11: org.apache.logging.log4j.core.Layout;
+
+        r7 := @parameter12: java.lang.String;
+
+        r8 := @parameter13: java.lang.String;
+
+        r9 := @parameter14: java.lang.String;
+
+        z2 := @parameter15: boolean;
+
+        r10 := @parameter16: java.nio.ByteBuffer;
+
+        if r2 == null goto label1;
+
+        $r22 = r2;
+
+        goto label2;
+
+     label1:
+        $r22 = r3;
+
+     label2:
+        specialinvoke r0.<org.apache.logging.log4j.core.appender.FileManager: void <init>(org.apache.logging.log4j.core.LoggerContext,java.lang.String,java.io.OutputStream,boolean,boolean,boolean,java.lang.String,org.apache.logging.log4j.core.Layout,java.lang.String,java.lang.String,java.lang.String,boolean,java.nio.ByteBuffer)>(r1, $r22, r4, z0, 0, z1, r5, r6, r7, r8, r9, z2, r10);
+
+        $r11 = new java.util.concurrent.Semaphore;
+
+        specialinvoke $r11.<java.util.concurrent.Semaphore: void <init>(int)>(1);
+
+        r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: java.util.concurrent.Semaphore semaphore> = $r11;
+
+        $r12 = staticinvoke <org.apache.logging.log4j.core.util.Log4jThreadFactory: org.apache.logging.log4j.core.util.Log4jThreadFactory createThreadFactory(java.lang.String)>("RollingFileManager");
+
+        r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: org.apache.logging.log4j.core.util.Log4jThreadFactory threadFactory> = $r12;
+
+        $r13 = new java.util.concurrent.CopyOnWriteArrayList;
+
+        specialinvoke $r13.<java.util.concurrent.CopyOnWriteArrayList: void <init>()>();
+
+        r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: java.util.concurrent.CopyOnWriteArrayList rolloverListeners> = $r13;
+
+        $r14 = new java.util.concurrent.ThreadPoolExecutor;
+
+        $r16 = <java.util.concurrent.TimeUnit: java.util.concurrent.TimeUnit MILLISECONDS>;
+
+        $r15 = new org.apache.logging.log4j.core.appender.rolling.RollingFileManager$EmptyQueue;
+
+        specialinvoke $r15.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager$EmptyQueue: void <init>()>();
+
+        $r17 = r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: org.apache.logging.log4j.core.util.Log4jThreadFactory threadFactory>;
+
+        specialinvoke $r14.<java.util.concurrent.ThreadPoolExecutor: void <init>(int,int,long,java.util.concurrent.TimeUnit,java.util.concurrent.BlockingQueue,java.util.concurrent.ThreadFactory)>(0, 2147483647, 0L, $r16, $r15, $r17);
+
+        r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: java.util.concurrent.ExecutorService asyncExecutor> = $r14;
+
+        r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: long size> = l0;
+
+        r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: long initialTime> = l1;
+
+        $r18 = new org.apache.logging.log4j.core.appender.rolling.PatternProcessor;
+
+        specialinvoke $r18.<org.apache.logging.log4j.core.appender.rolling.PatternProcessor: void <init>(java.lang.String)>(r3);
+
+        r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: org.apache.logging.log4j.core.appender.rolling.PatternProcessor patternProcessor> = $r18;
+
+        $r19 = r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: org.apache.logging.log4j.core.appender.rolling.PatternProcessor patternProcessor>;
+
+        virtualinvoke $r19.<org.apache.logging.log4j.core.appender.rolling.PatternProcessor: void setPrevFileTime(long)>(l1);
+
+        r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: org.apache.logging.log4j.core.appender.rolling.TriggeringPolicy triggeringPolicy> = r20;
+
+        r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: org.apache.logging.log4j.core.appender.rolling.RolloverStrategy rolloverStrategy> = r21;
+
+        r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: java.lang.String fileName> = r2;
+
+        $z3 = r21 instanceof org.apache.logging.log4j.core.appender.rolling.DirectFileRolloverStrategy;
+
+        r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: boolean directWrite> = $z3;
+
+        return;
+    }
+
+    public void initialize()
+    {
+        long $l0, $l1;
+        org.apache.logging.log4j.core.appender.rolling.RollingFileManager r0;
+        org.apache.logging.log4j.core.appender.rolling.DirectFileRolloverStrategy $r6, $r12;
+        java.lang.String $r4, $r10;
+        boolean $z0, $z1, $z2, $z3, $z4, $z5;
+        org.apache.logging.log4j.core.appender.rolling.TriggeringPolicy $r1, $r7, $r13, $r14;
+        org.apache.logging.log4j.core.LifeCycle $r8;
+        java.io.File $r3, $r9;
+        org.apache.logging.log4j.Logger $r2;
+        org.apache.logging.log4j.core.appender.rolling.RolloverStrategy $r5, $r11;
+
+        r0 := @this: org.apache.logging.log4j.core.appender.rolling.RollingFileManager;
+
+        $z0 = r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: boolean initialized>;
+
+        if $z0 != 0 goto label5;
+
+        $r2 = <org.apache.logging.log4j.core.appender.rolling.RollingFileManager: org.apache.logging.log4j.Logger LOGGER>;
+
+        $r1 = r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: org.apache.logging.log4j.core.appender.rolling.TriggeringPolicy triggeringPolicy>;
+
+        interfaceinvoke $r2.<org.apache.logging.log4j.Logger: void debug(java.lang.String,java.lang.Object)>("Initializing triggering policy {}", $r1);
+
+        r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: boolean initialized> = 1;
+
+        $z1 = r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: boolean directWrite>;
+
+        if $z1 == false goto label2;
+
+        $r9 = new java.io.File;
+
+        $r10 = virtualinvoke r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: java.lang.String getFileName()>();
+
+        specialinvoke $r9.<java.io.File: void <init>(java.lang.String)>($r10);
+
+        $z4 = virtualinvoke $r9.<java.io.File: boolean exists()>();
+
+        if $z4 == false goto label1;
+
+        $l1 = virtualinvoke $r9.<java.io.File: long length()>();
+
+        r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: long size> = $l1;
+
+        goto label2;
+
+     label1:
+        $r11 = r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: org.apache.logging.log4j.core.appender.rolling.RolloverStrategy rolloverStrategy>;
+
+        $r12 = (org.apache.logging.log4j.core.appender.rolling.DirectFileRolloverStrategy) $r11;
+
+        interfaceinvoke $r12.<org.apache.logging.log4j.core.appender.rolling.DirectFileRolloverStrategy: void clearCurrentFileName()>();
+
+     label2:
+        $r13 = r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: org.apache.logging.log4j.core.appender.rolling.TriggeringPolicy triggeringPolicy>;
+
+        interfaceinvoke $r13.<org.apache.logging.log4j.core.appender.rolling.TriggeringPolicy: void initialize(org.apache.logging.log4j.core.appender.rolling.RollingFileManager)>(r0);
+
+        $r14 = r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: org.apache.logging.log4j.core.appender.rolling.TriggeringPolicy triggeringPolicy>;
+
+        $z5 = $r14 instanceof org.apache.logging.log4j.core.LifeCycle;
+
+        if $z5 == false goto label3;
+
+        $r7 = r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: org.apache.logging.log4j.core.appender.rolling.TriggeringPolicy triggeringPolicy>;
+
+        $r8 = (org.apache.logging.log4j.core.LifeCycle) $r7;
+
+        interfaceinvoke $r8.<org.apache.logging.log4j.core.LifeCycle: void start()>();
+
+     label3:
+        $z2 = r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: boolean directWrite>;
+
+        if $z2 == false goto label5;
+
+        $r3 = new java.io.File;
+
+        $r4 = virtualinvoke r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: java.lang.String getFileName()>();
+
+        specialinvoke $r3.<java.io.File: void <init>(java.lang.String)>($r4);
+
+        $z3 = virtualinvoke $r3.<java.io.File: boolean exists()>();
+
+        if $z3 == false goto label4;
+
+        $l0 = virtualinvoke $r3.<java.io.File: long length()>();
+
+        r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: long size> = $l0;
+
+        goto label5;
+
+     label4:
+        $r5 = r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: org.apache.logging.log4j.core.appender.rolling.RolloverStrategy rolloverStrategy>;
+
+        $r6 = (org.apache.logging.log4j.core.appender.rolling.DirectFileRolloverStrategy) $r5;
+
+        interfaceinvoke $r6.<org.apache.logging.log4j.core.appender.rolling.DirectFileRolloverStrategy: void clearCurrentFileName()>();
+
+     label5:
+        return;
+    }
+
+    public static org.apache.logging.log4j.core.appender.rolling.RollingFileManager getFileManager(java.lang.String, java.lang.String, boolean, boolean, org.apache.logging.log4j.core.appender.rolling.TriggeringPolicy, org.apache.logging.log4j.core.appender.rolling.RolloverStrategy, java.lang.String, org.apache.logging.log4j.core.Layout, int, boolean, boolean, java.lang.String, java.lang.String, java.lang.String, org.apache.logging.log4j.core.config.Configuration)
+    {
+        org.apache.logging.log4j.core.appender.AbstractManager $r13;
+        org.apache.logging.log4j.core.config.Configuration r10;
+        org.apache.logging.log4j.core.appender.rolling.RollingFileManager $r14;
+        int i0;
+        org.apache.logging.log4j.core.appender.rolling.RollingFileManager$RollingFileManagerFactory $r11;
+        java.lang.String r1, r3, r5, r7, r8, r9, $r16;
+        org.apache.logging.log4j.core.appender.rolling.RollingFileManager$FactoryData $r2;
+        boolean $z0, z1, z2, z3, z4;
+        org.apache.logging.log4j.core.appender.rolling.TriggeringPolicy r4;
+        org.apache.logging.log4j.Logger $r15;
+        org.apache.logging.log4j.core.appender.rolling.RolloverStrategy r0;
+        org.apache.logging.log4j.core.Layout r6;
+        org.apache.logging.log4j.core.appender.OutputStreamManager $r12;
+
+        r1 := @parameter0: java.lang.String;
+
+        r3 := @parameter1: java.lang.String;
+
+        z1 := @parameter2: boolean;
+
+        z2 := @parameter3: boolean;
+
+        r4 := @parameter4: org.apache.logging.log4j.core.appender.rolling.TriggeringPolicy;
+
+        r0 := @parameter5: org.apache.logging.log4j.core.appender.rolling.RolloverStrategy;
+
+        r5 := @parameter6: java.lang.String;
+
+        r6 := @parameter7: org.apache.logging.log4j.core.Layout;
+
+        i0 := @parameter8: int;
+
+        z3 := @parameter9: boolean;
+
+        z4 := @parameter10: boolean;
+
+        r7 := @parameter11: java.lang.String;
+
+        r8 := @parameter12: java.lang.String;
+
+        r9 := @parameter13: java.lang.String;
+
+        r10 := @parameter14: org.apache.logging.log4j.core.config.Configuration;
+
+        $z0 = r0 instanceof org.apache.logging.log4j.core.appender.rolling.DirectWriteRolloverStrategy;
+
+        if $z0 == false goto label1;
+
+        if r1 == null goto label1;
+
+        $r15 = <org.apache.logging.log4j.core.appender.rolling.RollingFileManager: org.apache.logging.log4j.Logger LOGGER>;
+
+        interfaceinvoke $r15.<org.apache.logging.log4j.Logger: void error(java.lang.String)>("The fileName attribute must not be specified with the DirectWriteRolloverStrategy");
+
+        return null;
+
+     label1:
+        if r1 != null goto label2;
+
+        $r16 = r3;
+
+        goto label3;
+
+     label2:
+        $r16 = r1;
+
+     label3:
+        $r2 = new org.apache.logging.log4j.core.appender.rolling.RollingFileManager$FactoryData;
+
+        specialinvoke $r2.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager$FactoryData: void <init>(java.lang.String,java.lang.String,boolean,boolean,org.apache.logging.log4j.core.appender.rolling.TriggeringPolicy,org.apache.logging.log4j.core.appender.rolling.RolloverStrategy,java.lang.String,org.apache.logging.log4j.core.Layout,int,boolean,boolean,java.lang.String,java.lang.String,java.lang.String,org.apache.logging.log4j.core.config.Configuration)>(r1, r3, z1, z2, r4, r0, r5, r6, i0, z3, z4, r7, r8, r9, r10);
+
+        $r11 = <org.apache.logging.log4j.core.appender.rolling.RollingFileManager: org.apache.logging.log4j.core.appender.rolling.RollingFileManager$RollingFileManagerFactory factory>;
+
+        $r12 = staticinvoke <org.apache.logging.log4j.core.appender.rolling.RollingFileManager: org.apache.logging.log4j.core.appender.OutputStreamManager getManager(java.lang.String,java.lang.Object,org.apache.logging.log4j.core.appender.ManagerFactory)>($r16, $r2, $r11);
+
+        $r13 = staticinvoke <org.apache.logging.log4j.core.appender.rolling.RollingFileManager: org.apache.logging.log4j.core.appender.AbstractManager narrow(java.lang.Class,org.apache.logging.log4j.core.appender.AbstractManager)>(class "Lorg/apache/logging/log4j/core/appender/rolling/RollingFileManager;", $r12);
+
+        $r14 = (org.apache.logging.log4j.core.appender.rolling.RollingFileManager) $r13;
+
+        return $r14;
+    }
+
+    public void addRolloverListener(org.apache.logging.log4j.core.appender.rolling.RolloverListener)
+    {
+        org.apache.logging.log4j.core.appender.rolling.RollingFileManager r0;
+        org.apache.logging.log4j.core.appender.rolling.RolloverListener r1;
+        java.util.concurrent.CopyOnWriteArrayList $r2;
+
+        r0 := @this: org.apache.logging.log4j.core.appender.rolling.RollingFileManager;
+
+        r1 := @parameter0: org.apache.logging.log4j.core.appender.rolling.RolloverListener;
+
+        $r2 = r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: java.util.concurrent.CopyOnWriteArrayList rolloverListeners>;
+
+        virtualinvoke $r2.<java.util.concurrent.CopyOnWriteArrayList: boolean add(java.lang.Object)>(r1);
+
+        return;
+    }
+
+    public void removeRolloverListener(org.apache.logging.log4j.core.appender.rolling.RolloverListener)
+    {
+        org.apache.logging.log4j.core.appender.rolling.RollingFileManager r0;
+        org.apache.logging.log4j.core.appender.rolling.RolloverListener r1;
+        java.util.concurrent.CopyOnWriteArrayList $r2;
+
+        r0 := @this: org.apache.logging.log4j.core.appender.rolling.RollingFileManager;
+
+        r1 := @parameter0: org.apache.logging.log4j.core.appender.rolling.RolloverListener;
+
+        $r2 = r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: java.util.concurrent.CopyOnWriteArrayList rolloverListeners>;
+
+        virtualinvoke $r2.<java.util.concurrent.CopyOnWriteArrayList: boolean remove(java.lang.Object)>(r1);
+
+        return;
+    }
+
+    public java.lang.String getFileName()
+    {
+        org.apache.logging.log4j.core.appender.rolling.RollingFileManager r0;
+        org.apache.logging.log4j.core.appender.rolling.DirectFileRolloverStrategy $r3;
+        org.apache.logging.log4j.core.appender.rolling.RolloverStrategy $r2;
+        java.lang.String $r1, $r4;
+        boolean $z0;
+
+        r0 := @this: org.apache.logging.log4j.core.appender.rolling.RollingFileManager;
+
+        $z0 = r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: boolean directWrite>;
+
+        if $z0 == false goto label1;
+
+        $r2 = r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: org.apache.logging.log4j.core.appender.rolling.RolloverStrategy rolloverStrategy>;
+
+        $r3 = (org.apache.logging.log4j.core.appender.rolling.DirectFileRolloverStrategy) $r2;
+
+        $r4 = interfaceinvoke $r3.<org.apache.logging.log4j.core.appender.rolling.DirectFileRolloverStrategy: java.lang.String getCurrentFileName(org.apache.logging.log4j.core.appender.rolling.RollingFileManager)>(r0);
+
+        r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: java.lang.String fileName> = $r4;
+
+     label1:
+        $r1 = r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: java.lang.String fileName>;
+
+        return $r1;
+    }
+
+    protected void createParentDir(java.io.File)
+    {
+        org.apache.logging.log4j.core.appender.rolling.RollingFileManager r0;
+        java.io.File r1, $r2;
+        boolean $z0;
+
+        r0 := @this: org.apache.logging.log4j.core.appender.rolling.RollingFileManager;
+
+        r1 := @parameter0: java.io.File;
+
+        $z0 = r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: boolean directWrite>;
+
+        if $z0 == false goto label1;
+
+        $r2 = virtualinvoke r1.<java.io.File: java.io.File getParentFile()>();
+
+        virtualinvoke $r2.<java.io.File: boolean mkdirs()>();
+
+     label1:
+        return;
+    }
+
+    public boolean isDirectWrite()
+    {
+        org.apache.logging.log4j.core.appender.rolling.RollingFileManager r0;
+        boolean $z0;
+
+        r0 := @this: org.apache.logging.log4j.core.appender.rolling.RollingFileManager;
+
+        $z0 = r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: boolean directWrite>;
+
+        return $z0;
+    }
+
+    public org.apache.logging.log4j.core.appender.rolling.FileExtension getFileExtension()
+    {
+        org.apache.logging.log4j.core.appender.rolling.FileExtension $r2;
+        org.apache.logging.log4j.core.appender.rolling.RollingFileManager r0;
+        org.apache.logging.log4j.core.appender.rolling.PatternProcessor $r1;
+
+        r0 := @this: org.apache.logging.log4j.core.appender.rolling.RollingFileManager;
+
+        $r1 = r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: org.apache.logging.log4j.core.appender.rolling.PatternProcessor patternProcessor>;
+
+        $r2 = virtualinvoke $r1.<org.apache.logging.log4j.core.appender.rolling.PatternProcessor: org.apache.logging.log4j.core.appender.rolling.FileExtension getFileExtension()>();
+
+        return $r2;
+    }
+
+    protected synchronized void write(byte[], int, int, boolean)
+    {
+        byte[] r1;
+        org.apache.logging.log4j.core.appender.rolling.RollingFileManager r0;
+        int i0, i1;
+        boolean z0;
+
+        r0 := @this: org.apache.logging.log4j.core.appender.rolling.RollingFileManager;
+
+        r1 := @parameter0: byte[];
+
+        i0 := @parameter1: int;
+
+        i1 := @parameter2: int;
+
+        z0 := @parameter3: boolean;
+
+        specialinvoke r0.<org.apache.logging.log4j.core.appender.FileManager: void write(byte[],int,int,boolean)>(r1, i0, i1, z0);
+
+        return;
+    }
+
+    protected synchronized void writeToDestination(byte[], int, int)
+    {
+        byte[] r1;
+        org.apache.logging.log4j.core.appender.rolling.RollingFileManager r0;
+        int i0, i4;
+        long $l1, $l2, $l3;
+
+        r0 := @this: org.apache.logging.log4j.core.appender.rolling.RollingFileManager;
+
+        r1 := @parameter0: byte[];
+
+        i4 := @parameter1: int;
+
+        i0 := @parameter2: int;
+
+        $l2 = r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: long size>;
+
+        $l1 = (long) i0;
+
+        $l3 = $l2 + $l1;
+
+        r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: long size> = $l3;
+
+        specialinvoke r0.<org.apache.logging.log4j.core.appender.FileManager: void writeToDestination(byte[],int,int)>(r1, i4, i0);
+
+        return;
+    }
+
+    public boolean isRenameEmptyFiles()
+    {
+        org.apache.logging.log4j.core.appender.rolling.RollingFileManager r0;
+        boolean $z0;
+
+        r0 := @this: org.apache.logging.log4j.core.appender.rolling.RollingFileManager;
+
+        $z0 = r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: boolean renameEmptyFiles>;
+
+        return $z0;
+    }
+
+    public void setRenameEmptyFiles(boolean)
+    {
+        org.apache.logging.log4j.core.appender.rolling.RollingFileManager r0;
+        boolean z0;
+
+        r0 := @this: org.apache.logging.log4j.core.appender.rolling.RollingFileManager;
+
+        z0 := @parameter0: boolean;
+
+        r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: boolean renameEmptyFiles> = z0;
+
+        return;
+    }
+
+    public long getFileSize()
+    {
+        org.apache.logging.log4j.core.appender.rolling.RollingFileManager r0;
+        int $i1;
+        long $l0, $l2, $l3;
+        java.nio.ByteBuffer $r1;
+
+        r0 := @this: org.apache.logging.log4j.core.appender.rolling.RollingFileManager;
+
+        $l0 = r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: long size>;
+
+        $r1 = r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: java.nio.ByteBuffer byteBuffer>;
+
+        $i1 = virtualinvoke $r1.<java.nio.ByteBuffer: int position()>();
+
+        $l2 = (long) $i1;
+
+        $l3 = $l0 + $l2;
+
+        return $l3;
+    }
+
+    public long getFileTime()
+    {
+        org.apache.logging.log4j.core.appender.rolling.RollingFileManager r0;
+        long $l0;
+
+        r0 := @this: org.apache.logging.log4j.core.appender.rolling.RollingFileManager;
+
+        $l0 = r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: long initialTime>;
+
+        return $l0;
+    }
+
+    public synchronized void checkRollover(org.apache.logging.log4j.core.LogEvent)
+    {
+        org.apache.logging.log4j.core.appender.rolling.TriggeringPolicy $r2;
+        org.apache.logging.log4j.core.appender.rolling.RollingFileManager r0;
+        org.apache.logging.log4j.core.LogEvent r1;
+        boolean $z0;
+
+        r0 := @this: org.apache.logging.log4j.core.appender.rolling.RollingFileManager;
+
+        r1 := @parameter0: org.apache.logging.log4j.core.LogEvent;
+
+        $r2 = r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: org.apache.logging.log4j.core.appender.rolling.TriggeringPolicy triggeringPolicy>;
+
+        $z0 = interfaceinvoke $r2.<org.apache.logging.log4j.core.appender.rolling.TriggeringPolicy: boolean isTriggeringEvent(org.apache.logging.log4j.core.LogEvent)>(r1);
+
+        if $z0 == false goto label1;
+
+        virtualinvoke r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: void rollover()>();
+
+     label1:
+        return;
+    }
+
+    public boolean releaseSub(long, java.util.concurrent.TimeUnit)
+    {
+        byte $b5;
+        java.lang.Thread $r22;
+        boolean $z0, $z1, z2, $z3, $z4, $z5, $z6, $z7, z8, $z9, $z10;
+        org.apache.logging.log4j.core.LifeCycle $r17;
+        org.apache.logging.log4j.core.LifeCycle2 $r19;
+        org.apache.logging.log4j.Logger $r1, $r10, $r11, $r12, $r21, $r27, $r29, $r31;
+        long l0, l1, $l2, $l3, $l4, $l6;
+        org.apache.logging.log4j.core.appender.rolling.RollingFileManager r0;
+        int i7, $i8;
+        java.lang.Boolean $r32;
+        java.lang.String $r2;
+        java.util.concurrent.ExecutorService $r6, $r7, $r8, $r9, $r13, $r15, $r24, $r25, $r26, $r30;
+        org.apache.logging.log4j.core.appender.rolling.TriggeringPolicy $r3, $r4, $r16, $r18;
+        java.util.concurrent.TimeUnit r5, $r14;
+        java.lang.InterruptedException $r20, $r23, $r28;
+
+        r0 := @this: org.apache.logging.log4j.core.appender.rolling.RollingFileManager;
+
+        l0 := @parameter0: long;
+
+        r5 := @parameter1: java.util.concurrent.TimeUnit;
+
+        $r1 = <org.apache.logging.log4j.core.appender.rolling.RollingFileManager: org.apache.logging.log4j.Logger LOGGER>;
+
+        $r2 = virtualinvoke r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: java.lang.String getName()>();
+
+        interfaceinvoke $r1.<org.apache.logging.log4j.Logger: void debug(java.lang.String,java.lang.Object)>("Shutting down RollingFileManager {}", $r2);
+
+        z8 = 1;
+
+        $r3 = r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: org.apache.logging.log4j.core.appender.rolling.TriggeringPolicy triggeringPolicy>;
+
+        $z0 = $r3 instanceof org.apache.logging.log4j.core.LifeCycle2;
+
+        if $z0 == false goto label01;
+
+        $r18 = r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: org.apache.logging.log4j.core.appender.rolling.TriggeringPolicy triggeringPolicy>;
+
+        $r19 = (org.apache.logging.log4j.core.LifeCycle2) $r18;
+
+        $z6 = interfaceinvoke $r19.<org.apache.logging.log4j.core.LifeCycle2: boolean stop(long,java.util.concurrent.TimeUnit)>(l0, r5);
+
+        z8 = 1 & $z6;
+
+        goto label02;
+
+     label01:
+        $r4 = r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: org.apache.logging.log4j.core.appender.rolling.TriggeringPolicy triggeringPolicy>;
+
+        $z1 = $r4 instanceof org.apache.logging.log4j.core.LifeCycle;
+
+        if $z1 == false goto label02;
+
+        $r16 = r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: org.apache.logging.log4j.core.appender.rolling.TriggeringPolicy triggeringPolicy>;
+
+        $r17 = (org.apache.logging.log4j.core.LifeCycle) $r16;
+
+        interfaceinvoke $r17.<org.apache.logging.log4j.core.LifeCycle: void stop()>();
+
+        z8 = 1;
+
+     label02:
+        $z9 = specialinvoke r0.<org.apache.logging.log4j.core.appender.FileManager: boolean releaseSub(long,java.util.concurrent.TimeUnit)>(l0, r5);
+
+        if $z9 == false goto label03;
+
+        if z8 == false goto label03;
+
+        $z10 = 1;
+
+        goto label04;
+
+     label03:
+        $z10 = 0;
+
+     label04:
+        z2 = $z10;
+
+        $r30 = r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: java.util.concurrent.ExecutorService asyncExecutor>;
+
+        interfaceinvoke $r30.<java.util.concurrent.ExecutorService: void shutdown()>();
+
+     label05:
+        $l4 = virtualinvoke r5.<java.util.concurrent.TimeUnit: long toMillis(long)>(l0);
+
+        $b5 = 100L cmp $l4;
+
+        $i8 = (int) $b5;
+
+        if $i8 >= 0 goto label06;
+
+        $l6 = $l4;
+
+        goto label07;
+
+     label06:
+        $l6 = 100L;
+
+     label07:
+        l1 = $l6;
+
+        i7 = 1;
+
+     label08:
+        if i7 > 3 goto label09;
+
+        $r13 = r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: java.util.concurrent.ExecutorService asyncExecutor>;
+
+        $z5 = interfaceinvoke $r13.<java.util.concurrent.ExecutorService: boolean isTerminated()>();
+
+        if $z5 != 0 goto label09;
+
+        $r15 = r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: java.util.concurrent.ExecutorService asyncExecutor>;
+
+        $l2 = (long) i7;
+
+        $l3 = l1 * $l2;
+
+        $r14 = <java.util.concurrent.TimeUnit: java.util.concurrent.TimeUnit MILLISECONDS>;
+
+        interfaceinvoke $r15.<java.util.concurrent.ExecutorService: boolean awaitTermination(long,java.util.concurrent.TimeUnit)>($l3, $r14);
+
+        i7 = i7 + 1;
+
+        goto label08;
+
+     label09:
+        $r6 = r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: java.util.concurrent.ExecutorService asyncExecutor>;
+
+        $z3 = interfaceinvoke $r6.<java.util.concurrent.ExecutorService: boolean isTerminated()>();
+
+        if $z3 == false goto label10;
+
+        $r12 = <org.apache.logging.log4j.core.appender.rolling.RollingFileManager: org.apache.logging.log4j.Logger LOGGER>;
+
+        interfaceinvoke $r12.<org.apache.logging.log4j.Logger: void debug(java.lang.String)>("All asynchronous threads have terminated");
+
+        goto label15;
+
+     label10:
+        $r7 = r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: java.util.concurrent.ExecutorService asyncExecutor>;
+
+        interfaceinvoke $r7.<java.util.concurrent.ExecutorService: java.util.List shutdownNow()>();
+
+     label11:
+        $r8 = r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: java.util.concurrent.ExecutorService asyncExecutor>;
+
+        interfaceinvoke $r8.<java.util.concurrent.ExecutorService: boolean awaitTermination(long,java.util.concurrent.TimeUnit)>(l0, r5);
+
+        $r9 = r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: java.util.concurrent.ExecutorService asyncExecutor>;
+
+        $z4 = interfaceinvoke $r9.<java.util.concurrent.ExecutorService: boolean isTerminated()>();
+
+        if $z4 == false goto label12;
+
+        $r11 = <org.apache.logging.log4j.core.appender.rolling.RollingFileManager: org.apache.logging.log4j.Logger LOGGER>;
+
+        interfaceinvoke $r11.<org.apache.logging.log4j.Logger: void debug(java.lang.String)>("All asynchronous threads have terminated");
+
+        goto label13;
+
+     label12:
+        $r10 = <org.apache.logging.log4j.core.appender.rolling.RollingFileManager: org.apache.logging.log4j.Logger LOGGER>;
+
+        interfaceinvoke $r10.<org.apache.logging.log4j.Logger: void debug(java.lang.String)>("RollingFileManager shutting down but some asynchronous services may not have completed");
+
+     label13:
+        goto label15;
+
+     label14:
+        $r28 := @caughtexception;
+
+        $r29 = <org.apache.logging.log4j.core.appender.rolling.RollingFileManager: org.apache.logging.log4j.Logger LOGGER>;
+
+        interfaceinvoke $r29.<org.apache.logging.log4j.Logger: void warn(java.lang.String)>("RollingFileManager stopped but some asynchronous services may not have completed.");
+
+     label15:
+        goto label21;
+
+     label16:
+        $r23 := @caughtexception;
+
+        $r24 = r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: java.util.concurrent.ExecutorService asyncExecutor>;
+
+        interfaceinvoke $r24.<java.util.concurrent.ExecutorService: java.util.List shutdownNow()>();
+
+     label17:
+        $r25 = r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: java.util.concurrent.ExecutorService asyncExecutor>;
+
+        interfaceinvoke $r25.<java.util.concurrent.ExecutorService: boolean awaitTermination(long,java.util.concurrent.TimeUnit)>(l0, r5);
+
+        $r26 = r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: java.util.concurrent.ExecutorService asyncExecutor>;
+
+        $z7 = interfaceinvoke $r26.<java.util.concurrent.ExecutorService: boolean isTerminated()>();
+
+        if $z7 == false goto label18;
+
+        $r27 = <org.apache.logging.log4j.core.appender.rolling.RollingFileManager: org.apache.logging.log4j.Logger LOGGER>;
+
+        interfaceinvoke $r27.<org.apache.logging.log4j.Logger: void debug(java.lang.String)>("All asynchronous threads have terminated");
+
+     label18:
+        goto label20;
+
+     label19:
+        $r20 := @caughtexception;
+
+        $r21 = <org.apache.logging.log4j.core.appender.rolling.RollingFileManager: org.apache.logging.log4j.Logger LOGGER>;
+
+        interfaceinvoke $r21.<org.apache.logging.log4j.Logger: void warn(java.lang.String)>("RollingFileManager stopped but some asynchronous services may not have completed.");
+
+     label20:
+        $r22 = staticinvoke <java.lang.Thread: java.lang.Thread currentThread()>();
+
+        virtualinvoke $r22.<java.lang.Thread: void interrupt()>();
+
+     label21:
+        $r31 = <org.apache.logging.log4j.core.appender.rolling.RollingFileManager: org.apache.logging.log4j.Logger LOGGER>;
+
+        $r32 = staticinvoke <java.lang.Boolean: java.lang.Boolean valueOf(boolean)>(z2);
+
+        interfaceinvoke $r31.<org.apache.logging.log4j.Logger: void debug(java.lang.String,java.lang.Object)>("RollingFileManager shutdown completed with status {}", $r32);
+
+        return z2;
+
+        catch java.lang.InterruptedException from label11 to label13 with label14;
+        catch java.lang.InterruptedException from label05 to label15 with label16;
+        catch java.lang.InterruptedException from label17 to label18 with label19;
+    }
+
+    public synchronized void rollover(java.util.Date, java.util.Date)
+    {
+        java.util.Date r0, r2;
+        long $l0, $l1, $l2, $l3;
+        org.apache.logging.log4j.core.appender.rolling.RollingFileManager r5;
+        org.apache.logging.log4j.Logger $r1;
+        java.lang.Long $r3, $r4;
+        org.apache.logging.log4j.core.appender.rolling.PatternProcessor $r6, $r7;
+
+        r5 := @this: org.apache.logging.log4j.core.appender.rolling.RollingFileManager;
+
+        r0 := @parameter0: java.util.Date;
+
+        r2 := @parameter1: java.util.Date;
+
+        $r1 = <org.apache.logging.log4j.core.appender.rolling.RollingFileManager: org.apache.logging.log4j.Logger LOGGER>;
+
+        $l0 = virtualinvoke r0.<java.util.Date: long getTime()>();
+
+        $r4 = staticinvoke <java.lang.Long: java.lang.Long valueOf(long)>($l0);
+
+        $l1 = virtualinvoke r2.<java.util.Date: long getTime()>();
+
+        $r3 = staticinvoke <java.lang.Long: java.lang.Long valueOf(long)>($l1);
+
+        interfaceinvoke $r1.<org.apache.logging.log4j.Logger: void debug(java.lang.String,java.lang.Object,java.lang.Object)>("Rollover PrevFileTime: {}, PrevRollTime: {}", $r4, $r3);
+
+        $r6 = virtualinvoke r5.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: org.apache.logging.log4j.core.appender.rolling.PatternProcessor getPatternProcessor()>();
+
+        $l2 = virtualinvoke r0.<java.util.Date: long getTime()>();
+
+        virtualinvoke $r6.<org.apache.logging.log4j.core.appender.rolling.PatternProcessor: void setPrevFileTime(long)>($l2);
+
+        $r7 = virtualinvoke r5.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: org.apache.logging.log4j.core.appender.rolling.PatternProcessor getPatternProcessor()>();
+
+        $l3 = virtualinvoke r2.<java.util.Date: long getTime()>();
+
+        virtualinvoke $r7.<org.apache.logging.log4j.core.appender.rolling.PatternProcessor: void setCurrentFileTime(long)>($l3);
+
+        virtualinvoke r5.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: void rollover()>();
+
+        return;
+    }
+
+    public synchronized void rollover()
+    {
+        org.apache.logging.log4j.core.appender.rolling.RolloverListener r29, r31;
+        java.lang.Thread $r5, $r17;
+        boolean $z0, $z1, $z2, $z3, $z4, $z5, $z6;
+        java.lang.Exception $r9, $r19;
+        org.apache.logging.log4j.Logger $r6, $r10, $r20;
+        java.util.concurrent.CopyOnWriteArrayList $r2, $r3, $r7, $r27;
+        java.lang.Throwable $r16;
+        long $l1;
+        org.apache.logging.log4j.core.appender.rolling.RollingFileManager r0;
+        int $i0, $i2;
+        java.lang.String $r13, $r14, $r15, $r23, $r24, $r25, $r26;
+        java.util.Iterator r28, r30;
+        java.io.IOException $r18;
+        org.apache.logging.log4j.core.appender.rolling.RolloverStrategy $r1;
+        java.lang.Object $r4, $r8;
+        java.lang.Class $r11, $r12, $r21, $r22;
+
+        r0 := @this: org.apache.logging.log4j.core.appender.rolling.RollingFileManager;
+
+        $z0 = virtualinvoke r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: boolean hasOutputStream()>();
+
+        if $z0 != 0 goto label01;
+
+        $z5 = virtualinvoke r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: boolean isCreateOnDemand()>();
+
+        if $z5 != 0 goto label01;
+
+        $z6 = virtualinvoke r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: boolean isDirectWrite()>();
+
+        if $z6 != 0 goto label01;
+
+        return;
+
+     label01:
+        $r26 = r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: java.lang.String fileName>;
+
+        $r27 = r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: java.util.concurrent.CopyOnWriteArrayList rolloverListeners>;
+
+        $i2 = virtualinvoke $r27.<java.util.concurrent.CopyOnWriteArrayList: int size()>();
+
+        if $i2 <= 0 goto label07;
+
+        $r7 = r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: java.util.concurrent.CopyOnWriteArrayList rolloverListeners>;
+
+        r28 = virtualinvoke $r7.<java.util.concurrent.CopyOnWriteArrayList: java.util.Iterator iterator()>();
+
+     label02:
+        $z3 = interfaceinvoke r28.<java.util.Iterator: boolean hasNext()>();
+
+        if $z3 == false goto label07;
+
+        $r8 = interfaceinvoke r28.<java.util.Iterator: java.lang.Object next()>();
+
+        r29 = (org.apache.logging.log4j.core.appender.rolling.RolloverListener) $r8;
+
+     label03:
+        interfaceinvoke r29.<org.apache.logging.log4j.core.appender.rolling.RolloverListener: void rolloverTriggered(java.lang.String)>($r26);
+
+     label04:
+        goto label06;
+
+     label05:
+        $r19 := @caughtexception;
+
+        $r20 = <org.apache.logging.log4j.core.appender.rolling.RollingFileManager: org.apache.logging.log4j.Logger LOGGER>;
+
+        $r21 = virtualinvoke r29.<java.lang.Object: java.lang.Class getClass()>();
+
+        $r25 = virtualinvoke $r21.<java.lang.Class: java.lang.String getSimpleName()>();
+
+        $r22 = virtualinvoke $r19.<java.lang.Object: java.lang.Class getClass()>();
+
+        $r24 = virtualinvoke $r22.<java.lang.Class: java.lang.String getName()>();
+
+        $r23 = virtualinvoke $r19.<java.lang.Exception: java.lang.String getMessage()>();
+
+        interfaceinvoke $r20.<org.apache.logging.log4j.Logger: void warn(java.lang.String,java.lang.Object,java.lang.Object,java.lang.Object)>("Rollover Listener {} failed with {}: {}", $r25, $r24, $r23);
+
+     label06:
+        goto label02;
+
+     label07:
+        $z4 = staticinvoke <java.lang.Thread: boolean interrupted()>();
+
+     label08:
+        if $z4 == false goto label09;
+
+        $r6 = <org.apache.logging.log4j.core.appender.rolling.RollingFileManager: org.apache.logging.log4j.Logger LOGGER>;
+
+        interfaceinvoke $r6.<org.apache.logging.log4j.Logger: void warn(java.lang.String)>("RollingFileManager cleared thread interrupted state, continue to rollover");
+
+     label09:
+        $r1 = r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: org.apache.logging.log4j.core.appender.rolling.RolloverStrategy rolloverStrategy>;
+
+        $z1 = specialinvoke r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: boolean rollover(org.apache.logging.log4j.core.appender.rolling.RolloverStrategy)>($r1);
+
+        if $z1 == false goto label13;
+
+     label10:
+        r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: long size> = 0L;
+
+        $l1 = staticinvoke <java.lang.System: long currentTimeMillis()>();
+
+        r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: long initialTime> = $l1;
+
+        virtualinvoke r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: void createFileAfterRollover()>();
+
+     label11:
+        goto label13;
+
+     label12:
+        $r18 := @caughtexception;
+
+        virtualinvoke r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: void logError(java.lang.String,java.lang.Throwable)>("Failed to create file after rollover", $r18);
+
+     label13:
+        if $z4 == false goto label17;
+
+        $r5 = staticinvoke <java.lang.Thread: java.lang.Thread currentThread()>();
+
+        virtualinvoke $r5.<java.lang.Thread: void interrupt()>();
+
+        goto label17;
+
+     label14:
+        $r16 := @caughtexception;
+
+     label15:
+        if $z4 == false goto label16;
+
+        $r17 = staticinvoke <java.lang.Thread: java.lang.Thread currentThread()>();
+
+        virtualinvoke $r17.<java.lang.Thread: void interrupt()>();
+
+     label16:
+        throw $r16;
+
+     label17:
+        $r2 = r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: java.util.concurrent.CopyOnWriteArrayList rolloverListeners>;
+
+        $i0 = virtualinvoke $r2.<java.util.concurrent.CopyOnWriteArrayList: int size()>();
+
+        if $i0 <= 0 goto label23;
+
+        $r3 = r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: java.util.concurrent.CopyOnWriteArrayList rolloverListeners>;
+
+        r30 = virtualinvoke $r3.<java.util.concurrent.CopyOnWriteArrayList: java.util.Iterator iterator()>();
+
+     label18:
+        $z2 = interfaceinvoke r30.<java.util.Iterator: boolean hasNext()>();
+
+        if $z2 == false goto label23;
+
+        $r4 = interfaceinvoke r30.<java.util.Iterator: java.lang.Object next()>();
+
+        r31 = (org.apache.logging.log4j.core.appender.rolling.RolloverListener) $r4;
+
+     label19:
+        interfaceinvoke r31.<org.apache.logging.log4j.core.appender.rolling.RolloverListener: void rolloverComplete(java.lang.String)>($r26);
+
+     label20:
+        goto label22;
+
+     label21:
+        $r9 := @caughtexception;
+
+        $r10 = <org.apache.logging.log4j.core.appender.rolling.RollingFileManager: org.apache.logging.log4j.Logger LOGGER>;
+
+        $r11 = virtualinvoke r31.<java.lang.Object: java.lang.Class getClass()>();
+
+        $r15 = virtualinvoke $r11.<java.lang.Class: java.lang.String getSimpleName()>();
+
+        $r12 = virtualinvoke $r9.<java.lang.Object: java.lang.Class getClass()>();
+
+        $r14 = virtualinvoke $r12.<java.lang.Class: java.lang.String getName()>();
+
+        $r13 = virtualinvoke $r9.<java.lang.Exception: java.lang.String getMessage()>();
+
+        interfaceinvoke $r10.<org.apache.logging.log4j.Logger: void warn(java.lang.String,java.lang.Object,java.lang.Object,java.lang.Object)>("Rollover Listener {} failed with {}: {}", $r15, $r14, $r13);
+
+     label22:
+        goto label18;
+
+     label23:
+        return;
+
+        catch java.lang.Exception from label03 to label04 with label05;
+        catch java.io.IOException from label10 to label11 with label12;
+        catch java.lang.Throwable from label08 to label13 with label14;
+        catch java.lang.Throwable from label14 to label15 with label14;
+        catch java.lang.Exception from label19 to label20 with label21;
+    }
+
+    protected void createFileAfterRollover() throws java.io.IOException
+    {
+        java.io.OutputStream $r1;
+        org.apache.logging.log4j.core.appender.rolling.RollingFileManager r0;
+
+        r0 := @this: org.apache.logging.log4j.core.appender.rolling.RollingFileManager;
+
+        $r1 = virtualinvoke r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: java.io.OutputStream createOutputStream()>();
+
+        virtualinvoke r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: void setOutputStream(java.io.OutputStream)>($r1);
+
+        return;
+    }
+
+    public org.apache.logging.log4j.core.appender.rolling.PatternProcessor getPatternProcessor()
+    {
+        org.apache.logging.log4j.core.appender.rolling.RollingFileManager r0;
+        org.apache.logging.log4j.core.appender.rolling.PatternProcessor $r1;
+
+        r0 := @this: org.apache.logging.log4j.core.appender.rolling.RollingFileManager;
+
+        $r1 = r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: org.apache.logging.log4j.core.appender.rolling.PatternProcessor patternProcessor>;
+
+        return $r1;
+    }
+
+    public void setTriggeringPolicy(org.apache.logging.log4j.core.appender.rolling.TriggeringPolicy)
+    {
+        org.apache.logging.log4j.core.appender.rolling.TriggeringPolicy r0, r2, $r3;
+        org.apache.logging.log4j.core.LifeCycle $r5, $r6, $r7;
+        java.util.concurrent.atomic.AtomicReferenceFieldUpdater $r4;
+        org.apache.logging.log4j.core.appender.rolling.RollingFileManager r1;
+        int i0;
+        boolean $z0, $z1, $z2, $z3;
+
+        r1 := @this: org.apache.logging.log4j.core.appender.rolling.RollingFileManager;
+
+        r0 := @parameter0: org.apache.logging.log4j.core.appender.rolling.TriggeringPolicy;
+
+        interfaceinvoke r0.<org.apache.logging.log4j.core.appender.rolling.TriggeringPolicy: void initialize(org.apache.logging.log4j.core.appender.rolling.RollingFileManager)>(r1);
+
+        r2 = r1.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: org.apache.logging.log4j.core.appender.rolling.TriggeringPolicy triggeringPolicy>;
+
+        i0 = 0;
+
+     label1:
+        i0 = i0 + 1;
+
+        $r4 = <org.apache.logging.log4j.core.appender.rolling.RollingFileManager: java.util.concurrent.atomic.AtomicReferenceFieldUpdater triggeringPolicyUpdater>;
+
+        $r3 = r1.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: org.apache.logging.log4j.core.appender.rolling.TriggeringPolicy triggeringPolicy>;
+
+        $z0 = virtualinvoke $r4.<java.util.concurrent.atomic.AtomicReferenceFieldUpdater: boolean compareAndSet(java.lang.Object,java.lang.Object,java.lang.Object)>(r1, $r3, r0);
+
+        if $z0 != 0 goto label2;
+
+        if i0 < 3 goto label1;
+
+     label2:
+        if $z0 == false goto label4;
+
+        $z2 = r0 instanceof org.apache.logging.log4j.core.LifeCycle;
+
+        if $z2 == false goto label3;
+
+        $r7 = (org.apache.logging.log4j.core.LifeCycle) r0;
+
+        interfaceinvoke $r7.<org.apache.logging.log4j.core.LifeCycle: void start()>();
+
+     label3:
+        $z3 = r2 instanceof org.apache.logging.log4j.core.LifeCycle;
+
+        if $z3 == false goto label5;
+
+        $r6 = (org.apache.logging.log4j.core.LifeCycle) r2;
+
+        interfaceinvoke $r6.<org.apache.logging.log4j.core.LifeCycle: void stop()>();
+
+        goto label5;
+
+     label4:
+        $z1 = r0 instanceof org.apache.logging.log4j.core.LifeCycle;
+
+        if $z1 == false goto label5;
+
+        $r5 = (org.apache.logging.log4j.core.LifeCycle) r0;
+
+        interfaceinvoke $r5.<org.apache.logging.log4j.core.LifeCycle: void stop()>();
+
+     label5:
+        return;
+    }
+
+    public void setRolloverStrategy(org.apache.logging.log4j.core.appender.rolling.RolloverStrategy)
+    {
+        org.apache.logging.log4j.core.appender.rolling.RollingFileManager r0;
+        org.apache.logging.log4j.core.appender.rolling.RolloverStrategy r1, $r2;
+        java.util.concurrent.atomic.AtomicReferenceFieldUpdater $r3;
+
+        r0 := @this: org.apache.logging.log4j.core.appender.rolling.RollingFileManager;
+
+        r1 := @parameter0: org.apache.logging.log4j.core.appender.rolling.RolloverStrategy;
+
+        $r3 = <org.apache.logging.log4j.core.appender.rolling.RollingFileManager: java.util.concurrent.atomic.AtomicReferenceFieldUpdater rolloverStrategyUpdater>;
+
+        $r2 = r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: org.apache.logging.log4j.core.appender.rolling.RolloverStrategy rolloverStrategy>;
+
+        virtualinvoke $r3.<java.util.concurrent.atomic.AtomicReferenceFieldUpdater: boolean compareAndSet(java.lang.Object,java.lang.Object,java.lang.Object)>(r0, $r2, r1);
+
+        return;
+    }
+
+    public void setPatternProcessor(org.apache.logging.log4j.core.appender.rolling.PatternProcessor)
+    {
+        org.apache.logging.log4j.core.appender.rolling.RollingFileManager r0;
+        java.util.concurrent.atomic.AtomicReferenceFieldUpdater $r3;
+        org.apache.logging.log4j.core.appender.rolling.PatternProcessor r1, $r2;
+
+        r0 := @this: org.apache.logging.log4j.core.appender.rolling.RollingFileManager;
+
+        r1 := @parameter0: org.apache.logging.log4j.core.appender.rolling.PatternProcessor;
+
+        $r3 = <org.apache.logging.log4j.core.appender.rolling.RollingFileManager: java.util.concurrent.atomic.AtomicReferenceFieldUpdater patternProcessorUpdater>;
+
+        $r2 = r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: org.apache.logging.log4j.core.appender.rolling.PatternProcessor patternProcessor>;
+
+        virtualinvoke $r3.<java.util.concurrent.atomic.AtomicReferenceFieldUpdater: boolean compareAndSet(java.lang.Object,java.lang.Object,java.lang.Object)>(r0, $r2, r1);
+
+        return;
+    }
+
+    public org.apache.logging.log4j.core.appender.rolling.TriggeringPolicy getTriggeringPolicy()
+    {
+        org.apache.logging.log4j.core.appender.rolling.TriggeringPolicy $r1;
+        org.apache.logging.log4j.core.appender.rolling.RollingFileManager r0;
+
+        r0 := @this: org.apache.logging.log4j.core.appender.rolling.RollingFileManager;
+
+        $r1 = r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: org.apache.logging.log4j.core.appender.rolling.TriggeringPolicy triggeringPolicy>;
+
+        return $r1;
+    }
+
+    java.util.concurrent.Semaphore getSemaphore()
+    {
+        org.apache.logging.log4j.core.appender.rolling.RollingFileManager r0;
+        java.util.concurrent.Semaphore $r1;
+
+        r0 := @this: org.apache.logging.log4j.core.appender.rolling.RollingFileManager;
+
+        $r1 = r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: java.util.concurrent.Semaphore semaphore>;
+
+        return $r1;
+    }
+
+    public org.apache.logging.log4j.core.appender.rolling.RolloverStrategy getRolloverStrategy()
+    {
+        org.apache.logging.log4j.core.appender.rolling.RollingFileManager r0;
+        org.apache.logging.log4j.core.appender.rolling.RolloverStrategy $r1;
+
+        r0 := @this: org.apache.logging.log4j.core.appender.rolling.RollingFileManager;
+
+        $r1 = r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: org.apache.logging.log4j.core.appender.rolling.RolloverStrategy rolloverStrategy>;
+
+        return $r1;
+    }
+
+    private boolean rollover(org.apache.logging.log4j.core.appender.rolling.RolloverStrategy)
+    {
+        java.lang.Throwable $r16;
+        org.apache.logging.log4j.core.appender.rolling.RolloverDescription r3;
+        org.apache.logging.log4j.core.appender.rolling.RollingFileManager r0;
+        org.apache.logging.log4j.core.appender.rolling.action.Action $r5, $r7, $r9, $r12, $r14, $r15;
+        org.apache.logging.log4j.core.appender.rolling.RollingFileManager$AsyncAction $r10;
+        java.util.concurrent.ExecutorService $r11;
+        boolean z0, z1;
+        java.util.concurrent.Semaphore $r1, $r4, $r6, $r17;
+        java.lang.Exception $r18;
+        org.apache.logging.log4j.Logger $r8, $r13;
+        java.lang.InterruptedException $r19;
+        org.apache.logging.log4j.core.appender.rolling.RolloverStrategy r2;
+
+        r0 := @this: org.apache.logging.log4j.core.appender.rolling.RollingFileManager;
+
+        r2 := @parameter0: org.apache.logging.log4j.core.appender.rolling.RolloverStrategy;
+
+     label01:
+        $r1 = r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: java.util.concurrent.Semaphore semaphore>;
+
+        virtualinvoke $r1.<java.util.concurrent.Semaphore: void acquire()>();
+
+        z0 = 1;
+
+     label02:
+        goto label04;
+
+     label03:
+        $r19 := @caughtexception;
+
+        virtualinvoke r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: void logError(java.lang.String,java.lang.Throwable)>("Thread interrupted while attempting to check rollover", $r19);
+
+        return 0;
+
+     label04:
+        z1 = 1;
+
+     label05:
+        r3 = interfaceinvoke r2.<org.apache.logging.log4j.core.appender.rolling.RolloverStrategy: org.apache.logging.log4j.core.appender.rolling.RolloverDescription rollover(org.apache.logging.log4j.core.appender.rolling.RollingFileManager)>(r0);
+
+        if r3 == null goto label12;
+
+        virtualinvoke r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: void writeFooter()>();
+
+        virtualinvoke r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: boolean closeOutputStream()>();
+
+        $r5 = interfaceinvoke r3.<org.apache.logging.log4j.core.appender.rolling.RolloverDescription: org.apache.logging.log4j.core.appender.rolling.action.Action getSynchronous()>();
+
+        if $r5 == null goto label09;
+
+        $r13 = <org.apache.logging.log4j.core.appender.rolling.RollingFileManager: org.apache.logging.log4j.Logger LOGGER>;
+
+        $r14 = interfaceinvoke r3.<org.apache.logging.log4j.core.appender.rolling.RolloverDescription: org.apache.logging.log4j.core.appender.rolling.action.Action getSynchronous()>();
+
+        interfaceinvoke $r13.<org.apache.logging.log4j.Logger: void debug(java.lang.String,java.lang.Object)>("RollingFileManager executing synchronous {}", $r14);
+
+     label06:
+        $r15 = interfaceinvoke r3.<org.apache.logging.log4j.core.appender.rolling.RolloverDescription: org.apache.logging.log4j.core.appender.rolling.action.Action getSynchronous()>();
+
+        z1 = interfaceinvoke $r15.<org.apache.logging.log4j.core.appender.rolling.action.Action: boolean execute()>();
+
+     label07:
+        goto label09;
+
+     label08:
+        $r18 := @caughtexception;
+
+        z1 = 0;
+
+        virtualinvoke r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: void logError(java.lang.String,java.lang.Throwable)>("Caught error in synchronous task", $r18);
+
+     label09:
+        if z1 == false goto label10;
+
+        $r7 = interfaceinvoke r3.<org.apache.logging.log4j.core.appender.rolling.RolloverDescription: org.apache.logging.log4j.core.appender.rolling.action.Action getAsynchronous()>();
+
+        if $r7 == null goto label10;
+
+        $r8 = <org.apache.logging.log4j.core.appender.rolling.RollingFileManager: org.apache.logging.log4j.Logger LOGGER>;
+
+        $r9 = interfaceinvoke r3.<org.apache.logging.log4j.core.appender.rolling.RolloverDescription: org.apache.logging.log4j.core.appender.rolling.action.Action getAsynchronous()>();
+
+        interfaceinvoke $r8.<org.apache.logging.log4j.Logger: void debug(java.lang.String,java.lang.Object)>("RollingFileManager executing async {}", $r9);
+
+        $r11 = r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: java.util.concurrent.ExecutorService asyncExecutor>;
+
+        $r10 = new org.apache.logging.log4j.core.appender.rolling.RollingFileManager$AsyncAction;
+
+        $r12 = interfaceinvoke r3.<org.apache.logging.log4j.core.appender.rolling.RolloverDescription: org.apache.logging.log4j.core.appender.rolling.action.Action getAsynchronous()>();
+
+        specialinvoke $r10.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager$AsyncAction: void <init>(org.apache.logging.log4j.core.appender.rolling.action.Action,org.apache.logging.log4j.core.appender.rolling.RollingFileManager)>($r12, r0);
+
+        interfaceinvoke $r11.<java.util.concurrent.ExecutorService: void execute(java.lang.Runnable)>($r10);
+
+        z0 = 0;
+
+     label10:
+        if z0 == false goto label11;
+
+        $r6 = r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: java.util.concurrent.Semaphore semaphore>;
+
+        virtualinvoke $r6.<java.util.concurrent.Semaphore: void release()>();
+
+     label11:
+        return 1;
+
+     label12:
+        $r4 = r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: java.util.concurrent.Semaphore semaphore>;
+
+        virtualinvoke $r4.<java.util.concurrent.Semaphore: void release()>();
+
+        return 0;
+
+     label13:
+        $r16 := @caughtexception;
+
+     label14:
+        $r17 = r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: java.util.concurrent.Semaphore semaphore>;
+
+        virtualinvoke $r17.<java.util.concurrent.Semaphore: void release()>();
+
+        throw $r16;
+
+        catch java.lang.InterruptedException from label01 to label02 with label03;
+        catch java.lang.Exception from label06 to label07 with label08;
+        catch java.lang.Throwable from label05 to label10 with label13;
+        catch java.lang.Throwable from label13 to label14 with label13;
+    }
+
+    public void updateData(java.lang.Object)
+    {
+        org.apache.logging.log4j.core.appender.rolling.TriggeringPolicy $r7;
+        org.apache.logging.log4j.core.appender.rolling.RollingFileManager r2;
+        org.apache.logging.log4j.core.appender.rolling.RolloverStrategy $r3;
+        org.apache.logging.log4j.core.appender.rolling.PatternProcessor $r4, $r5;
+        java.lang.Object r0;
+        java.lang.String $r6;
+        org.apache.logging.log4j.core.appender.rolling.RollingFileManager$FactoryData r1;
+
+        r2 := @this: org.apache.logging.log4j.core.appender.rolling.RollingFileManager;
+
+        r0 := @parameter0: java.lang.Object;
+
+        r1 = (org.apache.logging.log4j.core.appender.rolling.RollingFileManager$FactoryData) r0;
+
+        $r3 = virtualinvoke r1.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager$FactoryData: org.apache.logging.log4j.core.appender.rolling.RolloverStrategy getRolloverStrategy()>();
+
+        virtualinvoke r2.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: void setRolloverStrategy(org.apache.logging.log4j.core.appender.rolling.RolloverStrategy)>($r3);
+
+        $r4 = new org.apache.logging.log4j.core.appender.rolling.PatternProcessor;
+
+        $r6 = virtualinvoke r1.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager$FactoryData: java.lang.String getPattern()>();
+
+        $r5 = virtualinvoke r2.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: org.apache.logging.log4j.core.appender.rolling.PatternProcessor getPatternProcessor()>();
+
+        specialinvoke $r4.<org.apache.logging.log4j.core.appender.rolling.PatternProcessor: void <init>(java.lang.String,org.apache.logging.log4j.core.appender.rolling.PatternProcessor)>($r6, $r5);
+
+        virtualinvoke r2.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: void setPatternProcessor(org.apache.logging.log4j.core.appender.rolling.PatternProcessor)>($r4);
+
+        $r7 = virtualinvoke r1.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager$FactoryData: org.apache.logging.log4j.core.appender.rolling.TriggeringPolicy getTriggeringPolicy()>();
+
+        virtualinvoke r2.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: void setTriggeringPolicy(org.apache.logging.log4j.core.appender.rolling.TriggeringPolicy)>($r7);
+
+        return;
+    }
+
+    private static long initialFileTime(java.io.File)
+    {
+        java.nio.file.attribute.FileTime r4, $r5;
+        long $l1, $l2;
+        int $i0;
+        java.lang.String $r8, $r11, $r13, $r17, $r20, $r23;
+        java.nio.file.Path r1;
+        boolean $z0;
+        java.nio.file.LinkOption[] $r2, $r3;
+        java.nio.file.attribute.BasicFileAttributes r24;
+        java.io.File r0;
+        java.lang.Exception $r14;
+        org.apache.logging.log4j.Logger $r7, $r12, $r16;
+        java.lang.StringBuilder $r6, $r9, $r10, $r15, $r18, $r19, $r21, $r22;
+
+        r0 := @parameter0: java.io.File;
+
+        r1 = virtualinvoke r0.<java.io.File: java.nio.file.Path toPath()>();
+
+        $r2 = newarray (java.nio.file.LinkOption)[0];
+
+        $z0 = staticinvoke <java.nio.file.Files: boolean exists(java.nio.file.Path,java.nio.file.LinkOption[])>(r1, $r2);
+
+        if $z0 == false goto label6;
+
+     label1:
+        $r3 = newarray (java.nio.file.LinkOption)[0];
+
+        r24 = staticinvoke <java.nio.file.Files: java.nio.file.attribute.BasicFileAttributes readAttributes(java.nio.file.Path,java.lang.Class,java.nio.file.LinkOption[])>(r1, class "Ljava/nio/file/attribute/BasicFileAttributes;", $r3);
+
+        r4 = interfaceinvoke r24.<java.nio.file.attribute.BasicFileAttributes: java.nio.file.attribute.FileTime creationTime()>();
+
+        $r5 = <org.apache.logging.log4j.core.appender.rolling.RollingFileManager: java.nio.file.attribute.FileTime EPOCH>;
+
+        $i0 = virtualinvoke r4.<java.nio.file.attribute.FileTime: int compareTo(java.nio.file.attribute.FileTime)>($r5);
+
+        if $i0 <= 0 goto label3;
+
+        $r12 = <org.apache.logging.log4j.core.appender.rolling.RollingFileManager: org.apache.logging.log4j.Logger LOGGER>;
+
+        $r13 = virtualinvoke r0.<java.io.File: java.lang.String getAbsolutePath()>();
+
+        interfaceinvoke $r12.<org.apache.logging.log4j.Logger: void debug(java.lang.String,java.lang.Object)>("Returning file creation time for {}", $r13);
+
+        $l1 = virtualinvoke r4.<java.nio.file.attribute.FileTime: long toMillis()>();
+
+     label2:
+        return $l1;
+
+     label3:
+        $r7 = <org.apache.logging.log4j.core.appender.rolling.RollingFileManager: org.apache.logging.log4j.Logger LOGGER>;
+
+        $r6 = new java.lang.StringBuilder;
+
+        specialinvoke $r6.<java.lang.StringBuilder: void <init>()>();
+
+        $r9 = virtualinvoke $r6.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("Unable to obtain file creation time for ");
+
+        $r8 = virtualinvoke r0.<java.io.File: java.lang.String getAbsolutePath()>();
+
+        $r10 = virtualinvoke $r9.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r8);
+
+        $r11 = virtualinvoke $r10.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        interfaceinvoke $r7.<org.apache.logging.log4j.Logger: void info(java.lang.String)>($r11);
+
+     label4:
+        goto label6;
+
+     label5:
+        $r14 := @caughtexception;
+
+        $r16 = <org.apache.logging.log4j.core.appender.rolling.RollingFileManager: org.apache.logging.log4j.Logger LOGGER>;
+
+        $r15 = new java.lang.StringBuilder;
+
+        specialinvoke $r15.<java.lang.StringBuilder: void <init>()>();
+
+        $r18 = virtualinvoke $r15.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("Unable to calculate file creation time for ");
+
+        $r17 = virtualinvoke r0.<java.io.File: java.lang.String getAbsolutePath()>();
+
+        $r19 = virtualinvoke $r18.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r17);
+
+        $r21 = virtualinvoke $r19.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(": ");
+
+        $r20 = virtualinvoke $r14.<java.lang.Exception: java.lang.String getMessage()>();
+
+        $r22 = virtualinvoke $r21.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r20);
+
+        $r23 = virtualinvoke $r22.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        interfaceinvoke $r16.<org.apache.logging.log4j.Logger: void info(java.lang.String)>($r23);
+
+     label6:
+        $l2 = virtualinvoke r0.<java.io.File: long lastModified()>();
+
+        return $l2;
+
+        catch java.lang.Exception from label1 to label2 with label5;
+        catch java.lang.Exception from label3 to label4 with label5;
+    }
+
+    static java.util.concurrent.Semaphore access$100(org.apache.logging.log4j.core.appender.rolling.RollingFileManager)
+    {
+        org.apache.logging.log4j.core.appender.rolling.RollingFileManager r0;
+        java.util.concurrent.Semaphore $r1;
+
+        r0 := @parameter0: org.apache.logging.log4j.core.appender.rolling.RollingFileManager;
+
+        $r1 = r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: java.util.concurrent.Semaphore semaphore>;
+
+        return $r1;
+    }
+
+    static org.apache.logging.log4j.Logger access$400()
+    {
+        org.apache.logging.log4j.Logger $r0;
+
+        $r0 = <org.apache.logging.log4j.core.appender.rolling.RollingFileManager: org.apache.logging.log4j.Logger LOGGER>;
+
+        return $r0;
+    }
+
+    static org.apache.logging.log4j.Logger access$500()
+    {
+        org.apache.logging.log4j.Logger $r0;
+
+        $r0 = <org.apache.logging.log4j.core.appender.rolling.RollingFileManager: org.apache.logging.log4j.Logger LOGGER>;
+
+        return $r0;
+    }
+
+    static long access$900(java.io.File)
+    {
+        long $l0;
+        java.io.File r0;
+
+        r0 := @parameter0: java.io.File;
+
+        $l0 = staticinvoke <org.apache.logging.log4j.core.appender.rolling.RollingFileManager: long initialFileTime(java.io.File)>(r0);
+
+        return $l0;
+    }
+
+    static void access$1800(org.apache.logging.log4j.core.appender.rolling.RollingFileManager, java.nio.file.Path)
+    {
+        org.apache.logging.log4j.core.appender.rolling.RollingFileManager r0;
+        java.nio.file.Path r1;
+
+        r0 := @parameter0: org.apache.logging.log4j.core.appender.rolling.RollingFileManager;
+
+        r1 := @parameter1: java.nio.file.Path;
+
+        virtualinvoke r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager: void defineAttributeView(java.nio.file.Path)>(r1);
+
+        return;
+    }
+
+    static org.apache.logging.log4j.Logger access$1900()
+    {
+        org.apache.logging.log4j.Logger $r0;
+
+        $r0 = <org.apache.logging.log4j.core.appender.rolling.RollingFileManager: org.apache.logging.log4j.Logger LOGGER>;
+
+        return $r0;
+    }
+
+    static void <clinit>()
+    {
+        java.util.concurrent.atomic.AtomicReferenceFieldUpdater $r2, $r3, $r4;
+        org.apache.logging.log4j.core.appender.rolling.RollingFileManager$RollingFileManagerFactory $r0;
+        java.nio.file.attribute.FileTime $r1;
+
+        <org.apache.logging.log4j.core.appender.rolling.RollingFileManager: int MIN_DURATION> = 100;
+
+        <org.apache.logging.log4j.core.appender.rolling.RollingFileManager: int MAX_TRIES> = 3;
+
+        $r0 = new org.apache.logging.log4j.core.appender.rolling.RollingFileManager$RollingFileManagerFactory;
+
+        specialinvoke $r0.<org.apache.logging.log4j.core.appender.rolling.RollingFileManager$RollingFileManagerFactory: void <init>(org.apache.logging.log4j.core.appender.rolling.RollingFileManager$1)>(null);
+
+        <org.apache.logging.log4j.core.appender.rolling.RollingFileManager: org.apache.logging.log4j.core.appender.rolling.RollingFileManager$RollingFileManagerFactory factory> = $r0;
+
+        $r1 = staticinvoke <java.nio.file.attribute.FileTime: java.nio.file.attribute.FileTime fromMillis(long)>(0L);
+
+        <org.apache.logging.log4j.core.appender.rolling.RollingFileManager: java.nio.file.attribute.FileTime EPOCH> = $r1;
+
+        $r2 = staticinvoke <java.util.concurrent.atomic.AtomicReferenceFieldUpdater: java.util.concurrent.atomic.AtomicReferenceFieldUpdater newUpdater(java.lang.Class,java.lang.Class,java.lang.String)>(class "Lorg/apache/logging/log4j/core/appender/rolling/RollingFileManager;", class "Lorg/apache/logging/log4j/core/appender/rolling/TriggeringPolicy;", "triggeringPolicy");
+
+        <org.apache.logging.log4j.core.appender.rolling.RollingFileManager: java.util.concurrent.atomic.AtomicReferenceFieldUpdater triggeringPolicyUpdater> = $r2;
+
+        $r3 = staticinvoke <java.util.concurrent.atomic.AtomicReferenceFieldUpdater: java.util.concurrent.atomic.AtomicReferenceFieldUpdater newUpdater(java.lang.Class,java.lang.Class,java.lang.String)>(class "Lorg/apache/logging/log4j/core/appender/rolling/RollingFileManager;", class "Lorg/apache/logging/log4j/core/appender/rolling/RolloverStrategy;", "rolloverStrategy");
+
+        <org.apache.logging.log4j.core.appender.rolling.RollingFileManager: java.util.concurrent.atomic.AtomicReferenceFieldUpdater rolloverStrategyUpdater> = $r3;
+
+        $r4 = staticinvoke <java.util.concurrent.atomic.AtomicReferenceFieldUpdater: java.util.concurrent.atomic.AtomicReferenceFieldUpdater newUpdater(java.lang.Class,java.lang.Class,java.lang.String)>(class "Lorg/apache/logging/log4j/core/appender/rolling/RollingFileManager;", class "Lorg/apache/logging/log4j/core/appender/rolling/PatternProcessor;", "patternProcessor");
+
+        <org.apache.logging.log4j.core.appender.rolling.RollingFileManager: java.util.concurrent.atomic.AtomicReferenceFieldUpdater patternProcessorUpdater> = $r4;
+
+        return;
+    }
+}

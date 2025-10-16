@@ -1,0 +1,280 @@
+public class org.ehcache.impl.internal.store.offheap.OffHeapStore extends org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore
+{
+    private final org.ehcache.impl.internal.store.offheap.SwitchableEvictionAdvisor evictionAdvisor;
+    private final org.ehcache.spi.serialization.Serializer keySerializer;
+    private final org.ehcache.spi.serialization.Serializer valueSerializer;
+    private final long sizeInBytes;
+    private volatile org.ehcache.impl.internal.store.offheap.EhcacheConcurrentOffHeapClockCache map;
+
+    public void <init>(org.ehcache.core.spi.store.Store$Configuration, org.ehcache.core.spi.time.TimeSource, org.ehcache.core.events.StoreEventDispatcher, long, org.ehcache.core.spi.service.StatisticsService)
+    {
+        org.ehcache.core.events.StoreEventDispatcher r3;
+        org.ehcache.config.EvictionAdvisor r5, $r6;
+        org.ehcache.core.spi.time.TimeSource r2;
+        org.ehcache.impl.internal.store.offheap.OffHeapStore r0;
+        long l0;
+        org.ehcache.core.spi.store.Store$Configuration r1;
+        org.ehcache.core.spi.service.StatisticsService r4;
+        org.ehcache.impl.internal.store.offheap.SwitchableEvictionAdvisor $r7, $r10;
+        org.ehcache.spi.serialization.Serializer $r8, $r9;
+
+        r0 := @this: org.ehcache.impl.internal.store.offheap.OffHeapStore;
+
+        r1 := @parameter0: org.ehcache.core.spi.store.Store$Configuration;
+
+        r2 := @parameter1: org.ehcache.core.spi.time.TimeSource;
+
+        r3 := @parameter2: org.ehcache.core.events.StoreEventDispatcher;
+
+        l0 := @parameter3: long;
+
+        r4 := @parameter4: org.ehcache.core.spi.service.StatisticsService;
+
+        specialinvoke r0.<org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore: void <init>(org.ehcache.core.spi.store.Store$Configuration,org.ehcache.core.spi.time.TimeSource,org.ehcache.core.events.StoreEventDispatcher,org.ehcache.core.spi.service.StatisticsService)>(r1, r2, r3, r4);
+
+        r5 = interfaceinvoke r1.<org.ehcache.core.spi.store.Store$Configuration: org.ehcache.config.EvictionAdvisor getEvictionAdvisor()>();
+
+        if r5 == null goto label1;
+
+        $r10 = staticinvoke <org.ehcache.impl.internal.store.offheap.OffHeapStore: org.ehcache.impl.internal.store.offheap.SwitchableEvictionAdvisor wrap(org.ehcache.config.EvictionAdvisor)>(r5);
+
+        r0.<org.ehcache.impl.internal.store.offheap.OffHeapStore: org.ehcache.impl.internal.store.offheap.SwitchableEvictionAdvisor evictionAdvisor> = $r10;
+
+        goto label2;
+
+     label1:
+        $r6 = staticinvoke <org.ehcache.config.Eviction: org.ehcache.config.EvictionAdvisor noAdvice()>();
+
+        $r7 = staticinvoke <org.ehcache.impl.internal.store.offheap.OffHeapStore: org.ehcache.impl.internal.store.offheap.SwitchableEvictionAdvisor wrap(org.ehcache.config.EvictionAdvisor)>($r6);
+
+        r0.<org.ehcache.impl.internal.store.offheap.OffHeapStore: org.ehcache.impl.internal.store.offheap.SwitchableEvictionAdvisor evictionAdvisor> = $r7;
+
+     label2:
+        $r8 = interfaceinvoke r1.<org.ehcache.core.spi.store.Store$Configuration: org.ehcache.spi.serialization.Serializer getKeySerializer()>();
+
+        r0.<org.ehcache.impl.internal.store.offheap.OffHeapStore: org.ehcache.spi.serialization.Serializer keySerializer> = $r8;
+
+        $r9 = interfaceinvoke r1.<org.ehcache.core.spi.store.Store$Configuration: org.ehcache.spi.serialization.Serializer getValueSerializer()>();
+
+        r0.<org.ehcache.impl.internal.store.offheap.OffHeapStore: org.ehcache.spi.serialization.Serializer valueSerializer> = $r9;
+
+        r0.<org.ehcache.impl.internal.store.offheap.OffHeapStore: long sizeInBytes> = l0;
+
+        return;
+    }
+
+    protected java.lang.String getStatisticsTag()
+    {
+        org.ehcache.impl.internal.store.offheap.OffHeapStore r0;
+
+        r0 := @this: org.ehcache.impl.internal.store.offheap.OffHeapStore;
+
+        return "OffHeap";
+    }
+
+    public java.util.List getConfigurationChangeListeners()
+    {
+        java.util.List $r0;
+        org.ehcache.impl.internal.store.offheap.OffHeapStore r1;
+
+        r1 := @this: org.ehcache.impl.internal.store.offheap.OffHeapStore;
+
+        $r0 = staticinvoke <java.util.Collections: java.util.List emptyList()>();
+
+        return $r0;
+    }
+
+    private org.ehcache.impl.internal.store.offheap.EhcacheConcurrentOffHeapClockCache createBackingMap(long, org.ehcache.spi.serialization.Serializer, org.ehcache.spi.serialization.Serializer, org.ehcache.impl.internal.store.offheap.SwitchableEvictionAdvisor)
+    {
+        org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource $r1;
+        long l0, $l3;
+        org.ehcache.shadow.org.terracotta.offheapstore.util.Factory r9;
+        org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore$BackingMapEvictionListener $r12;
+        org.ehcache.impl.internal.store.offheap.portability.OffHeapValueHolderPortability r7;
+        int $i1, $i2, $i4, $i5, $i6;
+        org.ehcache.shadow.org.terracotta.offheapstore.buffersource.BufferSource $r2;
+        org.ehcache.spi.serialization.Serializer r4, r6;
+        org.ehcache.impl.internal.store.offheap.HeuristicConfiguration $r0;
+        org.ehcache.impl.internal.store.offheap.OffHeapStore r5;
+        org.ehcache.impl.internal.store.offheap.EhcacheConcurrentOffHeapClockCache $r13;
+        org.ehcache.impl.internal.store.offheap.portability.SerializerPortability $r3;
+        org.ehcache.impl.internal.store.offheap.factories.EhcacheSegmentFactory $r10;
+        org.ehcache.impl.internal.store.offheap.SwitchableEvictionAdvisor r11;
+        org.ehcache.shadow.org.terracotta.offheapstore.storage.PointerSize $r8;
+
+        r5 := @this: org.ehcache.impl.internal.store.offheap.OffHeapStore;
+
+        l0 := @parameter0: long;
+
+        r4 := @parameter1: org.ehcache.spi.serialization.Serializer;
+
+        r6 := @parameter2: org.ehcache.spi.serialization.Serializer;
+
+        r11 := @parameter3: org.ehcache.impl.internal.store.offheap.SwitchableEvictionAdvisor;
+
+        $r0 = new org.ehcache.impl.internal.store.offheap.HeuristicConfiguration;
+
+        specialinvoke $r0.<org.ehcache.impl.internal.store.offheap.HeuristicConfiguration: void <init>(long)>(l0);
+
+        $r1 = new org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource;
+
+        $r2 = staticinvoke <org.ehcache.impl.internal.store.offheap.OffHeapStoreUtils: org.ehcache.shadow.org.terracotta.offheapstore.buffersource.BufferSource getBufferSource()>();
+
+        $l3 = virtualinvoke $r0.<org.ehcache.impl.internal.store.offheap.HeuristicConfiguration: long getMaximumSize()>();
+
+        $i2 = virtualinvoke $r0.<org.ehcache.impl.internal.store.offheap.HeuristicConfiguration: int getMaximumChunkSize()>();
+
+        $i1 = virtualinvoke $r0.<org.ehcache.impl.internal.store.offheap.HeuristicConfiguration: int getMinimumChunkSize()>();
+
+        specialinvoke $r1.<org.ehcache.shadow.org.terracotta.offheapstore.paging.UpfrontAllocatingPageSource: void <init>(org.ehcache.shadow.org.terracotta.offheapstore.buffersource.BufferSource,long,int,int)>($r2, $l3, $i2, $i1);
+
+        $r3 = new org.ehcache.impl.internal.store.offheap.portability.SerializerPortability;
+
+        specialinvoke $r3.<org.ehcache.impl.internal.store.offheap.portability.SerializerPortability: void <init>(org.ehcache.spi.serialization.Serializer)>(r4);
+
+        r7 = virtualinvoke r5.<org.ehcache.impl.internal.store.offheap.OffHeapStore: org.ehcache.impl.internal.store.offheap.portability.OffHeapValueHolderPortability createValuePortability(org.ehcache.spi.serialization.Serializer)>(r6);
+
+        $r8 = <org.ehcache.shadow.org.terracotta.offheapstore.storage.PointerSize: org.ehcache.shadow.org.terracotta.offheapstore.storage.PointerSize INT>;
+
+        $i4 = virtualinvoke $r0.<org.ehcache.impl.internal.store.offheap.HeuristicConfiguration: int getSegmentDataPageSize()>();
+
+        r9 = staticinvoke <org.ehcache.shadow.org.terracotta.offheapstore.storage.OffHeapBufferStorageEngine: org.ehcache.shadow.org.terracotta.offheapstore.util.Factory createFactory(org.ehcache.shadow.org.terracotta.offheapstore.storage.PointerSize,org.ehcache.shadow.org.terracotta.offheapstore.paging.PageSource,int,org.ehcache.shadow.org.terracotta.offheapstore.storage.portability.Portability,org.ehcache.shadow.org.terracotta.offheapstore.storage.portability.Portability,boolean,boolean)>($r8, $r1, $i4, $r3, r7, 0, 1);
+
+        $r10 = new org.ehcache.impl.internal.store.offheap.factories.EhcacheSegmentFactory;
+
+        $i5 = virtualinvoke $r0.<org.ehcache.impl.internal.store.offheap.HeuristicConfiguration: int getInitialSegmentTableSize()>();
+
+        $r12 = r5.<org.ehcache.impl.internal.store.offheap.OffHeapStore: org.ehcache.impl.internal.store.offheap.AbstractOffHeapStore$BackingMapEvictionListener mapEvictionListener>;
+
+        specialinvoke $r10.<org.ehcache.impl.internal.store.offheap.factories.EhcacheSegmentFactory: void <init>(org.ehcache.shadow.org.terracotta.offheapstore.paging.PageSource,org.ehcache.shadow.org.terracotta.offheapstore.util.Factory,int,org.ehcache.impl.internal.store.offheap.SwitchableEvictionAdvisor,org.ehcache.impl.internal.store.offheap.factories.EhcacheSegmentFactory$EhcacheSegment$EvictionListener)>($r1, r9, $i5, r11, $r12);
+
+        $r13 = new org.ehcache.impl.internal.store.offheap.EhcacheConcurrentOffHeapClockCache;
+
+        $i6 = virtualinvoke $r0.<org.ehcache.impl.internal.store.offheap.HeuristicConfiguration: int getConcurrency()>();
+
+        specialinvoke $r13.<org.ehcache.impl.internal.store.offheap.EhcacheConcurrentOffHeapClockCache: void <init>(org.ehcache.config.EvictionAdvisor,org.ehcache.shadow.org.terracotta.offheapstore.util.Factory,int)>(r11, $r10, $i6);
+
+        return $r13;
+    }
+
+    protected org.ehcache.impl.internal.store.offheap.EhcacheOffHeapBackingMap backingMap()
+    {
+        org.ehcache.impl.internal.store.offheap.EhcacheConcurrentOffHeapClockCache $r1;
+        org.ehcache.impl.internal.store.offheap.OffHeapStore r0;
+
+        r0 := @this: org.ehcache.impl.internal.store.offheap.OffHeapStore;
+
+        $r1 = r0.<org.ehcache.impl.internal.store.offheap.OffHeapStore: org.ehcache.impl.internal.store.offheap.EhcacheConcurrentOffHeapClockCache map>;
+
+        return $r1;
+    }
+
+    protected org.ehcache.impl.internal.store.offheap.SwitchableEvictionAdvisor evictionAdvisor()
+    {
+        org.ehcache.impl.internal.store.offheap.SwitchableEvictionAdvisor $r1;
+        org.ehcache.impl.internal.store.offheap.OffHeapStore r0;
+
+        r0 := @this: org.ehcache.impl.internal.store.offheap.OffHeapStore;
+
+        $r1 = r0.<org.ehcache.impl.internal.store.offheap.OffHeapStore: org.ehcache.impl.internal.store.offheap.SwitchableEvictionAdvisor evictionAdvisor>;
+
+        return $r1;
+    }
+
+    static org.ehcache.impl.internal.store.offheap.EhcacheConcurrentOffHeapClockCache access$000(org.ehcache.impl.internal.store.offheap.OffHeapStore)
+    {
+        org.ehcache.impl.internal.store.offheap.EhcacheConcurrentOffHeapClockCache $r1;
+        org.ehcache.impl.internal.store.offheap.OffHeapStore r0;
+
+        r0 := @parameter0: org.ehcache.impl.internal.store.offheap.OffHeapStore;
+
+        $r1 = r0.<org.ehcache.impl.internal.store.offheap.OffHeapStore: org.ehcache.impl.internal.store.offheap.EhcacheConcurrentOffHeapClockCache map>;
+
+        return $r1;
+    }
+
+    static org.ehcache.impl.internal.store.offheap.EhcacheConcurrentOffHeapClockCache access$002(org.ehcache.impl.internal.store.offheap.OffHeapStore, org.ehcache.impl.internal.store.offheap.EhcacheConcurrentOffHeapClockCache)
+    {
+        org.ehcache.impl.internal.store.offheap.EhcacheConcurrentOffHeapClockCache r1;
+        org.ehcache.impl.internal.store.offheap.OffHeapStore r0;
+
+        r0 := @parameter0: org.ehcache.impl.internal.store.offheap.OffHeapStore;
+
+        r1 := @parameter1: org.ehcache.impl.internal.store.offheap.EhcacheConcurrentOffHeapClockCache;
+
+        r0.<org.ehcache.impl.internal.store.offheap.OffHeapStore: org.ehcache.impl.internal.store.offheap.EhcacheConcurrentOffHeapClockCache map> = r1;
+
+        return r1;
+    }
+
+    static org.ehcache.spi.serialization.Serializer access$100(org.ehcache.impl.internal.store.offheap.OffHeapStore)
+    {
+        org.ehcache.spi.serialization.Serializer $r1;
+        org.ehcache.impl.internal.store.offheap.OffHeapStore r0;
+
+        r0 := @parameter0: org.ehcache.impl.internal.store.offheap.OffHeapStore;
+
+        $r1 = r0.<org.ehcache.impl.internal.store.offheap.OffHeapStore: org.ehcache.spi.serialization.Serializer keySerializer>;
+
+        return $r1;
+    }
+
+    static org.ehcache.spi.serialization.Serializer access$200(org.ehcache.impl.internal.store.offheap.OffHeapStore)
+    {
+        org.ehcache.spi.serialization.Serializer $r1;
+        org.ehcache.impl.internal.store.offheap.OffHeapStore r0;
+
+        r0 := @parameter0: org.ehcache.impl.internal.store.offheap.OffHeapStore;
+
+        $r1 = r0.<org.ehcache.impl.internal.store.offheap.OffHeapStore: org.ehcache.spi.serialization.Serializer valueSerializer>;
+
+        return $r1;
+    }
+
+    static long access$300(org.ehcache.impl.internal.store.offheap.OffHeapStore)
+    {
+        long $l0;
+        org.ehcache.impl.internal.store.offheap.OffHeapStore r0;
+
+        r0 := @parameter0: org.ehcache.impl.internal.store.offheap.OffHeapStore;
+
+        $l0 = r0.<org.ehcache.impl.internal.store.offheap.OffHeapStore: long sizeInBytes>;
+
+        return $l0;
+    }
+
+    static org.ehcache.impl.internal.store.offheap.SwitchableEvictionAdvisor access$400(org.ehcache.impl.internal.store.offheap.OffHeapStore)
+    {
+        org.ehcache.impl.internal.store.offheap.SwitchableEvictionAdvisor $r1;
+        org.ehcache.impl.internal.store.offheap.OffHeapStore r0;
+
+        r0 := @parameter0: org.ehcache.impl.internal.store.offheap.OffHeapStore;
+
+        $r1 = r0.<org.ehcache.impl.internal.store.offheap.OffHeapStore: org.ehcache.impl.internal.store.offheap.SwitchableEvictionAdvisor evictionAdvisor>;
+
+        return $r1;
+    }
+
+    static org.ehcache.impl.internal.store.offheap.EhcacheConcurrentOffHeapClockCache access$500(org.ehcache.impl.internal.store.offheap.OffHeapStore, long, org.ehcache.spi.serialization.Serializer, org.ehcache.spi.serialization.Serializer, org.ehcache.impl.internal.store.offheap.SwitchableEvictionAdvisor)
+    {
+        org.ehcache.impl.internal.store.offheap.OffHeapStore r0;
+        org.ehcache.impl.internal.store.offheap.EhcacheConcurrentOffHeapClockCache $r4;
+        long l0;
+        org.ehcache.impl.internal.store.offheap.SwitchableEvictionAdvisor r3;
+        org.ehcache.spi.serialization.Serializer r1, r2;
+
+        r0 := @parameter0: org.ehcache.impl.internal.store.offheap.OffHeapStore;
+
+        l0 := @parameter1: long;
+
+        r1 := @parameter2: org.ehcache.spi.serialization.Serializer;
+
+        r2 := @parameter3: org.ehcache.spi.serialization.Serializer;
+
+        r3 := @parameter4: org.ehcache.impl.internal.store.offheap.SwitchableEvictionAdvisor;
+
+        $r4 = specialinvoke r0.<org.ehcache.impl.internal.store.offheap.OffHeapStore: org.ehcache.impl.internal.store.offheap.EhcacheConcurrentOffHeapClockCache createBackingMap(long,org.ehcache.spi.serialization.Serializer,org.ehcache.spi.serialization.Serializer,org.ehcache.impl.internal.store.offheap.SwitchableEvictionAdvisor)>(l0, r1, r2, r3);
+
+        return $r4;
+    }
+}

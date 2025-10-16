@@ -1,0 +1,3560 @@
+public final class org.h2.engine.SessionRemote extends org.h2.engine.Session implements org.h2.store.DataHandler
+{
+    public static final int SESSION_PREPARE;
+    public static final int SESSION_CLOSE;
+    public static final int COMMAND_EXECUTE_QUERY;
+    public static final int COMMAND_EXECUTE_UPDATE;
+    public static final int COMMAND_CLOSE;
+    public static final int RESULT_FETCH_ROWS;
+    public static final int RESULT_RESET;
+    public static final int RESULT_CLOSE;
+    public static final int COMMAND_COMMIT;
+    public static final int CHANGE_ID;
+    public static final int COMMAND_GET_META_DATA;
+    public static final int SESSION_SET_ID;
+    public static final int SESSION_CANCEL_STATEMENT;
+    public static final int SESSION_CHECK_KEY;
+    public static final int SESSION_SET_AUTOCOMMIT;
+    public static final int SESSION_HAS_PENDING_TRANSACTION;
+    public static final int LOB_READ;
+    public static final int SESSION_PREPARE_READ_PARAMS2;
+    public static final int GET_JDBC_META;
+    public static final int STATUS_ERROR;
+    public static final int STATUS_OK;
+    public static final int STATUS_CLOSED;
+    public static final int STATUS_OK_STATE_CHANGED;
+    private org.h2.message.TraceSystem traceSystem;
+    private org.h2.message.Trace trace;
+    private java.util.ArrayList transferList;
+    private int nextId;
+    private boolean autoCommit;
+    private org.h2.engine.ConnectionInfo connectionInfo;
+    private java.lang.String databaseName;
+    private java.lang.String cipher;
+    private byte[] fileEncryptionKey;
+    private final java.lang.Object lobSyncObject;
+    private java.lang.String sessionId;
+    private int clientVersion;
+    private boolean autoReconnect;
+    private int lastReconnect;
+    private org.h2.engine.Session embedded;
+    private org.h2.api.DatabaseEventListener eventListener;
+    private org.h2.store.LobStorageFrontend lobStorage;
+    private boolean cluster;
+    private org.h2.util.TempFileDeleter tempFileDeleter;
+    private org.h2.api.JavaObjectSerializer javaObjectSerializer;
+    private final org.h2.value.CompareMode compareMode;
+    private final boolean oldInformationSchema;
+    private java.lang.String currentSchemaName;
+    private volatile org.h2.engine.Session$DynamicSettings dynamicSettings;
+
+    public void <init>(org.h2.engine.ConnectionInfo)
+    {
+        org.h2.engine.ConnectionInfo r4;
+        org.h2.value.CompareMode $r3;
+        java.lang.Object $r2;
+        org.h2.engine.SessionRemote r0;
+        java.util.ArrayList $r1;
+        boolean $z0;
+
+        r0 := @this: org.h2.engine.SessionRemote;
+
+        r4 := @parameter0: org.h2.engine.ConnectionInfo;
+
+        specialinvoke r0.<org.h2.engine.Session: void <init>()>();
+
+        $r1 = staticinvoke <org.h2.util.Utils: java.util.ArrayList newSmallArrayList()>();
+
+        r0.<org.h2.engine.SessionRemote: java.util.ArrayList transferList> = $r1;
+
+        r0.<org.h2.engine.SessionRemote: boolean autoCommit> = 1;
+
+        $r2 = new java.lang.Object;
+
+        specialinvoke $r2.<java.lang.Object: void <init>()>();
+
+        r0.<org.h2.engine.SessionRemote: java.lang.Object lobSyncObject> = $r2;
+
+        $r3 = staticinvoke <org.h2.value.CompareMode: org.h2.value.CompareMode getInstance(java.lang.String,int)>(null, 0);
+
+        r0.<org.h2.engine.SessionRemote: org.h2.value.CompareMode compareMode> = $r3;
+
+        r0.<org.h2.engine.SessionRemote: org.h2.engine.ConnectionInfo connectionInfo> = r4;
+
+        $z0 = virtualinvoke r4.<org.h2.engine.ConnectionInfo: boolean getProperty(java.lang.String,boolean)>("OLD_INFORMATION_SCHEMA", 0);
+
+        r0.<org.h2.engine.SessionRemote: boolean oldInformationSchema> = $z0;
+
+        return;
+    }
+
+    public java.util.ArrayList getClusterServers()
+    {
+        java.net.Socket $r7, $r11;
+        org.h2.engine.SessionRemote r1;
+        java.util.ArrayList $r0, $r2;
+        java.net.InetAddress $r8;
+        int $i0;
+        java.lang.String $r9, $r14;
+        boolean $z0;
+        java.util.Iterator r3;
+        org.h2.value.Transfer r5;
+        java.lang.Object $r4;
+        java.lang.StringBuilder $r6, $r10, $r12, $r13;
+
+        r1 := @this: org.h2.engine.SessionRemote;
+
+        $r0 = new java.util.ArrayList;
+
+        specialinvoke $r0.<java.util.ArrayList: void <init>()>();
+
+        $r2 = r1.<org.h2.engine.SessionRemote: java.util.ArrayList transferList>;
+
+        r3 = virtualinvoke $r2.<java.util.ArrayList: java.util.Iterator iterator()>();
+
+     label1:
+        $z0 = interfaceinvoke r3.<java.util.Iterator: boolean hasNext()>();
+
+        if $z0 == false goto label2;
+
+        $r4 = interfaceinvoke r3.<java.util.Iterator: java.lang.Object next()>();
+
+        r5 = (org.h2.value.Transfer) $r4;
+
+        $r6 = new java.lang.StringBuilder;
+
+        specialinvoke $r6.<java.lang.StringBuilder: void <init>()>();
+
+        $r7 = virtualinvoke r5.<org.h2.value.Transfer: java.net.Socket getSocket()>();
+
+        $r8 = virtualinvoke $r7.<java.net.Socket: java.net.InetAddress getInetAddress()>();
+
+        $r9 = virtualinvoke $r8.<java.net.InetAddress: java.lang.String getHostAddress()>();
+
+        $r10 = virtualinvoke $r6.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r9);
+
+        $r12 = virtualinvoke $r10.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(":");
+
+        $r11 = virtualinvoke r5.<org.h2.value.Transfer: java.net.Socket getSocket()>();
+
+        $i0 = virtualinvoke $r11.<java.net.Socket: int getPort()>();
+
+        $r13 = virtualinvoke $r12.<java.lang.StringBuilder: java.lang.StringBuilder append(int)>($i0);
+
+        $r14 = virtualinvoke $r13.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        virtualinvoke $r0.<java.util.ArrayList: boolean add(java.lang.Object)>($r14);
+
+        goto label1;
+
+     label2:
+        return $r0;
+    }
+
+    private org.h2.value.Transfer initTransfer(org.h2.engine.ConnectionInfo, java.lang.String, java.lang.String) throws java.io.IOException
+    {
+        byte[] $r8, $r9, $r11, $r14;
+        java.net.Socket r2;
+        java.lang.String[] r10;
+        org.h2.message.DbException $r18;
+        org.h2.engine.SessionRemote r4;
+        org.h2.util.TimeZoneProvider r19;
+        int $i0, $i1, i2, $i3, $i4, $i5, i6;
+        java.lang.String r0, r5, $r6, $r7, $r12, $r13, r15, $r16;
+        boolean $z0, $z1, $z2;
+        org.h2.value.Transfer $r3, $r17;
+        org.h2.engine.ConnectionInfo r1;
+
+        r4 := @this: org.h2.engine.SessionRemote;
+
+        r1 := @parameter0: org.h2.engine.ConnectionInfo;
+
+        r5 := @parameter1: java.lang.String;
+
+        r0 := @parameter2: java.lang.String;
+
+        $z0 = virtualinvoke r1.<org.h2.engine.ConnectionInfo: boolean isSSL()>();
+
+        $i0 = virtualinvoke r1.<org.h2.engine.ConnectionInfo: int getProperty(java.lang.String,int)>("NETWORK_TIMEOUT", 0);
+
+        r2 = staticinvoke <org.h2.util.NetUtils: java.net.Socket createSocket(java.lang.String,int,boolean,int)>(r0, 9092, $z0, $i0);
+
+        $r3 = new org.h2.value.Transfer;
+
+        specialinvoke $r3.<org.h2.value.Transfer: void <init>(org.h2.engine.Session,java.net.Socket)>(r4, r2);
+
+        $z1 = virtualinvoke r1.<org.h2.engine.ConnectionInfo: boolean isSSL()>();
+
+        virtualinvoke $r3.<org.h2.value.Transfer: void setSSL(boolean)>($z1);
+
+        virtualinvoke $r3.<org.h2.value.Transfer: void init()>();
+
+        virtualinvoke $r3.<org.h2.value.Transfer: org.h2.value.Transfer writeInt(int)>(17);
+
+        virtualinvoke $r3.<org.h2.value.Transfer: org.h2.value.Transfer writeInt(int)>(20);
+
+        virtualinvoke $r3.<org.h2.value.Transfer: org.h2.value.Transfer writeString(java.lang.String)>(r5);
+
+        $r6 = virtualinvoke r1.<org.h2.engine.ConnectionInfo: java.lang.String getOriginalURL()>();
+
+        virtualinvoke $r3.<org.h2.value.Transfer: org.h2.value.Transfer writeString(java.lang.String)>($r6);
+
+        $r7 = virtualinvoke r1.<org.h2.engine.ConnectionInfo: java.lang.String getUserName()>();
+
+        virtualinvoke $r3.<org.h2.value.Transfer: org.h2.value.Transfer writeString(java.lang.String)>($r7);
+
+        $r8 = virtualinvoke r1.<org.h2.engine.ConnectionInfo: byte[] getUserPasswordHash()>();
+
+        virtualinvoke $r3.<org.h2.value.Transfer: org.h2.value.Transfer writeBytes(byte[])>($r8);
+
+        $r9 = virtualinvoke r1.<org.h2.engine.ConnectionInfo: byte[] getFilePasswordHash()>();
+
+        virtualinvoke $r3.<org.h2.value.Transfer: org.h2.value.Transfer writeBytes(byte[])>($r9);
+
+        r10 = virtualinvoke r1.<org.h2.engine.ConnectionInfo: java.lang.String[] getKeys()>();
+
+        $i1 = lengthof r10;
+
+        virtualinvoke $r3.<org.h2.value.Transfer: org.h2.value.Transfer writeInt(int)>($i1);
+
+        i2 = lengthof r10;
+
+        i6 = 0;
+
+     label1:
+        if i6 >= i2 goto label2;
+
+        r15 = r10[i6];
+
+        $r17 = virtualinvoke $r3.<org.h2.value.Transfer: org.h2.value.Transfer writeString(java.lang.String)>(r15);
+
+        $r16 = virtualinvoke r1.<org.h2.engine.ConnectionInfo: java.lang.String getProperty(java.lang.String)>(r15);
+
+        virtualinvoke $r17.<org.h2.value.Transfer: org.h2.value.Transfer writeString(java.lang.String)>($r16);
+
+        i6 = i6 + 1;
+
+        goto label1;
+
+     label2:
+        virtualinvoke r4.<org.h2.engine.SessionRemote: void done(org.h2.value.Transfer)>($r3);
+
+        $i3 = virtualinvoke $r3.<org.h2.value.Transfer: int readInt()>();
+
+        r4.<org.h2.engine.SessionRemote: int clientVersion> = $i3;
+
+        $i4 = r4.<org.h2.engine.SessionRemote: int clientVersion>;
+
+        virtualinvoke $r3.<org.h2.value.Transfer: void setVersion(int)>($i4);
+
+        $r11 = virtualinvoke r1.<org.h2.engine.ConnectionInfo: byte[] getFileEncryptionKey()>();
+
+        if $r11 == null goto label3;
+
+        $r14 = virtualinvoke r1.<org.h2.engine.ConnectionInfo: byte[] getFileEncryptionKey()>();
+
+        virtualinvoke $r3.<org.h2.value.Transfer: org.h2.value.Transfer writeBytes(byte[])>($r14);
+
+     label3:
+        virtualinvoke $r3.<org.h2.value.Transfer: org.h2.value.Transfer writeInt(int)>(12);
+
+        $r12 = r4.<org.h2.engine.SessionRemote: java.lang.String sessionId>;
+
+        virtualinvoke $r3.<org.h2.value.Transfer: org.h2.value.Transfer writeString(java.lang.String)>($r12);
+
+        $i5 = r4.<org.h2.engine.SessionRemote: int clientVersion>;
+
+        if $i5 < 20 goto label5;
+
+        r19 = virtualinvoke r1.<org.h2.engine.ConnectionInfo: org.h2.util.TimeZoneProvider getTimeZone()>();
+
+        if r19 != null goto label4;
+
+        r19 = staticinvoke <org.h2.util.DateTimeUtils: org.h2.util.TimeZoneProvider getTimeZone()>();
+
+     label4:
+        $r13 = virtualinvoke r19.<org.h2.util.TimeZoneProvider: java.lang.String getId()>();
+
+        virtualinvoke $r3.<org.h2.value.Transfer: org.h2.value.Transfer writeString(java.lang.String)>($r13);
+
+     label5:
+        virtualinvoke r4.<org.h2.engine.SessionRemote: void done(org.h2.value.Transfer)>($r3);
+
+        $z2 = virtualinvoke $r3.<org.h2.value.Transfer: boolean readBoolean()>();
+
+        r4.<org.h2.engine.SessionRemote: boolean autoCommit> = $z2;
+
+     label6:
+        return $r3;
+
+     label7:
+        $r18 := @caughtexception;
+
+        virtualinvoke $r3.<org.h2.value.Transfer: void close()>();
+
+        throw $r18;
+
+        catch org.h2.message.DbException from label2 to label6 with label7;
+    }
+
+    public boolean hasPendingTransaction()
+    {
+        org.h2.value.Transfer r4;
+        java.io.IOException $r5;
+        org.h2.engine.SessionRemote r0;
+        java.util.ArrayList $r1, $r2;
+        int $i0, $i1, i2, i3, i4, $i6;
+        java.lang.Object $r3;
+        boolean $z0;
+
+        r0 := @this: org.h2.engine.SessionRemote;
+
+        i2 = 0;
+
+        i3 = 0;
+
+     label1:
+        $r1 = r0.<org.h2.engine.SessionRemote: java.util.ArrayList transferList>;
+
+        $i0 = virtualinvoke $r1.<java.util.ArrayList: int size()>();
+
+        if i2 >= $i0 goto label6;
+
+        $r2 = r0.<org.h2.engine.SessionRemote: java.util.ArrayList transferList>;
+
+        $r3 = virtualinvoke $r2.<java.util.ArrayList: java.lang.Object get(int)>(i2);
+
+        r4 = (org.h2.value.Transfer) $r3;
+
+     label2:
+        virtualinvoke r0.<org.h2.engine.SessionRemote: void traceOperation(java.lang.String,int)>("SESSION_HAS_PENDING_TRANSACTION", 0);
+
+        virtualinvoke r4.<org.h2.value.Transfer: org.h2.value.Transfer writeInt(int)>(16);
+
+        virtualinvoke r0.<org.h2.engine.SessionRemote: void done(org.h2.value.Transfer)>(r4);
+
+        $i1 = virtualinvoke r4.<org.h2.value.Transfer: int readInt()>();
+
+        if $i1 == false goto label3;
+
+        $z0 = 1;
+
+        goto label4;
+
+     label3:
+        $z0 = 0;
+
+     label4:
+        return $z0;
+
+     label5:
+        $r5 := @caughtexception;
+
+        $i6 = (int) -1;
+
+        i4 = i2 + $i6;
+
+        i3 = i3 + 1;
+
+        virtualinvoke r0.<org.h2.engine.SessionRemote: void removeServer(java.io.IOException,int,int)>($r5, i2, i3);
+
+        i2 = i4 + 1;
+
+        goto label1;
+
+     label6:
+        return 1;
+
+        catch java.io.IOException from label2 to label4 with label5;
+    }
+
+    public void cancel()
+    {
+        org.h2.engine.SessionRemote r0;
+
+        r0 := @this: org.h2.engine.SessionRemote;
+
+        return;
+    }
+
+    public void cancelStatement(int)
+    {
+        org.h2.message.Trace $r7;
+        java.util.Iterator r2;
+        org.h2.value.Transfer r4, r8;
+        java.io.IOException $r6;
+        org.h2.engine.SessionRemote r0;
+        java.util.ArrayList $r1;
+        int $i0, $i1, i2;
+        java.lang.Object $r3;
+        java.lang.String $r5;
+        boolean $z0;
+
+        r0 := @this: org.h2.engine.SessionRemote;
+
+        i2 := @parameter0: int;
+
+        $r1 = r0.<org.h2.engine.SessionRemote: java.util.ArrayList transferList>;
+
+        r2 = virtualinvoke $r1.<java.util.ArrayList: java.util.Iterator iterator()>();
+
+     label1:
+        $z0 = interfaceinvoke r2.<java.util.Iterator: boolean hasNext()>();
+
+        if $z0 == false goto label6;
+
+        $r3 = interfaceinvoke r2.<java.util.Iterator: java.lang.Object next()>();
+
+        r4 = (org.h2.value.Transfer) $r3;
+
+     label2:
+        r8 = virtualinvoke r4.<org.h2.value.Transfer: org.h2.value.Transfer openNewConnection()>();
+
+        virtualinvoke r8.<org.h2.value.Transfer: void init()>();
+
+        $i0 = r0.<org.h2.engine.SessionRemote: int clientVersion>;
+
+        virtualinvoke r8.<org.h2.value.Transfer: org.h2.value.Transfer writeInt(int)>($i0);
+
+        $i1 = r0.<org.h2.engine.SessionRemote: int clientVersion>;
+
+        virtualinvoke r8.<org.h2.value.Transfer: org.h2.value.Transfer writeInt(int)>($i1);
+
+        virtualinvoke r8.<org.h2.value.Transfer: org.h2.value.Transfer writeString(java.lang.String)>(null);
+
+        virtualinvoke r8.<org.h2.value.Transfer: org.h2.value.Transfer writeString(java.lang.String)>(null);
+
+        $r5 = r0.<org.h2.engine.SessionRemote: java.lang.String sessionId>;
+
+        virtualinvoke r8.<org.h2.value.Transfer: org.h2.value.Transfer writeString(java.lang.String)>($r5);
+
+        virtualinvoke r8.<org.h2.value.Transfer: org.h2.value.Transfer writeInt(int)>(13);
+
+        virtualinvoke r8.<org.h2.value.Transfer: org.h2.value.Transfer writeInt(int)>(i2);
+
+        virtualinvoke r8.<org.h2.value.Transfer: void close()>();
+
+     label3:
+        goto label5;
+
+     label4:
+        $r6 := @caughtexception;
+
+        $r7 = r0.<org.h2.engine.SessionRemote: org.h2.message.Trace trace>;
+
+        virtualinvoke $r7.<org.h2.message.Trace: void debug(java.lang.Throwable,java.lang.String)>($r6, "could not cancel statement");
+
+     label5:
+        goto label1;
+
+     label6:
+        return;
+
+        catch java.io.IOException from label2 to label3 with label4;
+    }
+
+    private void checkClusterDisableAutoCommit(java.lang.String)
+    {
+        org.h2.command.CommandInterface r7;
+        org.h2.engine.SessionRemote r0;
+        java.util.ArrayList $r1;
+        int $i0;
+        java.lang.StringBuilder $r2, $r4, $r5;
+        java.lang.String r3, $r6;
+        boolean $z0;
+
+        r0 := @this: org.h2.engine.SessionRemote;
+
+        r3 := @parameter0: java.lang.String;
+
+        $z0 = r0.<org.h2.engine.SessionRemote: boolean autoCommit>;
+
+        if $z0 == false goto label1;
+
+        $r1 = r0.<org.h2.engine.SessionRemote: java.util.ArrayList transferList>;
+
+        $i0 = virtualinvoke $r1.<java.util.ArrayList: int size()>();
+
+        if $i0 <= 1 goto label1;
+
+        specialinvoke r0.<org.h2.engine.SessionRemote: void setAutoCommitSend(boolean)>(0);
+
+        $r2 = new java.lang.StringBuilder;
+
+        specialinvoke $r2.<java.lang.StringBuilder: void <init>()>();
+
+        $r4 = virtualinvoke $r2.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("SET CLUSTER ");
+
+        $r5 = virtualinvoke $r4.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r3);
+
+        $r6 = virtualinvoke $r5.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        r7 = virtualinvoke r0.<org.h2.engine.SessionRemote: org.h2.command.CommandInterface prepareCommand(java.lang.String,int)>($r6, 2147483647);
+
+        interfaceinvoke r7.<org.h2.command.CommandInterface: org.h2.result.ResultWithGeneratedKeys executeUpdate(java.lang.Object)>(null);
+
+        r0.<org.h2.engine.SessionRemote: boolean autoCommit> = 1;
+
+        r0.<org.h2.engine.SessionRemote: boolean cluster> = 1;
+
+     label1:
+        return;
+    }
+
+    public int getClientVersion()
+    {
+        int $i0;
+        org.h2.engine.SessionRemote r0;
+
+        r0 := @this: org.h2.engine.SessionRemote;
+
+        $i0 = r0.<org.h2.engine.SessionRemote: int clientVersion>;
+
+        return $i0;
+    }
+
+    public boolean getAutoCommit()
+    {
+        org.h2.engine.SessionRemote r0;
+        boolean $z0;
+
+        r0 := @this: org.h2.engine.SessionRemote;
+
+        $z0 = r0.<org.h2.engine.SessionRemote: boolean autoCommit>;
+
+        return $z0;
+    }
+
+    public void setAutoCommit(boolean)
+    {
+        org.h2.engine.SessionRemote r0;
+        boolean $z0, z1;
+
+        r0 := @this: org.h2.engine.SessionRemote;
+
+        z1 := @parameter0: boolean;
+
+        $z0 = r0.<org.h2.engine.SessionRemote: boolean cluster>;
+
+        if $z0 != 0 goto label1;
+
+        specialinvoke r0.<org.h2.engine.SessionRemote: void setAutoCommitSend(boolean)>(z1);
+
+     label1:
+        r0.<org.h2.engine.SessionRemote: boolean autoCommit> = z1;
+
+        return;
+    }
+
+    public void setAutoCommitFromServer(boolean)
+    {
+        org.h2.engine.SessionRemote r0;
+        boolean $z0, z1;
+
+        r0 := @this: org.h2.engine.SessionRemote;
+
+        z1 := @parameter0: boolean;
+
+        $z0 = r0.<org.h2.engine.SessionRemote: boolean cluster>;
+
+        if $z0 == false goto label1;
+
+        if z1 == false goto label2;
+
+        specialinvoke r0.<org.h2.engine.SessionRemote: void setAutoCommitSend(boolean)>(0);
+
+        r0.<org.h2.engine.SessionRemote: boolean autoCommit> = 1;
+
+        goto label2;
+
+     label1:
+        r0.<org.h2.engine.SessionRemote: boolean autoCommit> = z1;
+
+     label2:
+        return;
+    }
+
+    private synchronized void setAutoCommitSend(boolean)
+    {
+        org.h2.value.Transfer r4, $r5;
+        java.io.IOException $r6;
+        org.h2.engine.SessionRemote r0;
+        java.util.ArrayList $r1, $r2;
+        byte $b4;
+        int $i0, $i1, i2, i3, $i6;
+        java.lang.Object $r3;
+        boolean z0;
+
+        r0 := @this: org.h2.engine.SessionRemote;
+
+        z0 := @parameter0: boolean;
+
+        i2 = 0;
+
+        i3 = 0;
+
+     label1:
+        $r1 = r0.<org.h2.engine.SessionRemote: java.util.ArrayList transferList>;
+
+        $i0 = virtualinvoke $r1.<java.util.ArrayList: int size()>();
+
+        if i2 >= $i0 goto label8;
+
+        $r2 = r0.<org.h2.engine.SessionRemote: java.util.ArrayList transferList>;
+
+        $r3 = virtualinvoke $r2.<java.util.ArrayList: java.lang.Object get(int)>(i2);
+
+        r4 = (org.h2.value.Transfer) $r3;
+
+     label2:
+        if z0 == false goto label3;
+
+        $b4 = 1;
+
+        goto label4;
+
+     label3:
+        $b4 = 0;
+
+     label4:
+        virtualinvoke r0.<org.h2.engine.SessionRemote: void traceOperation(java.lang.String,int)>("SESSION_SET_AUTOCOMMIT", $b4);
+
+        $r5 = virtualinvoke r4.<org.h2.value.Transfer: org.h2.value.Transfer writeInt(int)>(15);
+
+        virtualinvoke $r5.<org.h2.value.Transfer: org.h2.value.Transfer writeBoolean(boolean)>(z0);
+
+        virtualinvoke r0.<org.h2.engine.SessionRemote: void done(org.h2.value.Transfer)>(r4);
+
+     label5:
+        goto label7;
+
+     label6:
+        $r6 := @caughtexception;
+
+        $i1 = i2;
+
+        $i6 = (int) -1;
+
+        i2 = i2 + $i6;
+
+        i3 = i3 + 1;
+
+        virtualinvoke r0.<org.h2.engine.SessionRemote: void removeServer(java.io.IOException,int,int)>($r6, $i1, i3);
+
+     label7:
+        i2 = i2 + 1;
+
+        goto label1;
+
+     label8:
+        return;
+
+        catch java.io.IOException from label2 to label5 with label6;
+    }
+
+    public void autoCommitIfCluster()
+    {
+        org.h2.value.Transfer r4;
+        java.io.IOException $r5;
+        org.h2.engine.SessionRemote r0;
+        java.util.ArrayList $r1, $r2;
+        int $i0, $i1, i2, i3, $i5;
+        java.lang.Object $r3;
+        boolean $z0, $z1;
+
+        r0 := @this: org.h2.engine.SessionRemote;
+
+        $z0 = r0.<org.h2.engine.SessionRemote: boolean autoCommit>;
+
+        if $z0 == false goto label6;
+
+        $z1 = r0.<org.h2.engine.SessionRemote: boolean cluster>;
+
+        if $z1 == false goto label6;
+
+        i2 = 0;
+
+        i3 = 0;
+
+     label1:
+        $r1 = r0.<org.h2.engine.SessionRemote: java.util.ArrayList transferList>;
+
+        $i0 = virtualinvoke $r1.<java.util.ArrayList: int size()>();
+
+        if i2 >= $i0 goto label6;
+
+        $r2 = r0.<org.h2.engine.SessionRemote: java.util.ArrayList transferList>;
+
+        $r3 = virtualinvoke $r2.<java.util.ArrayList: java.lang.Object get(int)>(i2);
+
+        r4 = (org.h2.value.Transfer) $r3;
+
+     label2:
+        virtualinvoke r0.<org.h2.engine.SessionRemote: void traceOperation(java.lang.String,int)>("COMMAND_COMMIT", 0);
+
+        virtualinvoke r4.<org.h2.value.Transfer: org.h2.value.Transfer writeInt(int)>(8);
+
+        virtualinvoke r0.<org.h2.engine.SessionRemote: void done(org.h2.value.Transfer)>(r4);
+
+     label3:
+        goto label5;
+
+     label4:
+        $r5 := @caughtexception;
+
+        $i1 = i2;
+
+        $i5 = (int) -1;
+
+        i2 = i2 + $i5;
+
+        i3 = i3 + 1;
+
+        virtualinvoke r0.<org.h2.engine.SessionRemote: void removeServer(java.io.IOException,int,int)>($r5, $i1, i3);
+
+     label5:
+        i2 = i2 + 1;
+
+        goto label1;
+
+     label6:
+        return;
+
+        catch java.io.IOException from label2 to label3 with label4;
+    }
+
+    private java.lang.String getFilePrefix(java.lang.String)
+    {
+        char c1;
+        org.h2.engine.SessionRemote r2;
+        int $i0, i2;
+        java.lang.StringBuilder $r0;
+        java.lang.String r1, $r3, $r4, $r5;
+        boolean $z0;
+
+        r2 := @this: org.h2.engine.SessionRemote;
+
+        r1 := @parameter0: java.lang.String;
+
+        $r0 = new java.lang.StringBuilder;
+
+        specialinvoke $r0.<java.lang.StringBuilder: void <init>(java.lang.String)>(r1);
+
+        virtualinvoke $r0.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(47);
+
+        i2 = 0;
+
+     label1:
+        $r3 = r2.<org.h2.engine.SessionRemote: java.lang.String databaseName>;
+
+        $i0 = virtualinvoke $r3.<java.lang.String: int length()>();
+
+        if i2 >= $i0 goto label4;
+
+        $r5 = r2.<org.h2.engine.SessionRemote: java.lang.String databaseName>;
+
+        c1 = virtualinvoke $r5.<java.lang.String: char charAt(int)>(i2);
+
+        $z0 = staticinvoke <java.lang.Character: boolean isLetterOrDigit(char)>(c1);
+
+        if $z0 == false goto label2;
+
+        virtualinvoke $r0.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(c1);
+
+        goto label3;
+
+     label2:
+        virtualinvoke $r0.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(95);
+
+     label3:
+        i2 = i2 + 1;
+
+        goto label1;
+
+     label4:
+        $r4 = virtualinvoke $r0.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        return $r4;
+    }
+
+    public org.h2.engine.Session connectEmbeddedOrServer(boolean)
+    {
+        org.h2.message.DbException r5;
+        org.h2.engine.SessionLocal $r2;
+        org.h2.engine.SessionRemote r0;
+        java.lang.Exception $r4;
+        java.sql.SQLException $r6;
+        org.h2.engine.ConnectionInfo r1, $r3, r9;
+        int $i0;
+        org.h2.jdbc.JdbcException $r7;
+        java.lang.String r8;
+        boolean $z0, z1, z2;
+
+        r0 := @this: org.h2.engine.SessionRemote;
+
+        z2 := @parameter0: boolean;
+
+        r1 = r0.<org.h2.engine.SessionRemote: org.h2.engine.ConnectionInfo connectionInfo>;
+
+        $z0 = virtualinvoke r1.<org.h2.engine.ConnectionInfo: boolean isRemote()>();
+
+        if $z0 == false goto label1;
+
+        specialinvoke r0.<org.h2.engine.SessionRemote: void connectServer(org.h2.engine.ConnectionInfo)>(r1);
+
+        return r0;
+
+     label1:
+        z1 = virtualinvoke r1.<org.h2.engine.ConnectionInfo: boolean getProperty(java.lang.String,boolean)>("AUTO_SERVER", 0);
+
+        r9 = null;
+
+     label2:
+        if z1 == false goto label3;
+
+        r9 = virtualinvoke r1.<org.h2.engine.ConnectionInfo: org.h2.engine.ConnectionInfo clone()>();
+
+        $r3 = virtualinvoke r1.<org.h2.engine.ConnectionInfo: org.h2.engine.ConnectionInfo clone()>();
+
+        r0.<org.h2.engine.SessionRemote: org.h2.engine.ConnectionInfo connectionInfo> = $r3;
+
+     label3:
+        if z2 == false goto label4;
+
+        virtualinvoke r1.<org.h2.engine.ConnectionInfo: void setProperty(java.lang.String,java.lang.String)>("OPEN_NEW", "true");
+
+     label4:
+        $r2 = staticinvoke <org.h2.engine.Engine: org.h2.engine.SessionLocal createSession(org.h2.engine.ConnectionInfo)>(r1);
+
+     label5:
+        return $r2;
+
+     label6:
+        $r4 := @caughtexception;
+
+        r5 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException convert(java.lang.Throwable)>($r4);
+
+        $i0 = virtualinvoke r5.<org.h2.message.DbException: int getErrorCode()>();
+
+        if $i0 != 90020 goto label7;
+
+        if z1 == false goto label7;
+
+        $r6 = virtualinvoke r5.<org.h2.message.DbException: java.sql.SQLException getSQLException()>();
+
+        $r7 = (org.h2.jdbc.JdbcException) $r6;
+
+        r8 = interfaceinvoke $r7.<org.h2.jdbc.JdbcException: java.lang.String getSQL()>();
+
+        if r8 == null goto label7;
+
+        virtualinvoke r9.<org.h2.engine.ConnectionInfo: void setServerKey(java.lang.String)>(r8);
+
+        virtualinvoke r9.<org.h2.engine.ConnectionInfo: java.lang.String removeProperty(java.lang.String,java.lang.String)>("OPEN_NEW", null);
+
+        specialinvoke r0.<org.h2.engine.SessionRemote: void connectServer(org.h2.engine.ConnectionInfo)>(r9);
+
+        return r0;
+
+     label7:
+        throw r5;
+
+        catch java.lang.Exception from label2 to label5 with label6;
+    }
+
+    private void connectServer(org.h2.engine.ConnectionInfo)
+    {
+        byte[] $r9, $r14;
+        org.h2.message.DbException $r22, $r28, $r30, $r39, $r41, $r43;
+        org.h2.api.DatabaseEventListener $r21;
+        java.lang.StringBuilder $r34, $r35, $r36, $r37;
+        java.lang.Throwable $r40;
+        java.lang.Object[] $r18;
+        java.lang.reflect.Constructor $r19;
+        java.util.ArrayList $r8, $r13;
+        java.lang.String $r2, r3, r5, $r10, r11, $r12, $r24, $r26, $r29, $r38, r44, r45, r46, r47, r48, r49, $r50, $r51;
+        java.lang.Class[] $r16;
+        java.io.IOException $r32, $r42;
+        boolean $z0, $z1, $z2, $z3, $z4, $z5, z6;
+        org.h2.message.Trace $r7;
+        java.lang.String[] $r15, $r33;
+        org.h2.engine.SessionRemote r1;
+        int $i0, $i1, $i2, $i3, $i4, $i5, i6, i7, i8;
+        org.h2.message.TraceSystem $r4, $r6, $r23, $r25, $r27, $r31;
+        org.h2.value.Transfer r52;
+        org.h2.engine.ConnectionInfo r0;
+        java.lang.Class $r17;
+        java.lang.Object $r20;
+
+        r1 := @this: org.h2.engine.SessionRemote;
+
+        r0 := @parameter0: org.h2.engine.ConnectionInfo;
+
+        r44 = virtualinvoke r0.<org.h2.engine.ConnectionInfo: java.lang.String getName()>();
+
+        $z0 = virtualinvoke r44.<java.lang.String: boolean startsWith(java.lang.String)>("//");
+
+        if $z0 == false goto label01;
+
+        $r29 = "//";
+
+        $i4 = virtualinvoke $r29.<java.lang.String: int length()>();
+
+        r44 = virtualinvoke r44.<java.lang.String: java.lang.String substring(int)>($i4);
+
+     label01:
+        $i5 = virtualinvoke r44.<java.lang.String: int indexOf(int)>(47);
+
+        if $i5 >= 0 goto label02;
+
+        $r28 = virtualinvoke r0.<org.h2.engine.ConnectionInfo: org.h2.message.DbException getFormatException()>();
+
+        throw $r28;
+
+     label02:
+        $i0 = $i5 + 1;
+
+        $r2 = virtualinvoke r44.<java.lang.String: java.lang.String substring(int)>($i0);
+
+        r1.<org.h2.engine.SessionRemote: java.lang.String databaseName> = $r2;
+
+        r3 = virtualinvoke r44.<java.lang.String: java.lang.String substring(int,int)>(0, $i5);
+
+        $r4 = new org.h2.message.TraceSystem;
+
+        specialinvoke $r4.<org.h2.message.TraceSystem: void <init>(java.lang.String)>(null);
+
+        r1.<org.h2.engine.SessionRemote: org.h2.message.TraceSystem traceSystem> = $r4;
+
+        r5 = virtualinvoke r0.<org.h2.engine.ConnectionInfo: java.lang.String getProperty(int,java.lang.String)>(9, null);
+
+        if r5 == null goto label06;
+
+        i6 = staticinvoke <java.lang.Integer: int parseInt(java.lang.String)>(r5);
+
+        $r24 = <org.h2.engine.SysProperties: java.lang.String CLIENT_TRACE_DIRECTORY>;
+
+        r45 = specialinvoke r1.<org.h2.engine.SessionRemote: java.lang.String getFilePrefix(java.lang.String)>($r24);
+
+     label03:
+        $r25 = r1.<org.h2.engine.SessionRemote: org.h2.message.TraceSystem traceSystem>;
+
+        virtualinvoke $r25.<org.h2.message.TraceSystem: void setLevelFile(int)>(i6);
+
+        if i6 <= 0 goto label04;
+
+        if i6 >= 4 goto label04;
+
+        r46 = staticinvoke <org.h2.store.fs.FileUtils: java.lang.String createTempFile(java.lang.String,java.lang.String,boolean)>(r45, ".trace.db", 0);
+
+        $r27 = r1.<org.h2.engine.SessionRemote: org.h2.message.TraceSystem traceSystem>;
+
+        virtualinvoke $r27.<org.h2.message.TraceSystem: void setFileName(java.lang.String)>(r46);
+
+     label04:
+        goto label06;
+
+     label05:
+        $r42 := @caughtexception;
+
+        $r43 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException convertIOException(java.io.IOException,java.lang.String)>($r42, r45);
+
+        throw $r43;
+
+     label06:
+        $r26 = virtualinvoke r0.<org.h2.engine.ConnectionInfo: java.lang.String getProperty(int,java.lang.String)>(8, null);
+
+        if $r26 == null goto label07;
+
+        i7 = staticinvoke <java.lang.Integer: int parseInt(java.lang.String)>($r26);
+
+        $r23 = r1.<org.h2.engine.SessionRemote: org.h2.message.TraceSystem traceSystem>;
+
+        virtualinvoke $r23.<org.h2.message.TraceSystem: void setLevelSystemOut(int)>(i7);
+
+     label07:
+        $r6 = r1.<org.h2.engine.SessionRemote: org.h2.message.TraceSystem traceSystem>;
+
+        $r7 = virtualinvoke $r6.<org.h2.message.TraceSystem: org.h2.message.Trace getTrace(int)>(6);
+
+        r1.<org.h2.engine.SessionRemote: org.h2.message.Trace trace> = $r7;
+
+        r47 = null;
+
+        $i1 = virtualinvoke r3.<java.lang.String: int indexOf(int)>(44);
+
+        if $i1 < 0 goto label08;
+
+        r47 = staticinvoke <org.h2.util.StringUtils: java.lang.String quoteStringSQL(java.lang.String)>(r3);
+
+        virtualinvoke r0.<org.h2.engine.ConnectionInfo: void setProperty(java.lang.String,java.lang.String)>("CLUSTER", "TRUE");
+
+     label08:
+        $z1 = virtualinvoke r0.<org.h2.engine.ConnectionInfo: boolean getProperty(java.lang.String,boolean)>("AUTO_RECONNECT", 0);
+
+        r1.<org.h2.engine.SessionRemote: boolean autoReconnect> = $z1;
+
+        $z5 = virtualinvoke r0.<org.h2.engine.ConnectionInfo: boolean getProperty(java.lang.String,boolean)>("AUTO_SERVER", 0);
+
+        if $z5 == false goto label09;
+
+        if r47 == null goto label09;
+
+        $r22 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException getUnsupportedException(java.lang.String)>("autoServer && serverList != null");
+
+        throw $r22;
+
+     label09:
+        $z2 = r1.<org.h2.engine.SessionRemote: boolean autoReconnect>;
+
+        $z3 = $z2 | $z5;
+
+        r1.<org.h2.engine.SessionRemote: boolean autoReconnect> = $z3;
+
+        $z4 = r1.<org.h2.engine.SessionRemote: boolean autoReconnect>;
+
+        if $z4 == false goto label13;
+
+        r48 = virtualinvoke r0.<org.h2.engine.ConnectionInfo: java.lang.String getProperty(java.lang.String)>("DATABASE_EVENT_LISTENER");
+
+        if r48 == null goto label13;
+
+        r49 = staticinvoke <org.h2.util.StringUtils: java.lang.String trim(java.lang.String,boolean,boolean,java.lang.String)>(r48, 1, 1, "\'");
+
+     label10:
+        $r17 = staticinvoke <org.h2.util.JdbcUtils: java.lang.Class loadUserClass(java.lang.String)>(r49);
+
+        $r16 = newarray (java.lang.Class)[0];
+
+        $r19 = virtualinvoke $r17.<java.lang.Class: java.lang.reflect.Constructor getDeclaredConstructor(java.lang.Class[])>($r16);
+
+        $r18 = newarray (java.lang.Object)[0];
+
+        $r20 = virtualinvoke $r19.<java.lang.reflect.Constructor: java.lang.Object newInstance(java.lang.Object[])>($r18);
+
+        $r21 = (org.h2.api.DatabaseEventListener) $r20;
+
+        r1.<org.h2.engine.SessionRemote: org.h2.api.DatabaseEventListener eventListener> = $r21;
+
+     label11:
+        goto label13;
+
+     label12:
+        $r40 := @caughtexception;
+
+        $r41 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException convert(java.lang.Throwable)>($r40);
+
+        throw $r41;
+
+     label13:
+        $r50 = virtualinvoke r0.<org.h2.engine.ConnectionInfo: java.lang.String getProperty(java.lang.String)>("CIPHER");
+
+        r1.<org.h2.engine.SessionRemote: java.lang.String cipher> = $r50;
+
+        $r51 = r1.<org.h2.engine.SessionRemote: java.lang.String cipher>;
+
+        if $r51 == null goto label14;
+
+        $r14 = staticinvoke <org.h2.util.MathUtils: byte[] secureRandomBytes(int)>(32);
+
+        r1.<org.h2.engine.SessionRemote: byte[] fileEncryptionKey> = $r14;
+
+     label14:
+        $r15 = staticinvoke <org.h2.util.StringUtils: java.lang.String[] arraySplit(java.lang.String,char,boolean)>(r3, 44, 1);
+
+        $i2 = lengthof $r15;
+
+        $r8 = r1.<org.h2.engine.SessionRemote: java.util.ArrayList transferList>;
+
+        virtualinvoke $r8.<java.util.ArrayList: void clear()>();
+
+        $r9 = staticinvoke <org.h2.util.MathUtils: byte[] secureRandomBytes(int)>(32);
+
+        $r10 = staticinvoke <org.h2.util.StringUtils: java.lang.String convertBytesToHex(byte[])>($r9);
+
+        r1.<org.h2.engine.SessionRemote: java.lang.String sessionId> = $r10;
+
+        z6 = 0;
+
+     label15:
+        $i3 = lengthof $r15;
+
+        i8 = 0;
+
+     label16:
+        if i8 >= $i3 goto label22;
+
+        r11 = $r15[i8];
+
+     label17:
+        $r12 = r1.<org.h2.engine.SessionRemote: java.lang.String databaseName>;
+
+        r52 = specialinvoke r1.<org.h2.engine.SessionRemote: org.h2.value.Transfer initTransfer(org.h2.engine.ConnectionInfo,java.lang.String,java.lang.String)>(r0, $r12, r11);
+
+        $r13 = r1.<org.h2.engine.SessionRemote: java.util.ArrayList transferList>;
+
+        virtualinvoke $r13.<java.util.ArrayList: boolean add(java.lang.Object)>(r52);
+
+     label18:
+        goto label21;
+
+     label19:
+        $r32 := @caughtexception;
+
+        if $i2 != 1 goto label20;
+
+        $r33 = newarray (java.lang.String)[1];
+
+        $r34 = new java.lang.StringBuilder;
+
+        specialinvoke $r34.<java.lang.StringBuilder: void <init>()>();
+
+        $r35 = virtualinvoke $r34.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.Object)>($r32);
+
+        $r36 = virtualinvoke $r35.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(": ");
+
+        $r37 = virtualinvoke $r36.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r11);
+
+        $r38 = virtualinvoke $r37.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        $r33[0] = $r38;
+
+        $r39 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException get(int,java.lang.Throwable,java.lang.String[])>(90067, $r32, $r33);
+
+        throw $r39;
+
+     label20:
+        z6 = 1;
+
+     label21:
+        i8 = i8 + 1;
+
+        goto label16;
+
+     label22:
+        virtualinvoke r1.<org.h2.engine.SessionRemote: void checkClosed()>();
+
+        if z6 == false goto label23;
+
+        specialinvoke r1.<org.h2.engine.SessionRemote: void switchOffCluster()>();
+
+     label23:
+        specialinvoke r1.<org.h2.engine.SessionRemote: void checkClusterDisableAutoCommit(java.lang.String)>(r47);
+
+     label24:
+        goto label26;
+
+     label25:
+        $r30 := @caughtexception;
+
+        $r31 = r1.<org.h2.engine.SessionRemote: org.h2.message.TraceSystem traceSystem>;
+
+        virtualinvoke $r31.<org.h2.message.TraceSystem: void close()>();
+
+        throw $r30;
+
+     label26:
+        virtualinvoke r1.<org.h2.engine.SessionRemote: org.h2.engine.Session$DynamicSettings getDynamicSettings()>();
+
+        return;
+
+        catch java.io.IOException from label03 to label04 with label05;
+        catch java.lang.Throwable from label10 to label11 with label12;
+        catch java.io.IOException from label17 to label18 with label19;
+        catch org.h2.message.DbException from label15 to label24 with label25;
+    }
+
+    private void switchOffCluster()
+    {
+        org.h2.command.CommandInterface r1;
+        org.h2.engine.SessionRemote r0;
+
+        r0 := @this: org.h2.engine.SessionRemote;
+
+        r1 = virtualinvoke r0.<org.h2.engine.SessionRemote: org.h2.command.CommandInterface prepareCommand(java.lang.String,int)>("SET CLUSTER \'\'", 2147483647);
+
+        interfaceinvoke r1.<org.h2.command.CommandInterface: org.h2.result.ResultWithGeneratedKeys executeUpdate(java.lang.Object)>(null);
+
+        return;
+    }
+
+    public void removeServer(java.io.IOException, int, int)
+    {
+        org.h2.message.Trace $r2;
+        java.io.IOException r1;
+        org.h2.engine.SessionRemote r0;
+        java.util.ArrayList $r3, $r4;
+        int i0, i1;
+        boolean $z0, $z1;
+
+        r0 := @this: org.h2.engine.SessionRemote;
+
+        r1 := @parameter0: java.io.IOException;
+
+        i0 := @parameter1: int;
+
+        i1 := @parameter2: int;
+
+        $r2 = r0.<org.h2.engine.SessionRemote: org.h2.message.Trace trace>;
+
+        virtualinvoke $r2.<org.h2.message.Trace: void debug(java.lang.Throwable,java.lang.String)>(r1, "removing server because of exception");
+
+        $r3 = r0.<org.h2.engine.SessionRemote: java.util.ArrayList transferList>;
+
+        virtualinvoke $r3.<java.util.ArrayList: java.lang.Object remove(int)>(i0);
+
+        $r4 = r0.<org.h2.engine.SessionRemote: java.util.ArrayList transferList>;
+
+        $z0 = virtualinvoke $r4.<java.util.ArrayList: boolean isEmpty()>();
+
+        if $z0 == false goto label1;
+
+        $z1 = specialinvoke r0.<org.h2.engine.SessionRemote: boolean autoReconnect(int)>(i1);
+
+        if $z1 == false goto label1;
+
+        return;
+
+     label1:
+        virtualinvoke r0.<org.h2.engine.SessionRemote: void checkClosed()>();
+
+        specialinvoke r0.<org.h2.engine.SessionRemote: void switchOffCluster()>();
+
+        return;
+    }
+
+    public synchronized org.h2.command.CommandInterface prepareCommand(java.lang.String, int)
+    {
+        int i0;
+        org.h2.command.CommandRemote $r1;
+        java.lang.String r2;
+        org.h2.engine.SessionRemote r0;
+        java.util.ArrayList $r3;
+
+        r0 := @this: org.h2.engine.SessionRemote;
+
+        r2 := @parameter0: java.lang.String;
+
+        i0 := @parameter1: int;
+
+        virtualinvoke r0.<org.h2.engine.SessionRemote: void checkClosed()>();
+
+        $r1 = new org.h2.command.CommandRemote;
+
+        $r3 = r0.<org.h2.engine.SessionRemote: java.util.ArrayList transferList>;
+
+        specialinvoke $r1.<org.h2.command.CommandRemote: void <init>(org.h2.engine.SessionRemote,java.util.ArrayList,java.lang.String,int)>(r0, $r3, r2, i0);
+
+        return $r1;
+    }
+
+    private boolean autoReconnect(int)
+    {
+        long $l5, $l6;
+        org.h2.message.DbException $r7;
+        org.h2.engine.SessionRemote r0;
+        org.h2.engine.Session $r1, $r2;
+        org.h2.api.DatabaseEventListener $r3, $r5;
+        int i0, $i1, $i2, $i3, $i4, $i7;
+        java.lang.String $r4;
+        boolean $z0, $z1, $z2, $z3;
+        java.lang.Exception $r6;
+
+        r0 := @this: org.h2.engine.SessionRemote;
+
+        i0 := @parameter0: int;
+
+        $z0 = virtualinvoke r0.<org.h2.engine.SessionRemote: boolean isClosed()>();
+
+        if $z0 != 0 goto label01;
+
+        return 0;
+
+     label01:
+        $z1 = r0.<org.h2.engine.SessionRemote: boolean autoReconnect>;
+
+        if $z1 != 0 goto label02;
+
+        return 0;
+
+     label02:
+        $z2 = r0.<org.h2.engine.SessionRemote: boolean cluster>;
+
+        if $z2 != 0 goto label03;
+
+        $z3 = r0.<org.h2.engine.SessionRemote: boolean autoCommit>;
+
+        if $z3 != 0 goto label03;
+
+        return 0;
+
+     label03:
+        $i1 = <org.h2.engine.SysProperties: int MAX_RECONNECT>;
+
+        if i0 <= $i1 goto label04;
+
+        return 0;
+
+     label04:
+        $i2 = r0.<org.h2.engine.SessionRemote: int lastReconnect>;
+
+        $i3 = $i2 + 1;
+
+        r0.<org.h2.engine.SessionRemote: int lastReconnect> = $i3;
+
+     label05:
+        $r1 = virtualinvoke r0.<org.h2.engine.SessionRemote: org.h2.engine.Session connectEmbeddedOrServer(boolean)>(0);
+
+        r0.<org.h2.engine.SessionRemote: org.h2.engine.Session embedded> = $r1;
+
+     label06:
+        goto label12;
+
+     label07:
+        $r7 := @caughtexception;
+
+        $i7 = virtualinvoke $r7.<org.h2.message.DbException: int getErrorCode()>();
+
+        if $i7 == 90135 goto label08;
+
+        throw $r7;
+
+     label08:
+        staticinvoke <java.lang.Thread: void sleep(long)>(500L);
+
+     label09:
+        goto label11;
+
+     label10:
+        $r6 := @caughtexception;
+
+     label11:
+        goto label05;
+
+     label12:
+        $r2 = r0.<org.h2.engine.SessionRemote: org.h2.engine.Session embedded>;
+
+        if $r2 != r0 goto label13;
+
+        r0.<org.h2.engine.SessionRemote: org.h2.engine.Session embedded> = null;
+
+        goto label14;
+
+     label13:
+        virtualinvoke r0.<org.h2.engine.SessionRemote: org.h2.engine.Session connectEmbeddedOrServer(boolean)>(1);
+
+     label14:
+        virtualinvoke r0.<org.h2.engine.SessionRemote: void recreateSessionState()>();
+
+        $r3 = r0.<org.h2.engine.SessionRemote: org.h2.api.DatabaseEventListener eventListener>;
+
+        if $r3 == null goto label15;
+
+        $r5 = r0.<org.h2.engine.SessionRemote: org.h2.api.DatabaseEventListener eventListener>;
+
+        $r4 = r0.<org.h2.engine.SessionRemote: java.lang.String databaseName>;
+
+        $l6 = (long) i0;
+
+        $i4 = <org.h2.engine.SysProperties: int MAX_RECONNECT>;
+
+        $l5 = (long) $i4;
+
+        interfaceinvoke $r5.<org.h2.api.DatabaseEventListener: void setProgress(int,java.lang.String,long,long)>(4, $r4, $l6, $l5);
+
+     label15:
+        return 1;
+
+        catch org.h2.message.DbException from label05 to label06 with label07;
+        catch java.lang.Exception from label08 to label09 with label10;
+    }
+
+    public void checkClosed()
+    {
+        org.h2.message.DbException $r1;
+        org.h2.engine.SessionRemote r0;
+        boolean $z0;
+
+        r0 := @this: org.h2.engine.SessionRemote;
+
+        $z0 = virtualinvoke r0.<org.h2.engine.SessionRemote: boolean isClosed()>();
+
+        if $z0 == false goto label1;
+
+        $r1 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException get(int,java.lang.String)>(90067, "session closed");
+
+        throw $r1;
+
+     label1:
+        return;
+    }
+
+    public void close()
+    {
+        java.lang.Throwable $r9;
+        org.h2.engine.SessionRemote r0;
+        java.util.ArrayList $r1, $r5;
+        org.h2.engine.Session $r3, $r4;
+        boolean $z0;
+        org.h2.message.TraceSystem $r2;
+        org.h2.message.Trace $r11, $r13;
+        java.util.Iterator r6;
+        org.h2.value.Transfer r8;
+        java.lang.RuntimeException $r12, r14;
+        java.lang.Exception $r10;
+        java.lang.Object $r7;
+
+        r0 := @this: org.h2.engine.SessionRemote;
+
+        r14 = null;
+
+        $r1 = r0.<org.h2.engine.SessionRemote: java.util.ArrayList transferList>;
+
+        if $r1 == null goto label13;
+
+        entermonitor r0;
+
+     label01:
+        $r5 = r0.<org.h2.engine.SessionRemote: java.util.ArrayList transferList>;
+
+        r6 = virtualinvoke $r5.<java.util.ArrayList: java.util.Iterator iterator()>();
+
+     label02:
+        $z0 = interfaceinvoke r6.<java.util.Iterator: boolean hasNext()>();
+
+        if $z0 == false goto label08;
+
+        $r7 = interfaceinvoke r6.<java.util.Iterator: java.lang.Object next()>();
+
+        r8 = (org.h2.value.Transfer) $r7;
+
+     label03:
+        virtualinvoke r0.<org.h2.engine.SessionRemote: void traceOperation(java.lang.String,int)>("SESSION_CLOSE", 0);
+
+        virtualinvoke r8.<org.h2.value.Transfer: org.h2.value.Transfer writeInt(int)>(1);
+
+        virtualinvoke r0.<org.h2.engine.SessionRemote: void done(org.h2.value.Transfer)>(r8);
+
+        virtualinvoke r8.<org.h2.value.Transfer: void close()>();
+
+     label04:
+        goto label07;
+
+     label05:
+        $r12 := @caughtexception;
+
+        $r13 = r0.<org.h2.engine.SessionRemote: org.h2.message.Trace trace>;
+
+        virtualinvoke $r13.<org.h2.message.Trace: void error(java.lang.Throwable,java.lang.String)>($r12, "close");
+
+        r14 = $r12;
+
+        goto label07;
+
+     label06:
+        $r10 := @caughtexception;
+
+        $r11 = r0.<org.h2.engine.SessionRemote: org.h2.message.Trace trace>;
+
+        virtualinvoke $r11.<org.h2.message.Trace: void error(java.lang.Throwable,java.lang.String)>($r10, "close");
+
+     label07:
+        goto label02;
+
+     label08:
+        exitmonitor r0;
+
+     label09:
+        goto label12;
+
+     label10:
+        $r9 := @caughtexception;
+
+        exitmonitor r0;
+
+     label11:
+        throw $r9;
+
+     label12:
+        r0.<org.h2.engine.SessionRemote: java.util.ArrayList transferList> = null;
+
+     label13:
+        $r2 = r0.<org.h2.engine.SessionRemote: org.h2.message.TraceSystem traceSystem>;
+
+        virtualinvoke $r2.<org.h2.message.TraceSystem: void close()>();
+
+        $r3 = r0.<org.h2.engine.SessionRemote: org.h2.engine.Session embedded>;
+
+        if $r3 == null goto label14;
+
+        $r4 = r0.<org.h2.engine.SessionRemote: org.h2.engine.Session embedded>;
+
+        virtualinvoke $r4.<org.h2.engine.Session: void close()>();
+
+        r0.<org.h2.engine.SessionRemote: org.h2.engine.Session embedded> = null;
+
+     label14:
+        if r14 == null goto label15;
+
+        throw r14;
+
+     label15:
+        return;
+
+        catch java.lang.RuntimeException from label03 to label04 with label05;
+        catch java.lang.Exception from label03 to label04 with label06;
+        catch java.lang.Throwable from label01 to label09 with label10;
+        catch java.lang.Throwable from label10 to label11 with label10;
+    }
+
+    public org.h2.message.Trace getTrace()
+    {
+        org.h2.message.TraceSystem $r1;
+        org.h2.message.Trace $r2;
+        org.h2.engine.SessionRemote r0;
+
+        r0 := @this: org.h2.engine.SessionRemote;
+
+        $r1 = r0.<org.h2.engine.SessionRemote: org.h2.message.TraceSystem traceSystem>;
+
+        $r2 = virtualinvoke $r1.<org.h2.message.TraceSystem: org.h2.message.Trace getTrace(int)>(6);
+
+        return $r2;
+    }
+
+    public int getNextId()
+    {
+        int $i0, $i1;
+        org.h2.engine.SessionRemote r0;
+
+        r0 := @this: org.h2.engine.SessionRemote;
+
+        $i0 = r0.<org.h2.engine.SessionRemote: int nextId>;
+
+        $i1 = $i0 + 1;
+
+        r0.<org.h2.engine.SessionRemote: int nextId> = $i1;
+
+        return $i0;
+    }
+
+    public int getCurrentId()
+    {
+        int $i0;
+        org.h2.engine.SessionRemote r0;
+
+        r0 := @this: org.h2.engine.SessionRemote;
+
+        $i0 = r0.<org.h2.engine.SessionRemote: int nextId>;
+
+        return $i0;
+    }
+
+    public void done(org.h2.value.Transfer) throws java.io.IOException
+    {
+        org.h2.value.Transfer r0;
+        org.h2.message.DbException $r2, $r7;
+        org.h2.engine.SessionRemote r1;
+        int i0;
+        java.lang.StringBuilder $r3, $r4, $r5;
+        java.lang.String $r6;
+
+        r1 := @this: org.h2.engine.SessionRemote;
+
+        r0 := @parameter0: org.h2.value.Transfer;
+
+        virtualinvoke r0.<org.h2.value.Transfer: void flush()>();
+
+        i0 = virtualinvoke r0.<org.h2.value.Transfer: int readInt()>();
+
+        tableswitch(i0)
+        {
+            case 0: goto label1;
+            case 1: goto label2;
+            case 2: goto label3;
+            case 3: goto label4;
+            default: goto label5;
+        };
+
+     label1:
+        $r2 = staticinvoke <org.h2.engine.SessionRemote: org.h2.message.DbException readException(org.h2.value.Transfer)>(r0);
+
+        throw $r2;
+
+     label2:
+        goto label6;
+
+     label3:
+        r1.<org.h2.engine.SessionRemote: java.util.ArrayList transferList> = null;
+
+        goto label6;
+
+     label4:
+        r1.<org.h2.engine.SessionRemote: boolean sessionStateChanged> = 1;
+
+        r1.<org.h2.engine.SessionRemote: java.lang.String currentSchemaName> = null;
+
+        r1.<org.h2.engine.SessionRemote: org.h2.engine.Session$DynamicSettings dynamicSettings> = null;
+
+        goto label6;
+
+     label5:
+        $r3 = new java.lang.StringBuilder;
+
+        specialinvoke $r3.<java.lang.StringBuilder: void <init>()>();
+
+        $r4 = virtualinvoke $r3.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("unexpected status ");
+
+        $r5 = virtualinvoke $r4.<java.lang.StringBuilder: java.lang.StringBuilder append(int)>(i0);
+
+        $r6 = virtualinvoke $r5.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        $r7 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException get(int,java.lang.String)>(90067, $r6);
+
+        throw $r7;
+
+     label6:
+        return;
+    }
+
+    public static org.h2.message.DbException readException(org.h2.value.Transfer) throws java.io.IOException
+    {
+        org.h2.value.Transfer r0;
+        org.h2.message.DbException $r6;
+        java.io.IOException $r7;
+        java.sql.SQLException r5;
+        int i0;
+        java.lang.String r1, r2, r3, r4, $r8;
+
+        r0 := @parameter0: org.h2.value.Transfer;
+
+        r1 = virtualinvoke r0.<org.h2.value.Transfer: java.lang.String readString()>();
+
+        r2 = virtualinvoke r0.<org.h2.value.Transfer: java.lang.String readString()>();
+
+        r3 = virtualinvoke r0.<org.h2.value.Transfer: java.lang.String readString()>();
+
+        i0 = virtualinvoke r0.<org.h2.value.Transfer: int readInt()>();
+
+        r4 = virtualinvoke r0.<org.h2.value.Transfer: java.lang.String readString()>();
+
+        r5 = staticinvoke <org.h2.message.DbException: java.sql.SQLException getJdbcSQLException(java.lang.String,java.lang.String,java.lang.String,int,java.lang.Throwable,java.lang.String)>(r2, r3, r1, i0, null, r4);
+
+        if i0 != 90067 goto label1;
+
+        $r7 = new java.io.IOException;
+
+        $r8 = virtualinvoke r5.<java.sql.SQLException: java.lang.String toString()>();
+
+        specialinvoke $r7.<java.io.IOException: void <init>(java.lang.String,java.lang.Throwable)>($r8, r5);
+
+        throw $r7;
+
+     label1:
+        $r6 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException convert(java.lang.Throwable)>(r5);
+
+        return $r6;
+    }
+
+    public boolean isClustered()
+    {
+        org.h2.engine.SessionRemote r0;
+        boolean $z0;
+
+        r0 := @this: org.h2.engine.SessionRemote;
+
+        $z0 = r0.<org.h2.engine.SessionRemote: boolean cluster>;
+
+        return $z0;
+    }
+
+    public boolean isClosed()
+    {
+        org.h2.engine.SessionRemote r0;
+        java.util.ArrayList $r1, $r2;
+        boolean $z0, $z1;
+
+        r0 := @this: org.h2.engine.SessionRemote;
+
+        $r1 = r0.<org.h2.engine.SessionRemote: java.util.ArrayList transferList>;
+
+        if $r1 == null goto label1;
+
+        $r2 = r0.<org.h2.engine.SessionRemote: java.util.ArrayList transferList>;
+
+        $z0 = virtualinvoke $r2.<java.util.ArrayList: boolean isEmpty()>();
+
+        if $z0 == false goto label2;
+
+     label1:
+        $z1 = 1;
+
+        goto label3;
+
+     label2:
+        $z1 = 0;
+
+     label3:
+        return $z1;
+    }
+
+    public void traceOperation(java.lang.String, int)
+    {
+        org.h2.message.Trace $r1, $r4;
+        java.lang.Object[] $r2;
+        org.h2.engine.SessionRemote r0;
+        java.lang.Integer $r5;
+        int i0;
+        java.lang.String r3;
+        boolean $z0;
+
+        r0 := @this: org.h2.engine.SessionRemote;
+
+        r3 := @parameter0: java.lang.String;
+
+        i0 := @parameter1: int;
+
+        $r1 = r0.<org.h2.engine.SessionRemote: org.h2.message.Trace trace>;
+
+        $z0 = virtualinvoke $r1.<org.h2.message.Trace: boolean isDebugEnabled()>();
+
+        if $z0 == false goto label1;
+
+        $r4 = r0.<org.h2.engine.SessionRemote: org.h2.message.Trace trace>;
+
+        $r2 = newarray (java.lang.Object)[2];
+
+        $r2[0] = r3;
+
+        $r5 = staticinvoke <java.lang.Integer: java.lang.Integer valueOf(int)>(i0);
+
+        $r2[1] = $r5;
+
+        virtualinvoke $r4.<org.h2.message.Trace: void debug(java.lang.String,java.lang.Object[])>("{0} {1}", $r2);
+
+     label1:
+        return;
+    }
+
+    public void checkPowerOff()
+    {
+        org.h2.engine.SessionRemote r0;
+
+        r0 := @this: org.h2.engine.SessionRemote;
+
+        return;
+    }
+
+    public void checkWritingAllowed()
+    {
+        org.h2.engine.SessionRemote r0;
+
+        r0 := @this: org.h2.engine.SessionRemote;
+
+        return;
+    }
+
+    public java.lang.String getDatabasePath()
+    {
+        org.h2.engine.SessionRemote r0;
+
+        r0 := @this: org.h2.engine.SessionRemote;
+
+        return "";
+    }
+
+    public int getMaxLengthInplaceLob()
+    {
+        int $i0;
+        org.h2.engine.SessionRemote r0;
+
+        r0 := @this: org.h2.engine.SessionRemote;
+
+        $i0 = <org.h2.engine.SysProperties: int LOB_CLIENT_MAX_SIZE_MEMORY>;
+
+        return $i0;
+    }
+
+    public org.h2.store.FileStore openFile(java.lang.String, java.lang.String, boolean)
+    {
+        byte[] $r4;
+        org.h2.store.FileStore r8;
+        org.h2.message.DbException $r6, $r7;
+        org.h2.engine.SessionRemote r0;
+        java.lang.String $r1, r2, r3, $r5;
+        boolean z0, $z1;
+
+        r0 := @this: org.h2.engine.SessionRemote;
+
+        r2 := @parameter0: java.lang.String;
+
+        r3 := @parameter1: java.lang.String;
+
+        z0 := @parameter2: boolean;
+
+        if z0 == false goto label1;
+
+        $z1 = staticinvoke <org.h2.store.fs.FileUtils: boolean exists(java.lang.String)>(r2);
+
+        if $z1 != 0 goto label1;
+
+        $r6 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException get(int,java.lang.String)>(90124, r2);
+
+        throw $r6;
+
+     label1:
+        $r1 = r0.<org.h2.engine.SessionRemote: java.lang.String cipher>;
+
+        if $r1 != null goto label2;
+
+        r8 = staticinvoke <org.h2.store.FileStore: org.h2.store.FileStore open(org.h2.store.DataHandler,java.lang.String,java.lang.String)>(r0, r2, r3);
+
+        goto label3;
+
+     label2:
+        $r5 = r0.<org.h2.engine.SessionRemote: java.lang.String cipher>;
+
+        $r4 = r0.<org.h2.engine.SessionRemote: byte[] fileEncryptionKey>;
+
+        r8 = staticinvoke <org.h2.store.FileStore: org.h2.store.FileStore open(org.h2.store.DataHandler,java.lang.String,java.lang.String,java.lang.String,byte[],int)>(r0, r2, r3, $r5, $r4, 0);
+
+     label3:
+        virtualinvoke r8.<org.h2.store.FileStore: void setCheckedWriting(boolean)>(0);
+
+     label4:
+        virtualinvoke r8.<org.h2.store.FileStore: void init()>();
+
+     label5:
+        goto label7;
+
+     label6:
+        $r7 := @caughtexception;
+
+        virtualinvoke r8.<org.h2.store.FileStore: void closeSilently()>();
+
+        throw $r7;
+
+     label7:
+        return r8;
+
+        catch org.h2.message.DbException from label4 to label5 with label6;
+    }
+
+    public org.h2.store.DataHandler getDataHandler()
+    {
+        org.h2.engine.SessionRemote r0;
+
+        r0 := @this: org.h2.engine.SessionRemote;
+
+        return r0;
+    }
+
+    public java.lang.Object getLobSyncObject()
+    {
+        java.lang.Object $r1;
+        org.h2.engine.SessionRemote r0;
+
+        r0 := @this: org.h2.engine.SessionRemote;
+
+        $r1 = r0.<org.h2.engine.SessionRemote: java.lang.Object lobSyncObject>;
+
+        return $r1;
+    }
+
+    public org.h2.util.SmallLRUCache getLobFileListCache()
+    {
+        org.h2.engine.SessionRemote r0;
+
+        r0 := @this: org.h2.engine.SessionRemote;
+
+        return null;
+    }
+
+    public int getLastReconnect()
+    {
+        int $i0;
+        org.h2.engine.SessionRemote r0;
+
+        r0 := @this: org.h2.engine.SessionRemote;
+
+        $i0 = r0.<org.h2.engine.SessionRemote: int lastReconnect>;
+
+        return $i0;
+    }
+
+    public org.h2.util.TempFileDeleter getTempFileDeleter()
+    {
+        org.h2.util.TempFileDeleter $r1, $r2, $r3;
+        org.h2.engine.SessionRemote r0;
+
+        r0 := @this: org.h2.engine.SessionRemote;
+
+        $r1 = r0.<org.h2.engine.SessionRemote: org.h2.util.TempFileDeleter tempFileDeleter>;
+
+        if $r1 != null goto label1;
+
+        $r3 = staticinvoke <org.h2.util.TempFileDeleter: org.h2.util.TempFileDeleter getInstance()>();
+
+        r0.<org.h2.engine.SessionRemote: org.h2.util.TempFileDeleter tempFileDeleter> = $r3;
+
+     label1:
+        $r2 = r0.<org.h2.engine.SessionRemote: org.h2.util.TempFileDeleter tempFileDeleter>;
+
+        return $r2;
+    }
+
+    public org.h2.store.LobStorageFrontend getLobStorage()
+    {
+        org.h2.store.LobStorageFrontend $r1, $r2, $r3;
+        org.h2.engine.SessionRemote r0;
+
+        r0 := @this: org.h2.engine.SessionRemote;
+
+        $r1 = r0.<org.h2.engine.SessionRemote: org.h2.store.LobStorageFrontend lobStorage>;
+
+        if $r1 != null goto label1;
+
+        $r3 = new org.h2.store.LobStorageFrontend;
+
+        specialinvoke $r3.<org.h2.store.LobStorageFrontend: void <init>(org.h2.engine.SessionRemote)>(r0);
+
+        r0.<org.h2.engine.SessionRemote: org.h2.store.LobStorageFrontend lobStorage> = $r3;
+
+     label1:
+        $r2 = r0.<org.h2.engine.SessionRemote: org.h2.store.LobStorageFrontend lobStorage>;
+
+        return $r2;
+    }
+
+    public synchronized int readLob(long, byte[], long, byte[], int, int)
+    {
+        byte[] r5, r6;
+        long l1, l3;
+        org.h2.engine.SessionRemote r0;
+        java.util.ArrayList $r1, $r2;
+        int $i0, $i2, i4, i5, i6, i7, i8, $i10;
+        org.h2.value.Transfer r4;
+        java.io.IOException $r7;
+        java.lang.Object $r3;
+
+        r0 := @this: org.h2.engine.SessionRemote;
+
+        l1 := @parameter0: long;
+
+        r5 := @parameter1: byte[];
+
+        l3 := @parameter2: long;
+
+        r6 := @parameter3: byte[];
+
+        i4 := @parameter4: int;
+
+        i5 := @parameter5: int;
+
+        virtualinvoke r0.<org.h2.engine.SessionRemote: void checkClosed()>();
+
+        i6 = 0;
+
+        i7 = 0;
+
+     label1:
+        $r1 = r0.<org.h2.engine.SessionRemote: java.util.ArrayList transferList>;
+
+        $i0 = virtualinvoke $r1.<java.util.ArrayList: int size()>();
+
+        if i6 >= $i0 goto label7;
+
+        $r2 = r0.<org.h2.engine.SessionRemote: java.util.ArrayList transferList>;
+
+        $r3 = virtualinvoke $r2.<java.util.ArrayList: java.lang.Object get(int)>(i6);
+
+        r4 = (org.h2.value.Transfer) $r3;
+
+     label2:
+        $i2 = (int) l1;
+
+        virtualinvoke r0.<org.h2.engine.SessionRemote: void traceOperation(java.lang.String,int)>("LOB_READ", $i2);
+
+        virtualinvoke r4.<org.h2.value.Transfer: org.h2.value.Transfer writeInt(int)>(17);
+
+        virtualinvoke r4.<org.h2.value.Transfer: org.h2.value.Transfer writeLong(long)>(l1);
+
+        virtualinvoke r4.<org.h2.value.Transfer: org.h2.value.Transfer writeBytes(byte[])>(r5);
+
+        virtualinvoke r4.<org.h2.value.Transfer: org.h2.value.Transfer writeLong(long)>(l3);
+
+        virtualinvoke r4.<org.h2.value.Transfer: org.h2.value.Transfer writeInt(int)>(i5);
+
+        virtualinvoke r0.<org.h2.engine.SessionRemote: void done(org.h2.value.Transfer)>(r4);
+
+        i5 = virtualinvoke r4.<org.h2.value.Transfer: int readInt()>();
+
+        if i5 > 0 goto label4;
+
+     label3:
+        return i5;
+
+     label4:
+        virtualinvoke r4.<org.h2.value.Transfer: void readBytes(byte[],int,int)>(r6, i4, i5);
+
+     label5:
+        return i5;
+
+     label6:
+        $r7 := @caughtexception;
+
+        $i10 = (int) -1;
+
+        i8 = i6 + $i10;
+
+        i7 = i7 + 1;
+
+        virtualinvoke r0.<org.h2.engine.SessionRemote: void removeServer(java.io.IOException,int,int)>($r7, i6, i7);
+
+        i6 = i8 + 1;
+
+        goto label1;
+
+     label7:
+        return 1;
+
+        catch java.io.IOException from label2 to label3 with label6;
+        catch java.io.IOException from label4 to label5 with label6;
+    }
+
+    public org.h2.api.JavaObjectSerializer getJavaObjectSerializer()
+    {
+        org.h2.api.JavaObjectSerializer $r2;
+        org.h2.engine.Session$DynamicSettings $r1;
+        org.h2.engine.SessionRemote r0;
+
+        r0 := @this: org.h2.engine.SessionRemote;
+
+        $r1 = r0.<org.h2.engine.SessionRemote: org.h2.engine.Session$DynamicSettings dynamicSettings>;
+
+        if $r1 != null goto label1;
+
+        virtualinvoke r0.<org.h2.engine.SessionRemote: org.h2.engine.Session$DynamicSettings getDynamicSettings()>();
+
+     label1:
+        $r2 = r0.<org.h2.engine.SessionRemote: org.h2.api.JavaObjectSerializer javaObjectSerializer>;
+
+        return $r2;
+    }
+
+    public org.h2.value.ValueLob addTemporaryLob(org.h2.value.ValueLob)
+    {
+        org.h2.value.ValueLob r0;
+        org.h2.engine.SessionRemote r1;
+
+        r1 := @this: org.h2.engine.SessionRemote;
+
+        r0 := @parameter0: org.h2.value.ValueLob;
+
+        return r0;
+    }
+
+    public org.h2.value.CompareMode getCompareMode()
+    {
+        org.h2.value.CompareMode $r1;
+        org.h2.engine.SessionRemote r0;
+
+        r0 := @this: org.h2.engine.SessionRemote;
+
+        $r1 = r0.<org.h2.engine.SessionRemote: org.h2.value.CompareMode compareMode>;
+
+        return $r1;
+    }
+
+    public boolean isRemote()
+    {
+        org.h2.engine.SessionRemote r0;
+
+        r0 := @this: org.h2.engine.SessionRemote;
+
+        return 1;
+    }
+
+    public java.lang.String getCurrentSchemaName()
+    {
+        java.lang.Throwable $r5, $r6, $r7, $r8, $r10, $r11, $r12, r15, r17;
+        org.h2.engine.SessionRemote r0;
+        java.lang.String $r4, r14;
+        org.h2.value.Value $r3;
+        org.h2.command.CommandInterface r1;
+        org.h2.value.Value[] $r2;
+        org.h2.result.ResultInterface r16;
+
+        r0 := @this: org.h2.engine.SessionRemote;
+
+        r14 = r0.<org.h2.engine.SessionRemote: java.lang.String currentSchemaName>;
+
+        if r14 != null goto label28;
+
+        entermonitor r0;
+
+     label01:
+        r1 = virtualinvoke r0.<org.h2.engine.SessionRemote: org.h2.command.CommandInterface prepareCommand(java.lang.String,int)>("CALL SCHEMA()", 1);
+
+        r15 = null;
+
+     label02:
+        r16 = interfaceinvoke r1.<org.h2.command.CommandInterface: org.h2.result.ResultInterface executeQuery(long,boolean)>(1L, 0);
+
+        r17 = null;
+
+     label03:
+        interfaceinvoke r16.<org.h2.result.ResultInterface: boolean next()>();
+
+        $r2 = interfaceinvoke r16.<org.h2.result.ResultInterface: org.h2.value.Value[] currentRow()>();
+
+        $r3 = $r2[0];
+
+        $r4 = virtualinvoke $r3.<org.h2.value.Value: java.lang.String getString()>();
+
+        r14 = $r4;
+
+        r0.<org.h2.engine.SessionRemote: java.lang.String currentSchemaName> = $r4;
+
+     label04:
+        if r16 == null goto label14;
+
+        goto label05;
+
+     label05:
+        interfaceinvoke r16.<org.h2.result.ResultInterface: void close()>();
+
+        goto label14;
+
+     label06:
+        $r12 := @caughtexception;
+
+        r17 = $r12;
+
+        throw $r12;
+
+     label07:
+        $r11 := @caughtexception;
+
+     label08:
+        if r16 == null goto label13;
+
+        if r17 == null goto label12;
+
+     label09:
+        interfaceinvoke r16.<org.h2.result.ResultInterface: void close()>();
+
+     label10:
+        goto label13;
+
+     label11:
+        $r10 := @caughtexception;
+
+        virtualinvoke r17.<java.lang.Throwable: void addSuppressed(java.lang.Throwable)>($r10);
+
+        goto label13;
+
+     label12:
+        interfaceinvoke r16.<org.h2.result.ResultInterface: void close()>();
+
+     label13:
+        throw $r11;
+
+     label14:
+        if r1 == null goto label24;
+
+        goto label15;
+
+     label15:
+        interfaceinvoke r1.<org.h2.command.CommandInterface: void close()>();
+
+        goto label24;
+
+     label16:
+        $r8 := @caughtexception;
+
+        r15 = $r8;
+
+        throw $r8;
+
+     label17:
+        $r7 := @caughtexception;
+
+     label18:
+        if r1 == null goto label23;
+
+        if r15 == null goto label22;
+
+     label19:
+        interfaceinvoke r1.<org.h2.command.CommandInterface: void close()>();
+
+     label20:
+        goto label23;
+
+     label21:
+        $r6 := @caughtexception;
+
+        virtualinvoke r15.<java.lang.Throwable: void addSuppressed(java.lang.Throwable)>($r6);
+
+        goto label23;
+
+     label22:
+        interfaceinvoke r1.<org.h2.command.CommandInterface: void close()>();
+
+     label23:
+        throw $r7;
+
+     label24:
+        exitmonitor r0;
+
+     label25:
+        goto label28;
+
+     label26:
+        $r5 := @caughtexception;
+
+        exitmonitor r0;
+
+     label27:
+        throw $r5;
+
+     label28:
+        return r14;
+
+        catch java.lang.Throwable from label03 to label04 with label06;
+        catch java.lang.Throwable from label09 to label10 with label11;
+        catch java.lang.Throwable from label06 to label08 with label07;
+        catch java.lang.Throwable from label02 to label14 with label16;
+        catch java.lang.Throwable from label19 to label20 with label21;
+        catch java.lang.Throwable from label16 to label18 with label17;
+        catch java.lang.Throwable from label01 to label25 with label26;
+        catch java.lang.Throwable from label26 to label27 with label26;
+    }
+
+    public synchronized void setCurrentSchemaName(java.lang.String)
+    {
+        java.lang.Throwable $r6, $r7, $r8, r10;
+        org.h2.command.CommandInterface r5;
+        org.h2.engine.SessionRemote r0;
+        java.lang.StringBuilder $r1, $r3;
+        java.lang.String r2, $r4;
+
+        r0 := @this: org.h2.engine.SessionRemote;
+
+        r2 := @parameter0: java.lang.String;
+
+        r0.<org.h2.engine.SessionRemote: java.lang.String currentSchemaName> = null;
+
+        $r1 = new java.lang.StringBuilder;
+
+        specialinvoke $r1.<java.lang.StringBuilder: void <init>(java.lang.String)>("SET SCHEMA ");
+
+        $r3 = staticinvoke <org.h2.util.StringUtils: java.lang.StringBuilder quoteIdentifier(java.lang.StringBuilder,java.lang.String)>($r1, r2);
+
+        $r4 = virtualinvoke $r3.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        r5 = virtualinvoke r0.<org.h2.engine.SessionRemote: org.h2.command.CommandInterface prepareCommand(java.lang.String,int)>($r4, 0);
+
+        r10 = null;
+
+     label01:
+        interfaceinvoke r5.<org.h2.command.CommandInterface: org.h2.result.ResultWithGeneratedKeys executeUpdate(java.lang.Object)>(null);
+
+        r0.<org.h2.engine.SessionRemote: java.lang.String currentSchemaName> = r2;
+
+     label02:
+        if r5 == null goto label12;
+
+        goto label03;
+
+     label03:
+        interfaceinvoke r5.<org.h2.command.CommandInterface: void close()>();
+
+        goto label12;
+
+     label04:
+        $r8 := @caughtexception;
+
+        r10 = $r8;
+
+        throw $r8;
+
+     label05:
+        $r7 := @caughtexception;
+
+     label06:
+        if r5 == null goto label11;
+
+        if r10 == null goto label10;
+
+     label07:
+        interfaceinvoke r5.<org.h2.command.CommandInterface: void close()>();
+
+     label08:
+        goto label11;
+
+     label09:
+        $r6 := @caughtexception;
+
+        virtualinvoke r10.<java.lang.Throwable: void addSuppressed(java.lang.Throwable)>($r6);
+
+        goto label11;
+
+     label10:
+        interfaceinvoke r5.<org.h2.command.CommandInterface: void close()>();
+
+     label11:
+        throw $r7;
+
+     label12:
+        return;
+
+        catch java.lang.Throwable from label01 to label02 with label04;
+        catch java.lang.Throwable from label07 to label08 with label09;
+        catch java.lang.Throwable from label04 to label06 with label05;
+    }
+
+    public void setNetworkConnectionInfo(org.h2.util.NetworkConnectionInfo)
+    {
+        org.h2.engine.SessionRemote r0;
+        org.h2.util.NetworkConnectionInfo r1;
+
+        r0 := @this: org.h2.engine.SessionRemote;
+
+        r1 := @parameter0: org.h2.util.NetworkConnectionInfo;
+
+        return;
+    }
+
+    public org.h2.engine.IsolationLevel getIsolationLevel()
+    {
+        boolean $z0;
+        org.h2.command.CommandInterface $r6, r28;
+        org.h2.result.ResultInterface $r7, r30;
+        java.lang.Throwable $r9, $r10, $r11, $r12, $r13, $r14, $r17, $r18, $r19, $r20, $r21, $r22, r26, r27, r29, r31;
+        org.h2.engine.SessionRemote r0;
+        int $i0, $i1;
+        java.lang.String $r5, $r25;
+        org.h2.value.Value $r2, $r4;
+        org.h2.value.Value[] $r1, $r3;
+        org.h2.engine.IsolationLevel $r8, r32;
+
+        r0 := @this: org.h2.engine.SessionRemote;
+
+        $i0 = r0.<org.h2.engine.SessionRemote: int clientVersion>;
+
+        if $i0 < 19 goto label26;
+
+        $z0 = virtualinvoke r0.<org.h2.engine.SessionRemote: boolean isOldInformationSchema()>();
+
+        if $z0 != 0 goto label01;
+
+        $r25 = "SELECT ISOLATION_LEVEL FROM INFORMATION_SCHEMA.SESSIONS WHERE SESSION_ID = SESSION_ID()";
+
+        goto label02;
+
+     label01:
+        $r25 = "SELECT ISOLATION_LEVEL FROM INFORMATION_SCHEMA.SESSIONS WHERE ID = SESSION_ID()";
+
+     label02:
+        $r6 = virtualinvoke r0.<org.h2.engine.SessionRemote: org.h2.command.CommandInterface prepareCommand(java.lang.String,int)>($r25, 1);
+
+        r26 = null;
+
+     label03:
+        $r7 = interfaceinvoke $r6.<org.h2.command.CommandInterface: org.h2.result.ResultInterface executeQuery(long,boolean)>(1L, 0);
+
+        r27 = null;
+
+     label04:
+        interfaceinvoke $r7.<org.h2.result.ResultInterface: boolean next()>();
+
+        $r3 = interfaceinvoke $r7.<org.h2.result.ResultInterface: org.h2.value.Value[] currentRow()>();
+
+        $r4 = $r3[0];
+
+        $r5 = virtualinvoke $r4.<org.h2.value.Value: java.lang.String getString()>();
+
+        $r8 = staticinvoke <org.h2.engine.IsolationLevel: org.h2.engine.IsolationLevel fromSql(java.lang.String)>($r5);
+
+     label05:
+        if $r7 == null goto label07;
+
+        goto label06;
+
+     label06:
+        interfaceinvoke $r7.<org.h2.result.ResultInterface: void close()>();
+
+     label07:
+        if $r6 == null goto label09;
+
+        goto label08;
+
+     label08:
+        interfaceinvoke $r6.<org.h2.command.CommandInterface: void close()>();
+
+     label09:
+        return $r8;
+
+     label10:
+        $r22 := @caughtexception;
+
+        r27 = $r22;
+
+        throw $r22;
+
+     label11:
+        $r21 := @caughtexception;
+
+     label12:
+        if $r7 == null goto label17;
+
+        if r27 == null goto label16;
+
+     label13:
+        interfaceinvoke $r7.<org.h2.result.ResultInterface: void close()>();
+
+     label14:
+        goto label17;
+
+     label15:
+        $r20 := @caughtexception;
+
+        virtualinvoke r27.<java.lang.Throwable: void addSuppressed(java.lang.Throwable)>($r20);
+
+        goto label17;
+
+     label16:
+        interfaceinvoke $r7.<org.h2.result.ResultInterface: void close()>();
+
+     label17:
+        throw $r21;
+
+     label18:
+        $r19 := @caughtexception;
+
+        r26 = $r19;
+
+        throw $r19;
+
+     label19:
+        $r18 := @caughtexception;
+
+     label20:
+        if $r6 == null goto label25;
+
+        if r26 == null goto label24;
+
+     label21:
+        interfaceinvoke $r6.<org.h2.command.CommandInterface: void close()>();
+
+     label22:
+        goto label25;
+
+     label23:
+        $r17 := @caughtexception;
+
+        virtualinvoke r26.<java.lang.Throwable: void addSuppressed(java.lang.Throwable)>($r17);
+
+        goto label25;
+
+     label24:
+        interfaceinvoke $r6.<org.h2.command.CommandInterface: void close()>();
+
+     label25:
+        throw $r18;
+
+     label26:
+        r28 = virtualinvoke r0.<org.h2.engine.SessionRemote: org.h2.command.CommandInterface prepareCommand(java.lang.String,int)>("CALL LOCK_MODE()", 1);
+
+        r29 = null;
+
+     label27:
+        r30 = interfaceinvoke r28.<org.h2.command.CommandInterface: org.h2.result.ResultInterface executeQuery(long,boolean)>(1L, 0);
+
+        r31 = null;
+
+     label28:
+        interfaceinvoke r30.<org.h2.result.ResultInterface: boolean next()>();
+
+        $r1 = interfaceinvoke r30.<org.h2.result.ResultInterface: org.h2.value.Value[] currentRow()>();
+
+        $r2 = $r1[0];
+
+        $i1 = virtualinvoke $r2.<org.h2.value.Value: int getInt()>();
+
+        r32 = staticinvoke <org.h2.engine.IsolationLevel: org.h2.engine.IsolationLevel fromLockMode(int)>($i1);
+
+     label29:
+        if r30 == null goto label31;
+
+        goto label30;
+
+     label30:
+        interfaceinvoke r30.<org.h2.result.ResultInterface: void close()>();
+
+     label31:
+        if r28 == null goto label33;
+
+        goto label32;
+
+     label32:
+        interfaceinvoke r28.<org.h2.command.CommandInterface: void close()>();
+
+     label33:
+        return r32;
+
+     label34:
+        $r14 := @caughtexception;
+
+        r31 = $r14;
+
+        throw $r14;
+
+     label35:
+        $r13 := @caughtexception;
+
+     label36:
+        if r30 == null goto label41;
+
+        if r31 == null goto label40;
+
+     label37:
+        interfaceinvoke r30.<org.h2.result.ResultInterface: void close()>();
+
+     label38:
+        goto label41;
+
+     label39:
+        $r12 := @caughtexception;
+
+        virtualinvoke r31.<java.lang.Throwable: void addSuppressed(java.lang.Throwable)>($r12);
+
+        goto label41;
+
+     label40:
+        interfaceinvoke r30.<org.h2.result.ResultInterface: void close()>();
+
+     label41:
+        throw $r13;
+
+     label42:
+        $r11 := @caughtexception;
+
+        r29 = $r11;
+
+        throw $r11;
+
+     label43:
+        $r10 := @caughtexception;
+
+     label44:
+        if r28 == null goto label49;
+
+        if r29 == null goto label48;
+
+     label45:
+        interfaceinvoke r28.<org.h2.command.CommandInterface: void close()>();
+
+     label46:
+        goto label49;
+
+     label47:
+        $r9 := @caughtexception;
+
+        virtualinvoke r29.<java.lang.Throwable: void addSuppressed(java.lang.Throwable)>($r9);
+
+        goto label49;
+
+     label48:
+        interfaceinvoke r28.<org.h2.command.CommandInterface: void close()>();
+
+     label49:
+        throw $r10;
+
+        catch java.lang.Throwable from label04 to label05 with label10;
+        catch java.lang.Throwable from label13 to label14 with label15;
+        catch java.lang.Throwable from label10 to label12 with label11;
+        catch java.lang.Throwable from label03 to label07 with label18;
+        catch java.lang.Throwable from label10 to label18 with label18;
+        catch java.lang.Throwable from label21 to label22 with label23;
+        catch java.lang.Throwable from label10 to label20 with label19;
+        catch java.lang.Throwable from label28 to label29 with label34;
+        catch java.lang.Throwable from label37 to label38 with label39;
+        catch java.lang.Throwable from label34 to label36 with label35;
+        catch java.lang.Throwable from label27 to label31 with label42;
+        catch java.lang.Throwable from label34 to label42 with label42;
+        catch java.lang.Throwable from label45 to label46 with label47;
+        catch java.lang.Throwable from label34 to label44 with label43;
+    }
+
+    public void setIsolationLevel(org.h2.engine.IsolationLevel)
+    {
+        java.lang.Throwable $r11, $r12, $r13, $r15, $r16, $r17, r20, r22;
+        org.h2.engine.SessionRemote r0;
+        java.util.ArrayList $r1;
+        int $i0, $i1;
+        java.lang.String $r7, $r10;
+        org.h2.expression.ParameterInterface $r5;
+        org.h2.command.CommandInterface r19, r21;
+        org.h2.engine.IsolationLevel r3;
+        org.h2.value.ValueInteger $r4;
+        java.lang.Object $r2;
+        java.lang.StringBuilder $r6, $r8, $r9;
+
+        r0 := @this: org.h2.engine.SessionRemote;
+
+        r3 := @parameter0: org.h2.engine.IsolationLevel;
+
+        $i0 = r0.<org.h2.engine.SessionRemote: int clientVersion>;
+
+        if $i0 < 19 goto label13;
+
+        $r6 = new java.lang.StringBuilder;
+
+        specialinvoke $r6.<java.lang.StringBuilder: void <init>()>();
+
+        $r8 = virtualinvoke $r6.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("SET SESSION CHARACTERISTICS AS TRANSACTION ISOLATION LEVEL ");
+
+        $r7 = virtualinvoke r3.<org.h2.engine.IsolationLevel: java.lang.String getSQL()>();
+
+        $r9 = virtualinvoke $r8.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r7);
+
+        $r10 = virtualinvoke $r9.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        r19 = virtualinvoke r0.<org.h2.engine.SessionRemote: org.h2.command.CommandInterface prepareCommand(java.lang.String,int)>($r10, 0);
+
+        r20 = null;
+
+     label01:
+        interfaceinvoke r19.<org.h2.command.CommandInterface: org.h2.result.ResultWithGeneratedKeys executeUpdate(java.lang.Object)>(null);
+
+     label02:
+        if r19 == null goto label12;
+
+        goto label03;
+
+     label03:
+        interfaceinvoke r19.<org.h2.command.CommandInterface: void close()>();
+
+        goto label12;
+
+     label04:
+        $r17 := @caughtexception;
+
+        r20 = $r17;
+
+        throw $r17;
+
+     label05:
+        $r16 := @caughtexception;
+
+     label06:
+        if r19 == null goto label11;
+
+        if r20 == null goto label10;
+
+     label07:
+        interfaceinvoke r19.<org.h2.command.CommandInterface: void close()>();
+
+     label08:
+        goto label11;
+
+     label09:
+        $r15 := @caughtexception;
+
+        virtualinvoke r20.<java.lang.Throwable: void addSuppressed(java.lang.Throwable)>($r15);
+
+        goto label11;
+
+     label10:
+        interfaceinvoke r19.<org.h2.command.CommandInterface: void close()>();
+
+     label11:
+        throw $r16;
+
+     label12:
+        goto label25;
+
+     label13:
+        r21 = virtualinvoke r0.<org.h2.engine.SessionRemote: org.h2.command.CommandInterface prepareCommand(java.lang.String,int)>("SET LOCK_MODE ?", 0);
+
+        r22 = null;
+
+     label14:
+        $r1 = interfaceinvoke r21.<org.h2.command.CommandInterface: java.util.ArrayList getParameters()>();
+
+        $r2 = virtualinvoke $r1.<java.util.ArrayList: java.lang.Object get(int)>(0);
+
+        $r5 = (org.h2.expression.ParameterInterface) $r2;
+
+        $i1 = virtualinvoke r3.<org.h2.engine.IsolationLevel: int getLockMode()>();
+
+        $r4 = staticinvoke <org.h2.value.ValueInteger: org.h2.value.ValueInteger get(int)>($i1);
+
+        interfaceinvoke $r5.<org.h2.expression.ParameterInterface: void setValue(org.h2.value.Value,boolean)>($r4, 0);
+
+        interfaceinvoke r21.<org.h2.command.CommandInterface: org.h2.result.ResultWithGeneratedKeys executeUpdate(java.lang.Object)>(null);
+
+     label15:
+        if r21 == null goto label25;
+
+        goto label16;
+
+     label16:
+        interfaceinvoke r21.<org.h2.command.CommandInterface: void close()>();
+
+        goto label25;
+
+     label17:
+        $r13 := @caughtexception;
+
+        r22 = $r13;
+
+        throw $r13;
+
+     label18:
+        $r12 := @caughtexception;
+
+     label19:
+        if r21 == null goto label24;
+
+        if r22 == null goto label23;
+
+     label20:
+        interfaceinvoke r21.<org.h2.command.CommandInterface: void close()>();
+
+     label21:
+        goto label24;
+
+     label22:
+        $r11 := @caughtexception;
+
+        virtualinvoke r22.<java.lang.Throwable: void addSuppressed(java.lang.Throwable)>($r11);
+
+        goto label24;
+
+     label23:
+        interfaceinvoke r21.<org.h2.command.CommandInterface: void close()>();
+
+     label24:
+        throw $r12;
+
+     label25:
+        return;
+
+        catch java.lang.Throwable from label01 to label02 with label04;
+        catch java.lang.Throwable from label07 to label08 with label09;
+        catch java.lang.Throwable from label04 to label06 with label05;
+        catch java.lang.Throwable from label14 to label15 with label17;
+        catch java.lang.Throwable from label20 to label21 with label22;
+        catch java.lang.Throwable from label17 to label19 with label18;
+    }
+
+    public org.h2.engine.Session$StaticSettings getStaticSettings()
+    {
+        org.h2.engine.Session$StaticSettings r27, $r32;
+        byte b1;
+        boolean $z0, $z1, $z2, $z3, z4, z5, z6, $z7;
+        org.h2.command.CommandInterface r1;
+        org.h2.result.ResultInterface r11;
+        java.lang.Throwable $r19, $r20, $r21, $r23, $r24, $r25, r28, r30;
+        org.h2.engine.SessionRemote r0;
+        java.util.ArrayList r29;
+        int $i0, $i2;
+        java.lang.Boolean $r16, $r17, $r18;
+        java.lang.String r13, r15;
+        org.h2.expression.ParameterInterface $r4, $r7, $r10;
+        org.h2.value.Value $r3, $r6, $r9, $r12, $r14;
+        org.h2.value.Value[] r31;
+        java.lang.Object $r2, $r5, $r8;
+
+        r0 := @this: org.h2.engine.SessionRemote;
+
+        r27 = r0.<org.h2.engine.SessionRemote: org.h2.engine.Session$StaticSettings staticSettings>;
+
+        if r27 != null goto label35;
+
+        z4 = 1;
+
+        z5 = 0;
+
+        z6 = 0;
+
+        r1 = specialinvoke r0.<org.h2.engine.SessionRemote: org.h2.command.CommandInterface getSettingsCommand(java.lang.String)>(" IN (?, ?, ?)");
+
+        r28 = null;
+
+     label01:
+        r29 = interfaceinvoke r1.<org.h2.command.CommandInterface: java.util.ArrayList getParameters()>();
+
+        $r2 = virtualinvoke r29.<java.util.ArrayList: java.lang.Object get(int)>(0);
+
+        $r4 = (org.h2.expression.ParameterInterface) $r2;
+
+        $r3 = staticinvoke <org.h2.value.ValueVarchar: org.h2.value.Value get(java.lang.String)>("DATABASE_TO_UPPER");
+
+        interfaceinvoke $r4.<org.h2.expression.ParameterInterface: void setValue(org.h2.value.Value,boolean)>($r3, 0);
+
+        $r5 = virtualinvoke r29.<java.util.ArrayList: java.lang.Object get(int)>(1);
+
+        $r7 = (org.h2.expression.ParameterInterface) $r5;
+
+        $r6 = staticinvoke <org.h2.value.ValueVarchar: org.h2.value.Value get(java.lang.String)>("DATABASE_TO_LOWER");
+
+        interfaceinvoke $r7.<org.h2.expression.ParameterInterface: void setValue(org.h2.value.Value,boolean)>($r6, 0);
+
+        $r8 = virtualinvoke r29.<java.util.ArrayList: java.lang.Object get(int)>(2);
+
+        $r10 = (org.h2.expression.ParameterInterface) $r8;
+
+        $r9 = staticinvoke <org.h2.value.ValueVarchar: org.h2.value.Value get(java.lang.String)>("CASE_INSENSITIVE_IDENTIFIERS");
+
+        interfaceinvoke $r10.<org.h2.expression.ParameterInterface: void setValue(org.h2.value.Value,boolean)>($r9, 0);
+
+        r11 = interfaceinvoke r1.<org.h2.command.CommandInterface: org.h2.result.ResultInterface executeQuery(long,boolean)>(0L, 0);
+
+        r30 = null;
+
+     label02:
+        $z0 = interfaceinvoke r11.<org.h2.result.ResultInterface: boolean next()>();
+
+        if $z0 == false goto label11;
+
+        r31 = interfaceinvoke r11.<org.h2.result.ResultInterface: org.h2.value.Value[] currentRow()>();
+
+        $r12 = r31[1];
+
+        r13 = virtualinvoke $r12.<org.h2.value.Value: java.lang.String getString()>();
+
+        $r14 = r31[0];
+
+        r15 = virtualinvoke $r14.<org.h2.value.Value: java.lang.String getString()>();
+
+        b1 = -1;
+
+        $i0 = virtualinvoke r15.<java.lang.String: int hashCode()>();
+
+        lookupswitch($i0)
+        {
+            case -601444243: goto label05;
+            case 756040289: goto label04;
+            case 764375042: goto label03;
+            default: goto label06;
+        };
+
+     label03:
+        $z1 = virtualinvoke r15.<java.lang.String: boolean equals(java.lang.Object)>("DATABASE_TO_UPPER");
+
+        if $z1 == false goto label06;
+
+        b1 = 0;
+
+        goto label06;
+
+     label04:
+        $z2 = virtualinvoke r15.<java.lang.String: boolean equals(java.lang.Object)>("DATABASE_TO_LOWER");
+
+        if $z2 == false goto label06;
+
+        b1 = 1;
+
+        goto label06;
+
+     label05:
+        $z3 = virtualinvoke r15.<java.lang.String: boolean equals(java.lang.Object)>("CASE_INSENSITIVE_IDENTIFIERS");
+
+        if $z3 == false goto label06;
+
+        b1 = 2;
+
+     label06:
+        tableswitch(b1)
+        {
+            case 0: goto label07;
+            case 1: goto label08;
+            case 2: goto label09;
+            default: goto label10;
+        };
+
+     label07:
+        $r18 = staticinvoke <java.lang.Boolean: java.lang.Boolean valueOf(java.lang.String)>(r13);
+
+        z4 = virtualinvoke $r18.<java.lang.Boolean: boolean booleanValue()>();
+
+        goto label10;
+
+     label08:
+        $r17 = staticinvoke <java.lang.Boolean: java.lang.Boolean valueOf(java.lang.String)>(r13);
+
+        z5 = virtualinvoke $r17.<java.lang.Boolean: boolean booleanValue()>();
+
+        goto label10;
+
+     label09:
+        $r16 = staticinvoke <java.lang.Boolean: java.lang.Boolean valueOf(java.lang.String)>(r13);
+
+        z6 = virtualinvoke $r16.<java.lang.Boolean: boolean booleanValue()>();
+
+     label10:
+        goto label02;
+
+     label11:
+        if r11 == null goto label21;
+
+        goto label12;
+
+     label12:
+        interfaceinvoke r11.<org.h2.result.ResultInterface: void close()>();
+
+        goto label21;
+
+     label13:
+        $r25 := @caughtexception;
+
+        r30 = $r25;
+
+        throw $r25;
+
+     label14:
+        $r24 := @caughtexception;
+
+     label15:
+        if r11 == null goto label20;
+
+        if r30 == null goto label19;
+
+     label16:
+        interfaceinvoke r11.<org.h2.result.ResultInterface: void close()>();
+
+     label17:
+        goto label20;
+
+     label18:
+        $r23 := @caughtexception;
+
+        virtualinvoke r30.<java.lang.Throwable: void addSuppressed(java.lang.Throwable)>($r23);
+
+        goto label20;
+
+     label19:
+        interfaceinvoke r11.<org.h2.result.ResultInterface: void close()>();
+
+     label20:
+        throw $r24;
+
+     label21:
+        if r1 == null goto label31;
+
+        goto label22;
+
+     label22:
+        interfaceinvoke r1.<org.h2.command.CommandInterface: void close()>();
+
+        goto label31;
+
+     label23:
+        $r21 := @caughtexception;
+
+        r28 = $r21;
+
+        throw $r21;
+
+     label24:
+        $r20 := @caughtexception;
+
+     label25:
+        if r1 == null goto label30;
+
+        if r28 == null goto label29;
+
+     label26:
+        interfaceinvoke r1.<org.h2.command.CommandInterface: void close()>();
+
+     label27:
+        goto label30;
+
+     label28:
+        $r19 := @caughtexception;
+
+        virtualinvoke r28.<java.lang.Throwable: void addSuppressed(java.lang.Throwable)>($r19);
+
+        goto label30;
+
+     label29:
+        interfaceinvoke r1.<org.h2.command.CommandInterface: void close()>();
+
+     label30:
+        throw $r20;
+
+     label31:
+        $i2 = r0.<org.h2.engine.SessionRemote: int clientVersion>;
+
+        if $i2 >= 18 goto label34;
+
+        if z4 != 0 goto label32;
+
+        $z7 = 1;
+
+        goto label33;
+
+     label32:
+        $z7 = 0;
+
+     label33:
+        z6 = $z7;
+
+     label34:
+        $r32 = new org.h2.engine.Session$StaticSettings;
+
+        specialinvoke $r32.<org.h2.engine.Session$StaticSettings: void <init>(boolean,boolean,boolean)>(z4, z5, z6);
+
+        r27 = $r32;
+
+        r0.<org.h2.engine.SessionRemote: org.h2.engine.Session$StaticSettings staticSettings> = $r32;
+
+     label35:
+        return r27;
+
+        catch java.lang.Throwable from label02 to label11 with label13;
+        catch java.lang.Throwable from label16 to label17 with label18;
+        catch java.lang.Throwable from label13 to label15 with label14;
+        catch java.lang.Throwable from label01 to label21 with label23;
+        catch java.lang.Throwable from label26 to label27 with label28;
+        catch java.lang.Throwable from label23 to label25 with label24;
+    }
+
+    public org.h2.engine.Session$DynamicSettings getDynamicSettings()
+    {
+        org.h2.message.DbException $r25;
+        org.h2.engine.Session$DynamicSettings $r12, r34;
+        byte b1;
+        boolean $z0, $z1, $z2, $z3, $z4, $z5;
+        org.h2.command.CommandInterface r38;
+        org.h2.result.ResultInterface r11;
+        java.lang.Exception $r24;
+        org.h2.api.JavaObjectSerializer $r19;
+        org.h2.engine.Mode$ModeEnum $r1;
+        java.lang.Throwable $r26, $r27, $r28, $r30, $r31, $r32, r39, r41;
+        java.lang.Object[] $r16;
+        org.h2.engine.SessionRemote r0;
+        java.lang.reflect.Constructor $r17;
+        java.util.ArrayList r40;
+        org.h2.engine.Mode $r43, r44;
+        org.h2.util.TimeZoneProvider r36;
+        int $i0;
+        java.lang.String $r13, r21, r23, r35, r37;
+        org.h2.expression.ParameterInterface $r4, $r7, $r10;
+        org.h2.value.Value $r3, $r6, $r9, $r20, $r22;
+        java.lang.Class[] $r14;
+        org.h2.value.Value[] r42;
+        java.lang.Object $r2, $r5, $r8, $r18;
+        java.lang.Class $r15;
+
+        r0 := @this: org.h2.engine.SessionRemote;
+
+        r34 = r0.<org.h2.engine.SessionRemote: org.h2.engine.Session$DynamicSettings dynamicSettings>;
+
+        if r34 != null goto label37;
+
+        $r1 = <org.h2.engine.Mode$ModeEnum: org.h2.engine.Mode$ModeEnum REGULAR>;
+
+        r35 = virtualinvoke $r1.<org.h2.engine.Mode$ModeEnum: java.lang.String name()>();
+
+        r36 = staticinvoke <org.h2.util.DateTimeUtils: org.h2.util.TimeZoneProvider getTimeZone()>();
+
+        r37 = null;
+
+        r38 = specialinvoke r0.<org.h2.engine.SessionRemote: org.h2.command.CommandInterface getSettingsCommand(java.lang.String)>(" IN (?, ?, ?)");
+
+        r39 = null;
+
+     label01:
+        r40 = interfaceinvoke r38.<org.h2.command.CommandInterface: java.util.ArrayList getParameters()>();
+
+        $r2 = virtualinvoke r40.<java.util.ArrayList: java.lang.Object get(int)>(0);
+
+        $r4 = (org.h2.expression.ParameterInterface) $r2;
+
+        $r3 = staticinvoke <org.h2.value.ValueVarchar: org.h2.value.Value get(java.lang.String)>("MODE");
+
+        interfaceinvoke $r4.<org.h2.expression.ParameterInterface: void setValue(org.h2.value.Value,boolean)>($r3, 0);
+
+        $r5 = virtualinvoke r40.<java.util.ArrayList: java.lang.Object get(int)>(1);
+
+        $r7 = (org.h2.expression.ParameterInterface) $r5;
+
+        $r6 = staticinvoke <org.h2.value.ValueVarchar: org.h2.value.Value get(java.lang.String)>("TIME ZONE");
+
+        interfaceinvoke $r7.<org.h2.expression.ParameterInterface: void setValue(org.h2.value.Value,boolean)>($r6, 0);
+
+        $r8 = virtualinvoke r40.<java.util.ArrayList: java.lang.Object get(int)>(2);
+
+        $r10 = (org.h2.expression.ParameterInterface) $r8;
+
+        $r9 = staticinvoke <org.h2.value.ValueVarchar: org.h2.value.Value get(java.lang.String)>("JAVA_OBJECT_SERIALIZER");
+
+        interfaceinvoke $r10.<org.h2.expression.ParameterInterface: void setValue(org.h2.value.Value,boolean)>($r9, 0);
+
+        r11 = interfaceinvoke r38.<org.h2.command.CommandInterface: org.h2.result.ResultInterface executeQuery(long,boolean)>(0L, 0);
+
+        r41 = null;
+
+     label02:
+        $z0 = interfaceinvoke r11.<org.h2.result.ResultInterface: boolean next()>();
+
+        if $z0 == false goto label11;
+
+        r42 = interfaceinvoke r11.<org.h2.result.ResultInterface: org.h2.value.Value[] currentRow()>();
+
+        $r20 = r42[1];
+
+        r21 = virtualinvoke $r20.<org.h2.value.Value: java.lang.String getString()>();
+
+        $r22 = r42[0];
+
+        r23 = virtualinvoke $r22.<org.h2.value.Value: java.lang.String getString()>();
+
+        b1 = -1;
+
+        $i0 = virtualinvoke r23.<java.lang.String: int hashCode()>();
+
+        lookupswitch($i0)
+        {
+            case -1500153569: goto label04;
+            case 2372003: goto label03;
+            case 590707125: goto label05;
+            default: goto label06;
+        };
+
+     label03:
+        $z4 = virtualinvoke r23.<java.lang.String: boolean equals(java.lang.Object)>("MODE");
+
+        if $z4 == false goto label06;
+
+        b1 = 0;
+
+        goto label06;
+
+     label04:
+        $z5 = virtualinvoke r23.<java.lang.String: boolean equals(java.lang.Object)>("TIME ZONE");
+
+        if $z5 == false goto label06;
+
+        b1 = 1;
+
+        goto label06;
+
+     label05:
+        $z3 = virtualinvoke r23.<java.lang.String: boolean equals(java.lang.Object)>("JAVA_OBJECT_SERIALIZER");
+
+        if $z3 == false goto label06;
+
+        b1 = 2;
+
+     label06:
+        tableswitch(b1)
+        {
+            case 0: goto label07;
+            case 1: goto label08;
+            case 2: goto label09;
+            default: goto label10;
+        };
+
+     label07:
+        r35 = r21;
+
+        goto label10;
+
+     label08:
+        r36 = staticinvoke <org.h2.util.TimeZoneProvider: org.h2.util.TimeZoneProvider ofId(java.lang.String)>(r21);
+
+        goto label10;
+
+     label09:
+        r37 = r21;
+
+     label10:
+        goto label02;
+
+     label11:
+        if r11 == null goto label21;
+
+        goto label12;
+
+     label12:
+        interfaceinvoke r11.<org.h2.result.ResultInterface: void close()>();
+
+        goto label21;
+
+     label13:
+        $r32 := @caughtexception;
+
+        r41 = $r32;
+
+        throw $r32;
+
+     label14:
+        $r31 := @caughtexception;
+
+     label15:
+        if r11 == null goto label20;
+
+        if r41 == null goto label19;
+
+     label16:
+        interfaceinvoke r11.<org.h2.result.ResultInterface: void close()>();
+
+     label17:
+        goto label20;
+
+     label18:
+        $r30 := @caughtexception;
+
+        virtualinvoke r41.<java.lang.Throwable: void addSuppressed(java.lang.Throwable)>($r30);
+
+        goto label20;
+
+     label19:
+        interfaceinvoke r11.<org.h2.result.ResultInterface: void close()>();
+
+     label20:
+        throw $r31;
+
+     label21:
+        if r38 == null goto label31;
+
+        goto label22;
+
+     label22:
+        interfaceinvoke r38.<org.h2.command.CommandInterface: void close()>();
+
+        goto label31;
+
+     label23:
+        $r28 := @caughtexception;
+
+        r39 = $r28;
+
+        throw $r28;
+
+     label24:
+        $r27 := @caughtexception;
+
+     label25:
+        if r38 == null goto label30;
+
+        if r39 == null goto label29;
+
+     label26:
+        interfaceinvoke r38.<org.h2.command.CommandInterface: void close()>();
+
+     label27:
+        goto label30;
+
+     label28:
+        $r26 := @caughtexception;
+
+        virtualinvoke r39.<java.lang.Throwable: void addSuppressed(java.lang.Throwable)>($r26);
+
+        goto label30;
+
+     label29:
+        interfaceinvoke r38.<org.h2.command.CommandInterface: void close()>();
+
+     label30:
+        throw $r27;
+
+     label31:
+        $r43 = staticinvoke <org.h2.engine.Mode: org.h2.engine.Mode getInstance(java.lang.String)>(r35);
+
+        r44 = $r43;
+
+        if $r43 != null goto label32;
+
+        r44 = staticinvoke <org.h2.engine.Mode: org.h2.engine.Mode getRegular()>();
+
+     label32:
+        $r12 = new org.h2.engine.Session$DynamicSettings;
+
+        specialinvoke $r12.<org.h2.engine.Session$DynamicSettings: void <init>(org.h2.engine.Mode,org.h2.util.TimeZoneProvider)>(r44, r36);
+
+        r34 = $r12;
+
+        r0.<org.h2.engine.SessionRemote: org.h2.engine.Session$DynamicSettings dynamicSettings> = $r12;
+
+        if r37 == null goto label36;
+
+        $r13 = virtualinvoke r37.<java.lang.String: java.lang.String trim()>();
+
+        $z1 = virtualinvoke $r13.<java.lang.String: boolean isEmpty()>();
+
+        if $z1 != 0 goto label36;
+
+        $z2 = virtualinvoke $r13.<java.lang.String: boolean equals(java.lang.Object)>("null");
+
+        if $z2 != 0 goto label36;
+
+     label33:
+        $r15 = staticinvoke <org.h2.util.JdbcUtils: java.lang.Class loadUserClass(java.lang.String)>($r13);
+
+        $r14 = newarray (java.lang.Class)[0];
+
+        $r17 = virtualinvoke $r15.<java.lang.Class: java.lang.reflect.Constructor getDeclaredConstructor(java.lang.Class[])>($r14);
+
+        $r16 = newarray (java.lang.Object)[0];
+
+        $r18 = virtualinvoke $r17.<java.lang.reflect.Constructor: java.lang.Object newInstance(java.lang.Object[])>($r16);
+
+        $r19 = (org.h2.api.JavaObjectSerializer) $r18;
+
+        r0.<org.h2.engine.SessionRemote: org.h2.api.JavaObjectSerializer javaObjectSerializer> = $r19;
+
+     label34:
+        goto label37;
+
+     label35:
+        $r24 := @caughtexception;
+
+        $r25 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException convert(java.lang.Throwable)>($r24);
+
+        throw $r25;
+
+     label36:
+        r0.<org.h2.engine.SessionRemote: org.h2.api.JavaObjectSerializer javaObjectSerializer> = null;
+
+     label37:
+        return r34;
+
+        catch java.lang.Throwable from label02 to label11 with label13;
+        catch java.lang.Throwable from label16 to label17 with label18;
+        catch java.lang.Throwable from label13 to label15 with label14;
+        catch java.lang.Throwable from label01 to label21 with label23;
+        catch java.lang.Throwable from label26 to label27 with label28;
+        catch java.lang.Throwable from label23 to label25 with label24;
+        catch java.lang.Exception from label33 to label34 with label35;
+    }
+
+    private org.h2.command.CommandInterface getSettingsCommand(java.lang.String)
+    {
+        org.h2.command.CommandInterface $r6;
+        org.h2.engine.SessionRemote r0;
+        java.lang.StringBuilder $r1, $r3, $r4;
+        java.lang.String r2, $r5, $r7;
+        boolean $z0;
+
+        r0 := @this: org.h2.engine.SessionRemote;
+
+        r2 := @parameter0: java.lang.String;
+
+        $r1 = new java.lang.StringBuilder;
+
+        specialinvoke $r1.<java.lang.StringBuilder: void <init>()>();
+
+        $z0 = virtualinvoke r0.<org.h2.engine.SessionRemote: boolean isOldInformationSchema()>();
+
+        if $z0 != 0 goto label1;
+
+        $r7 = "SELECT SETTING_NAME, SETTING_VALUE FROM INFORMATION_SCHEMA.SETTINGS WHERE SETTING_NAME";
+
+        goto label2;
+
+     label1:
+        $r7 = "SELECT NAME, `VALUE` FROM INFORMATION_SCHEMA.SETTINGS WHERE NAME";
+
+     label2:
+        $r3 = virtualinvoke $r1.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r7);
+
+        $r4 = virtualinvoke $r3.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r2);
+
+        $r5 = virtualinvoke $r4.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        $r6 = virtualinvoke r0.<org.h2.engine.SessionRemote: org.h2.command.CommandInterface prepareCommand(java.lang.String,int)>($r5, 2147483647);
+
+        return $r6;
+    }
+
+    public org.h2.value.ValueTimestampTimeZone currentTimestamp()
+    {
+        org.h2.engine.Session$DynamicSettings $r1;
+        org.h2.util.TimeZoneProvider $r2;
+        org.h2.value.ValueTimestampTimeZone $r3;
+        org.h2.engine.SessionRemote r0;
+
+        r0 := @this: org.h2.engine.SessionRemote;
+
+        $r1 = virtualinvoke r0.<org.h2.engine.SessionRemote: org.h2.engine.Session$DynamicSettings getDynamicSettings()>();
+
+        $r2 = $r1.<org.h2.engine.Session$DynamicSettings: org.h2.util.TimeZoneProvider timeZone>;
+
+        $r3 = staticinvoke <org.h2.util.DateTimeUtils: org.h2.value.ValueTimestampTimeZone currentTimestamp(org.h2.util.TimeZoneProvider)>($r2);
+
+        return $r3;
+    }
+
+    public org.h2.util.TimeZoneProvider currentTimeZone()
+    {
+        org.h2.engine.Session$DynamicSettings $r1;
+        org.h2.engine.SessionRemote r0;
+        org.h2.util.TimeZoneProvider $r2;
+
+        r0 := @this: org.h2.engine.SessionRemote;
+
+        $r1 = virtualinvoke r0.<org.h2.engine.SessionRemote: org.h2.engine.Session$DynamicSettings getDynamicSettings()>();
+
+        $r2 = $r1.<org.h2.engine.Session$DynamicSettings: org.h2.util.TimeZoneProvider timeZone>;
+
+        return $r2;
+    }
+
+    public org.h2.engine.Mode getMode()
+    {
+        org.h2.engine.Session$DynamicSettings $r1;
+        org.h2.engine.Mode $r2;
+        org.h2.engine.SessionRemote r0;
+
+        r0 := @this: org.h2.engine.SessionRemote;
+
+        $r1 = virtualinvoke r0.<org.h2.engine.SessionRemote: org.h2.engine.Session$DynamicSettings getDynamicSettings()>();
+
+        $r2 = $r1.<org.h2.engine.Session$DynamicSettings: org.h2.engine.Mode mode>;
+
+        return $r2;
+    }
+
+    public org.h2.jdbc.meta.DatabaseMeta getDatabaseMeta()
+    {
+        org.h2.jdbc.meta.DatabaseMetaRemote $r3;
+        org.h2.jdbc.meta.DatabaseMeta $r2;
+        int $i0;
+        org.h2.engine.SessionRemote r0;
+        java.util.ArrayList $r1;
+        org.h2.jdbc.meta.DatabaseMetaLegacy $r4;
+
+        r0 := @this: org.h2.engine.SessionRemote;
+
+        $i0 = r0.<org.h2.engine.SessionRemote: int clientVersion>;
+
+        if $i0 < 20 goto label1;
+
+        $r3 = new org.h2.jdbc.meta.DatabaseMetaRemote;
+
+        $r2 = $r3;
+
+        $r1 = r0.<org.h2.engine.SessionRemote: java.util.ArrayList transferList>;
+
+        specialinvoke $r3.<org.h2.jdbc.meta.DatabaseMetaRemote: void <init>(org.h2.engine.SessionRemote,java.util.ArrayList)>(r0, $r1);
+
+        goto label2;
+
+     label1:
+        $r4 = new org.h2.jdbc.meta.DatabaseMetaLegacy;
+
+        $r2 = $r4;
+
+        specialinvoke $r4.<org.h2.jdbc.meta.DatabaseMetaLegacy: void <init>(org.h2.engine.Session)>(r0);
+
+     label2:
+        return $r2;
+    }
+
+    public boolean isOldInformationSchema()
+    {
+        int $i0;
+        org.h2.engine.SessionRemote r0;
+        boolean $z0, $z1;
+
+        r0 := @this: org.h2.engine.SessionRemote;
+
+        $z0 = r0.<org.h2.engine.SessionRemote: boolean oldInformationSchema>;
+
+        if $z0 != 0 goto label1;
+
+        $i0 = r0.<org.h2.engine.SessionRemote: int clientVersion>;
+
+        if $i0 >= 20 goto label2;
+
+     label1:
+        $z1 = 1;
+
+        goto label3;
+
+     label2:
+        $z1 = 0;
+
+     label3:
+        return $z1;
+    }
+
+    public boolean zeroBasedEnums()
+    {
+        org.h2.engine.SessionRemote r0;
+
+        r0 := @this: org.h2.engine.SessionRemote;
+
+        return 0;
+    }
+
+    public volatile org.h2.store.LobStorageInterface getLobStorage()
+    {
+        org.h2.store.LobStorageFrontend $r1;
+        org.h2.engine.SessionRemote r0;
+
+        r0 := @this: org.h2.engine.SessionRemote;
+
+        $r1 = virtualinvoke r0.<org.h2.engine.SessionRemote: org.h2.store.LobStorageFrontend getLobStorage()>();
+
+        return $r1;
+    }
+
+    public static void <clinit>()
+    {
+        <org.h2.engine.SessionRemote: int STATUS_OK_STATE_CHANGED> = 3;
+
+        <org.h2.engine.SessionRemote: int STATUS_CLOSED> = 2;
+
+        <org.h2.engine.SessionRemote: int STATUS_OK> = 1;
+
+        <org.h2.engine.SessionRemote: int STATUS_ERROR> = 0;
+
+        <org.h2.engine.SessionRemote: int GET_JDBC_META> = 19;
+
+        <org.h2.engine.SessionRemote: int SESSION_PREPARE_READ_PARAMS2> = 18;
+
+        <org.h2.engine.SessionRemote: int LOB_READ> = 17;
+
+        <org.h2.engine.SessionRemote: int SESSION_HAS_PENDING_TRANSACTION> = 16;
+
+        <org.h2.engine.SessionRemote: int SESSION_SET_AUTOCOMMIT> = 15;
+
+        <org.h2.engine.SessionRemote: int SESSION_CHECK_KEY> = 14;
+
+        <org.h2.engine.SessionRemote: int SESSION_CANCEL_STATEMENT> = 13;
+
+        <org.h2.engine.SessionRemote: int SESSION_SET_ID> = 12;
+
+        <org.h2.engine.SessionRemote: int COMMAND_GET_META_DATA> = 10;
+
+        <org.h2.engine.SessionRemote: int CHANGE_ID> = 9;
+
+        <org.h2.engine.SessionRemote: int COMMAND_COMMIT> = 8;
+
+        <org.h2.engine.SessionRemote: int RESULT_CLOSE> = 7;
+
+        <org.h2.engine.SessionRemote: int RESULT_RESET> = 6;
+
+        <org.h2.engine.SessionRemote: int RESULT_FETCH_ROWS> = 5;
+
+        <org.h2.engine.SessionRemote: int COMMAND_CLOSE> = 4;
+
+        <org.h2.engine.SessionRemote: int COMMAND_EXECUTE_UPDATE> = 3;
+
+        <org.h2.engine.SessionRemote: int COMMAND_EXECUTE_QUERY> = 2;
+
+        <org.h2.engine.SessionRemote: int SESSION_CLOSE> = 1;
+
+        <org.h2.engine.SessionRemote: int SESSION_PREPARE> = 0;
+
+        return;
+    }
+}

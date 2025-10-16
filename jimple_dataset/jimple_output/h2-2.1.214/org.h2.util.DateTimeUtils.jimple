@@ -1,0 +1,2473 @@
+public class org.h2.util.DateTimeUtils extends java.lang.Object
+{
+    public static final long MILLIS_PER_DAY;
+    public static final long SECONDS_PER_DAY;
+    public static final long NANOS_PER_SECOND;
+    public static final long NANOS_PER_MINUTE;
+    public static final long NANOS_PER_HOUR;
+    public static final long NANOS_PER_DAY;
+    public static final int SHIFT_YEAR;
+    public static final int SHIFT_MONTH;
+    public static final int EPOCH_DATE_VALUE;
+    public static final long MIN_DATE_VALUE;
+    public static final long MAX_DATE_VALUE;
+    private static final int[] NORMAL_DAYS_PER_MONTH;
+    private static final int[] FRACTIONAL_SECONDS_TABLE;
+    private static volatile org.h2.util.TimeZoneProvider LOCAL;
+
+    private void <init>()
+    {
+        org.h2.util.DateTimeUtils r0;
+
+        r0 := @this: org.h2.util.DateTimeUtils;
+
+        specialinvoke r0.<java.lang.Object: void <init>()>();
+
+        return;
+    }
+
+    public static void resetCalendar()
+    {
+        <org.h2.util.DateTimeUtils: org.h2.util.TimeZoneProvider LOCAL> = null;
+
+        return;
+    }
+
+    public static org.h2.util.TimeZoneProvider getTimeZone()
+    {
+        org.h2.util.TimeZoneProvider $r0, r1;
+
+        r1 = <org.h2.util.DateTimeUtils: org.h2.util.TimeZoneProvider LOCAL>;
+
+        if r1 != null goto label1;
+
+        $r0 = staticinvoke <org.h2.util.TimeZoneProvider: org.h2.util.TimeZoneProvider getDefault()>();
+
+        r1 = $r0;
+
+        <org.h2.util.DateTimeUtils: org.h2.util.TimeZoneProvider LOCAL> = $r0;
+
+     label1:
+        return r1;
+    }
+
+    public static org.h2.value.ValueTimestampTimeZone currentTimestamp(org.h2.util.TimeZoneProvider)
+    {
+        org.h2.value.ValueTimestampTimeZone $r2;
+        java.time.Instant $r1;
+        org.h2.util.TimeZoneProvider r0;
+
+        r0 := @parameter0: org.h2.util.TimeZoneProvider;
+
+        $r1 = staticinvoke <java.time.Instant: java.time.Instant now()>();
+
+        $r2 = staticinvoke <org.h2.util.DateTimeUtils: org.h2.value.ValueTimestampTimeZone currentTimestamp(org.h2.util.TimeZoneProvider,java.time.Instant)>(r0, $r1);
+
+        return $r2;
+    }
+
+    public static org.h2.value.ValueTimestampTimeZone currentTimestamp(org.h2.util.TimeZoneProvider, java.time.Instant)
+    {
+        long $l1, $l2, $l3, $l5, $l6, $l7, $l8, l9, l10;
+        java.time.Instant r0;
+        org.h2.util.TimeZoneProvider r1;
+        int i0, $i4;
+        org.h2.value.ValueTimestampTimeZone $r2;
+
+        r1 := @parameter0: org.h2.util.TimeZoneProvider;
+
+        r0 := @parameter1: java.time.Instant;
+
+        l9 = virtualinvoke r0.<java.time.Instant: long getEpochSecond()>();
+
+        i0 = virtualinvoke r1.<org.h2.util.TimeZoneProvider: int getTimeZoneOffsetUTC(long)>(l9);
+
+        $l1 = (long) i0;
+
+        l10 = l9 + $l1;
+
+        $l2 = l10 / 86400L;
+
+        $l8 = staticinvoke <org.h2.util.DateTimeUtils: long dateValueFromAbsoluteDay(long)>($l2);
+
+        $l3 = l10 % 86400L;
+
+        $l6 = $l3 * 1000000000L;
+
+        $i4 = virtualinvoke r0.<java.time.Instant: int getNano()>();
+
+        $l5 = (long) $i4;
+
+        $l7 = $l6 + $l5;
+
+        $r2 = staticinvoke <org.h2.value.ValueTimestampTimeZone: org.h2.value.ValueTimestampTimeZone fromDateValueAndNanos(long,long,int)>($l8, $l7, i0);
+
+        return $r2;
+    }
+
+    public static long parseDateValue(java.lang.String, int, int)
+    {
+        long $l6, $l7;
+        int $i1, i2, $i3, $i4, $i5, $i8, $i9, $i10, $i11, i12, i13, i14, i15, i16, $i17;
+        java.lang.String r0, $r1, $r9;
+        boolean $z0;
+        char $c0;
+        java.lang.IllegalArgumentException $r12, $r13, $r15;
+        java.lang.StringBuilder $r4, $r5, $r6, $r7, $r8, $r14;
+
+        r0 := @parameter0: java.lang.String;
+
+        i12 := @parameter1: int;
+
+        i2 := @parameter2: int;
+
+        $c0 = virtualinvoke r0.<java.lang.String: char charAt(int)>(i12);
+
+        $i17 = (int) $c0;
+
+        if $i17 != 43 goto label1;
+
+        i12 = i12 + 1;
+
+     label1:
+        $i1 = i12 + 1;
+
+        $i11 = virtualinvoke r0.<java.lang.String: int indexOf(int,int)>(45, $i1);
+
+        i13 = $i11;
+
+        if $i11 <= 0 goto label3;
+
+        i14 = $i11 + 1;
+
+        i15 = virtualinvoke r0.<java.lang.String: int indexOf(int,int)>(45, i14);
+
+        if i15 > i14 goto label2;
+
+        $r12 = new java.lang.IllegalArgumentException;
+
+        specialinvoke $r12.<java.lang.IllegalArgumentException: void <init>(java.lang.String)>(r0);
+
+        throw $r12;
+
+     label2:
+        i16 = i15 + 1;
+
+        goto label4;
+
+     label3:
+        $i3 = i2 - 2;
+
+        i16 = $i3;
+
+        i15 = $i3;
+
+        $i4 = $i3 - 2;
+
+        i14 = $i4;
+
+        i13 = $i4;
+
+        $i5 = i12 + 3;
+
+        if $i4 >= $i5 goto label4;
+
+        $r13 = new java.lang.IllegalArgumentException;
+
+        specialinvoke $r13.<java.lang.IllegalArgumentException: void <init>(java.lang.String)>(r0);
+
+        throw $r13;
+
+     label4:
+        $r1 = virtualinvoke r0.<java.lang.String: java.lang.String substring(int,int)>(i12, i13);
+
+        $i8 = staticinvoke <java.lang.Integer: int parseInt(java.lang.String)>($r1);
+
+        $i9 = staticinvoke <org.h2.util.StringUtils: int parseUInt31(java.lang.String,int,int)>(r0, i14, i15);
+
+        $i10 = staticinvoke <org.h2.util.StringUtils: int parseUInt31(java.lang.String,int,int)>(r0, i16, i2);
+
+        $z0 = staticinvoke <org.h2.util.DateTimeUtils: boolean isValidDate(int,int,int)>($i8, $i9, $i10);
+
+        if $z0 != 0 goto label5;
+
+        $r15 = new java.lang.IllegalArgumentException;
+
+        $r14 = new java.lang.StringBuilder;
+
+        specialinvoke $r14.<java.lang.StringBuilder: void <init>()>();
+
+        $r4 = virtualinvoke $r14.<java.lang.StringBuilder: java.lang.StringBuilder append(int)>($i8);
+
+        $r5 = virtualinvoke $r4.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("-");
+
+        $r6 = virtualinvoke $r5.<java.lang.StringBuilder: java.lang.StringBuilder append(int)>($i9);
+
+        $r7 = virtualinvoke $r6.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("-");
+
+        $r8 = virtualinvoke $r7.<java.lang.StringBuilder: java.lang.StringBuilder append(int)>($i10);
+
+        $r9 = virtualinvoke $r8.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        specialinvoke $r15.<java.lang.IllegalArgumentException: void <init>(java.lang.String)>($r9);
+
+        throw $r15;
+
+     label5:
+        $l6 = (long) $i8;
+
+        $l7 = staticinvoke <org.h2.util.DateTimeUtils: long dateValue(long,int,int)>($l6, $i9, $i10);
+
+        return $l7;
+    }
+
+    public static long parseTimeNanos(java.lang.String, int, int)
+    {
+        long $l4, $l5, $l6, $l7, $l8, $l9, $l10, $l11, $l12, $l13;
+        int i0, i1, $i2, i3, i14, $i15, $i16, $i17, $i18, $i19, i20, i21, i22, i23, i24, i25, $i26, i27, i28, $i30, $i32, $i34, $i36, $i38;
+        java.lang.String r0;
+        java.lang.IllegalArgumentException $r6, $r7, $r8, $r9, $r10;
+
+        r0 := @parameter0: java.lang.String;
+
+        i0 := @parameter1: int;
+
+        i14 := @parameter2: int;
+
+        i21 = virtualinvoke r0.<java.lang.String: int indexOf(int,int)>(58, i0);
+
+        if i21 <= 0 goto label02;
+
+        i22 = i21 + 1;
+
+        i23 = virtualinvoke r0.<java.lang.String: int indexOf(int,int)>(58, i22);
+
+        if i23 < i22 goto label01;
+
+        i24 = i23 + 1;
+
+        i25 = virtualinvoke r0.<java.lang.String: int indexOf(int,int)>(46, i24);
+
+        goto label10;
+
+     label01:
+        i23 = i14;
+
+        $i30 = (int) -1;
+
+        i25 = $i30;
+
+        $i32 = (int) -1;
+
+        i24 = $i32;
+
+        goto label10;
+
+     label02:
+        i1 = virtualinvoke r0.<java.lang.String: int indexOf(int,int)>(46, i0);
+
+        if i1 >= 0 goto label06;
+
+        $i19 = i0 + 2;
+
+        i22 = $i19;
+
+        i21 = $i19;
+
+        i23 = $i19 + 2;
+
+        i20 = i14 - i0;
+
+        if i20 != 6 goto label03;
+
+        i24 = i23;
+
+        $i34 = (int) -1;
+
+        i25 = $i34;
+
+        goto label05;
+
+     label03:
+        if i20 != 4 goto label04;
+
+        $i36 = (int) -1;
+
+        i25 = $i36;
+
+        $i38 = (int) -1;
+
+        i24 = $i38;
+
+        goto label05;
+
+     label04:
+        $r6 = new java.lang.IllegalArgumentException;
+
+        specialinvoke $r6.<java.lang.IllegalArgumentException: void <init>(java.lang.String)>(r0);
+
+        throw $r6;
+
+     label05:
+        goto label10;
+
+     label06:
+        $i2 = i0 + 6;
+
+        if i1 < $i2 goto label08;
+
+        $i16 = i1 - i0;
+
+        if $i16 == 6 goto label07;
+
+        $r7 = new java.lang.IllegalArgumentException;
+
+        specialinvoke $r7.<java.lang.IllegalArgumentException: void <init>(java.lang.String)>(r0);
+
+        throw $r7;
+
+     label07:
+        $i17 = i0 + 2;
+
+        i22 = $i17;
+
+        i21 = $i17;
+
+        $i18 = $i17 + 2;
+
+        i24 = $i18;
+
+        i23 = $i18;
+
+        i25 = i1;
+
+        goto label10;
+
+     label08:
+        i21 = i1;
+
+        i22 = i1 + 1;
+
+        i23 = virtualinvoke r0.<java.lang.String: int indexOf(int,int)>(46, i22);
+
+        if i23 > i22 goto label09;
+
+        $r8 = new java.lang.IllegalArgumentException;
+
+        specialinvoke $r8.<java.lang.IllegalArgumentException: void <init>(java.lang.String)>(r0);
+
+        throw $r8;
+
+     label09:
+        i24 = i23 + 1;
+
+        i25 = virtualinvoke r0.<java.lang.String: int indexOf(int,int)>(46, i24);
+
+     label10:
+        $i26 = staticinvoke <org.h2.util.StringUtils: int parseUInt31(java.lang.String,int,int)>(r0, i0, i21);
+
+        if $i26 < 24 goto label11;
+
+        $r9 = new java.lang.IllegalArgumentException;
+
+        specialinvoke $r9.<java.lang.IllegalArgumentException: void <init>(java.lang.String)>(r0);
+
+        throw $r9;
+
+     label11:
+        i3 = staticinvoke <org.h2.util.StringUtils: int parseUInt31(java.lang.String,int,int)>(r0, i22, i23);
+
+        if i24 <= 0 goto label13;
+
+        if i25 >= 0 goto label12;
+
+        i27 = staticinvoke <org.h2.util.StringUtils: int parseUInt31(java.lang.String,int,int)>(r0, i24, i14);
+
+        i28 = 0;
+
+        goto label14;
+
+     label12:
+        i27 = staticinvoke <org.h2.util.StringUtils: int parseUInt31(java.lang.String,int,int)>(r0, i24, i25);
+
+        $i15 = i25 + 1;
+
+        i28 = staticinvoke <org.h2.util.DateTimeUtils: int parseNanos(java.lang.String,int,int)>(r0, $i15, i14);
+
+        goto label14;
+
+     label13:
+        i28 = 0;
+
+        i27 = 0;
+
+     label14:
+        if i3 >= 60 goto label15;
+
+        if i27 < 60 goto label16;
+
+     label15:
+        $r10 = new java.lang.IllegalArgumentException;
+
+        specialinvoke $r10.<java.lang.IllegalArgumentException: void <init>(java.lang.String)>(r0);
+
+        throw $r10;
+
+     label16:
+        $l4 = (long) $i26;
+
+        $l6 = $l4 * 60L;
+
+        $l5 = (long) i3;
+
+        $l7 = $l6 + $l5;
+
+        $l9 = $l7 * 60L;
+
+        $l8 = (long) i27;
+
+        $l10 = $l9 + $l8;
+
+        $l12 = $l10 * 1000000000L;
+
+        $l11 = (long) i28;
+
+        $l13 = $l12 + $l11;
+
+        return $l13;
+    }
+
+    static int parseNanos(java.lang.String, int, int)
+    {
+        char $c3;
+        java.lang.IllegalArgumentException $r3, $r4;
+        int i0, $i1, $i2, i4, i5, i6, $i7, $i8, $i9;
+        java.lang.String r0;
+
+        r0 := @parameter0: java.lang.String;
+
+        i4 := @parameter1: int;
+
+        i0 := @parameter2: int;
+
+        if i4 < i0 goto label1;
+
+        $r3 = new java.lang.IllegalArgumentException;
+
+        specialinvoke $r3.<java.lang.IllegalArgumentException: void <init>(java.lang.String)>(r0);
+
+        throw $r3;
+
+     label1:
+        i5 = 0;
+
+        i6 = 100000000;
+
+     label2:
+        $c3 = virtualinvoke r0.<java.lang.String: char charAt(int)>(i4);
+
+        $i7 = (int) $c3;
+
+        if $i7 < 48 goto label3;
+
+        $i8 = (int) $c3;
+
+        if $i8 <= 57 goto label4;
+
+     label3:
+        $r4 = new java.lang.IllegalArgumentException;
+
+        specialinvoke $r4.<java.lang.IllegalArgumentException: void <init>(java.lang.String)>(r0);
+
+        throw $r4;
+
+     label4:
+        $i9 = (int) $c3;
+
+        $i1 = $i9 - 48;
+
+        $i2 = i6 * $i1;
+
+        i5 = i5 + $i2;
+
+        i6 = i6 / 10;
+
+        i4 = i4 + 1;
+
+        if i4 < i0 goto label2;
+
+        return i5;
+    }
+
+    public static org.h2.value.Value parseTimestamp(java.lang.String, org.h2.engine.CastDataProvider, boolean)
+    {
+        boolean $z0, z1, $z2;
+        org.h2.engine.CastDataProvider r1;
+        long $l1, $l2, $l3, $l4, $l5, $l11, l18, l19, l26;
+        org.h2.engine.Mode $r5;
+        org.h2.util.TimeZoneProvider r6, $r7, $r8, $r9;
+        int $i0, $i6, $i7, $i8, $i10, $i12, $i13, $i14, $i15, i16, i17, i20, i21, i22, i23, i24, i25, $i28, $i29, $i31;
+        java.lang.String r0, $r3, $r4;
+        org.h2.value.ValueTimestampTimeZone $r2;
+        char $c9;
+        org.h2.value.ValueTimestamp $r10;
+
+        r0 := @parameter0: java.lang.String;
+
+        r1 := @parameter1: org.h2.engine.CastDataProvider;
+
+        z1 := @parameter2: boolean;
+
+        i16 = virtualinvoke r0.<java.lang.String: int indexOf(int)>(32);
+
+        if i16 >= 0 goto label01;
+
+        i16 = virtualinvoke r0.<java.lang.String: int indexOf(int)>(84);
+
+        if i16 >= 0 goto label01;
+
+        if r1 == null goto label01;
+
+        $r5 = interfaceinvoke r1.<org.h2.engine.CastDataProvider: org.h2.engine.Mode getMode()>();
+
+        $z2 = $r5.<org.h2.engine.Mode: boolean allowDB2TimestampFormat>;
+
+        if $z2 == false goto label01;
+
+        $i12 = virtualinvoke r0.<java.lang.String: int indexOf(int)>(45);
+
+        $i13 = $i12 + 1;
+
+        $i14 = virtualinvoke r0.<java.lang.String: int indexOf(int,int)>(45, $i13);
+
+        $i15 = $i14 + 1;
+
+        i16 = virtualinvoke r0.<java.lang.String: int indexOf(int,int)>(45, $i15);
+
+     label01:
+        if i16 >= 0 goto label02;
+
+        i16 = virtualinvoke r0.<java.lang.String: int length()>();
+
+        $i28 = (int) -1;
+
+        i17 = $i28;
+
+        goto label03;
+
+     label02:
+        i17 = i16 + 1;
+
+     label03:
+        $l11 = staticinvoke <org.h2.util.DateTimeUtils: long parseDateValue(java.lang.String,int,int)>(r0, 0, i16);
+
+        l18 = $l11;
+
+        r6 = null;
+
+        if i17 >= 0 goto label04;
+
+        l19 = 0L;
+
+        goto label12;
+
+     label04:
+        i20 = i16 + 1;
+
+        $z0 = virtualinvoke r0.<java.lang.String: boolean endsWith(java.lang.String)>("Z");
+
+        if $z0 == false goto label05;
+
+        r6 = <org.h2.util.TimeZoneProvider: org.h2.util.TimeZoneProvider UTC>;
+
+        $i10 = virtualinvoke r0.<java.lang.String: int length()>();
+
+        i21 = $i10 - 1;
+
+        goto label11;
+
+     label05:
+        i22 = virtualinvoke r0.<java.lang.String: int indexOf(int,int)>(43, i20);
+
+        if i22 >= 0 goto label06;
+
+        i22 = virtualinvoke r0.<java.lang.String: int indexOf(int,int)>(45, i20);
+
+     label06:
+        if i22 < 0 goto label09;
+
+        $i7 = i22 + 1;
+
+        i23 = virtualinvoke r0.<java.lang.String: int indexOf(int,int)>(91, $i7);
+
+        if i23 >= 0 goto label07;
+
+        i23 = virtualinvoke r0.<java.lang.String: int length()>();
+
+     label07:
+        $r4 = virtualinvoke r0.<java.lang.String: java.lang.String substring(int,int)>(i22, i23);
+
+        r6 = staticinvoke <org.h2.util.TimeZoneProvider: org.h2.util.TimeZoneProvider ofId(java.lang.String)>($r4);
+
+        $i8 = i22 - 1;
+
+        $c9 = virtualinvoke r0.<java.lang.String: char charAt(int)>($i8);
+
+        $i29 = (int) $c9;
+
+        if $i29 != 32 goto label08;
+
+        $i31 = (int) -1;
+
+        i22 = i22 + $i31;
+
+     label08:
+        i21 = i22;
+
+        goto label11;
+
+     label09:
+        i24 = virtualinvoke r0.<java.lang.String: int indexOf(int,int)>(32, i20);
+
+        if i24 <= 0 goto label10;
+
+        $i6 = i24 + 1;
+
+        $r3 = virtualinvoke r0.<java.lang.String: java.lang.String substring(int)>($i6);
+
+        r6 = staticinvoke <org.h2.util.TimeZoneProvider: org.h2.util.TimeZoneProvider ofId(java.lang.String)>($r3);
+
+        i21 = i24;
+
+        goto label11;
+
+     label10:
+        i21 = virtualinvoke r0.<java.lang.String: int length()>();
+
+     label11:
+        l19 = staticinvoke <org.h2.util.DateTimeUtils: long parseTimeNanos(java.lang.String,int,int)>(r0, i20, i21);
+
+     label12:
+        if z1 == false goto label18;
+
+        if r6 != null goto label15;
+
+        if r1 == null goto label13;
+
+        $r7 = interfaceinvoke r1.<org.h2.engine.CastDataProvider: org.h2.util.TimeZoneProvider currentTimeZone()>();
+
+        goto label14;
+
+     label13:
+        $r7 = staticinvoke <org.h2.util.DateTimeUtils: org.h2.util.TimeZoneProvider getTimeZone()>();
+
+     label14:
+        r6 = $r7;
+
+     label15:
+        $r8 = <org.h2.util.TimeZoneProvider: org.h2.util.TimeZoneProvider UTC>;
+
+        if r6 == $r8 goto label16;
+
+        $l5 = virtualinvoke r6.<org.h2.util.TimeZoneProvider: long getEpochSecondsFromLocal(long,long)>($l11, l19);
+
+        i25 = virtualinvoke r6.<org.h2.util.TimeZoneProvider: int getTimeZoneOffsetUTC(long)>($l5);
+
+        goto label17;
+
+     label16:
+        i25 = 0;
+
+     label17:
+        $r2 = staticinvoke <org.h2.value.ValueTimestampTimeZone: org.h2.value.ValueTimestampTimeZone fromDateValueAndNanos(long,long,int)>($l11, l19, i25);
+
+        return $r2;
+
+     label18:
+        if r6 == null goto label21;
+
+        l26 = virtualinvoke r6.<org.h2.util.TimeZoneProvider: long getEpochSecondsFromLocal(long,long)>($l11, l19);
+
+        if r1 == null goto label19;
+
+        $r9 = interfaceinvoke r1.<org.h2.engine.CastDataProvider: org.h2.util.TimeZoneProvider currentTimeZone()>();
+
+        goto label20;
+
+     label19:
+        $r9 = staticinvoke <org.h2.util.DateTimeUtils: org.h2.util.TimeZoneProvider getTimeZone()>();
+
+     label20:
+        $i0 = virtualinvoke $r9.<org.h2.util.TimeZoneProvider: int getTimeZoneOffsetUTC(long)>(l26);
+
+        $l1 = (long) $i0;
+
+        $l4 = l26 + $l1;
+
+        l18 = staticinvoke <org.h2.util.DateTimeUtils: long dateValueFromLocalSeconds(long)>($l4);
+
+        $l3 = l19 % 1000000000L;
+
+        $l2 = staticinvoke <org.h2.util.DateTimeUtils: long nanosFromLocalSeconds(long)>($l4);
+
+        l19 = $l3 + $l2;
+
+     label21:
+        $r10 = staticinvoke <org.h2.value.ValueTimestamp: org.h2.value.ValueTimestamp fromDateValueAndNanos(long,long)>(l18, l19);
+
+        return $r10;
+    }
+
+    public static org.h2.value.ValueTimeTimeZone parseTimeWithTimeZone(java.lang.String, org.h2.engine.CastDataProvider)
+    {
+        java.lang.String[] $r1, $r5;
+        org.h2.message.DbException $r2, $r6;
+        long $l2;
+        org.h2.value.ValueTimeTimeZone $r4;
+        org.h2.util.TimeZoneProvider r9;
+        int $i0, $i1, $i3, $i5, i6, i7, i8, $i9, $i11;
+        java.lang.String r0, $r3, $r7;
+        boolean $z0, $z1;
+        char $c4;
+        org.h2.engine.CastDataProvider r8;
+
+        r0 := @parameter0: java.lang.String;
+
+        r8 := @parameter1: org.h2.engine.CastDataProvider;
+
+        $z0 = virtualinvoke r0.<java.lang.String: boolean endsWith(java.lang.String)>("Z");
+
+        if $z0 == false goto label1;
+
+        r9 = <org.h2.util.TimeZoneProvider: org.h2.util.TimeZoneProvider UTC>;
+
+        $i5 = virtualinvoke r0.<java.lang.String: int length()>();
+
+        i6 = $i5 - 1;
+
+        goto label7;
+
+     label1:
+        i7 = virtualinvoke r0.<java.lang.String: int indexOf(int,int)>(43, 1);
+
+        if i7 >= 0 goto label2;
+
+        i7 = virtualinvoke r0.<java.lang.String: int indexOf(int,int)>(45, 1);
+
+     label2:
+        if i7 < 0 goto label4;
+
+        $r7 = virtualinvoke r0.<java.lang.String: java.lang.String substring(int)>(i7);
+
+        r9 = staticinvoke <org.h2.util.TimeZoneProvider: org.h2.util.TimeZoneProvider ofId(java.lang.String)>($r7);
+
+        $i3 = i7 - 1;
+
+        $c4 = virtualinvoke r0.<java.lang.String: char charAt(int)>($i3);
+
+        $i9 = (int) $c4;
+
+        if $i9 != 32 goto label3;
+
+        $i11 = (int) -1;
+
+        i7 = i7 + $i11;
+
+     label3:
+        i6 = i7;
+
+        goto label6;
+
+     label4:
+        i8 = virtualinvoke r0.<java.lang.String: int indexOf(int,int)>(32, 1);
+
+        if i8 <= 0 goto label5;
+
+        $i0 = i8 + 1;
+
+        $r3 = virtualinvoke r0.<java.lang.String: java.lang.String substring(int)>($i0);
+
+        r9 = staticinvoke <org.h2.util.TimeZoneProvider: org.h2.util.TimeZoneProvider ofId(java.lang.String)>($r3);
+
+        i6 = i8;
+
+        goto label6;
+
+     label5:
+        $r1 = newarray (java.lang.String)[2];
+
+        $r1[0] = "TIME WITH TIME ZONE";
+
+        $r1[1] = r0;
+
+        $r2 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException get(int,java.lang.String[])>(22007, $r1);
+
+        throw $r2;
+
+     label6:
+        $z1 = virtualinvoke r9.<org.h2.util.TimeZoneProvider: boolean hasFixedOffset()>();
+
+        if $z1 != 0 goto label7;
+
+        $r5 = newarray (java.lang.String)[2];
+
+        $r5[0] = "TIME WITH TIME ZONE";
+
+        $r5[1] = r0;
+
+        $r6 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException get(int,java.lang.String[])>(22007, $r5);
+
+        throw $r6;
+
+     label7:
+        $l2 = staticinvoke <org.h2.util.DateTimeUtils: long parseTimeNanos(java.lang.String,int,int)>(r0, 0, i6);
+
+        $i1 = virtualinvoke r9.<org.h2.util.TimeZoneProvider: int getTimeZoneOffsetUTC(long)>(0L);
+
+        $r4 = staticinvoke <org.h2.value.ValueTimeTimeZone: org.h2.value.ValueTimeTimeZone fromNanos(long,int)>($l2, $i1);
+
+        return $r4;
+    }
+
+    public static long getEpochSeconds(long, long, int)
+    {
+        long l0, $l1, l2, $l3, $l4, $l6, $l7, $l8;
+        int i5;
+
+        l0 := @parameter0: long;
+
+        l2 := @parameter1: long;
+
+        i5 := @parameter2: int;
+
+        $l1 = staticinvoke <org.h2.util.DateTimeUtils: long absoluteDayFromDateValue(long)>(l0);
+
+        $l4 = $l1 * 86400L;
+
+        $l3 = l2 / 1000000000L;
+
+        $l7 = $l4 + $l3;
+
+        $l6 = (long) i5;
+
+        $l8 = $l7 - $l6;
+
+        return $l8;
+    }
+
+    public static long[] dateAndTimeFromValue(org.h2.value.Value, org.h2.engine.CastDataProvider)
+    {
+        long l0, l1;
+        org.h2.value.ValueTimeTimeZone $r4;
+        long[] $r10;
+        org.h2.value.ValueDate $r6;
+        org.h2.value.ValueTimestampTimeZone r8;
+        org.h2.value.Value r0, $r3;
+        boolean $z0, $z1, $z2, $z3, $z4;
+        org.h2.value.TypeInfo $r2;
+        org.h2.engine.CastDataProvider r1;
+        org.h2.value.ValueTimestamp r7, r9;
+        org.h2.value.ValueTime $r5;
+
+        r0 := @parameter0: org.h2.value.Value;
+
+        r1 := @parameter1: org.h2.engine.CastDataProvider;
+
+        l0 = 1008673L;
+
+        l1 = 0L;
+
+        $z0 = r0 instanceof org.h2.value.ValueTimestamp;
+
+        if $z0 == false goto label1;
+
+        r7 = (org.h2.value.ValueTimestamp) r0;
+
+        l0 = virtualinvoke r7.<org.h2.value.ValueTimestamp: long getDateValue()>();
+
+        l1 = virtualinvoke r7.<org.h2.value.ValueTimestamp: long getTimeNanos()>();
+
+        goto label6;
+
+     label1:
+        $z1 = r0 instanceof org.h2.value.ValueDate;
+
+        if $z1 == false goto label2;
+
+        $r6 = (org.h2.value.ValueDate) r0;
+
+        l0 = virtualinvoke $r6.<org.h2.value.ValueDate: long getDateValue()>();
+
+        goto label6;
+
+     label2:
+        $z2 = r0 instanceof org.h2.value.ValueTime;
+
+        if $z2 == false goto label3;
+
+        $r5 = (org.h2.value.ValueTime) r0;
+
+        l1 = virtualinvoke $r5.<org.h2.value.ValueTime: long getNanos()>();
+
+        goto label6;
+
+     label3:
+        $z3 = r0 instanceof org.h2.value.ValueTimestampTimeZone;
+
+        if $z3 == false goto label4;
+
+        r8 = (org.h2.value.ValueTimestampTimeZone) r0;
+
+        l0 = virtualinvoke r8.<org.h2.value.ValueTimestampTimeZone: long getDateValue()>();
+
+        l1 = virtualinvoke r8.<org.h2.value.ValueTimestampTimeZone: long getTimeNanos()>();
+
+        goto label6;
+
+     label4:
+        $z4 = r0 instanceof org.h2.value.ValueTimeTimeZone;
+
+        if $z4 == false goto label5;
+
+        $r4 = (org.h2.value.ValueTimeTimeZone) r0;
+
+        l1 = virtualinvoke $r4.<org.h2.value.ValueTimeTimeZone: long getNanos()>();
+
+        goto label6;
+
+     label5:
+        $r2 = <org.h2.value.TypeInfo: org.h2.value.TypeInfo TYPE_TIMESTAMP>;
+
+        $r3 = virtualinvoke r0.<org.h2.value.Value: org.h2.value.Value convertTo(org.h2.value.TypeInfo,org.h2.engine.CastDataProvider)>($r2, r1);
+
+        r9 = (org.h2.value.ValueTimestamp) $r3;
+
+        l0 = virtualinvoke r9.<org.h2.value.ValueTimestamp: long getDateValue()>();
+
+        l1 = virtualinvoke r9.<org.h2.value.ValueTimestamp: long getTimeNanos()>();
+
+     label6:
+        $r10 = newarray (long)[2];
+
+        $r10[0] = l0;
+
+        $r10[1] = l1;
+
+        return $r10;
+    }
+
+    public static org.h2.value.Value dateTimeToValue(org.h2.value.Value, long, long)
+    {
+        long l1, l2;
+        org.h2.value.ValueTimeTimeZone $r3, $r4;
+        int $i0, $i3, $i4;
+        org.h2.value.ValueDate $r6;
+        org.h2.value.ValueTimestampTimeZone $r1, $r2;
+        org.h2.value.ValueTimestamp $r7;
+        org.h2.value.ValueTime $r5;
+        org.h2.value.Value r0;
+
+        r0 := @parameter0: org.h2.value.Value;
+
+        l1 := @parameter1: long;
+
+        l2 := @parameter2: long;
+
+        $i0 = virtualinvoke r0.<org.h2.value.Value: int getValueType()>();
+
+        tableswitch($i0)
+        {
+            case 17: goto label1;
+            case 18: goto label2;
+            case 19: goto label3;
+            case 20: goto label4;
+            case 21: goto label5;
+            default: goto label4;
+        };
+
+     label1:
+        $r6 = staticinvoke <org.h2.value.ValueDate: org.h2.value.ValueDate fromDateValue(long)>(l1);
+
+        return $r6;
+
+     label2:
+        $r5 = staticinvoke <org.h2.value.ValueTime: org.h2.value.ValueTime fromNanos(long)>(l2);
+
+        return $r5;
+
+     label3:
+        $r3 = (org.h2.value.ValueTimeTimeZone) r0;
+
+        $i4 = virtualinvoke $r3.<org.h2.value.ValueTimeTimeZone: int getTimeZoneOffsetSeconds()>();
+
+        $r4 = staticinvoke <org.h2.value.ValueTimeTimeZone: org.h2.value.ValueTimeTimeZone fromNanos(long,int)>(l2, $i4);
+
+        return $r4;
+
+     label4:
+        $r7 = staticinvoke <org.h2.value.ValueTimestamp: org.h2.value.ValueTimestamp fromDateValueAndNanos(long,long)>(l1, l2);
+
+        return $r7;
+
+     label5:
+        $r1 = (org.h2.value.ValueTimestampTimeZone) r0;
+
+        $i3 = virtualinvoke $r1.<org.h2.value.ValueTimestampTimeZone: int getTimeZoneOffsetSeconds()>();
+
+        $r2 = staticinvoke <org.h2.value.ValueTimestampTimeZone: org.h2.value.ValueTimestampTimeZone fromDateValueAndNanos(long,long,int)>(l1, l2, $i3);
+
+        return $r2;
+    }
+
+    public static int getDayOfWeek(long, int)
+    {
+        int i1, $i3;
+        long l0, $l2;
+
+        l0 := @parameter0: long;
+
+        i1 := @parameter1: int;
+
+        $l2 = staticinvoke <org.h2.util.DateTimeUtils: long absoluteDayFromDateValue(long)>(l0);
+
+        $i3 = staticinvoke <org.h2.util.DateTimeUtils: int getDayOfWeekFromAbsolute(long,int)>($l2, i1);
+
+        return $i3;
+    }
+
+    public static int getDayOfWeekFromAbsolute(long, int)
+    {
+        long l0, $l3, $l4, $l5, $l6, $l8, $l9, $l10, $l11;
+        byte $b1;
+        int i2, $i7, $i12, $i13, $i14;
+
+        l0 := @parameter0: long;
+
+        i2 := @parameter1: int;
+
+        $b1 = l0 cmp 0L;
+
+        $i14 = (int) $b1;
+
+        if $i14 < 0 goto label1;
+
+        $l8 = (long) i2;
+
+        $l9 = l0 - $l8;
+
+        $l10 = $l9 + 11L;
+
+        $l11 = $l10 % 7L;
+
+        $i12 = (int) $l11;
+
+        $i13 = $i12 + 1;
+
+        goto label2;
+
+     label1:
+        $l3 = (long) i2;
+
+        $l4 = l0 - $l3;
+
+        $l5 = $l4 - 2L;
+
+        $l6 = $l5 % 7L;
+
+        $i7 = (int) $l6;
+
+        $i13 = $i7 + 7;
+
+     label2:
+        return $i13;
+    }
+
+    public static int getDayOfYear(long)
+    {
+        long l0, l7, $l8, $l10, $l12;
+        byte $b9, $b11, $b13;
+        int i1, $i2, $i3, $i4, $i5, $i6, i14, $i16, $i18;
+
+        l0 := @parameter0: long;
+
+        i1 = staticinvoke <org.h2.util.DateTimeUtils: int monthFromDateValue(long)>(l0);
+
+        $i2 = 367 * i1;
+
+        $i3 = $i2 - 362;
+
+        $i5 = $i3 / 12;
+
+        $i4 = staticinvoke <org.h2.util.DateTimeUtils: int dayFromDateValue(long)>(l0);
+
+        i14 = $i5 + $i4;
+
+        if i1 <= 2 goto label2;
+
+        $i16 = (int) -1;
+
+        i14 = i14 + $i16;
+
+        $i6 = staticinvoke <org.h2.util.DateTimeUtils: int yearFromDateValue(long)>(l0);
+
+        l7 = (long) $i6;
+
+        $l8 = l7 & 3L;
+
+        $b9 = $l8 cmp 0L;
+
+        if $b9 != 0 goto label1;
+
+        $l10 = l7 % 100L;
+
+        $b11 = $l10 cmp 0L;
+
+        if $b11 != 0 goto label2;
+
+        $l12 = l7 % 400L;
+
+        $b13 = $l12 cmp 0L;
+
+        if $b13 == false goto label2;
+
+     label1:
+        $i18 = (int) -1;
+
+        i14 = i14 + $i18;
+
+     label2:
+        return i14;
+    }
+
+    public static int getIsoDayOfWeek(long)
+    {
+        int $i1;
+        long l0;
+
+        l0 := @parameter0: long;
+
+        $i1 = staticinvoke <org.h2.util.DateTimeUtils: int getDayOfWeek(long,int)>(l0, 1);
+
+        return $i1;
+    }
+
+    public static int getIsoWeekOfYear(long)
+    {
+        int $i1;
+        long l0;
+
+        l0 := @parameter0: long;
+
+        $i1 = staticinvoke <org.h2.util.DateTimeUtils: int getWeekOfYear(long,int,int)>(l0, 1, 4);
+
+        return $i1;
+    }
+
+    public static int getIsoWeekYear(long)
+    {
+        int $i1;
+        long l0;
+
+        l0 := @parameter0: long;
+
+        $i1 = staticinvoke <org.h2.util.DateTimeUtils: int getWeekYear(long,int,int)>(l0, 1, 4);
+
+        return $i1;
+    }
+
+    public static int getSundayDayOfWeek(long)
+    {
+        int $i1;
+        long l0;
+
+        l0 := @parameter0: long;
+
+        $i1 = staticinvoke <org.h2.util.DateTimeUtils: int getDayOfWeek(long,int)>(l0, 0);
+
+        return $i1;
+    }
+
+    public static int getWeekOfYear(long, int, int)
+    {
+        long l0, l1, $l5, $l11, l14, $l15, $l16;
+        byte $b6, $b12;
+        int i2, i3, i4, $i7, $i8, $i9, $i10, $i13, $i17, $i18, $i19, $i20;
+
+        l0 := @parameter0: long;
+
+        i3 := @parameter1: int;
+
+        i4 := @parameter2: int;
+
+        l1 = staticinvoke <org.h2.util.DateTimeUtils: long absoluteDayFromDateValue(long)>(l0);
+
+        i2 = staticinvoke <org.h2.util.DateTimeUtils: int yearFromDateValue(long)>(l0);
+
+        l14 = staticinvoke <org.h2.util.DateTimeUtils: long getWeekYearAbsoluteStart(int,int,int)>(i2, i3, i4);
+
+        $l5 = l1 - l14;
+
+        $b6 = $l5 cmp 0L;
+
+        $i19 = (int) $b6;
+
+        if $i19 >= 0 goto label1;
+
+        $i13 = i2 - 1;
+
+        l14 = staticinvoke <org.h2.util.DateTimeUtils: long getWeekYearAbsoluteStart(int,int,int)>($i13, i3, i4);
+
+        goto label2;
+
+     label1:
+        $i7 = staticinvoke <org.h2.util.DateTimeUtils: int monthFromDateValue(long)>(l0);
+
+        if $i7 != 12 goto label2;
+
+        $i9 = 24 + i4;
+
+        $i8 = staticinvoke <org.h2.util.DateTimeUtils: int dayFromDateValue(long)>(l0);
+
+        if $i9 >= $i8 goto label2;
+
+        $i10 = i2 + 1;
+
+        $l11 = staticinvoke <org.h2.util.DateTimeUtils: long getWeekYearAbsoluteStart(int,int,int)>($i10, i3, i4);
+
+        $b12 = l1 cmp $l11;
+
+        $i20 = (int) $b12;
+
+        if $i20 < 0 goto label2;
+
+        return 1;
+
+     label2:
+        $l15 = l1 - l14;
+
+        $l16 = $l15 / 7L;
+
+        $i17 = (int) $l16;
+
+        $i18 = $i17 + 1;
+
+        return $i18;
+    }
+
+    public static long getWeekYearAbsoluteStart(int, int, int)
+    {
+        long $l1, l2, $l6, l8;
+        int i0, i3, $i4, i5, i7;
+
+        i0 := @parameter0: int;
+
+        i3 := @parameter1: int;
+
+        i7 := @parameter2: int;
+
+        $l1 = (long) i0;
+
+        l2 = staticinvoke <org.h2.util.DateTimeUtils: long absoluteDayFromYear(long)>($l1);
+
+        $i4 = staticinvoke <org.h2.util.DateTimeUtils: int getDayOfWeekFromAbsolute(long,int)>(l2, i3);
+
+        i5 = 8 - $i4;
+
+        $l6 = (long) i5;
+
+        l8 = l2 + $l6;
+
+        if i5 < i7 goto label1;
+
+        l8 = l8 - 7L;
+
+     label1:
+        return l8;
+    }
+
+    public static int getWeekYear(long, int, int)
+    {
+        long l0, l1, l5, $l11;
+        byte $b6, $b12;
+        int i2, i3, i4, $i7, $i8, $i9, $i10, $i13, $i14, $i15, $i16;
+
+        l0 := @parameter0: long;
+
+        i3 := @parameter1: int;
+
+        i4 := @parameter2: int;
+
+        l1 = staticinvoke <org.h2.util.DateTimeUtils: long absoluteDayFromDateValue(long)>(l0);
+
+        i2 = staticinvoke <org.h2.util.DateTimeUtils: int yearFromDateValue(long)>(l0);
+
+        l5 = staticinvoke <org.h2.util.DateTimeUtils: long getWeekYearAbsoluteStart(int,int,int)>(i2, i3, i4);
+
+        $b6 = l1 cmp l5;
+
+        $i15 = (int) $b6;
+
+        if $i15 >= 0 goto label1;
+
+        $i14 = i2 - 1;
+
+        return $i14;
+
+     label1:
+        $i7 = staticinvoke <org.h2.util.DateTimeUtils: int monthFromDateValue(long)>(l0);
+
+        if $i7 != 12 goto label2;
+
+        $i9 = 24 + i4;
+
+        $i8 = staticinvoke <org.h2.util.DateTimeUtils: int dayFromDateValue(long)>(l0);
+
+        if $i9 >= $i8 goto label2;
+
+        $i10 = i2 + 1;
+
+        $l11 = staticinvoke <org.h2.util.DateTimeUtils: long getWeekYearAbsoluteStart(int,int,int)>($i10, i3, i4);
+
+        $b12 = l1 cmp $l11;
+
+        $i16 = (int) $b12;
+
+        if $i16 < 0 goto label2;
+
+        $i13 = i2 + 1;
+
+        return $i13;
+
+     label2:
+        return i2;
+    }
+
+    public static int getDaysInMonth(int, int)
+    {
+        byte $b6;
+        int[] $r0;
+        int i0, i1, $i2, $i3, $i4, $i5;
+
+        i1 := @parameter0: int;
+
+        i0 := @parameter1: int;
+
+        if i0 == 2 goto label1;
+
+        $r0 = <org.h2.util.DateTimeUtils: int[] NORMAL_DAYS_PER_MONTH>;
+
+        $i5 = $r0[i0];
+
+        return $i5;
+
+     label1:
+        $i2 = i1 & 3;
+
+        if $i2 != 0 goto label3;
+
+        $i3 = i1 % 100;
+
+        if $i3 != 0 goto label2;
+
+        $i4 = i1 % 400;
+
+        if $i4 != 0 goto label3;
+
+     label2:
+        $b6 = 29;
+
+        goto label4;
+
+     label3:
+        $b6 = 28;
+
+     label4:
+        return $b6;
+    }
+
+    public static boolean isValidDate(int, int, int)
+    {
+        int i0, i1, i2, $i3;
+        boolean $z0;
+
+        i2 := @parameter0: int;
+
+        i0 := @parameter1: int;
+
+        i1 := @parameter2: int;
+
+        if i0 < 1 goto label1;
+
+        if i0 > 12 goto label1;
+
+        if i1 < 1 goto label1;
+
+        $i3 = staticinvoke <org.h2.util.DateTimeUtils: int getDaysInMonth(int,int)>(i2, i0);
+
+        if i1 > $i3 goto label1;
+
+        $z0 = 1;
+
+        goto label2;
+
+     label1:
+        $z0 = 0;
+
+     label2:
+        return $z0;
+    }
+
+    public static int yearFromDateValue(long)
+    {
+        int $i2;
+        long l0, $l1;
+
+        l0 := @parameter0: long;
+
+        $l1 = l0 >>> 9;
+
+        $i2 = (int) $l1;
+
+        return $i2;
+    }
+
+    public static int monthFromDateValue(long)
+    {
+        int $i2, $i3;
+        long l0, $l1;
+
+        l0 := @parameter0: long;
+
+        $l1 = l0 >>> 5;
+
+        $i2 = (int) $l1;
+
+        $i3 = $i2 & 15;
+
+        return $i3;
+    }
+
+    public static int dayFromDateValue(long)
+    {
+        int $i2;
+        long l0, $l1;
+
+        l0 := @parameter0: long;
+
+        $l1 = l0 & 31L;
+
+        $i2 = (int) $l1;
+
+        return $i2;
+    }
+
+    public static long dateValue(long, int, int)
+    {
+        long l0, $l3, $l4, $l6, $l7, $l8;
+        int i1, $i2, i5;
+
+        l0 := @parameter0: long;
+
+        i1 := @parameter1: int;
+
+        i5 := @parameter2: int;
+
+        $l4 = l0 << 9;
+
+        $i2 = i1 << 5;
+
+        $l3 = (long) $i2;
+
+        $l7 = $l4 | $l3;
+
+        $l6 = (long) i5;
+
+        $l8 = $l7 | $l6;
+
+        return $l8;
+    }
+
+    public static long dateValueFromDenormalizedDate(long, long, int)
+    {
+        long l0, l1, l3, $l5, l8, $l9, $l11, $l12, $l14, $l15;
+        byte $b2, $b6;
+        int i4, i7, $i10, $i13, $i16;
+
+        l3 := @parameter0: long;
+
+        l0 := @parameter1: long;
+
+        i7 := @parameter2: int;
+
+        l1 = l0 - 1L;
+
+        l8 = l1 / 12L;
+
+        $b2 = l1 cmp 0L;
+
+        $i16 = (int) $b2;
+
+        if $i16 >= 0 goto label1;
+
+        $l5 = l8 * 12L;
+
+        $b6 = $l5 cmp l1;
+
+        if $b6 == false goto label1;
+
+        l8 = l8 - 1L;
+
+     label1:
+        $l9 = l3 + l8;
+
+        $i10 = (int) $l9;
+
+        $l11 = l8 * 12L;
+
+        $l12 = l0 - $l11;
+
+        $i13 = (int) $l12;
+
+        if i7 >= 1 goto label2;
+
+        i7 = 1;
+
+        goto label3;
+
+     label2:
+        i4 = staticinvoke <org.h2.util.DateTimeUtils: int getDaysInMonth(int,int)>($i10, $i13);
+
+        if i7 <= i4 goto label3;
+
+        i7 = i4;
+
+     label3:
+        $l14 = (long) $i10;
+
+        $l15 = staticinvoke <org.h2.util.DateTimeUtils: long dateValue(long,int,int)>($l14, $i13, i7);
+
+        return $l15;
+    }
+
+    public static long dateValueFromLocalSeconds(long)
+    {
+        byte $b1, $b3;
+        int $i6;
+        long l0, $l2, l4, $l5;
+
+        l0 := @parameter0: long;
+
+        l4 = l0 / 86400L;
+
+        $b1 = l0 cmp 0L;
+
+        $i6 = (int) $b1;
+
+        if $i6 >= 0 goto label1;
+
+        $l2 = l4 * 86400L;
+
+        $b3 = $l2 cmp l0;
+
+        if $b3 == false goto label1;
+
+        l4 = l4 - 1L;
+
+     label1:
+        $l5 = staticinvoke <org.h2.util.DateTimeUtils: long dateValueFromAbsoluteDay(long)>(l4);
+
+        return $l5;
+    }
+
+    public static long nanosFromLocalSeconds(long)
+    {
+        byte $b0;
+        int $i4;
+        long $l1, l2, l3;
+
+        l2 := @parameter0: long;
+
+        l3 = l2 % 86400L;
+
+        $b0 = l3 cmp 0L;
+
+        $i4 = (int) $b0;
+
+        if $i4 >= 0 goto label1;
+
+        l3 = l3 + 86400L;
+
+     label1:
+        $l1 = l3 * 1000000000L;
+
+        return $l1;
+    }
+
+    public static long normalizeNanosOfDay(long)
+    {
+        byte $b0;
+        int $i3;
+        long l1, l2;
+
+        l1 := @parameter0: long;
+
+        l2 = l1 % 86400000000000L;
+
+        $b0 = l2 cmp 0L;
+
+        $i3 = (int) $b0;
+
+        if $i3 >= 0 goto label1;
+
+        l2 = l2 + 86400000000000L;
+
+     label1:
+        return l2;
+    }
+
+    public static long absoluteDayFromYear(long)
+    {
+        long l0, $l1, $l3, $l4, $l5, $l6, $l7, $l8, $l9, $l10, $l11, $l12, $l13, $l14, $l15, l16, l17;
+        byte $b2;
+        int $i18;
+
+        l0 := @parameter0: long;
+
+        $l1 = 365L * l0;
+
+        l16 = $l1 - 719528L;
+
+        $b2 = l0 cmp 0L;
+
+        $i18 = (int) $b2;
+
+        if $i18 < 0 goto label1;
+
+        $l8 = l0 + 3L;
+
+        $l11 = $l8 / 4L;
+
+        $l9 = l0 + 99L;
+
+        $l10 = $l9 / 100L;
+
+        $l14 = $l11 - $l10;
+
+        $l12 = l0 + 399L;
+
+        $l13 = $l12 / 400L;
+
+        $l15 = $l14 + $l13;
+
+        l17 = l16 + $l15;
+
+        goto label2;
+
+     label1:
+        $l4 = l0 / -4L;
+
+        $l3 = l0 / -100L;
+
+        $l6 = $l4 - $l3;
+
+        $l5 = l0 / -400L;
+
+        $l7 = $l6 + $l5;
+
+        l17 = l16 - $l7;
+
+     label2:
+        return l17;
+    }
+
+    public static long absoluteDayFromDateValue(long)
+    {
+        int $i1, $i2, $i3;
+        long l0, $l4, $l5;
+
+        l0 := @parameter0: long;
+
+        $i1 = staticinvoke <org.h2.util.DateTimeUtils: int yearFromDateValue(long)>(l0);
+
+        $l4 = (long) $i1;
+
+        $i3 = staticinvoke <org.h2.util.DateTimeUtils: int monthFromDateValue(long)>(l0);
+
+        $i2 = staticinvoke <org.h2.util.DateTimeUtils: int dayFromDateValue(long)>(l0);
+
+        $l5 = staticinvoke <org.h2.util.DateTimeUtils: long absoluteDay(long,int,int)>($l4, $i3, $i2);
+
+        return $l5;
+    }
+
+    static long absoluteDay(long, int, int)
+    {
+        long l0, $l5, $l6, $l8, $l9, $l10, $l11, $l13, $l15, l17;
+        byte $b12, $b14, $b16;
+        int i1, $i2, $i3, $i4, i7;
+
+        l0 := @parameter0: long;
+
+        i1 := @parameter1: int;
+
+        i7 := @parameter2: int;
+
+        $l6 = staticinvoke <org.h2.util.DateTimeUtils: long absoluteDayFromYear(long)>(l0);
+
+        $i2 = 367 * i1;
+
+        $i3 = $i2 - 362;
+
+        $i4 = $i3 / 12;
+
+        $l5 = (long) $i4;
+
+        $l9 = $l6 + $l5;
+
+        $l8 = (long) i7;
+
+        $l10 = $l9 + $l8;
+
+        l17 = $l10 - 1L;
+
+        if i1 <= 2 goto label2;
+
+        l17 = l17 - 1L;
+
+        $l11 = l0 & 3L;
+
+        $b12 = $l11 cmp 0L;
+
+        if $b12 != 0 goto label1;
+
+        $l13 = l0 % 100L;
+
+        $b14 = $l13 cmp 0L;
+
+        if $b14 != 0 goto label2;
+
+        $l15 = l0 % 400L;
+
+        $b16 = $l15 cmp 0L;
+
+        if $b16 == false goto label2;
+
+     label1:
+        l17 = l17 - 1L;
+
+     label2:
+        return l17;
+    }
+
+    public static long dateValueFromAbsoluteDay(long)
+    {
+        byte $b1;
+        long l0, $l2, $l3, $l4, $l5, $l6, $l7, $l8, $l9, $l10, $l11, $l19, $l20, $l21, $l22, $l23, $l24, $l25, $l26, $l27, $l28, $l31, $l32, $l33, $l34, l36, l37, l38, l39, l41;
+        int $i12, $i13, $i14, $i15, $i16, $i17, $i18, $i29, $i30, $i35, i40, i42, $i43, $i45;
+
+        l0 := @parameter0: long;
+
+        l36 = l0 + 719468L;
+
+        l37 = 0L;
+
+        $b1 = l36 cmp 0L;
+
+        $i43 = (int) $b1;
+
+        if $i43 >= 0 goto label1;
+
+        $l31 = l36 + 1L;
+
+        $l32 = $l31 / 146097L;
+
+        l38 = $l32 - 1L;
+
+        $l33 = l38 * 146097L;
+
+        l36 = l36 - $l33;
+
+        l37 = l38 * 400L;
+
+     label1:
+        $l2 = 400L * l36;
+
+        $l3 = $l2 + 591L;
+
+        $l34 = $l3 / 146097L;
+
+        l39 = $l34;
+
+        $l5 = 365L * $l34;
+
+        $l4 = $l34 / 4L;
+
+        $l7 = $l5 + $l4;
+
+        $l6 = $l34 / 100L;
+
+        $l9 = $l7 - $l6;
+
+        $l8 = $l34 / 400L;
+
+        $l10 = $l9 + $l8;
+
+        $l11 = l36 - $l10;
+
+        $i35 = (int) $l11;
+
+        i40 = $i35;
+
+        if $i35 >= 0 goto label2;
+
+        l39 = $l34 - 1L;
+
+        $l21 = 365L * l39;
+
+        $l20 = l39 / 4L;
+
+        $l23 = $l21 + $l20;
+
+        $l22 = l39 / 100L;
+
+        $l25 = $l23 - $l22;
+
+        $l24 = l39 / 400L;
+
+        $l26 = $l25 + $l24;
+
+        $l27 = l36 - $l26;
+
+        i40 = (int) $l27;
+
+     label2:
+        $l28 = l39 + l37;
+
+        l41 = $l28;
+
+        $i12 = i40 * 5;
+
+        $i13 = $i12 + 2;
+
+        $i29 = $i13 / 153;
+
+        i42 = $i29;
+
+        $i14 = $i29 * 306;
+
+        $i15 = $i14 + 5;
+
+        $i16 = $i15 / 10;
+
+        $i17 = $i16 - 1;
+
+        $i30 = i40 - $i17;
+
+        if $i29 < 10 goto label3;
+
+        l41 = $l28 + 1L;
+
+        $i45 = (int) -12;
+
+        i42 = $i29 + $i45;
+
+     label3:
+        $i18 = i42 + 3;
+
+        $l19 = staticinvoke <org.h2.util.DateTimeUtils: long dateValue(long,int,int)>(l41, $i18, $i30);
+
+        return $l19;
+    }
+
+    public static long incrementDateValue(long)
+    {
+        long l0, $l3, $l4, $l5, $l6;
+        int i1, $i2, i7, i8, i9;
+
+        l0 := @parameter0: long;
+
+        i1 = staticinvoke <org.h2.util.DateTimeUtils: int dayFromDateValue(long)>(l0);
+
+        if i1 >= 28 goto label1;
+
+        $l6 = l0 + 1L;
+
+        return $l6;
+
+     label1:
+        i7 = staticinvoke <org.h2.util.DateTimeUtils: int yearFromDateValue(long)>(l0);
+
+        i8 = staticinvoke <org.h2.util.DateTimeUtils: int monthFromDateValue(long)>(l0);
+
+        $i2 = staticinvoke <org.h2.util.DateTimeUtils: int getDaysInMonth(int,int)>(i7, i8);
+
+        if i1 >= $i2 goto label2;
+
+        $l5 = l0 + 1L;
+
+        return $l5;
+
+     label2:
+        if i8 >= 12 goto label3;
+
+        i9 = i8 + 1;
+
+        goto label4;
+
+     label3:
+        i9 = 1;
+
+        i7 = i7 + 1;
+
+     label4:
+        $l3 = (long) i7;
+
+        $l4 = staticinvoke <org.h2.util.DateTimeUtils: long dateValue(long,int,int)>($l3, i9, 1);
+
+        return $l4;
+    }
+
+    public static long decrementDateValue(long)
+    {
+        long l0, $l3, $l4, $l5;
+        int $i1, $i2, i6, i7, i8, $i10, $i12;
+
+        l0 := @parameter0: long;
+
+        $i1 = staticinvoke <org.h2.util.DateTimeUtils: int dayFromDateValue(long)>(l0);
+
+        if $i1 <= 1 goto label1;
+
+        $l5 = l0 - 1L;
+
+        return $l5;
+
+     label1:
+        i6 = staticinvoke <org.h2.util.DateTimeUtils: int yearFromDateValue(long)>(l0);
+
+        i7 = staticinvoke <org.h2.util.DateTimeUtils: int monthFromDateValue(long)>(l0);
+
+        if i7 <= 1 goto label2;
+
+        $i10 = (int) -1;
+
+        i8 = i7 + $i10;
+
+        goto label3;
+
+     label2:
+        i8 = 12;
+
+        $i12 = (int) -1;
+
+        i6 = i6 + $i12;
+
+     label3:
+        $l3 = (long) i6;
+
+        $i2 = staticinvoke <org.h2.util.DateTimeUtils: int getDaysInMonth(int,int)>(i6, i8);
+
+        $l4 = staticinvoke <org.h2.util.DateTimeUtils: long dateValue(long,int,int)>($l3, i8, $i2);
+
+        return $l4;
+    }
+
+    public static java.lang.StringBuilder appendDate(java.lang.StringBuilder, long)
+    {
+        long l0, $l1;
+        int i2, $i3, $i4, $i6;
+        java.lang.StringBuilder r0, $r1, $r2, $r3;
+
+        r0 := @parameter0: java.lang.StringBuilder;
+
+        l0 := @parameter1: long;
+
+        i2 = staticinvoke <org.h2.util.DateTimeUtils: int yearFromDateValue(long)>(l0);
+
+        if i2 >= 1000 goto label2;
+
+        $i6 = (int) -1000;
+
+        if i2 <= $i6 goto label2;
+
+        if i2 >= 0 goto label1;
+
+        virtualinvoke r0.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(45);
+
+        i2 = neg i2;
+
+     label1:
+        $l1 = (long) i2;
+
+        staticinvoke <org.h2.util.StringUtils: java.lang.StringBuilder appendZeroPadded(java.lang.StringBuilder,int,long)>(r0, 4, $l1);
+
+        goto label3;
+
+     label2:
+        virtualinvoke r0.<java.lang.StringBuilder: java.lang.StringBuilder append(int)>(i2);
+
+     label3:
+        $r1 = virtualinvoke r0.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(45);
+
+        $i3 = staticinvoke <org.h2.util.DateTimeUtils: int monthFromDateValue(long)>(l0);
+
+        $r2 = staticinvoke <org.h2.util.StringUtils: java.lang.StringBuilder appendTwoDigits(java.lang.StringBuilder,int)>($r1, $i3);
+
+        virtualinvoke $r2.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(45);
+
+        $i4 = staticinvoke <org.h2.util.DateTimeUtils: int dayFromDateValue(long)>(l0);
+
+        $r3 = staticinvoke <org.h2.util.StringUtils: java.lang.StringBuilder appendTwoDigits(java.lang.StringBuilder,int)>(r0, $i4);
+
+        return $r3;
+    }
+
+    public static java.lang.StringBuilder appendTime(java.lang.StringBuilder, long)
+    {
+        long $l1, $l2, $l3, $l5, $l9, $l10, $l12, l15;
+        byte $b0;
+        int $i4, $i6, $i7, $i8, $i11, $i13, $i14, $i16;
+        java.lang.StringBuilder r0, $r1, $r2, $r3;
+
+        r0 := @parameter0: java.lang.StringBuilder;
+
+        l15 := @parameter1: long;
+
+        $b0 = l15 cmp 0L;
+
+        $i16 = (int) $b0;
+
+        if $i16 >= 0 goto label1;
+
+        virtualinvoke r0.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(45);
+
+        l15 = neg l15;
+
+     label1:
+        $l1 = neg l15;
+
+        $l9 = $l1 / -1000000000L;
+
+        $l2 = $l9 * 1000000000L;
+
+        $l10 = l15 - $l2;
+
+        $l3 = $l9 / 60L;
+
+        $i11 = (int) $l3;
+
+        $i4 = $i11 * 60;
+
+        $l5 = (long) $i4;
+
+        $l12 = $l9 - $l5;
+
+        $i13 = $i11 / 60;
+
+        $i6 = $i13 * 60;
+
+        $i14 = $i11 - $i6;
+
+        $r1 = staticinvoke <org.h2.util.StringUtils: java.lang.StringBuilder appendTwoDigits(java.lang.StringBuilder,int)>(r0, $i13);
+
+        virtualinvoke $r1.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(58);
+
+        $r2 = staticinvoke <org.h2.util.StringUtils: java.lang.StringBuilder appendTwoDigits(java.lang.StringBuilder,int)>(r0, $i14);
+
+        virtualinvoke $r2.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(58);
+
+        $i7 = (int) $l12;
+
+        staticinvoke <org.h2.util.StringUtils: java.lang.StringBuilder appendTwoDigits(java.lang.StringBuilder,int)>(r0, $i7);
+
+        $i8 = (int) $l10;
+
+        $r3 = staticinvoke <org.h2.util.DateTimeUtils: java.lang.StringBuilder appendNanos(java.lang.StringBuilder,int)>(r0, $i8);
+
+        return $r3;
+    }
+
+    static java.lang.StringBuilder appendNanos(java.lang.StringBuilder, int)
+    {
+        int[] $r1;
+        int $i0, $i1, $i2, $i3, i4, i5, $i6;
+        java.lang.StringBuilder r0;
+
+        r0 := @parameter0: java.lang.StringBuilder;
+
+        i4 := @parameter1: int;
+
+        if i4 <= 0 goto label5;
+
+        virtualinvoke r0.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(46);
+
+        i5 = 1;
+
+     label1:
+        $r1 = <org.h2.util.DateTimeUtils: int[] FRACTIONAL_SECONDS_TABLE>;
+
+        $i0 = $r1[i5];
+
+        if i4 >= $i0 goto label2;
+
+        virtualinvoke r0.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(48);
+
+        i5 = i5 + 1;
+
+        goto label1;
+
+     label2:
+        $i1 = i4 % 1000;
+
+        if $i1 != 0 goto label3;
+
+        i4 = i4 / 1000;
+
+        $i3 = i4 % 1000;
+
+        if $i3 != 0 goto label3;
+
+        i4 = i4 / 1000;
+
+     label3:
+        $i6 = i4 % 10;
+
+        if $i6 != 0 goto label4;
+
+        i4 = i4 / 10;
+
+        $i2 = i4 % 10;
+
+        if $i2 != 0 goto label4;
+
+        i4 = i4 / 10;
+
+     label4:
+        virtualinvoke r0.<java.lang.StringBuilder: java.lang.StringBuilder append(int)>(i4);
+
+     label5:
+        return r0;
+    }
+
+    public static java.lang.StringBuilder appendTimeZone(java.lang.StringBuilder, int)
+    {
+        int $i0, $i1, $i2, $i3, i4, i5, i6;
+        java.lang.StringBuilder r0, $r1, $r2;
+
+        r0 := @parameter0: java.lang.StringBuilder;
+
+        i4 := @parameter1: int;
+
+        if i4 >= 0 goto label1;
+
+        virtualinvoke r0.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(45);
+
+        i4 = neg i4;
+
+        goto label2;
+
+     label1:
+        virtualinvoke r0.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(43);
+
+     label2:
+        $i2 = i4 / 3600;
+
+        staticinvoke <org.h2.util.StringUtils: java.lang.StringBuilder appendTwoDigits(java.lang.StringBuilder,int)>(r0, $i2);
+
+        $i0 = $i2 * 3600;
+
+        $i3 = i4 - $i0;
+
+        if $i3 == false goto label3;
+
+        i5 = $i3 / 60;
+
+        $r1 = virtualinvoke r0.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(58);
+
+        staticinvoke <org.h2.util.StringUtils: java.lang.StringBuilder appendTwoDigits(java.lang.StringBuilder,int)>($r1, i5);
+
+        $i1 = i5 * 60;
+
+        i6 = $i3 - $i1;
+
+        if i6 == false goto label3;
+
+        $r2 = virtualinvoke r0.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(58);
+
+        staticinvoke <org.h2.util.StringUtils: java.lang.StringBuilder appendTwoDigits(java.lang.StringBuilder,int)>($r2, i6);
+
+     label3:
+        return r0;
+    }
+
+    public static java.lang.String timeZoneNameFromOffsetSeconds(int)
+    {
+        int $i0, $i1, $i2, $i3, i4;
+        java.lang.StringBuilder $r0, $r1;
+        java.lang.String $r2;
+
+        i4 := @parameter0: int;
+
+        if i4 != 0 goto label1;
+
+        return "UTC";
+
+     label1:
+        $r0 = new java.lang.StringBuilder;
+
+        specialinvoke $r0.<java.lang.StringBuilder: void <init>(int)>(12);
+
+        virtualinvoke $r0.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("GMT");
+
+        if i4 >= 0 goto label2;
+
+        virtualinvoke $r0.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(45);
+
+        i4 = neg i4;
+
+        goto label3;
+
+     label2:
+        virtualinvoke $r0.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(43);
+
+     label3:
+        $i0 = i4 / 3600;
+
+        $r1 = staticinvoke <org.h2.util.StringUtils: java.lang.StringBuilder appendTwoDigits(java.lang.StringBuilder,int)>($r0, $i0);
+
+        virtualinvoke $r1.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(58);
+
+        $i2 = i4 % 3600;
+
+        $i1 = $i2 / 60;
+
+        staticinvoke <org.h2.util.StringUtils: java.lang.StringBuilder appendTwoDigits(java.lang.StringBuilder,int)>($r0, $i1);
+
+        $i3 = $i2 % 60;
+
+        if $i3 == false goto label4;
+
+        virtualinvoke $r0.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(58);
+
+        staticinvoke <org.h2.util.StringUtils: java.lang.StringBuilder appendTwoDigits(java.lang.StringBuilder,int)>($r0, $i3);
+
+     label4:
+        $r2 = virtualinvoke $r0.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        return $r2;
+    }
+
+    public static long convertScale(long, int, long)
+    {
+        long $l2, l3, $l5, l7, $l9, $l10, $l11, l12, l13;
+        byte $b6, $b8;
+        int[] $r0;
+        int i0, i1, $i4, $i14, $i15;
+
+        l12 := @parameter0: long;
+
+        i0 := @parameter1: int;
+
+        l7 := @parameter2: long;
+
+        if i0 < 9 goto label1;
+
+        return l12;
+
+     label1:
+        $r0 = <org.h2.util.DateTimeUtils: int[] FRACTIONAL_SECONDS_TABLE>;
+
+        i1 = $r0[i0];
+
+        $l2 = (long) i1;
+
+        l3 = l12 % $l2;
+
+        $i4 = i1 >>> 1;
+
+        $l5 = (long) $i4;
+
+        $b6 = l3 cmp $l5;
+
+        $i14 = (int) $b6;
+
+        if $i14 < 0 goto label2;
+
+        $l10 = (long) i1;
+
+        l12 = l12 + $l10;
+
+     label2:
+        $l11 = l12 - l3;
+
+        l13 = $l11;
+
+        $b8 = $l11 cmp l7;
+
+        $i15 = (int) $b8;
+
+        if $i15 < 0 goto label3;
+
+        $l9 = (long) i1;
+
+        l13 = l7 - $l9;
+
+     label3:
+        return l13;
+    }
+
+    public static org.h2.value.ValueTimestampTimeZone timestampTimeZoneAtOffset(long, long, int, int)
+    {
+        long $l3, $l4, l9, l10, l11;
+        byte $b5, $b6, $b7, $b8;
+        int i0, i1, $i2, $i12, $i13, $i14, $i15;
+        org.h2.value.ValueTimestampTimeZone $r0;
+
+        l9 := @parameter0: long;
+
+        l10 := @parameter1: long;
+
+        i1 := @parameter2: int;
+
+        i0 := @parameter3: int;
+
+        $i2 = i0 - i1;
+
+        $l3 = (long) $i2;
+
+        $l4 = $l3 * 1000000000L;
+
+        l11 = l10 + $l4;
+
+        $b5 = l11 cmp 0L;
+
+        $i12 = (int) $b5;
+
+        if $i12 >= 0 goto label1;
+
+        l11 = l11 + 86400000000000L;
+
+        l9 = staticinvoke <org.h2.util.DateTimeUtils: long decrementDateValue(long)>(l9);
+
+        $b8 = l11 cmp 0L;
+
+        $i13 = (int) $b8;
+
+        if $i13 >= 0 goto label2;
+
+        l11 = l11 + 86400000000000L;
+
+        l9 = staticinvoke <org.h2.util.DateTimeUtils: long decrementDateValue(long)>(l9);
+
+        goto label2;
+
+     label1:
+        $b6 = l11 cmp 86400000000000L;
+
+        $i14 = (int) $b6;
+
+        if $i14 < 0 goto label2;
+
+        l11 = l11 - 86400000000000L;
+
+        l9 = staticinvoke <org.h2.util.DateTimeUtils: long incrementDateValue(long)>(l9);
+
+        $b7 = l11 cmp 86400000000000L;
+
+        $i15 = (int) $b7;
+
+        if $i15 < 0 goto label2;
+
+        l11 = l11 - 86400000000000L;
+
+        l9 = staticinvoke <org.h2.util.DateTimeUtils: long incrementDateValue(long)>(l9);
+
+     label2:
+        $r0 = staticinvoke <org.h2.value.ValueTimestampTimeZone: org.h2.value.ValueTimestampTimeZone fromDateValueAndNanos(long,long,int)>(l9, l11, i0);
+
+        return $r0;
+    }
+
+    static void <clinit>()
+    {
+        int[] $r0, $r1;
+
+        <org.h2.util.DateTimeUtils: long MAX_DATE_VALUE> = 512000000415L;
+
+        <org.h2.util.DateTimeUtils: long MIN_DATE_VALUE> = -511999999967L;
+
+        <org.h2.util.DateTimeUtils: int EPOCH_DATE_VALUE> = 1008673;
+
+        <org.h2.util.DateTimeUtils: int SHIFT_MONTH> = 5;
+
+        <org.h2.util.DateTimeUtils: int SHIFT_YEAR> = 9;
+
+        <org.h2.util.DateTimeUtils: long NANOS_PER_DAY> = 86400000000000L;
+
+        <org.h2.util.DateTimeUtils: long NANOS_PER_HOUR> = 3600000000000L;
+
+        <org.h2.util.DateTimeUtils: long NANOS_PER_MINUTE> = 60000000000L;
+
+        <org.h2.util.DateTimeUtils: long NANOS_PER_SECOND> = 1000000000L;
+
+        <org.h2.util.DateTimeUtils: long SECONDS_PER_DAY> = 86400L;
+
+        <org.h2.util.DateTimeUtils: long MILLIS_PER_DAY> = 86400000L;
+
+        $r0 = newarray (int)[13];
+
+        $r0[0] = 0;
+
+        $r0[1] = 31;
+
+        $r0[2] = 28;
+
+        $r0[3] = 31;
+
+        $r0[4] = 30;
+
+        $r0[5] = 31;
+
+        $r0[6] = 30;
+
+        $r0[7] = 31;
+
+        $r0[8] = 31;
+
+        $r0[9] = 30;
+
+        $r0[10] = 31;
+
+        $r0[11] = 30;
+
+        $r0[12] = 31;
+
+        <org.h2.util.DateTimeUtils: int[] NORMAL_DAYS_PER_MONTH> = $r0;
+
+        $r1 = newarray (int)[10];
+
+        $r1[0] = 1000000000;
+
+        $r1[1] = 100000000;
+
+        $r1[2] = 10000000;
+
+        $r1[3] = 1000000;
+
+        $r1[4] = 100000;
+
+        $r1[5] = 10000;
+
+        $r1[6] = 1000;
+
+        $r1[7] = 100;
+
+        $r1[8] = 10;
+
+        $r1[9] = 1;
+
+        <org.h2.util.DateTimeUtils: int[] FRACTIONAL_SECONDS_TABLE> = $r1;
+
+        return;
+    }
+}

@@ -1,0 +1,163 @@
+class org.h2.engine.DelayedDatabaseCloser extends java.lang.Thread
+{
+    private final org.h2.message.Trace trace;
+    private volatile java.lang.ref.WeakReference databaseRef;
+    private int delayInMillis;
+
+    void <init>(org.h2.engine.Database, int)
+    {
+        org.h2.message.Trace $r3;
+        org.h2.engine.DelayedDatabaseCloser r0;
+        org.h2.engine.Database r2;
+        int i0;
+        java.lang.StringBuilder $r4, $r6, $r7;
+        java.lang.String $r5, $r8;
+        java.lang.ref.WeakReference $r1;
+
+        r0 := @this: org.h2.engine.DelayedDatabaseCloser;
+
+        r2 := @parameter0: org.h2.engine.Database;
+
+        i0 := @parameter1: int;
+
+        specialinvoke r0.<java.lang.Thread: void <init>()>();
+
+        $r1 = new java.lang.ref.WeakReference;
+
+        specialinvoke $r1.<java.lang.ref.WeakReference: void <init>(java.lang.Object)>(r2);
+
+        r0.<org.h2.engine.DelayedDatabaseCloser: java.lang.ref.WeakReference databaseRef> = $r1;
+
+        r0.<org.h2.engine.DelayedDatabaseCloser: int delayInMillis> = i0;
+
+        $r3 = virtualinvoke r2.<org.h2.engine.Database: org.h2.message.Trace getTrace(int)>(2);
+
+        r0.<org.h2.engine.DelayedDatabaseCloser: org.h2.message.Trace trace> = $r3;
+
+        $r4 = new java.lang.StringBuilder;
+
+        specialinvoke $r4.<java.lang.StringBuilder: void <init>()>();
+
+        $r6 = virtualinvoke $r4.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("H2 Close Delay ");
+
+        $r5 = virtualinvoke r2.<org.h2.engine.Database: java.lang.String getShortName()>();
+
+        $r7 = virtualinvoke $r6.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r5);
+
+        $r8 = virtualinvoke $r7.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        virtualinvoke r0.<org.h2.engine.DelayedDatabaseCloser: void setName(java.lang.String)>($r8);
+
+        virtualinvoke r0.<org.h2.engine.DelayedDatabaseCloser: void setDaemon(boolean)>(1);
+
+        virtualinvoke r0.<org.h2.engine.DelayedDatabaseCloser: void start()>();
+
+        return;
+    }
+
+    void reset()
+    {
+        org.h2.engine.DelayedDatabaseCloser r0;
+
+        r0 := @this: org.h2.engine.DelayedDatabaseCloser;
+
+        r0.<org.h2.engine.DelayedDatabaseCloser: java.lang.ref.WeakReference databaseRef> = null;
+
+        return;
+    }
+
+    public void run()
+    {
+        java.lang.Throwable $r5;
+        org.h2.message.Trace $r7;
+        long $l1;
+        java.lang.RuntimeException $r6;
+        java.lang.Exception $r8;
+        org.h2.engine.DelayedDatabaseCloser r0;
+        org.h2.engine.Database $r3;
+        int $i0, $i2, $i3;
+        java.lang.Object $r2, $r4;
+        java.lang.ref.WeakReference r1, $r9;
+
+        r0 := @this: org.h2.engine.DelayedDatabaseCloser;
+
+     label01:
+        $i0 = r0.<org.h2.engine.DelayedDatabaseCloser: int delayInMillis>;
+
+        if $i0 <= 0 goto label08;
+
+     label02:
+        $l1 = (long) 100;
+
+        staticinvoke <java.lang.Thread: void sleep(long)>($l1);
+
+        $i2 = r0.<org.h2.engine.DelayedDatabaseCloser: int delayInMillis>;
+
+        $i3 = $i2 - 100;
+
+        r0.<org.h2.engine.DelayedDatabaseCloser: int delayInMillis> = $i3;
+
+     label03:
+        goto label05;
+
+     label04:
+        $r8 := @caughtexception;
+
+     label05:
+        $r9 = r0.<org.h2.engine.DelayedDatabaseCloser: java.lang.ref.WeakReference databaseRef>;
+
+        if $r9 == null goto label06;
+
+        $r4 = virtualinvoke $r9.<java.lang.ref.WeakReference: java.lang.Object get()>();
+
+        if $r4 != null goto label07;
+
+     label06:
+        return;
+
+     label07:
+        goto label01;
+
+     label08:
+        r1 = r0.<org.h2.engine.DelayedDatabaseCloser: java.lang.ref.WeakReference databaseRef>;
+
+        if r1 == null goto label15;
+
+        $r2 = virtualinvoke r1.<java.lang.ref.WeakReference: java.lang.Object get()>();
+
+        $r3 = (org.h2.engine.Database) $r2;
+
+        if $r3 == null goto label15;
+
+     label09:
+        virtualinvoke $r3.<org.h2.engine.Database: void close(boolean)>(0);
+
+     label10:
+        goto label15;
+
+     label11:
+        $r6 := @caughtexception;
+
+     label12:
+        $r7 = r0.<org.h2.engine.DelayedDatabaseCloser: org.h2.message.Trace trace>;
+
+        virtualinvoke $r7.<org.h2.message.Trace: void error(java.lang.Throwable,java.lang.String)>($r6, "could not close the database");
+
+     label13:
+        goto label15;
+
+     label14:
+        $r5 := @caughtexception;
+
+        virtualinvoke $r6.<java.lang.RuntimeException: void addSuppressed(java.lang.Throwable)>($r5);
+
+        throw $r6;
+
+     label15:
+        return;
+
+        catch java.lang.Exception from label02 to label03 with label04;
+        catch java.lang.RuntimeException from label09 to label10 with label11;
+        catch java.lang.Throwable from label12 to label13 with label14;
+    }
+}

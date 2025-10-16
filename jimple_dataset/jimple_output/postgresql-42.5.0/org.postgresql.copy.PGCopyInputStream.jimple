@@ -1,0 +1,556 @@
+public class org.postgresql.copy.PGCopyInputStream extends java.io.InputStream implements org.postgresql.copy.CopyOut
+{
+    private org.postgresql.copy.CopyOut op;
+    private byte[] buf;
+    private int at;
+    private int len;
+
+    public void <init>(org.postgresql.PGConnection, java.lang.String) throws java.sql.SQLException
+    {
+        org.postgresql.copy.CopyManager $r3;
+        java.lang.String r2;
+        org.postgresql.copy.PGCopyInputStream r0;
+        org.postgresql.PGConnection r1;
+        org.postgresql.copy.CopyOut $r4;
+
+        r0 := @this: org.postgresql.copy.PGCopyInputStream;
+
+        r1 := @parameter0: org.postgresql.PGConnection;
+
+        r2 := @parameter1: java.lang.String;
+
+        $r3 = interfaceinvoke r1.<org.postgresql.PGConnection: org.postgresql.copy.CopyManager getCopyAPI()>();
+
+        $r4 = virtualinvoke $r3.<org.postgresql.copy.CopyManager: org.postgresql.copy.CopyOut copyOut(java.lang.String)>(r2);
+
+        specialinvoke r0.<org.postgresql.copy.PGCopyInputStream: void <init>(org.postgresql.copy.CopyOut)>($r4);
+
+        return;
+    }
+
+    public void <init>(org.postgresql.copy.CopyOut)
+    {
+        org.postgresql.copy.PGCopyInputStream r0;
+        org.postgresql.copy.CopyOut r1;
+
+        r0 := @this: org.postgresql.copy.PGCopyInputStream;
+
+        r1 := @parameter0: org.postgresql.copy.CopyOut;
+
+        specialinvoke r0.<java.io.InputStream: void <init>()>();
+
+        r0.<org.postgresql.copy.PGCopyInputStream: org.postgresql.copy.CopyOut op> = r1;
+
+        return;
+    }
+
+    private org.postgresql.copy.CopyOut getOp()
+    {
+        java.lang.Object $r2;
+        org.postgresql.copy.PGCopyInputStream r0;
+        org.postgresql.copy.CopyOut $r1, $r3;
+
+        r0 := @this: org.postgresql.copy.PGCopyInputStream;
+
+        $r1 = r0.<org.postgresql.copy.PGCopyInputStream: org.postgresql.copy.CopyOut op>;
+
+        $r2 = staticinvoke <org.postgresql.util.internal.Nullness: java.lang.Object castNonNull(java.lang.Object)>($r1);
+
+        $r3 = (org.postgresql.copy.CopyOut) $r2;
+
+        return $r3;
+    }
+
+    private byte[] fillBuffer() throws java.io.IOException
+    {
+        byte[] $r2, $r3, $r4, $r10;
+        java.lang.Object[] $r7;
+        java.io.IOException $r11;
+        org.postgresql.copy.PGCopyInputStream r0;
+        org.postgresql.copy.CopyOut $r1;
+        java.sql.SQLException $r5;
+        int $i0, $i1, $i2, $i4;
+        java.lang.String $r8, $r9;
+
+        r0 := @this: org.postgresql.copy.PGCopyInputStream;
+
+        $i1 = r0.<org.postgresql.copy.PGCopyInputStream: int at>;
+
+        $i0 = r0.<org.postgresql.copy.PGCopyInputStream: int len>;
+
+        if $i1 < $i0 goto label6;
+
+     label1:
+        $r1 = specialinvoke r0.<org.postgresql.copy.PGCopyInputStream: org.postgresql.copy.CopyOut getOp()>();
+
+        $r2 = interfaceinvoke $r1.<org.postgresql.copy.CopyOut: byte[] readFromCopy()>();
+
+        r0.<org.postgresql.copy.PGCopyInputStream: byte[] buf> = $r2;
+
+     label2:
+        goto label4;
+
+     label3:
+        $r5 := @caughtexception;
+
+        $r11 = new java.io.IOException;
+
+        $r7 = newarray (java.lang.Object)[1];
+
+        $r8 = virtualinvoke $r5.<java.sql.SQLException: java.lang.String getMessage()>();
+
+        $r7[0] = $r8;
+
+        $r9 = staticinvoke <org.postgresql.util.GT: java.lang.String tr(java.lang.String,java.lang.Object[])>("Copying from database failed: {0}", $r7);
+
+        specialinvoke $r11.<java.io.IOException: void <init>(java.lang.String,java.lang.Throwable)>($r9, $r5);
+
+        throw $r11;
+
+     label4:
+        $r3 = r0.<org.postgresql.copy.PGCopyInputStream: byte[] buf>;
+
+        if $r3 != null goto label5;
+
+        $i4 = (int) -1;
+
+        r0.<org.postgresql.copy.PGCopyInputStream: int at> = $i4;
+
+        goto label6;
+
+     label5:
+        r0.<org.postgresql.copy.PGCopyInputStream: int at> = 0;
+
+        $r4 = r0.<org.postgresql.copy.PGCopyInputStream: byte[] buf>;
+
+        $i2 = lengthof $r4;
+
+        r0.<org.postgresql.copy.PGCopyInputStream: int len> = $i2;
+
+     label6:
+        $r10 = r0.<org.postgresql.copy.PGCopyInputStream: byte[] buf>;
+
+        return $r10;
+
+        catch java.sql.SQLException from label1 to label2 with label3;
+    }
+
+    private void checkClosed() throws java.io.IOException
+    {
+        java.lang.Object[] $r3;
+        java.io.IOException $r2;
+        java.lang.String $r4;
+        org.postgresql.copy.PGCopyInputStream r0;
+        org.postgresql.copy.CopyOut $r1;
+
+        r0 := @this: org.postgresql.copy.PGCopyInputStream;
+
+        $r1 = r0.<org.postgresql.copy.PGCopyInputStream: org.postgresql.copy.CopyOut op>;
+
+        if $r1 != null goto label1;
+
+        $r2 = new java.io.IOException;
+
+        $r3 = newarray (java.lang.Object)[0];
+
+        $r4 = staticinvoke <org.postgresql.util.GT: java.lang.String tr(java.lang.String,java.lang.Object[])>("This copy stream is closed.", $r3);
+
+        specialinvoke $r2.<java.io.IOException: void <init>(java.lang.String)>($r4);
+
+        throw $r2;
+
+     label1:
+        return;
+    }
+
+    public int available() throws java.io.IOException
+    {
+        byte[] $r1;
+        int $i0, $i1, $i2;
+        org.postgresql.copy.PGCopyInputStream r0;
+
+        r0 := @this: org.postgresql.copy.PGCopyInputStream;
+
+        specialinvoke r0.<org.postgresql.copy.PGCopyInputStream: void checkClosed()>();
+
+        $r1 = r0.<org.postgresql.copy.PGCopyInputStream: byte[] buf>;
+
+        if $r1 == null goto label1;
+
+        $i1 = r0.<org.postgresql.copy.PGCopyInputStream: int len>;
+
+        $i0 = r0.<org.postgresql.copy.PGCopyInputStream: int at>;
+
+        $i2 = $i1 - $i0;
+
+        goto label2;
+
+     label1:
+        $i2 = 0;
+
+     label2:
+        return $i2;
+    }
+
+    public int read() throws java.io.IOException
+    {
+        byte[] r1;
+        short $s3;
+        byte $b2;
+        int $i0, $i1;
+        org.postgresql.copy.PGCopyInputStream r0;
+
+        r0 := @this: org.postgresql.copy.PGCopyInputStream;
+
+        specialinvoke r0.<org.postgresql.copy.PGCopyInputStream: void checkClosed()>();
+
+        r1 = specialinvoke r0.<org.postgresql.copy.PGCopyInputStream: byte[] fillBuffer()>();
+
+        if r1 == null goto label1;
+
+        $i0 = r0.<org.postgresql.copy.PGCopyInputStream: int at>;
+
+        $i1 = $i0 + 1;
+
+        r0.<org.postgresql.copy.PGCopyInputStream: int at> = $i1;
+
+        $b2 = r1[$i0];
+
+        $s3 = $b2 & 255;
+
+        goto label2;
+
+     label1:
+        $s3 = -1;
+
+     label2:
+        return $s3;
+    }
+
+    public int read(byte[]) throws java.io.IOException
+    {
+        byte[] r1;
+        int $i0, $i1;
+        org.postgresql.copy.PGCopyInputStream r0;
+
+        r0 := @this: org.postgresql.copy.PGCopyInputStream;
+
+        r1 := @parameter0: byte[];
+
+        $i0 = lengthof r1;
+
+        $i1 = virtualinvoke r0.<org.postgresql.copy.PGCopyInputStream: int read(byte[],int,int)>(r1, 0, $i0);
+
+        return $i1;
+    }
+
+    public int read(byte[], int, int) throws java.io.IOException
+    {
+        byte[] r1, r2;
+        org.postgresql.copy.PGCopyInputStream r0;
+        int i0, $i1, $i2, $i3, $i4, i5, i6, $i7, $i8, $i9, $i10, i11, $i12, $i14;
+
+        r0 := @this: org.postgresql.copy.PGCopyInputStream;
+
+        r1 := @parameter0: byte[];
+
+        i6 := @parameter1: int;
+
+        i0 := @parameter2: int;
+
+        specialinvoke r0.<org.postgresql.copy.PGCopyInputStream: void checkClosed()>();
+
+        i11 = 0;
+
+        r2 = specialinvoke r0.<org.postgresql.copy.PGCopyInputStream: byte[] fillBuffer()>();
+
+     label1:
+        if i11 >= i0 goto label2;
+
+        if r2 == null goto label2;
+
+        $i4 = i0 - i11;
+
+        $i2 = r0.<org.postgresql.copy.PGCopyInputStream: int len>;
+
+        $i1 = r0.<org.postgresql.copy.PGCopyInputStream: int at>;
+
+        $i3 = $i2 - $i1;
+
+        i5 = staticinvoke <java.lang.Math: int min(int,int)>($i4, $i3);
+
+        $i8 = r0.<org.postgresql.copy.PGCopyInputStream: int at>;
+
+        $i7 = i6 + i11;
+
+        staticinvoke <java.lang.System: void arraycopy(java.lang.Object,int,java.lang.Object,int,int)>(r2, $i8, r1, $i7, i5);
+
+        $i9 = r0.<org.postgresql.copy.PGCopyInputStream: int at>;
+
+        $i10 = $i9 + i5;
+
+        r0.<org.postgresql.copy.PGCopyInputStream: int at> = $i10;
+
+        i11 = i11 + i5;
+
+        r2 = specialinvoke r0.<org.postgresql.copy.PGCopyInputStream: byte[] fillBuffer()>();
+
+        goto label1;
+
+     label2:
+        if i11 != 0 goto label3;
+
+        if r2 != null goto label3;
+
+        $i14 = (int) -1;
+
+        $i12 = $i14;
+
+        goto label4;
+
+     label3:
+        $i12 = i11;
+
+     label4:
+        return $i12;
+    }
+
+    public byte[] readFromCopy() throws java.sql.SQLException
+    {
+        byte[] r6, r7;
+        java.lang.Object[] $r3;
+        java.io.IOException $r1;
+        org.postgresql.util.PSQLState $r4;
+        org.postgresql.util.PSQLException $r2;
+        org.postgresql.copy.PGCopyInputStream r0;
+        int $i0, $i1, $i2, $i3, $i4, $i5;
+        java.lang.String $r5;
+
+        r0 := @this: org.postgresql.copy.PGCopyInputStream;
+
+        r6 = null;
+
+     label1:
+        r7 = specialinvoke r0.<org.postgresql.copy.PGCopyInputStream: byte[] fillBuffer()>();
+
+        if r7 == null goto label5;
+
+        $i0 = r0.<org.postgresql.copy.PGCopyInputStream: int at>;
+
+        if $i0 > 0 goto label2;
+
+        $i5 = r0.<org.postgresql.copy.PGCopyInputStream: int len>;
+
+        $i4 = lengthof r7;
+
+        if $i5 >= $i4 goto label3;
+
+     label2:
+        $i2 = r0.<org.postgresql.copy.PGCopyInputStream: int at>;
+
+        $i1 = r0.<org.postgresql.copy.PGCopyInputStream: int len>;
+
+        r6 = staticinvoke <java.util.Arrays: byte[] copyOfRange(byte[],int,int)>(r7, $i2, $i1);
+
+        goto label4;
+
+     label3:
+        r6 = r7;
+
+     label4:
+        $i3 = r0.<org.postgresql.copy.PGCopyInputStream: int len>;
+
+        r0.<org.postgresql.copy.PGCopyInputStream: int at> = $i3;
+
+     label5:
+        goto label7;
+
+     label6:
+        $r1 := @caughtexception;
+
+        $r2 = new org.postgresql.util.PSQLException;
+
+        $r3 = newarray (java.lang.Object)[0];
+
+        $r5 = staticinvoke <org.postgresql.util.GT: java.lang.String tr(java.lang.String,java.lang.Object[])>("Read from copy failed.", $r3);
+
+        $r4 = <org.postgresql.util.PSQLState: org.postgresql.util.PSQLState CONNECTION_FAILURE>;
+
+        specialinvoke $r2.<org.postgresql.util.PSQLException: void <init>(java.lang.String,org.postgresql.util.PSQLState,java.lang.Throwable)>($r5, $r4, $r1);
+
+        throw $r2;
+
+     label7:
+        return r6;
+
+        catch java.io.IOException from label1 to label5 with label6;
+    }
+
+    public byte[] readFromCopy(boolean) throws java.sql.SQLException
+    {
+        byte[] $r1;
+        org.postgresql.copy.PGCopyInputStream r0;
+        boolean z0;
+
+        r0 := @this: org.postgresql.copy.PGCopyInputStream;
+
+        z0 := @parameter0: boolean;
+
+        $r1 = virtualinvoke r0.<org.postgresql.copy.PGCopyInputStream: byte[] readFromCopy()>();
+
+        return $r1;
+    }
+
+    public void close() throws java.io.IOException
+    {
+        java.sql.SQLException $r4;
+        java.io.IOException $r5;
+        org.postgresql.copy.PGCopyInputStream r0;
+        org.postgresql.copy.CopyOut $r1, $r2, $r3;
+        boolean $z0;
+
+        r0 := @this: org.postgresql.copy.PGCopyInputStream;
+
+        $r1 = r0.<org.postgresql.copy.PGCopyInputStream: org.postgresql.copy.CopyOut op>;
+
+        if $r1 != null goto label1;
+
+        return;
+
+     label1:
+        $r2 = r0.<org.postgresql.copy.PGCopyInputStream: org.postgresql.copy.CopyOut op>;
+
+        $z0 = interfaceinvoke $r2.<org.postgresql.copy.CopyOut: boolean isActive()>();
+
+        if $z0 == false goto label5;
+
+     label2:
+        $r3 = r0.<org.postgresql.copy.PGCopyInputStream: org.postgresql.copy.CopyOut op>;
+
+        interfaceinvoke $r3.<org.postgresql.copy.CopyOut: void cancelCopy()>();
+
+     label3:
+        goto label5;
+
+     label4:
+        $r4 := @caughtexception;
+
+        $r5 = new java.io.IOException;
+
+        specialinvoke $r5.<java.io.IOException: void <init>(java.lang.String,java.lang.Throwable)>("Failed to close copy reader.", $r4);
+
+        throw $r5;
+
+     label5:
+        r0.<org.postgresql.copy.PGCopyInputStream: org.postgresql.copy.CopyOut op> = null;
+
+        return;
+
+        catch java.sql.SQLException from label2 to label3 with label4;
+    }
+
+    public void cancelCopy() throws java.sql.SQLException
+    {
+        org.postgresql.copy.PGCopyInputStream r0;
+        org.postgresql.copy.CopyOut $r1;
+
+        r0 := @this: org.postgresql.copy.PGCopyInputStream;
+
+        $r1 = specialinvoke r0.<org.postgresql.copy.PGCopyInputStream: org.postgresql.copy.CopyOut getOp()>();
+
+        interfaceinvoke $r1.<org.postgresql.copy.CopyOut: void cancelCopy()>();
+
+        return;
+    }
+
+    public int getFormat()
+    {
+        int $i0;
+        org.postgresql.copy.PGCopyInputStream r0;
+        org.postgresql.copy.CopyOut $r1;
+
+        r0 := @this: org.postgresql.copy.PGCopyInputStream;
+
+        $r1 = specialinvoke r0.<org.postgresql.copy.PGCopyInputStream: org.postgresql.copy.CopyOut getOp()>();
+
+        $i0 = interfaceinvoke $r1.<org.postgresql.copy.CopyOut: int getFormat()>();
+
+        return $i0;
+    }
+
+    public int getFieldFormat(int)
+    {
+        int i0, $i1;
+        org.postgresql.copy.PGCopyInputStream r0;
+        org.postgresql.copy.CopyOut $r1;
+
+        r0 := @this: org.postgresql.copy.PGCopyInputStream;
+
+        i0 := @parameter0: int;
+
+        $r1 = specialinvoke r0.<org.postgresql.copy.PGCopyInputStream: org.postgresql.copy.CopyOut getOp()>();
+
+        $i1 = interfaceinvoke $r1.<org.postgresql.copy.CopyOut: int getFieldFormat(int)>(i0);
+
+        return $i1;
+    }
+
+    public int getFieldCount()
+    {
+        int $i0;
+        org.postgresql.copy.PGCopyInputStream r0;
+        org.postgresql.copy.CopyOut $r1;
+
+        r0 := @this: org.postgresql.copy.PGCopyInputStream;
+
+        $r1 = specialinvoke r0.<org.postgresql.copy.PGCopyInputStream: org.postgresql.copy.CopyOut getOp()>();
+
+        $i0 = interfaceinvoke $r1.<org.postgresql.copy.CopyOut: int getFieldCount()>();
+
+        return $i0;
+    }
+
+    public boolean isActive()
+    {
+        org.postgresql.copy.PGCopyInputStream r0;
+        org.postgresql.copy.CopyOut $r1, $r2;
+        boolean $z0, $z1;
+
+        r0 := @this: org.postgresql.copy.PGCopyInputStream;
+
+        $r1 = r0.<org.postgresql.copy.PGCopyInputStream: org.postgresql.copy.CopyOut op>;
+
+        if $r1 == null goto label1;
+
+        $r2 = r0.<org.postgresql.copy.PGCopyInputStream: org.postgresql.copy.CopyOut op>;
+
+        $z0 = interfaceinvoke $r2.<org.postgresql.copy.CopyOut: boolean isActive()>();
+
+        if $z0 == false goto label1;
+
+        $z1 = 1;
+
+        goto label2;
+
+     label1:
+        $z1 = 0;
+
+     label2:
+        return $z1;
+    }
+
+    public long getHandledRowCount()
+    {
+        long $l0;
+        org.postgresql.copy.PGCopyInputStream r0;
+        org.postgresql.copy.CopyOut $r1;
+
+        r0 := @this: org.postgresql.copy.PGCopyInputStream;
+
+        $r1 = specialinvoke r0.<org.postgresql.copy.PGCopyInputStream: org.postgresql.copy.CopyOut getOp()>();
+
+        $l0 = interfaceinvoke $r1.<org.postgresql.copy.CopyOut: long getHandledRowCount()>();
+
+        return $l0;
+    }
+}

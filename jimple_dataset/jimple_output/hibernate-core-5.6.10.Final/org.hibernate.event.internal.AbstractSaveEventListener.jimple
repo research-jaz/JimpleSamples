@@ -1,0 +1,805 @@
+public abstract class org.hibernate.event.internal.AbstractSaveEventListener extends org.hibernate.event.internal.AbstractReassociateEventListener implements org.hibernate.jpa.event.spi.CallbackRegistryConsumer
+{
+    private static final org.hibernate.internal.CoreMessageLogger LOG;
+    private org.hibernate.jpa.event.spi.CallbackRegistry callbackRegistry;
+
+    public void <init>()
+    {
+        org.hibernate.event.internal.AbstractSaveEventListener r0;
+
+        r0 := @this: org.hibernate.event.internal.AbstractSaveEventListener;
+
+        specialinvoke r0.<org.hibernate.event.internal.AbstractReassociateEventListener: void <init>()>();
+
+        return;
+    }
+
+    public void injectCallbackRegistry(org.hibernate.jpa.event.spi.CallbackRegistry)
+    {
+        org.hibernate.event.internal.AbstractSaveEventListener r0;
+        org.hibernate.jpa.event.spi.CallbackRegistry r1;
+
+        r0 := @this: org.hibernate.event.internal.AbstractSaveEventListener;
+
+        r1 := @parameter0: org.hibernate.jpa.event.spi.CallbackRegistry;
+
+        r0.<org.hibernate.event.internal.AbstractSaveEventListener: org.hibernate.jpa.event.spi.CallbackRegistry callbackRegistry> = r1;
+
+        return;
+    }
+
+    protected java.io.Serializable saveWithRequestedId(java.lang.Object, java.io.Serializable, java.lang.String, java.lang.Object, org.hibernate.event.spi.EventSource)
+    {
+        org.hibernate.event.internal.AbstractSaveEventListener r0;
+        org.hibernate.persister.entity.EntityPersister $r7;
+        org.hibernate.jpa.event.spi.CallbackRegistry $r2;
+        org.hibernate.event.spi.EventSource r4;
+        java.io.Serializable r3, $r8;
+        java.lang.Object r1, r6;
+        java.lang.String r5;
+
+        r0 := @this: org.hibernate.event.internal.AbstractSaveEventListener;
+
+        r1 := @parameter0: java.lang.Object;
+
+        r3 := @parameter1: java.io.Serializable;
+
+        r5 := @parameter2: java.lang.String;
+
+        r6 := @parameter3: java.lang.Object;
+
+        r4 := @parameter4: org.hibernate.event.spi.EventSource;
+
+        $r2 = r0.<org.hibernate.event.internal.AbstractSaveEventListener: org.hibernate.jpa.event.spi.CallbackRegistry callbackRegistry>;
+
+        interfaceinvoke $r2.<org.hibernate.jpa.event.spi.CallbackRegistry: void preCreate(java.lang.Object)>(r1);
+
+        $r7 = interfaceinvoke r4.<org.hibernate.event.spi.EventSource: org.hibernate.persister.entity.EntityPersister getEntityPersister(java.lang.String,java.lang.Object)>(r5, r1);
+
+        $r8 = virtualinvoke r0.<org.hibernate.event.internal.AbstractSaveEventListener: java.io.Serializable performSave(java.lang.Object,java.io.Serializable,org.hibernate.persister.entity.EntityPersister,boolean,java.lang.Object,org.hibernate.event.spi.EventSource,boolean)>(r1, r3, $r7, 0, r6, r4, 1);
+
+        return $r8;
+    }
+
+    protected java.io.Serializable saveWithGeneratedId(java.lang.Object, java.lang.String, java.lang.Object, org.hibernate.event.spi.EventSource, boolean)
+    {
+        org.hibernate.persister.entity.EntityPersister $r27;
+        org.hibernate.event.spi.EventSource r3;
+        org.hibernate.engine.spi.SessionFactoryImplementor $r12;
+        boolean $z0, $z1, z2;
+        org.hibernate.id.IdentifierGenerator $r5, $r14;
+        org.hibernate.jpa.event.spi.CallbackRegistry $r2;
+        java.io.Serializable $r6, $r7, $r10, $r18, $r19, $r28;
+        java.lang.StringBuilder $r23, $r24, $r29;
+        org.hibernate.engine.spi.SelfDirtinessTracker $r26;
+        java.lang.Throwable $r31;
+        org.hibernate.internal.CoreMessageLogger $r8, $r11;
+        org.hibernate.id.IdentifierGenerationException $r30;
+        java.lang.String r4, $r16, $r17, $r25;
+        org.hibernate.event.internal.AbstractSaveEventListener r0;
+        java.lang.Object r1, r9;
+        java.lang.Class $r15, $r22;
+        org.hibernate.type.Type $r13;
+
+        r0 := @this: org.hibernate.event.internal.AbstractSaveEventListener;
+
+        r1 := @parameter0: java.lang.Object;
+
+        r4 := @parameter1: java.lang.String;
+
+        r9 := @parameter2: java.lang.Object;
+
+        r3 := @parameter3: org.hibernate.event.spi.EventSource;
+
+        z2 := @parameter4: boolean;
+
+        $r2 = r0.<org.hibernate.event.internal.AbstractSaveEventListener: org.hibernate.jpa.event.spi.CallbackRegistry callbackRegistry>;
+
+        interfaceinvoke $r2.<org.hibernate.jpa.event.spi.CallbackRegistry: void preCreate(java.lang.Object)>(r1);
+
+        $z0 = r1 instanceof org.hibernate.engine.spi.SelfDirtinessTracker;
+
+        if $z0 == false goto label1;
+
+        $r26 = (org.hibernate.engine.spi.SelfDirtinessTracker) r1;
+
+        interfaceinvoke $r26.<org.hibernate.engine.spi.SelfDirtinessTracker: void $$_hibernate_clearDirtyAttributes()>();
+
+     label1:
+        $r27 = interfaceinvoke r3.<org.hibernate.event.spi.EventSource: org.hibernate.persister.entity.EntityPersister getEntityPersister(java.lang.String,java.lang.Object)>(r4, r1);
+
+        $r5 = interfaceinvoke $r27.<org.hibernate.persister.entity.EntityPersister: org.hibernate.id.IdentifierGenerator getIdentifierGenerator()>();
+
+        $r28 = interfaceinvoke $r5.<org.hibernate.id.IdentifierGenerator: java.io.Serializable generate(org.hibernate.engine.spi.SharedSessionContractImplementor,java.lang.Object)>(r3, r1);
+
+        if $r28 != null goto label2;
+
+        $r30 = new org.hibernate.id.IdentifierGenerationException;
+
+        $r29 = new java.lang.StringBuilder;
+
+        specialinvoke $r29.<java.lang.StringBuilder: void <init>()>();
+
+        $r23 = virtualinvoke $r29.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("null id generated for:");
+
+        $r22 = virtualinvoke r1.<java.lang.Object: java.lang.Class getClass()>();
+
+        $r24 = virtualinvoke $r23.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.Object)>($r22);
+
+        $r25 = virtualinvoke $r24.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        specialinvoke $r30.<org.hibernate.id.IdentifierGenerationException: void <init>(java.lang.String)>($r25);
+
+        $r31 = (java.lang.Throwable) $r30;
+
+        throw $r31;
+
+     label2:
+        $r6 = <org.hibernate.id.IdentifierGeneratorHelper: java.io.Serializable SHORT_CIRCUIT_INDICATOR>;
+
+        if $r28 != $r6 goto label3;
+
+        $r19 = interfaceinvoke r3.<org.hibernate.event.spi.EventSource: java.io.Serializable getIdentifier(java.lang.Object)>(r1);
+
+        return $r19;
+
+     label3:
+        $r7 = <org.hibernate.id.IdentifierGeneratorHelper: java.io.Serializable POST_INSERT_INDICATOR>;
+
+        if $r28 != $r7 goto label4;
+
+        $r18 = virtualinvoke r0.<org.hibernate.event.internal.AbstractSaveEventListener: java.io.Serializable performSave(java.lang.Object,java.io.Serializable,org.hibernate.persister.entity.EntityPersister,boolean,java.lang.Object,org.hibernate.event.spi.EventSource,boolean)>(r1, null, $r27, 1, r9, r3, z2);
+
+        return $r18;
+
+     label4:
+        $r8 = <org.hibernate.event.internal.AbstractSaveEventListener: org.hibernate.internal.CoreMessageLogger LOG>;
+
+        $z1 = interfaceinvoke $r8.<org.hibernate.internal.CoreMessageLogger: boolean isDebugEnabled()>();
+
+        if $z1 == false goto label5;
+
+        $r11 = <org.hibernate.event.internal.AbstractSaveEventListener: org.hibernate.internal.CoreMessageLogger LOG>;
+
+        $r13 = interfaceinvoke $r27.<org.hibernate.persister.entity.EntityPersister: org.hibernate.type.Type getIdentifierType()>();
+
+        $r12 = interfaceinvoke r3.<org.hibernate.event.spi.EventSource: org.hibernate.engine.spi.SessionFactoryImplementor getFactory()>();
+
+        $r17 = interfaceinvoke $r13.<org.hibernate.type.Type: java.lang.String toLoggableString(java.lang.Object,org.hibernate.engine.spi.SessionFactoryImplementor)>($r28, $r12);
+
+        $r14 = interfaceinvoke $r27.<org.hibernate.persister.entity.EntityPersister: org.hibernate.id.IdentifierGenerator getIdentifierGenerator()>();
+
+        $r15 = virtualinvoke $r14.<java.lang.Object: java.lang.Class getClass()>();
+
+        $r16 = virtualinvoke $r15.<java.lang.Class: java.lang.String getName()>();
+
+        interfaceinvoke $r11.<org.hibernate.internal.CoreMessageLogger: void debugf(java.lang.String,java.lang.Object,java.lang.Object)>("Generated identifier: %s, using strategy: %s", $r17, $r16);
+
+     label5:
+        $r10 = virtualinvoke r0.<org.hibernate.event.internal.AbstractSaveEventListener: java.io.Serializable performSave(java.lang.Object,java.io.Serializable,org.hibernate.persister.entity.EntityPersister,boolean,java.lang.Object,org.hibernate.event.spi.EventSource,boolean)>(r1, $r28, $r27, 0, r9, r3, 1);
+
+        return $r10;
+    }
+
+    protected java.io.Serializable performSave(java.lang.Object, java.io.Serializable, org.hibernate.persister.entity.EntityPersister, boolean, java.lang.Object, org.hibernate.event.spi.EventSource, boolean)
+    {
+        java.lang.Throwable $r21;
+        org.hibernate.internal.CoreMessageLogger $r0, $r16;
+        org.hibernate.persister.entity.EntityPersister r3;
+        org.hibernate.event.spi.EventSource r4;
+        org.hibernate.engine.spi.PersistenceContext r8;
+        org.hibernate.NonUniqueObjectException $r20;
+        org.hibernate.engine.spi.Status $r11, $r12;
+        java.lang.String $r14, $r18;
+        org.hibernate.engine.spi.SessionFactoryImplementor $r17;
+        boolean $z0, z1, $z2, z3;
+        org.hibernate.event.internal.AbstractSaveEventListener r1;
+        org.hibernate.engine.spi.EntityKey r19;
+        java.io.Serializable $r6, r7;
+        org.hibernate.engine.spi.EntityEntry $r10, $r15;
+        java.lang.Object r2, r5, r9;
+
+        r1 := @this: org.hibernate.event.internal.AbstractSaveEventListener;
+
+        r2 := @parameter0: java.lang.Object;
+
+        r7 := @parameter1: java.io.Serializable;
+
+        r3 := @parameter2: org.hibernate.persister.entity.EntityPersister;
+
+        z1 := @parameter3: boolean;
+
+        r5 := @parameter4: java.lang.Object;
+
+        r4 := @parameter5: org.hibernate.event.spi.EventSource;
+
+        z3 := @parameter6: boolean;
+
+        $r0 = <org.hibernate.event.internal.AbstractSaveEventListener: org.hibernate.internal.CoreMessageLogger LOG>;
+
+        $z0 = interfaceinvoke $r0.<org.hibernate.internal.CoreMessageLogger: boolean isTraceEnabled()>();
+
+        if $z0 == false goto label1;
+
+        $r16 = <org.hibernate.event.internal.AbstractSaveEventListener: org.hibernate.internal.CoreMessageLogger LOG>;
+
+        $r17 = interfaceinvoke r4.<org.hibernate.event.spi.EventSource: org.hibernate.engine.spi.SessionFactoryImplementor getFactory()>();
+
+        $r18 = staticinvoke <org.hibernate.pretty.MessageHelper: java.lang.String infoString(org.hibernate.persister.entity.EntityPersister,java.lang.Object,org.hibernate.engine.spi.SessionFactoryImplementor)>(r3, r7, $r17);
+
+        interfaceinvoke $r16.<org.hibernate.internal.CoreMessageLogger: void tracev(java.lang.String,java.lang.Object)>("Saving {0}", $r18);
+
+     label1:
+        if z1 != 0 goto label4;
+
+        r19 = interfaceinvoke r4.<org.hibernate.event.spi.EventSource: org.hibernate.engine.spi.EntityKey generateEntityKey(java.io.Serializable,org.hibernate.persister.entity.EntityPersister)>(r7, r3);
+
+        r8 = interfaceinvoke r4.<org.hibernate.event.spi.EventSource: org.hibernate.engine.spi.PersistenceContext getPersistenceContextInternal()>();
+
+        r9 = interfaceinvoke r8.<org.hibernate.engine.spi.PersistenceContext: java.lang.Object getEntity(org.hibernate.engine.spi.EntityKey)>(r19);
+
+        if r9 == null goto label3;
+
+        $r10 = interfaceinvoke r8.<org.hibernate.engine.spi.PersistenceContext: org.hibernate.engine.spi.EntityEntry getEntry(java.lang.Object)>(r9);
+
+        $r12 = interfaceinvoke $r10.<org.hibernate.engine.spi.EntityEntry: org.hibernate.engine.spi.Status getStatus()>();
+
+        $r11 = <org.hibernate.engine.spi.Status: org.hibernate.engine.spi.Status DELETED>;
+
+        if $r12 != $r11 goto label2;
+
+        $r15 = interfaceinvoke r8.<org.hibernate.engine.spi.PersistenceContext: org.hibernate.engine.spi.EntityEntry getEntry(java.lang.Object)>(r9);
+
+        interfaceinvoke r4.<org.hibernate.event.spi.EventSource: void forceFlush(org.hibernate.engine.spi.EntityEntry)>($r15);
+
+        goto label3;
+
+     label2:
+        $r20 = new org.hibernate.NonUniqueObjectException;
+
+        $r14 = interfaceinvoke r3.<org.hibernate.persister.entity.EntityPersister: java.lang.String getEntityName()>();
+
+        specialinvoke $r20.<org.hibernate.NonUniqueObjectException: void <init>(java.io.Serializable,java.lang.String)>(r7, $r14);
+
+        $r21 = (java.lang.Throwable) $r20;
+
+        throw $r21;
+
+     label3:
+        interfaceinvoke r3.<org.hibernate.persister.entity.EntityPersister: void setIdentifier(java.lang.Object,java.io.Serializable,org.hibernate.engine.spi.SharedSessionContractImplementor)>(r2, r7, r4);
+
+        goto label5;
+
+     label4:
+        r19 = null;
+
+     label5:
+        $z2 = virtualinvoke r1.<org.hibernate.event.internal.AbstractSaveEventListener: boolean invokeSaveLifecycle(java.lang.Object,org.hibernate.persister.entity.EntityPersister,org.hibernate.event.spi.EventSource)>(r2, r3, r4);
+
+        if $z2 == false goto label6;
+
+        return r7;
+
+     label6:
+        $r6 = virtualinvoke r1.<org.hibernate.event.internal.AbstractSaveEventListener: java.io.Serializable performSaveOrReplicate(java.lang.Object,org.hibernate.engine.spi.EntityKey,org.hibernate.persister.entity.EntityPersister,boolean,java.lang.Object,org.hibernate.event.spi.EventSource,boolean)>(r2, r19, r3, z1, r5, r4, z3);
+
+        return $r6;
+    }
+
+    protected boolean invokeSaveLifecycle(java.lang.Object, org.hibernate.persister.entity.EntityPersister, org.hibernate.event.spi.EventSource)
+    {
+        org.hibernate.event.internal.AbstractSaveEventListener r6;
+        org.hibernate.internal.CoreMessageLogger $r1, $r5;
+        org.hibernate.persister.entity.EntityPersister r0;
+        org.hibernate.event.spi.EventSource r3;
+        org.hibernate.classic.Lifecycle $r4;
+        java.lang.Object r2;
+        boolean $z0, $z1;
+
+        r6 := @this: org.hibernate.event.internal.AbstractSaveEventListener;
+
+        r2 := @parameter0: java.lang.Object;
+
+        r0 := @parameter1: org.hibernate.persister.entity.EntityPersister;
+
+        r3 := @parameter2: org.hibernate.event.spi.EventSource;
+
+        $z0 = interfaceinvoke r0.<org.hibernate.persister.entity.EntityPersister: boolean implementsLifecycle()>();
+
+        if $z0 == false goto label1;
+
+        $r1 = <org.hibernate.event.internal.AbstractSaveEventListener: org.hibernate.internal.CoreMessageLogger LOG>;
+
+        interfaceinvoke $r1.<org.hibernate.internal.CoreMessageLogger: void debug(java.lang.Object)>("Calling onSave()");
+
+        $r4 = (org.hibernate.classic.Lifecycle) r2;
+
+        $z1 = interfaceinvoke $r4.<org.hibernate.classic.Lifecycle: boolean onSave(org.hibernate.Session)>(r3);
+
+        if $z1 == false goto label1;
+
+        $r5 = <org.hibernate.event.internal.AbstractSaveEventListener: org.hibernate.internal.CoreMessageLogger LOG>;
+
+        interfaceinvoke $r5.<org.hibernate.internal.CoreMessageLogger: void debug(java.lang.Object)>("Insertion vetoed by onSave()");
+
+        return 1;
+
+     label1:
+        return 0;
+    }
+
+    protected java.io.Serializable performSaveOrReplicate(java.lang.Object, org.hibernate.engine.spi.EntityKey, org.hibernate.persister.entity.EntityPersister, boolean, java.lang.Object, org.hibernate.event.spi.EventSource, boolean)
+    {
+        java.lang.IllegalStateException $r11;
+        org.hibernate.persister.entity.EntityPersister r3;
+        org.hibernate.action.internal.EntityIdentityInsertAction $r10;
+        org.hibernate.event.spi.EventSource r1;
+        org.hibernate.action.internal.AbstractEntityInsertAction $r18;
+        org.hibernate.engine.spi.PersistenceContext $r21;
+        java.util.Map $r25;
+        boolean z0, z1, $z2, $z3, $z4, z5, $z6, $z7, $z8, z9, $z10, $z11;
+        java.io.Serializable $r19, r20;
+        java.lang.StringBuilder $r12, $r15, $r16;
+        java.lang.Object[] $r26;
+        org.hibernate.engine.spi.EntityEntryExtraState r7, $r8;
+        java.lang.String $r14, $r17;
+        org.hibernate.engine.spi.Status $r22;
+        org.hibernate.event.internal.AbstractSaveEventListener r4;
+        org.hibernate.LockMode $r23;
+        boolean[] $r6;
+        org.hibernate.engine.spi.EntityKey r0;
+        org.hibernate.type.Type[] $r27;
+        org.hibernate.engine.spi.EntityEntry $r24, $r28;
+        java.lang.Object r2, r5;
+        java.lang.Class $r9, $r13;
+
+        r4 := @this: org.hibernate.event.internal.AbstractSaveEventListener;
+
+        r2 := @parameter0: java.lang.Object;
+
+        r0 := @parameter1: org.hibernate.engine.spi.EntityKey;
+
+        r3 := @parameter2: org.hibernate.persister.entity.EntityPersister;
+
+        z1 := @parameter3: boolean;
+
+        r5 := @parameter4: java.lang.Object;
+
+        r1 := @parameter5: org.hibernate.event.spi.EventSource;
+
+        z5 := @parameter6: boolean;
+
+        if r0 != null goto label01;
+
+        $r19 = null;
+
+        goto label02;
+
+     label01:
+        $r19 = virtualinvoke r0.<org.hibernate.engine.spi.EntityKey: java.io.Serializable getIdentifier()>();
+
+     label02:
+        r20 = $r19;
+
+        $z6 = interfaceinvoke r1.<org.hibernate.event.spi.EventSource: boolean isTransactionInProgress()>();
+
+        if $z6 != 0 goto label03;
+
+        if z5 != 0 goto label03;
+
+        $z7 = 1;
+
+        goto label04;
+
+     label03:
+        $z7 = 0;
+
+     label04:
+        z0 = $z7;
+
+        $r21 = interfaceinvoke r1.<org.hibernate.event.spi.EventSource: org.hibernate.engine.spi.PersistenceContext getPersistenceContextInternal()>();
+
+        $r22 = <org.hibernate.engine.spi.Status: org.hibernate.engine.spi.Status SAVING>;
+
+        $r23 = <org.hibernate.LockMode: org.hibernate.LockMode WRITE>;
+
+        $r24 = interfaceinvoke $r21.<org.hibernate.engine.spi.PersistenceContext: org.hibernate.engine.spi.EntityEntry addEntry(java.lang.Object,org.hibernate.engine.spi.Status,java.lang.Object[],java.lang.Object,java.io.Serializable,java.lang.Object,org.hibernate.LockMode,boolean,org.hibernate.persister.entity.EntityPersister,boolean)>(r2, $r22, null, null, r20, null, $r23, z1, r3, 0);
+
+        virtualinvoke r4.<org.hibernate.event.internal.AbstractSaveEventListener: void cascadeBeforeSave(org.hibernate.event.spi.EventSource,org.hibernate.persister.entity.EntityPersister,java.lang.Object,java.lang.Object)>(r1, r3, r2, r5);
+
+        $r25 = virtualinvoke r4.<org.hibernate.event.internal.AbstractSaveEventListener: java.util.Map getMergeMap(java.lang.Object)>(r5);
+
+        $r26 = interfaceinvoke r3.<org.hibernate.persister.entity.EntityPersister: java.lang.Object[] getPropertyValuesToInsert(java.lang.Object,java.util.Map,org.hibernate.engine.spi.SharedSessionContractImplementor)>(r2, $r25, r1);
+
+        $r27 = interfaceinvoke r3.<org.hibernate.persister.entity.EntityPersister: org.hibernate.type.Type[] getPropertyTypes()>();
+
+        $z8 = virtualinvoke r4.<org.hibernate.event.internal.AbstractSaveEventListener: boolean substituteValuesIfNecessary(java.lang.Object,java.io.Serializable,java.lang.Object[],org.hibernate.persister.entity.EntityPersister,org.hibernate.engine.spi.SessionImplementor)>(r2, r20, $r26, r3, r1);
+
+        z9 = $z8;
+
+        $z10 = interfaceinvoke r3.<org.hibernate.persister.entity.EntityPersister: boolean hasCollections()>();
+
+        if $z10 == false goto label08;
+
+        $z4 = virtualinvoke r4.<org.hibernate.event.internal.AbstractSaveEventListener: boolean visitCollectionsBeforeSave(java.lang.Object,java.io.Serializable,java.lang.Object[],org.hibernate.type.Type[],org.hibernate.event.spi.EventSource)>(r2, r20, $r26, $r27, r1);
+
+        if $z4 != 0 goto label05;
+
+        if $z8 == false goto label06;
+
+     label05:
+        $z11 = 1;
+
+        goto label07;
+
+     label06:
+        $z11 = 0;
+
+     label07:
+        z9 = $z11;
+
+     label08:
+        if z9 == false goto label09;
+
+        interfaceinvoke r3.<org.hibernate.persister.entity.EntityPersister: void setPropertyValues(java.lang.Object,java.lang.Object[])>(r2, $r26);
+
+     label09:
+        $r6 = interfaceinvoke r3.<org.hibernate.persister.entity.EntityPersister: boolean[] getPropertyUpdateability()>();
+
+        staticinvoke <org.hibernate.type.TypeHelper: void deepCopy(java.lang.Object[],org.hibernate.type.Type[],boolean[],java.lang.Object[],org.hibernate.engine.spi.SharedSessionContractImplementor)>($r26, $r27, $r6, $r26, r1);
+
+        $r18 = specialinvoke r4.<org.hibernate.event.internal.AbstractSaveEventListener: org.hibernate.action.internal.AbstractEntityInsertAction addInsertAction(java.lang.Object[],java.io.Serializable,java.lang.Object,org.hibernate.persister.entity.EntityPersister,boolean,org.hibernate.event.spi.EventSource,boolean)>($r26, r20, r2, r3, z1, r1, z0);
+
+        virtualinvoke r4.<org.hibernate.event.internal.AbstractSaveEventListener: void cascadeAfterSave(org.hibernate.event.spi.EventSource,org.hibernate.persister.entity.EntityPersister,java.lang.Object,java.lang.Object)>(r1, r3, r2, r5);
+
+        if z1 == false goto label11;
+
+        $z2 = virtualinvoke $r18.<org.hibernate.action.internal.AbstractEntityInsertAction: boolean isEarlyInsert()>();
+
+        if $z2 == false goto label11;
+
+        $r9 = class "Lorg/hibernate/action/internal/EntityIdentityInsertAction;";
+
+        $z3 = virtualinvoke $r9.<java.lang.Class: boolean isInstance(java.lang.Object)>($r18);
+
+        if $z3 != 0 goto label10;
+
+        $r11 = new java.lang.IllegalStateException;
+
+        $r12 = new java.lang.StringBuilder;
+
+        specialinvoke $r12.<java.lang.StringBuilder: void <init>()>();
+
+        $r15 = virtualinvoke $r12.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("Insert should be using an identity column, but action is of unexpected type: ");
+
+        $r13 = virtualinvoke $r18.<java.lang.Object: java.lang.Class getClass()>();
+
+        $r14 = virtualinvoke $r13.<java.lang.Class: java.lang.String getName()>();
+
+        $r16 = virtualinvoke $r15.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r14);
+
+        $r17 = virtualinvoke $r16.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        specialinvoke $r11.<java.lang.IllegalStateException: void <init>(java.lang.String)>($r17);
+
+        throw $r11;
+
+     label10:
+        $r10 = (org.hibernate.action.internal.EntityIdentityInsertAction) $r18;
+
+        r20 = virtualinvoke $r10.<org.hibernate.action.internal.EntityIdentityInsertAction: java.io.Serializable getGeneratedId()>();
+
+        virtualinvoke $r18.<org.hibernate.action.internal.AbstractEntityInsertAction: void handleNaturalIdPostSaveNotifications(java.io.Serializable)>(r20);
+
+     label11:
+        $r28 = interfaceinvoke $r21.<org.hibernate.engine.spi.PersistenceContext: org.hibernate.engine.spi.EntityEntry getEntry(java.lang.Object)>(r2);
+
+        if $r28 == $r24 goto label12;
+
+        r7 = interfaceinvoke $r28.<org.hibernate.engine.spi.EntityEntry: org.hibernate.engine.spi.EntityEntryExtraState getExtraState(java.lang.Class)>(class "Lorg/hibernate/engine/spi/EntityEntryExtraState;");
+
+        if r7 != null goto label12;
+
+        $r8 = interfaceinvoke $r24.<org.hibernate.engine.spi.EntityEntry: org.hibernate.engine.spi.EntityEntryExtraState getExtraState(java.lang.Class)>(class "Lorg/hibernate/engine/spi/EntityEntryExtraState;");
+
+        interfaceinvoke $r28.<org.hibernate.engine.spi.EntityEntry: void addExtraState(org.hibernate.engine.spi.EntityEntryExtraState)>($r8);
+
+     label12:
+        return r20;
+    }
+
+    private org.hibernate.action.internal.AbstractEntityInsertAction addInsertAction(java.lang.Object[], java.io.Serializable, java.lang.Object, org.hibernate.persister.entity.EntityPersister, boolean, org.hibernate.event.spi.EventSource, boolean)
+    {
+        org.hibernate.event.internal.AbstractSaveEventListener r5;
+        java.lang.Object[] r0;
+        org.hibernate.persister.entity.EntityPersister r1;
+        org.hibernate.action.internal.EntityIdentityInsertAction $r8;
+        org.hibernate.event.spi.EventSource r6;
+        java.io.Serializable r3;
+        java.lang.Object r4, r10;
+        boolean z0, $z1, z2, $z3;
+        org.hibernate.action.internal.EntityInsertAction $r2;
+        org.hibernate.engine.spi.ActionQueue $r7, $r9;
+
+        r5 := @this: org.hibernate.event.internal.AbstractSaveEventListener;
+
+        r0 := @parameter0: java.lang.Object[];
+
+        r3 := @parameter1: java.io.Serializable;
+
+        r4 := @parameter2: java.lang.Object;
+
+        r1 := @parameter3: org.hibernate.persister.entity.EntityPersister;
+
+        z0 := @parameter4: boolean;
+
+        r6 := @parameter5: org.hibernate.event.spi.EventSource;
+
+        z2 := @parameter6: boolean;
+
+        if z0 == false goto label1;
+
+        $r8 = new org.hibernate.action.internal.EntityIdentityInsertAction;
+
+        $z3 = virtualinvoke r5.<org.hibernate.event.internal.AbstractSaveEventListener: boolean isVersionIncrementDisabled()>();
+
+        specialinvoke $r8.<org.hibernate.action.internal.EntityIdentityInsertAction: void <init>(java.lang.Object[],java.lang.Object,org.hibernate.persister.entity.EntityPersister,boolean,org.hibernate.engine.spi.SharedSessionContractImplementor,boolean)>(r0, r4, r1, $z3, r6, z2);
+
+        $r9 = interfaceinvoke r6.<org.hibernate.event.spi.EventSource: org.hibernate.engine.spi.ActionQueue getActionQueue()>();
+
+        virtualinvoke $r9.<org.hibernate.engine.spi.ActionQueue: void addAction(org.hibernate.action.internal.EntityIdentityInsertAction)>($r8);
+
+        return $r8;
+
+     label1:
+        r10 = staticinvoke <org.hibernate.engine.internal.Versioning: java.lang.Object getVersion(java.lang.Object[],org.hibernate.persister.entity.EntityPersister)>(r0, r1);
+
+        $r2 = new org.hibernate.action.internal.EntityInsertAction;
+
+        $z1 = virtualinvoke r5.<org.hibernate.event.internal.AbstractSaveEventListener: boolean isVersionIncrementDisabled()>();
+
+        specialinvoke $r2.<org.hibernate.action.internal.EntityInsertAction: void <init>(java.io.Serializable,java.lang.Object[],java.lang.Object,java.lang.Object,org.hibernate.persister.entity.EntityPersister,boolean,org.hibernate.engine.spi.SharedSessionContractImplementor)>(r3, r0, r4, r10, r1, $z1, r6);
+
+        $r7 = interfaceinvoke r6.<org.hibernate.event.spi.EventSource: org.hibernate.engine.spi.ActionQueue getActionQueue()>();
+
+        virtualinvoke $r7.<org.hibernate.engine.spi.ActionQueue: void addAction(org.hibernate.action.internal.EntityInsertAction)>($r2);
+
+        return $r2;
+    }
+
+    protected java.util.Map getMergeMap(java.lang.Object)
+    {
+        org.hibernate.event.internal.AbstractSaveEventListener r0;
+        java.lang.Object r1;
+
+        r0 := @this: org.hibernate.event.internal.AbstractSaveEventListener;
+
+        r1 := @parameter0: java.lang.Object;
+
+        return null;
+    }
+
+    protected boolean isVersionIncrementDisabled()
+    {
+        org.hibernate.event.internal.AbstractSaveEventListener r0;
+
+        r0 := @this: org.hibernate.event.internal.AbstractSaveEventListener;
+
+        return 0;
+    }
+
+    protected boolean visitCollectionsBeforeSave(java.lang.Object, java.io.Serializable, java.lang.Object[], org.hibernate.type.Type[], org.hibernate.event.spi.EventSource)
+    {
+        org.hibernate.event.internal.AbstractSaveEventListener r6;
+        java.lang.Object[] r4;
+        org.hibernate.event.spi.EventSource r3;
+        org.hibernate.type.Type[] r5;
+        java.io.Serializable r2;
+        java.lang.Object r1;
+        org.hibernate.event.internal.WrapVisitor $r0;
+        boolean $z0;
+
+        r6 := @this: org.hibernate.event.internal.AbstractSaveEventListener;
+
+        r1 := @parameter0: java.lang.Object;
+
+        r2 := @parameter1: java.io.Serializable;
+
+        r4 := @parameter2: java.lang.Object[];
+
+        r5 := @parameter3: org.hibernate.type.Type[];
+
+        r3 := @parameter4: org.hibernate.event.spi.EventSource;
+
+        $r0 = new org.hibernate.event.internal.WrapVisitor;
+
+        specialinvoke $r0.<org.hibernate.event.internal.WrapVisitor: void <init>(java.lang.Object,java.io.Serializable,org.hibernate.event.spi.EventSource)>(r1, r2, r3);
+
+        virtualinvoke $r0.<org.hibernate.event.internal.WrapVisitor: void processEntityPropertyValues(java.lang.Object[],org.hibernate.type.Type[])>(r4, r5);
+
+        $z0 = virtualinvoke $r0.<org.hibernate.event.internal.WrapVisitor: boolean isSubstitutionRequired()>();
+
+        return $z0;
+    }
+
+    protected boolean substituteValuesIfNecessary(java.lang.Object, java.io.Serializable, java.lang.Object[], org.hibernate.persister.entity.EntityPersister, org.hibernate.engine.spi.SessionImplementor)
+    {
+        org.hibernate.event.internal.AbstractSaveEventListener r9;
+        java.lang.Object[] r3;
+        org.hibernate.persister.entity.EntityPersister r4;
+        org.hibernate.Interceptor $r7;
+        java.lang.String[] $r6;
+        org.hibernate.type.Type[] $r5;
+        java.io.Serializable r2;
+        org.hibernate.type.VersionType $r8;
+        int $i0;
+        java.lang.Object r1;
+        org.hibernate.engine.spi.SessionImplementor r0;
+        boolean $z0, $z1, z2, $z3;
+
+        r9 := @this: org.hibernate.event.internal.AbstractSaveEventListener;
+
+        r1 := @parameter0: java.lang.Object;
+
+        r2 := @parameter1: java.io.Serializable;
+
+        r3 := @parameter2: java.lang.Object[];
+
+        r4 := @parameter3: org.hibernate.persister.entity.EntityPersister;
+
+        r0 := @parameter4: org.hibernate.engine.spi.SessionImplementor;
+
+        $r7 = interfaceinvoke r0.<org.hibernate.engine.spi.SessionImplementor: org.hibernate.Interceptor getInterceptor()>();
+
+        $r6 = interfaceinvoke r4.<org.hibernate.persister.entity.EntityPersister: java.lang.String[] getPropertyNames()>();
+
+        $r5 = interfaceinvoke r4.<org.hibernate.persister.entity.EntityPersister: org.hibernate.type.Type[] getPropertyTypes()>();
+
+        z2 = interfaceinvoke $r7.<org.hibernate.Interceptor: boolean onSave(java.lang.Object,java.io.Serializable,java.lang.Object[],java.lang.String[],org.hibernate.type.Type[])>(r1, r2, r3, $r6, $r5);
+
+        $z0 = interfaceinvoke r4.<org.hibernate.persister.entity.EntityPersister: boolean isVersioned()>();
+
+        if $z0 == false goto label4;
+
+        $i0 = interfaceinvoke r4.<org.hibernate.persister.entity.EntityPersister: int getVersionProperty()>();
+
+        $r8 = interfaceinvoke r4.<org.hibernate.persister.entity.EntityPersister: org.hibernate.type.VersionType getVersionType()>();
+
+        $z1 = staticinvoke <org.hibernate.engine.internal.Versioning: boolean seedVersion(java.lang.Object[],int,org.hibernate.type.VersionType,org.hibernate.engine.spi.SharedSessionContractImplementor)>(r3, $i0, $r8, r0);
+
+        if $z1 != 0 goto label1;
+
+        if z2 == false goto label2;
+
+     label1:
+        $z3 = 1;
+
+        goto label3;
+
+     label2:
+        $z3 = 0;
+
+     label3:
+        z2 = $z3;
+
+     label4:
+        return z2;
+    }
+
+    protected void cascadeBeforeSave(org.hibernate.event.spi.EventSource, org.hibernate.persister.entity.EntityPersister, java.lang.Object, java.lang.Object)
+    {
+        org.hibernate.event.internal.AbstractSaveEventListener r2;
+        java.lang.Throwable $r8;
+        org.hibernate.persister.entity.EntityPersister r3;
+        org.hibernate.event.spi.EventSource r0;
+        org.hibernate.engine.spi.CascadingAction $r7;
+        org.hibernate.engine.spi.PersistenceContext r1;
+        java.lang.Object r4, r5;
+        org.hibernate.engine.internal.CascadePoint $r6;
+
+        r2 := @this: org.hibernate.event.internal.AbstractSaveEventListener;
+
+        r0 := @parameter0: org.hibernate.event.spi.EventSource;
+
+        r3 := @parameter1: org.hibernate.persister.entity.EntityPersister;
+
+        r4 := @parameter2: java.lang.Object;
+
+        r5 := @parameter3: java.lang.Object;
+
+        r1 = interfaceinvoke r0.<org.hibernate.event.spi.EventSource: org.hibernate.engine.spi.PersistenceContext getPersistenceContextInternal()>();
+
+        interfaceinvoke r1.<org.hibernate.engine.spi.PersistenceContext: int incrementCascadeLevel()>();
+
+     label1:
+        $r7 = virtualinvoke r2.<org.hibernate.event.internal.AbstractSaveEventListener: org.hibernate.engine.spi.CascadingAction getCascadeAction()>();
+
+        $r6 = <org.hibernate.engine.internal.CascadePoint: org.hibernate.engine.internal.CascadePoint BEFORE_INSERT_AFTER_DELETE>;
+
+        staticinvoke <org.hibernate.engine.internal.Cascade: void cascade(org.hibernate.engine.spi.CascadingAction,org.hibernate.engine.internal.CascadePoint,org.hibernate.event.spi.EventSource,org.hibernate.persister.entity.EntityPersister,java.lang.Object,java.lang.Object)>($r7, $r6, r0, r3, r4, r5);
+
+     label2:
+        interfaceinvoke r1.<org.hibernate.engine.spi.PersistenceContext: int decrementCascadeLevel()>();
+
+        goto label5;
+
+     label3:
+        $r8 := @caughtexception;
+
+     label4:
+        interfaceinvoke r1.<org.hibernate.engine.spi.PersistenceContext: int decrementCascadeLevel()>();
+
+        throw $r8;
+
+     label5:
+        return;
+
+        catch java.lang.Throwable from label1 to label2 with label3;
+        catch java.lang.Throwable from label3 to label4 with label3;
+    }
+
+    protected void cascadeAfterSave(org.hibernate.event.spi.EventSource, org.hibernate.persister.entity.EntityPersister, java.lang.Object, java.lang.Object)
+    {
+        org.hibernate.event.internal.AbstractSaveEventListener r2;
+        java.lang.Throwable $r8;
+        org.hibernate.persister.entity.EntityPersister r3;
+        org.hibernate.event.spi.EventSource r0;
+        org.hibernate.engine.spi.CascadingAction $r7;
+        org.hibernate.engine.spi.PersistenceContext r1;
+        java.lang.Object r4, r5;
+        org.hibernate.engine.internal.CascadePoint $r6;
+
+        r2 := @this: org.hibernate.event.internal.AbstractSaveEventListener;
+
+        r0 := @parameter0: org.hibernate.event.spi.EventSource;
+
+        r3 := @parameter1: org.hibernate.persister.entity.EntityPersister;
+
+        r4 := @parameter2: java.lang.Object;
+
+        r5 := @parameter3: java.lang.Object;
+
+        r1 = interfaceinvoke r0.<org.hibernate.event.spi.EventSource: org.hibernate.engine.spi.PersistenceContext getPersistenceContextInternal()>();
+
+        interfaceinvoke r1.<org.hibernate.engine.spi.PersistenceContext: int incrementCascadeLevel()>();
+
+     label1:
+        $r7 = virtualinvoke r2.<org.hibernate.event.internal.AbstractSaveEventListener: org.hibernate.engine.spi.CascadingAction getCascadeAction()>();
+
+        $r6 = <org.hibernate.engine.internal.CascadePoint: org.hibernate.engine.internal.CascadePoint AFTER_INSERT_BEFORE_DELETE>;
+
+        staticinvoke <org.hibernate.engine.internal.Cascade: void cascade(org.hibernate.engine.spi.CascadingAction,org.hibernate.engine.internal.CascadePoint,org.hibernate.event.spi.EventSource,org.hibernate.persister.entity.EntityPersister,java.lang.Object,java.lang.Object)>($r7, $r6, r0, r3, r4, r5);
+
+     label2:
+        interfaceinvoke r1.<org.hibernate.engine.spi.PersistenceContext: int decrementCascadeLevel()>();
+
+        goto label5;
+
+     label3:
+        $r8 := @caughtexception;
+
+     label4:
+        interfaceinvoke r1.<org.hibernate.engine.spi.PersistenceContext: int decrementCascadeLevel()>();
+
+        throw $r8;
+
+     label5:
+        return;
+
+        catch java.lang.Throwable from label1 to label2 with label3;
+        catch java.lang.Throwable from label3 to label4 with label3;
+    }
+
+    protected abstract org.hibernate.engine.spi.CascadingAction getCascadeAction();
+
+    static void <clinit>()
+    {
+        org.hibernate.internal.CoreMessageLogger $r0;
+
+        $r0 = staticinvoke <org.hibernate.internal.CoreLogging: org.hibernate.internal.CoreMessageLogger messageLogger(java.lang.Class)>(class "Lorg/hibernate/event/internal/AbstractSaveEventListener;");
+
+        <org.hibernate.event.internal.AbstractSaveEventListener: org.hibernate.internal.CoreMessageLogger LOG> = $r0;
+
+        return;
+    }
+}

@@ -1,0 +1,448 @@
+class org.apache.http.impl.execchain.ConnectionHolder extends java.lang.Object implements org.apache.http.conn.ConnectionReleaseTrigger, org.apache.http.concurrent.Cancellable, java.io.Closeable
+{
+    private final org.apache.commons.logging.Log log;
+    private final org.apache.http.conn.HttpClientConnectionManager manager;
+    private final org.apache.http.HttpClientConnection managedConn;
+    private final java.util.concurrent.atomic.AtomicBoolean released;
+    private volatile boolean reusable;
+    private volatile java.lang.Object state;
+    private volatile long validDuration;
+    private volatile java.util.concurrent.TimeUnit timeUnit;
+
+    public void <init>(org.apache.commons.logging.Log, org.apache.http.conn.HttpClientConnectionManager, org.apache.http.HttpClientConnection)
+    {
+        org.apache.http.HttpClientConnection r3;
+        java.util.concurrent.atomic.AtomicBoolean $r4;
+        org.apache.commons.logging.Log r1;
+        org.apache.http.conn.HttpClientConnectionManager r2;
+        org.apache.http.impl.execchain.ConnectionHolder r0;
+
+        r0 := @this: org.apache.http.impl.execchain.ConnectionHolder;
+
+        r1 := @parameter0: org.apache.commons.logging.Log;
+
+        r2 := @parameter1: org.apache.http.conn.HttpClientConnectionManager;
+
+        r3 := @parameter2: org.apache.http.HttpClientConnection;
+
+        specialinvoke r0.<java.lang.Object: void <init>()>();
+
+        r0.<org.apache.http.impl.execchain.ConnectionHolder: org.apache.commons.logging.Log log> = r1;
+
+        r0.<org.apache.http.impl.execchain.ConnectionHolder: org.apache.http.conn.HttpClientConnectionManager manager> = r2;
+
+        r0.<org.apache.http.impl.execchain.ConnectionHolder: org.apache.http.HttpClientConnection managedConn> = r3;
+
+        $r4 = new java.util.concurrent.atomic.AtomicBoolean;
+
+        specialinvoke $r4.<java.util.concurrent.atomic.AtomicBoolean: void <init>(boolean)>(0);
+
+        r0.<org.apache.http.impl.execchain.ConnectionHolder: java.util.concurrent.atomic.AtomicBoolean released> = $r4;
+
+        return;
+    }
+
+    public boolean isReusable()
+    {
+        org.apache.http.impl.execchain.ConnectionHolder r0;
+        boolean $z0;
+
+        r0 := @this: org.apache.http.impl.execchain.ConnectionHolder;
+
+        $z0 = r0.<org.apache.http.impl.execchain.ConnectionHolder: boolean reusable>;
+
+        return $z0;
+    }
+
+    public void markReusable()
+    {
+        org.apache.http.impl.execchain.ConnectionHolder r0;
+
+        r0 := @this: org.apache.http.impl.execchain.ConnectionHolder;
+
+        r0.<org.apache.http.impl.execchain.ConnectionHolder: boolean reusable> = 1;
+
+        return;
+    }
+
+    public void markNonReusable()
+    {
+        org.apache.http.impl.execchain.ConnectionHolder r0;
+
+        r0 := @this: org.apache.http.impl.execchain.ConnectionHolder;
+
+        r0.<org.apache.http.impl.execchain.ConnectionHolder: boolean reusable> = 0;
+
+        return;
+    }
+
+    public void setState(java.lang.Object)
+    {
+        java.lang.Object r1;
+        org.apache.http.impl.execchain.ConnectionHolder r0;
+
+        r0 := @this: org.apache.http.impl.execchain.ConnectionHolder;
+
+        r1 := @parameter0: java.lang.Object;
+
+        r0.<org.apache.http.impl.execchain.ConnectionHolder: java.lang.Object state> = r1;
+
+        return;
+    }
+
+    public void setValidFor(long, java.util.concurrent.TimeUnit)
+    {
+        java.util.concurrent.TimeUnit r2;
+        java.lang.Throwable $r3;
+        org.apache.http.HttpClientConnection $r1;
+        long l0;
+        org.apache.http.impl.execchain.ConnectionHolder r0;
+
+        r0 := @this: org.apache.http.impl.execchain.ConnectionHolder;
+
+        l0 := @parameter0: long;
+
+        r2 := @parameter1: java.util.concurrent.TimeUnit;
+
+        $r1 = r0.<org.apache.http.impl.execchain.ConnectionHolder: org.apache.http.HttpClientConnection managedConn>;
+
+        entermonitor $r1;
+
+     label1:
+        r0.<org.apache.http.impl.execchain.ConnectionHolder: long validDuration> = l0;
+
+        r0.<org.apache.http.impl.execchain.ConnectionHolder: java.util.concurrent.TimeUnit timeUnit> = r2;
+
+        exitmonitor $r1;
+
+     label2:
+        goto label5;
+
+     label3:
+        $r3 := @caughtexception;
+
+        exitmonitor $r1;
+
+     label4:
+        throw $r3;
+
+     label5:
+        return;
+
+        catch java.lang.Throwable from label1 to label2 with label3;
+        catch java.lang.Throwable from label3 to label4 with label3;
+    }
+
+    private void releaseConnection(boolean)
+    {
+        java.lang.Throwable $r12, $r13;
+        java.util.concurrent.atomic.AtomicBoolean $r1;
+        long $l0;
+        java.lang.String $r23;
+        boolean $z0, z1, $z2;
+        org.apache.http.HttpClientConnection $r2, $r3, $r6, $r10, $r15, $r20;
+        java.io.IOException $r17;
+        org.apache.http.conn.HttpClientConnectionManager $r7, $r11, $r16, $r21;
+        java.util.concurrent.TimeUnit $r5, $r8, $r14, $r19;
+        org.apache.commons.logging.Log $r4, $r18, $r22;
+        java.lang.Object $r9;
+        org.apache.http.impl.execchain.ConnectionHolder r0;
+
+        r0 := @this: org.apache.http.impl.execchain.ConnectionHolder;
+
+        z1 := @parameter0: boolean;
+
+        $r1 = r0.<org.apache.http.impl.execchain.ConnectionHolder: java.util.concurrent.atomic.AtomicBoolean released>;
+
+        $z0 = virtualinvoke $r1.<java.util.concurrent.atomic.AtomicBoolean: boolean compareAndSet(boolean,boolean)>(0, 1);
+
+        if $z0 == false goto label12;
+
+        $r2 = r0.<org.apache.http.impl.execchain.ConnectionHolder: org.apache.http.HttpClientConnection managedConn>;
+
+        entermonitor $r2;
+
+     label01:
+        if z1 == false goto label02;
+
+        $r11 = r0.<org.apache.http.impl.execchain.ConnectionHolder: org.apache.http.conn.HttpClientConnectionManager manager>;
+
+        $r10 = r0.<org.apache.http.impl.execchain.ConnectionHolder: org.apache.http.HttpClientConnection managedConn>;
+
+        $r9 = r0.<org.apache.http.impl.execchain.ConnectionHolder: java.lang.Object state>;
+
+        $l0 = r0.<org.apache.http.impl.execchain.ConnectionHolder: long validDuration>;
+
+        $r8 = r0.<org.apache.http.impl.execchain.ConnectionHolder: java.util.concurrent.TimeUnit timeUnit>;
+
+        interfaceinvoke $r11.<org.apache.http.conn.HttpClientConnectionManager: void releaseConnection(org.apache.http.HttpClientConnection,java.lang.Object,long,java.util.concurrent.TimeUnit)>($r10, $r9, $l0, $r8);
+
+        goto label08;
+
+     label02:
+        $r3 = r0.<org.apache.http.impl.execchain.ConnectionHolder: org.apache.http.HttpClientConnection managedConn>;
+
+        interfaceinvoke $r3.<org.apache.http.HttpClientConnection: void close()>();
+
+        $r4 = r0.<org.apache.http.impl.execchain.ConnectionHolder: org.apache.commons.logging.Log log>;
+
+        interfaceinvoke $r4.<org.apache.commons.logging.Log: void debug(java.lang.Object)>("Connection discarded");
+
+     label03:
+        $r7 = r0.<org.apache.http.impl.execchain.ConnectionHolder: org.apache.http.conn.HttpClientConnectionManager manager>;
+
+        $r6 = r0.<org.apache.http.impl.execchain.ConnectionHolder: org.apache.http.HttpClientConnection managedConn>;
+
+        $r5 = <java.util.concurrent.TimeUnit: java.util.concurrent.TimeUnit MILLISECONDS>;
+
+        interfaceinvoke $r7.<org.apache.http.conn.HttpClientConnectionManager: void releaseConnection(org.apache.http.HttpClientConnection,java.lang.Object,long,java.util.concurrent.TimeUnit)>($r6, null, 0L, $r5);
+
+        goto label08;
+
+     label04:
+        $r17 := @caughtexception;
+
+        $r18 = r0.<org.apache.http.impl.execchain.ConnectionHolder: org.apache.commons.logging.Log log>;
+
+        $z2 = interfaceinvoke $r18.<org.apache.commons.logging.Log: boolean isDebugEnabled()>();
+
+        if $z2 == false goto label05;
+
+        $r22 = r0.<org.apache.http.impl.execchain.ConnectionHolder: org.apache.commons.logging.Log log>;
+
+        $r23 = virtualinvoke $r17.<java.io.IOException: java.lang.String getMessage()>();
+
+        interfaceinvoke $r22.<org.apache.commons.logging.Log: void debug(java.lang.Object,java.lang.Throwable)>($r23, $r17);
+
+     label05:
+        $r21 = r0.<org.apache.http.impl.execchain.ConnectionHolder: org.apache.http.conn.HttpClientConnectionManager manager>;
+
+        $r20 = r0.<org.apache.http.impl.execchain.ConnectionHolder: org.apache.http.HttpClientConnection managedConn>;
+
+        $r19 = <java.util.concurrent.TimeUnit: java.util.concurrent.TimeUnit MILLISECONDS>;
+
+        interfaceinvoke $r21.<org.apache.http.conn.HttpClientConnectionManager: void releaseConnection(org.apache.http.HttpClientConnection,java.lang.Object,long,java.util.concurrent.TimeUnit)>($r20, null, 0L, $r19);
+
+        goto label08;
+
+     label06:
+        $r13 := @caughtexception;
+
+     label07:
+        $r16 = r0.<org.apache.http.impl.execchain.ConnectionHolder: org.apache.http.conn.HttpClientConnectionManager manager>;
+
+        $r15 = r0.<org.apache.http.impl.execchain.ConnectionHolder: org.apache.http.HttpClientConnection managedConn>;
+
+        $r14 = <java.util.concurrent.TimeUnit: java.util.concurrent.TimeUnit MILLISECONDS>;
+
+        interfaceinvoke $r16.<org.apache.http.conn.HttpClientConnectionManager: void releaseConnection(org.apache.http.HttpClientConnection,java.lang.Object,long,java.util.concurrent.TimeUnit)>($r15, null, 0L, $r14);
+
+        throw $r13;
+
+     label08:
+        exitmonitor $r2;
+
+     label09:
+        goto label12;
+
+     label10:
+        $r12 := @caughtexception;
+
+        exitmonitor $r2;
+
+     label11:
+        throw $r12;
+
+     label12:
+        return;
+
+        catch java.io.IOException from label02 to label03 with label04;
+        catch java.lang.Throwable from label02 to label03 with label06;
+        catch java.lang.Throwable from label04 to label05 with label06;
+        catch java.lang.Throwable from label06 to label07 with label06;
+        catch java.lang.Throwable from label01 to label09 with label10;
+        catch java.lang.Throwable from label10 to label11 with label10;
+    }
+
+    public void releaseConnection()
+    {
+        org.apache.http.impl.execchain.ConnectionHolder r0;
+        boolean $z0;
+
+        r0 := @this: org.apache.http.impl.execchain.ConnectionHolder;
+
+        $z0 = r0.<org.apache.http.impl.execchain.ConnectionHolder: boolean reusable>;
+
+        specialinvoke r0.<org.apache.http.impl.execchain.ConnectionHolder: void releaseConnection(boolean)>($z0);
+
+        return;
+    }
+
+    public void abortConnection()
+    {
+        java.lang.Throwable $r8, $r9;
+        java.util.concurrent.atomic.AtomicBoolean $r1;
+        java.lang.String $r19;
+        boolean $z0, $z1;
+        org.apache.http.HttpClientConnection $r2, $r3, $r6, $r11, $r16;
+        java.io.IOException $r13;
+        org.apache.http.conn.HttpClientConnectionManager $r7, $r12, $r17;
+        java.util.concurrent.TimeUnit $r5, $r10, $r15;
+        org.apache.commons.logging.Log $r4, $r14, $r18;
+        org.apache.http.impl.execchain.ConnectionHolder r0;
+
+        r0 := @this: org.apache.http.impl.execchain.ConnectionHolder;
+
+        $r1 = r0.<org.apache.http.impl.execchain.ConnectionHolder: java.util.concurrent.atomic.AtomicBoolean released>;
+
+        $z0 = virtualinvoke $r1.<java.util.concurrent.atomic.AtomicBoolean: boolean compareAndSet(boolean,boolean)>(0, 1);
+
+        if $z0 == false goto label11;
+
+        $r2 = r0.<org.apache.http.impl.execchain.ConnectionHolder: org.apache.http.HttpClientConnection managedConn>;
+
+        entermonitor $r2;
+
+     label01:
+        $r3 = r0.<org.apache.http.impl.execchain.ConnectionHolder: org.apache.http.HttpClientConnection managedConn>;
+
+        interfaceinvoke $r3.<org.apache.http.HttpClientConnection: void shutdown()>();
+
+        $r4 = r0.<org.apache.http.impl.execchain.ConnectionHolder: org.apache.commons.logging.Log log>;
+
+        interfaceinvoke $r4.<org.apache.commons.logging.Log: void debug(java.lang.Object)>("Connection discarded");
+
+     label02:
+        $r7 = r0.<org.apache.http.impl.execchain.ConnectionHolder: org.apache.http.conn.HttpClientConnectionManager manager>;
+
+        $r6 = r0.<org.apache.http.impl.execchain.ConnectionHolder: org.apache.http.HttpClientConnection managedConn>;
+
+        $r5 = <java.util.concurrent.TimeUnit: java.util.concurrent.TimeUnit MILLISECONDS>;
+
+        interfaceinvoke $r7.<org.apache.http.conn.HttpClientConnectionManager: void releaseConnection(org.apache.http.HttpClientConnection,java.lang.Object,long,java.util.concurrent.TimeUnit)>($r6, null, 0L, $r5);
+
+        goto label07;
+
+     label03:
+        $r13 := @caughtexception;
+
+        $r14 = r0.<org.apache.http.impl.execchain.ConnectionHolder: org.apache.commons.logging.Log log>;
+
+        $z1 = interfaceinvoke $r14.<org.apache.commons.logging.Log: boolean isDebugEnabled()>();
+
+        if $z1 == false goto label04;
+
+        $r18 = r0.<org.apache.http.impl.execchain.ConnectionHolder: org.apache.commons.logging.Log log>;
+
+        $r19 = virtualinvoke $r13.<java.io.IOException: java.lang.String getMessage()>();
+
+        interfaceinvoke $r18.<org.apache.commons.logging.Log: void debug(java.lang.Object,java.lang.Throwable)>($r19, $r13);
+
+     label04:
+        $r17 = r0.<org.apache.http.impl.execchain.ConnectionHolder: org.apache.http.conn.HttpClientConnectionManager manager>;
+
+        $r16 = r0.<org.apache.http.impl.execchain.ConnectionHolder: org.apache.http.HttpClientConnection managedConn>;
+
+        $r15 = <java.util.concurrent.TimeUnit: java.util.concurrent.TimeUnit MILLISECONDS>;
+
+        interfaceinvoke $r17.<org.apache.http.conn.HttpClientConnectionManager: void releaseConnection(org.apache.http.HttpClientConnection,java.lang.Object,long,java.util.concurrent.TimeUnit)>($r16, null, 0L, $r15);
+
+        goto label07;
+
+     label05:
+        $r9 := @caughtexception;
+
+     label06:
+        $r12 = r0.<org.apache.http.impl.execchain.ConnectionHolder: org.apache.http.conn.HttpClientConnectionManager manager>;
+
+        $r11 = r0.<org.apache.http.impl.execchain.ConnectionHolder: org.apache.http.HttpClientConnection managedConn>;
+
+        $r10 = <java.util.concurrent.TimeUnit: java.util.concurrent.TimeUnit MILLISECONDS>;
+
+        interfaceinvoke $r12.<org.apache.http.conn.HttpClientConnectionManager: void releaseConnection(org.apache.http.HttpClientConnection,java.lang.Object,long,java.util.concurrent.TimeUnit)>($r11, null, 0L, $r10);
+
+        throw $r9;
+
+     label07:
+        exitmonitor $r2;
+
+     label08:
+        goto label11;
+
+     label09:
+        $r8 := @caughtexception;
+
+        exitmonitor $r2;
+
+     label10:
+        throw $r8;
+
+     label11:
+        return;
+
+        catch java.io.IOException from label01 to label02 with label03;
+        catch java.lang.Throwable from label01 to label02 with label05;
+        catch java.lang.Throwable from label03 to label04 with label05;
+        catch java.lang.Throwable from label05 to label06 with label05;
+        catch java.lang.Throwable from label01 to label08 with label09;
+        catch java.lang.Throwable from label09 to label10 with label09;
+    }
+
+    public boolean cancel()
+    {
+        java.util.concurrent.atomic.AtomicBoolean $r1;
+        org.apache.commons.logging.Log $r2;
+        org.apache.http.impl.execchain.ConnectionHolder r0;
+        boolean z0, $z1;
+
+        r0 := @this: org.apache.http.impl.execchain.ConnectionHolder;
+
+        $r1 = r0.<org.apache.http.impl.execchain.ConnectionHolder: java.util.concurrent.atomic.AtomicBoolean released>;
+
+        z0 = virtualinvoke $r1.<java.util.concurrent.atomic.AtomicBoolean: boolean get()>();
+
+        $r2 = r0.<org.apache.http.impl.execchain.ConnectionHolder: org.apache.commons.logging.Log log>;
+
+        interfaceinvoke $r2.<org.apache.commons.logging.Log: void debug(java.lang.Object)>("Cancelling request execution");
+
+        virtualinvoke r0.<org.apache.http.impl.execchain.ConnectionHolder: void abortConnection()>();
+
+        if z0 != 0 goto label1;
+
+        $z1 = 1;
+
+        goto label2;
+
+     label1:
+        $z1 = 0;
+
+     label2:
+        return $z1;
+    }
+
+    public boolean isReleased()
+    {
+        java.util.concurrent.atomic.AtomicBoolean $r1;
+        org.apache.http.impl.execchain.ConnectionHolder r0;
+        boolean $z0;
+
+        r0 := @this: org.apache.http.impl.execchain.ConnectionHolder;
+
+        $r1 = r0.<org.apache.http.impl.execchain.ConnectionHolder: java.util.concurrent.atomic.AtomicBoolean released>;
+
+        $z0 = virtualinvoke $r1.<java.util.concurrent.atomic.AtomicBoolean: boolean get()>();
+
+        return $z0;
+    }
+
+    public void close() throws java.io.IOException
+    {
+        org.apache.http.impl.execchain.ConnectionHolder r0;
+
+        r0 := @this: org.apache.http.impl.execchain.ConnectionHolder;
+
+        specialinvoke r0.<org.apache.http.impl.execchain.ConnectionHolder: void releaseConnection(boolean)>(0);
+
+        return;
+    }
+}

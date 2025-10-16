@@ -1,0 +1,867 @@
+public class org.h2.message.TraceSystem extends java.lang.Object implements org.h2.message.TraceWriter
+{
+    public static final int PARENT;
+    public static final int OFF;
+    public static final int ERROR;
+    public static final int INFO;
+    public static final int DEBUG;
+    public static final int ADAPTER;
+    public static final int DEFAULT_TRACE_LEVEL_SYSTEM_OUT;
+    public static final int DEFAULT_TRACE_LEVEL_FILE;
+    private static final int DEFAULT_MAX_FILE_SIZE;
+    private static final int CHECK_SIZE_EACH_WRITES;
+    private int levelSystemOut;
+    private int levelFile;
+    private int levelMax;
+    private int maxFileSize;
+    private java.lang.String fileName;
+    private final java.util.concurrent.atomic.AtomicReferenceArray traces;
+    private java.text.SimpleDateFormat dateFormat;
+    private java.io.Writer fileWriter;
+    private java.io.PrintWriter printWriter;
+    private int checkSize;
+    private boolean closed;
+    private boolean writingErrorLogged;
+    private org.h2.message.TraceWriter writer;
+    private java.io.PrintStream sysOut;
+
+    public void <init>(java.lang.String)
+    {
+        org.h2.message.TraceSystem r0;
+        java.io.PrintStream $r3;
+        int $i0, $i2;
+        java.lang.String[] $r2;
+        java.lang.String r4;
+        java.util.concurrent.atomic.AtomicReferenceArray $r5;
+
+        r0 := @this: org.h2.message.TraceSystem;
+
+        r4 := @parameter0: java.lang.String;
+
+        specialinvoke r0.<java.lang.Object: void <init>()>();
+
+        r0.<org.h2.message.TraceSystem: int levelSystemOut> = 0;
+
+        r0.<org.h2.message.TraceSystem: int levelFile> = 1;
+
+        r0.<org.h2.message.TraceSystem: int maxFileSize> = 67108864;
+
+        $r5 = new java.util.concurrent.atomic.AtomicReferenceArray;
+
+        $r2 = <org.h2.message.Trace: java.lang.String[] MODULE_NAMES>;
+
+        $i0 = lengthof $r2;
+
+        specialinvoke $r5.<java.util.concurrent.atomic.AtomicReferenceArray: void <init>(int)>($i0);
+
+        r0.<org.h2.message.TraceSystem: java.util.concurrent.atomic.AtomicReferenceArray traces> = $r5;
+
+        $i2 = (int) -1;
+
+        r0.<org.h2.message.TraceSystem: int checkSize> = $i2;
+
+        r0.<org.h2.message.TraceSystem: org.h2.message.TraceWriter writer> = r0;
+
+        $r3 = <java.lang.System: java.io.PrintStream out>;
+
+        r0.<org.h2.message.TraceSystem: java.io.PrintStream sysOut> = $r3;
+
+        r0.<org.h2.message.TraceSystem: java.lang.String fileName> = r4;
+
+        specialinvoke r0.<org.h2.message.TraceSystem: void updateLevel()>();
+
+        return;
+    }
+
+    private void updateLevel()
+    {
+        org.h2.message.TraceSystem r0;
+        int $i0, $i1, $i2;
+
+        r0 := @this: org.h2.message.TraceSystem;
+
+        $i1 = r0.<org.h2.message.TraceSystem: int levelSystemOut>;
+
+        $i0 = r0.<org.h2.message.TraceSystem: int levelFile>;
+
+        $i2 = staticinvoke <java.lang.Math: int max(int,int)>($i1, $i0);
+
+        r0.<org.h2.message.TraceSystem: int levelMax> = $i2;
+
+        return;
+    }
+
+    public void setSysOut(java.io.PrintStream)
+    {
+        org.h2.message.TraceSystem r0;
+        java.io.PrintStream r1;
+
+        r0 := @this: org.h2.message.TraceSystem;
+
+        r1 := @parameter0: java.io.PrintStream;
+
+        r0.<org.h2.message.TraceSystem: java.io.PrintStream sysOut> = r1;
+
+        return;
+    }
+
+    public org.h2.message.Trace getTrace(int)
+    {
+        org.h2.message.TraceSystem r0;
+        org.h2.message.Trace $r3, r8;
+        org.h2.message.TraceWriter $r4;
+        java.util.concurrent.atomic.AtomicReferenceArray $r1, $r5, $r6;
+        int i0;
+        java.lang.Object $r2, $r7;
+        boolean $z0;
+
+        r0 := @this: org.h2.message.TraceSystem;
+
+        i0 := @parameter0: int;
+
+        $r1 = r0.<org.h2.message.TraceSystem: java.util.concurrent.atomic.AtomicReferenceArray traces>;
+
+        $r2 = virtualinvoke $r1.<java.util.concurrent.atomic.AtomicReferenceArray: java.lang.Object get(int)>(i0);
+
+        r8 = (org.h2.message.Trace) $r2;
+
+        if r8 != null goto label1;
+
+        $r3 = new org.h2.message.Trace;
+
+        $r4 = r0.<org.h2.message.TraceSystem: org.h2.message.TraceWriter writer>;
+
+        specialinvoke $r3.<org.h2.message.Trace: void <init>(org.h2.message.TraceWriter,int)>($r4, i0);
+
+        r8 = $r3;
+
+        $r5 = r0.<org.h2.message.TraceSystem: java.util.concurrent.atomic.AtomicReferenceArray traces>;
+
+        $z0 = virtualinvoke $r5.<java.util.concurrent.atomic.AtomicReferenceArray: boolean compareAndSet(int,java.lang.Object,java.lang.Object)>(i0, null, $r3);
+
+        if $z0 != 0 goto label1;
+
+        $r6 = r0.<org.h2.message.TraceSystem: java.util.concurrent.atomic.AtomicReferenceArray traces>;
+
+        $r7 = virtualinvoke $r6.<java.util.concurrent.atomic.AtomicReferenceArray: java.lang.Object get(int)>(i0);
+
+        r8 = (org.h2.message.Trace) $r7;
+
+     label1:
+        return r8;
+    }
+
+    public org.h2.message.Trace getTrace(java.lang.String)
+    {
+        org.h2.message.TraceSystem r1;
+        org.h2.message.Trace $r0;
+        org.h2.message.TraceWriter $r3;
+        java.lang.String r2;
+
+        r1 := @this: org.h2.message.TraceSystem;
+
+        r2 := @parameter0: java.lang.String;
+
+        $r0 = new org.h2.message.Trace;
+
+        $r3 = r1.<org.h2.message.TraceSystem: org.h2.message.TraceWriter writer>;
+
+        specialinvoke $r0.<org.h2.message.Trace: void <init>(org.h2.message.TraceWriter,java.lang.String)>($r3, r2);
+
+        return $r0;
+    }
+
+    public boolean isEnabled(int)
+    {
+        org.h2.message.TraceSystem r0;
+        int $i0, i1, $i2;
+        org.h2.message.TraceWriter $r1;
+        boolean $z0, $z1;
+
+        r0 := @this: org.h2.message.TraceSystem;
+
+        i1 := @parameter0: int;
+
+        $i0 = r0.<org.h2.message.TraceSystem: int levelMax>;
+
+        if $i0 != 4 goto label1;
+
+        $r1 = r0.<org.h2.message.TraceSystem: org.h2.message.TraceWriter writer>;
+
+        $z0 = interfaceinvoke $r1.<org.h2.message.TraceWriter: boolean isEnabled(int)>(i1);
+
+        return $z0;
+
+     label1:
+        $i2 = r0.<org.h2.message.TraceSystem: int levelMax>;
+
+        if i1 > $i2 goto label2;
+
+        $z1 = 1;
+
+        goto label3;
+
+     label2:
+        $z1 = 0;
+
+     label3:
+        return $z1;
+    }
+
+    public void setFileName(java.lang.String)
+    {
+        org.h2.message.TraceSystem r0;
+        java.lang.String r1;
+
+        r0 := @this: org.h2.message.TraceSystem;
+
+        r1 := @parameter0: java.lang.String;
+
+        r0.<org.h2.message.TraceSystem: java.lang.String fileName> = r1;
+
+        return;
+    }
+
+    public void setMaxFileSize(int)
+    {
+        org.h2.message.TraceSystem r0;
+        int i0;
+
+        r0 := @this: org.h2.message.TraceSystem;
+
+        i0 := @parameter0: int;
+
+        r0.<org.h2.message.TraceSystem: int maxFileSize> = i0;
+
+        return;
+    }
+
+    public void setLevelSystemOut(int)
+    {
+        org.h2.message.TraceSystem r0;
+        int i0;
+
+        r0 := @this: org.h2.message.TraceSystem;
+
+        i0 := @parameter0: int;
+
+        r0.<org.h2.message.TraceSystem: int levelSystemOut> = i0;
+
+        specialinvoke r0.<org.h2.message.TraceSystem: void updateLevel()>();
+
+        return;
+    }
+
+    public void setLevelFile(int)
+    {
+        java.lang.Throwable $r9;
+        java.lang.Object[] $r3;
+        org.h2.message.TraceWriter $r6, $r7;
+        java.lang.String[] $r10;
+        org.h2.message.DbException r11;
+        java.lang.reflect.Constructor $r4;
+        int i0, $i1, $i2, $i3, $i4, $i5, $i6, $i7;
+        java.lang.String $r8, r12;
+        boolean $z0;
+        org.h2.message.TraceSystem r0;
+        java.lang.Class[] $r1;
+        java.lang.Class $r2;
+        java.lang.Object $r5;
+
+        r0 := @this: org.h2.message.TraceSystem;
+
+        i0 := @parameter0: int;
+
+        if i0 != 4 goto label7;
+
+     label1:
+        $r2 = staticinvoke <java.lang.Class: java.lang.Class forName(java.lang.String)>("org.h2.message.TraceWriterAdapter");
+
+        $r1 = newarray (java.lang.Class)[0];
+
+        $r4 = virtualinvoke $r2.<java.lang.Class: java.lang.reflect.Constructor getDeclaredConstructor(java.lang.Class[])>($r1);
+
+        $r3 = newarray (java.lang.Object)[0];
+
+        $r5 = virtualinvoke $r4.<java.lang.reflect.Constructor: java.lang.Object newInstance(java.lang.Object[])>($r3);
+
+        $r6 = (org.h2.message.TraceWriter) $r5;
+
+        r0.<org.h2.message.TraceSystem: org.h2.message.TraceWriter writer> = $r6;
+
+     label2:
+        goto label4;
+
+     label3:
+        $r9 := @caughtexception;
+
+        $r10 = newarray (java.lang.String)[1];
+
+        $r10[0] = "org.h2.message.TraceWriterAdapter";
+
+        r11 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException get(int,java.lang.Throwable,java.lang.String[])>(90086, $r9, $r10);
+
+        virtualinvoke r0.<org.h2.message.TraceSystem: void write(int,int,java.lang.String,java.lang.Throwable)>(1, 2, "org.h2.message.TraceWriterAdapter", r11);
+
+        return;
+
+     label4:
+        r12 = r0.<org.h2.message.TraceSystem: java.lang.String fileName>;
+
+        if r12 == null goto label7;
+
+        $z0 = virtualinvoke r12.<java.lang.String: boolean endsWith(java.lang.String)>(".trace.db");
+
+        if $z0 == false goto label5;
+
+        $i5 = virtualinvoke r12.<java.lang.String: int length()>();
+
+        $r8 = ".trace.db";
+
+        $i4 = virtualinvoke $r8.<java.lang.String: int length()>();
+
+        $i6 = $i5 - $i4;
+
+        r12 = virtualinvoke r12.<java.lang.String: java.lang.String substring(int,int)>(0, $i6);
+
+     label5:
+        $i2 = virtualinvoke r12.<java.lang.String: int lastIndexOf(int)>(47);
+
+        $i1 = virtualinvoke r12.<java.lang.String: int lastIndexOf(int)>(92);
+
+        $i7 = staticinvoke <java.lang.Math: int max(int,int)>($i2, $i1);
+
+        if $i7 < 0 goto label6;
+
+        $i3 = $i7 + 1;
+
+        r12 = virtualinvoke r12.<java.lang.String: java.lang.String substring(int)>($i3);
+
+     label6:
+        $r7 = r0.<org.h2.message.TraceSystem: org.h2.message.TraceWriter writer>;
+
+        interfaceinvoke $r7.<org.h2.message.TraceWriter: void setName(java.lang.String)>(r12);
+
+     label7:
+        r0.<org.h2.message.TraceSystem: int levelFile> = i0;
+
+        specialinvoke r0.<org.h2.message.TraceSystem: void updateLevel()>();
+
+        return;
+
+        catch java.lang.Throwable from label1 to label2 with label3;
+    }
+
+    public int getLevelFile()
+    {
+        org.h2.message.TraceSystem r0;
+        int $i0;
+
+        r0 := @this: org.h2.message.TraceSystem;
+
+        $i0 = r0.<org.h2.message.TraceSystem: int levelFile>;
+
+        return $i0;
+    }
+
+    private synchronized java.lang.String format(java.lang.String, java.lang.String)
+    {
+        org.h2.message.TraceSystem r0;
+        java.text.SimpleDateFormat $r1, $r3, $r13;
+        long $l0;
+        java.lang.Long $r4;
+        java.lang.StringBuilder $r2, $r7, $r8, $r10, $r11;
+        java.lang.String $r5, r6, r9, $r12;
+
+        r0 := @this: org.h2.message.TraceSystem;
+
+        r6 := @parameter0: java.lang.String;
+
+        r9 := @parameter1: java.lang.String;
+
+        $r1 = r0.<org.h2.message.TraceSystem: java.text.SimpleDateFormat dateFormat>;
+
+        if $r1 != null goto label1;
+
+        $r13 = new java.text.SimpleDateFormat;
+
+        specialinvoke $r13.<java.text.SimpleDateFormat: void <init>(java.lang.String)>("yyyy-MM-dd HH:mm:ss ");
+
+        r0.<org.h2.message.TraceSystem: java.text.SimpleDateFormat dateFormat> = $r13;
+
+     label1:
+        $r2 = new java.lang.StringBuilder;
+
+        specialinvoke $r2.<java.lang.StringBuilder: void <init>()>();
+
+        $r3 = r0.<org.h2.message.TraceSystem: java.text.SimpleDateFormat dateFormat>;
+
+        $l0 = staticinvoke <java.lang.System: long currentTimeMillis()>();
+
+        $r4 = staticinvoke <java.lang.Long: java.lang.Long valueOf(long)>($l0);
+
+        $r5 = virtualinvoke $r3.<java.text.SimpleDateFormat: java.lang.String format(java.lang.Object)>($r4);
+
+        $r7 = virtualinvoke $r2.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r5);
+
+        $r8 = virtualinvoke $r7.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r6);
+
+        $r10 = virtualinvoke $r8.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(": ");
+
+        $r11 = virtualinvoke $r10.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r9);
+
+        $r12 = virtualinvoke $r11.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        return $r12;
+    }
+
+    public void write(int, int, java.lang.String, java.lang.Throwable)
+    {
+        org.h2.message.TraceSystem r0;
+        java.lang.Throwable r3;
+        int i0, i1;
+        java.lang.String[] $r1;
+        java.lang.String r2, $r4;
+
+        r0 := @this: org.h2.message.TraceSystem;
+
+        i0 := @parameter0: int;
+
+        i1 := @parameter1: int;
+
+        r2 := @parameter2: java.lang.String;
+
+        r3 := @parameter3: java.lang.Throwable;
+
+        $r1 = <org.h2.message.Trace: java.lang.String[] MODULE_NAMES>;
+
+        $r4 = $r1[i1];
+
+        virtualinvoke r0.<org.h2.message.TraceSystem: void write(int,java.lang.String,java.lang.String,java.lang.Throwable)>(i0, $r4, r2, r3);
+
+        return;
+    }
+
+    public void write(int, java.lang.String, java.lang.String, java.lang.Throwable)
+    {
+        org.h2.message.TraceSystem r0;
+        java.io.PrintStream $r3, $r7;
+        java.lang.Throwable r5;
+        int i0, $i1, $i2, $i3, $i4;
+        java.lang.String r1, r2, $r4, $r6, $r8;
+
+        r0 := @this: org.h2.message.TraceSystem;
+
+        i0 := @parameter0: int;
+
+        r1 := @parameter1: java.lang.String;
+
+        r2 := @parameter2: java.lang.String;
+
+        r5 := @parameter3: java.lang.Throwable;
+
+        $i1 = r0.<org.h2.message.TraceSystem: int levelSystemOut>;
+
+        if i0 <= $i1 goto label1;
+
+        $i4 = r0.<org.h2.message.TraceSystem: int levelMax>;
+
+        if i0 <= $i4 goto label2;
+
+     label1:
+        $r3 = r0.<org.h2.message.TraceSystem: java.io.PrintStream sysOut>;
+
+        $r4 = specialinvoke r0.<org.h2.message.TraceSystem: java.lang.String format(java.lang.String,java.lang.String)>(r1, r2);
+
+        virtualinvoke $r3.<java.io.PrintStream: void println(java.lang.String)>($r4);
+
+        if r5 == null goto label2;
+
+        $i3 = r0.<org.h2.message.TraceSystem: int levelSystemOut>;
+
+        if $i3 != 3 goto label2;
+
+        $r7 = r0.<org.h2.message.TraceSystem: java.io.PrintStream sysOut>;
+
+        virtualinvoke r5.<java.lang.Throwable: void printStackTrace(java.io.PrintStream)>($r7);
+
+     label2:
+        $r8 = r0.<org.h2.message.TraceSystem: java.lang.String fileName>;
+
+        if $r8 == null goto label3;
+
+        $i2 = r0.<org.h2.message.TraceSystem: int levelFile>;
+
+        if i0 > $i2 goto label3;
+
+        $r6 = specialinvoke r0.<org.h2.message.TraceSystem: java.lang.String format(java.lang.String,java.lang.String)>(r1, r2);
+
+        specialinvoke r0.<org.h2.message.TraceSystem: void writeFile(java.lang.String,java.lang.Throwable)>($r6, r5);
+
+     label3:
+        return;
+    }
+
+    private synchronized void writeFile(java.lang.String, java.lang.Throwable)
+    {
+        byte $b10;
+        org.h2.jdbc.JdbcException r15;
+        boolean $z0, $z1, $z2, $z3;
+        java.io.PrintWriter $r2, $r4, $r5, $r6, $r16;
+        java.lang.Exception $r13;
+        java.lang.StringBuilder $r10, $r11, $r17;
+        java.lang.Throwable r3;
+        long $l8, $l9;
+        int $i0, $i1, $i2, $i3, $i4, i5, $i6, $i7, $i11;
+        java.lang.String r1, $r7, $r9, $r12, r14;
+        org.h2.message.TraceSystem r0;
+
+        r0 := @this: org.h2.message.TraceSystem;
+
+        r1 := @parameter0: java.lang.String;
+
+        r3 := @parameter1: java.lang.Throwable;
+
+     label01:
+        $i0 = r0.<org.h2.message.TraceSystem: int checkSize>;
+
+        $i1 = $i0 + 1;
+
+        $i2 = $i1 % 4096;
+
+        r0.<org.h2.message.TraceSystem: int checkSize> = $i2;
+
+        $i3 = r0.<org.h2.message.TraceSystem: int checkSize>;
+
+        if $i3 != 0 goto label02;
+
+        specialinvoke r0.<org.h2.message.TraceSystem: void closeWriter()>();
+
+        $i6 = r0.<org.h2.message.TraceSystem: int maxFileSize>;
+
+        if $i6 <= 0 goto label02;
+
+        $r7 = r0.<org.h2.message.TraceSystem: java.lang.String fileName>;
+
+        $l9 = staticinvoke <org.h2.store.fs.FileUtils: long size(java.lang.String)>($r7);
+
+        $i7 = r0.<org.h2.message.TraceSystem: int maxFileSize>;
+
+        $l8 = (long) $i7;
+
+        $b10 = $l9 cmp $l8;
+
+        $i11 = (int) $b10;
+
+        if $i11 <= 0 goto label02;
+
+        $r17 = new java.lang.StringBuilder;
+
+        specialinvoke $r17.<java.lang.StringBuilder: void <init>()>();
+
+        $r9 = r0.<org.h2.message.TraceSystem: java.lang.String fileName>;
+
+        $r10 = virtualinvoke $r17.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r9);
+
+        $r11 = virtualinvoke $r10.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(".old");
+
+        r14 = virtualinvoke $r11.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        staticinvoke <org.h2.store.fs.FileUtils: void delete(java.lang.String)>(r14);
+
+        $r12 = r0.<org.h2.message.TraceSystem: java.lang.String fileName>;
+
+        staticinvoke <org.h2.store.fs.FileUtils: void move(java.lang.String,java.lang.String)>($r12, r14);
+
+     label02:
+        $z2 = specialinvoke r0.<org.h2.message.TraceSystem: boolean openWriter()>();
+
+        if $z2 != 0 goto label04;
+
+     label03:
+        return;
+
+     label04:
+        $r2 = r0.<org.h2.message.TraceSystem: java.io.PrintWriter printWriter>;
+
+        virtualinvoke $r2.<java.io.PrintWriter: void println(java.lang.String)>(r1);
+
+        if r3 == null goto label08;
+
+        $i4 = r0.<org.h2.message.TraceSystem: int levelFile>;
+
+        if $i4 != 1 goto label07;
+
+        $z0 = r3 instanceof org.h2.jdbc.JdbcException;
+
+        if $z0 == false goto label07;
+
+        r15 = (org.h2.jdbc.JdbcException) r3;
+
+        i5 = interfaceinvoke r15.<org.h2.jdbc.JdbcException: int getErrorCode()>();
+
+        $z1 = staticinvoke <org.h2.api.ErrorCode: boolean isCommon(int)>(i5);
+
+        if $z1 == false goto label05;
+
+        $r6 = r0.<org.h2.message.TraceSystem: java.io.PrintWriter printWriter>;
+
+        virtualinvoke $r6.<java.io.PrintWriter: void println(java.lang.Object)>(r3);
+
+        goto label06;
+
+     label05:
+        $r5 = r0.<org.h2.message.TraceSystem: java.io.PrintWriter printWriter>;
+
+        virtualinvoke r3.<java.lang.Throwable: void printStackTrace(java.io.PrintWriter)>($r5);
+
+     label06:
+        goto label08;
+
+     label07:
+        $r4 = r0.<org.h2.message.TraceSystem: java.io.PrintWriter printWriter>;
+
+        virtualinvoke r3.<java.lang.Throwable: void printStackTrace(java.io.PrintWriter)>($r4);
+
+     label08:
+        $r16 = r0.<org.h2.message.TraceSystem: java.io.PrintWriter printWriter>;
+
+        virtualinvoke $r16.<java.io.PrintWriter: void flush()>();
+
+        $z3 = r0.<org.h2.message.TraceSystem: boolean closed>;
+
+        if $z3 == false goto label09;
+
+        specialinvoke r0.<org.h2.message.TraceSystem: void closeWriter()>();
+
+     label09:
+        goto label11;
+
+     label10:
+        $r13 := @caughtexception;
+
+        specialinvoke r0.<org.h2.message.TraceSystem: void logWritingError(java.lang.Exception)>($r13);
+
+     label11:
+        return;
+
+        catch java.lang.Exception from label01 to label03 with label10;
+        catch java.lang.Exception from label04 to label09 with label10;
+    }
+
+    private void logWritingError(java.lang.Exception)
+    {
+        org.h2.message.TraceSystem r0;
+        java.io.PrintStream $r6;
+        java.lang.String[] $r2;
+        org.h2.message.DbException r5;
+        java.lang.Exception r1;
+        java.lang.String $r3, $r4;
+        boolean $z0;
+
+        r0 := @this: org.h2.message.TraceSystem;
+
+        r1 := @parameter0: java.lang.Exception;
+
+        $z0 = r0.<org.h2.message.TraceSystem: boolean writingErrorLogged>;
+
+        if $z0 == false goto label1;
+
+        return;
+
+     label1:
+        r0.<org.h2.message.TraceSystem: boolean writingErrorLogged> = 1;
+
+        $r2 = newarray (java.lang.String)[2];
+
+        $r3 = r0.<org.h2.message.TraceSystem: java.lang.String fileName>;
+
+        $r2[0] = $r3;
+
+        $r4 = virtualinvoke r1.<java.lang.Exception: java.lang.String toString()>();
+
+        $r2[1] = $r4;
+
+        r5 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException get(int,java.lang.Throwable,java.lang.String[])>(90034, r1, $r2);
+
+        r0.<org.h2.message.TraceSystem: java.lang.String fileName> = null;
+
+        $r6 = r0.<org.h2.message.TraceSystem: java.io.PrintStream sysOut>;
+
+        virtualinvoke $r6.<java.io.PrintStream: void println(java.lang.Object)>(r5);
+
+        virtualinvoke r5.<java.lang.Exception: void printStackTrace()>();
+
+        return;
+    }
+
+    private boolean openWriter()
+    {
+        org.h2.message.TraceSystem r0;
+        java.io.PrintWriter $r1, $r8;
+        java.io.OutputStream $r6;
+        java.lang.Exception $r11;
+        java.io.Writer $r7, $r9;
+        java.lang.String $r2, $r3, $r4, $r5, $r10;
+        boolean $z0, $z1;
+
+        r0 := @this: org.h2.message.TraceSystem;
+
+        $r1 = r0.<org.h2.message.TraceSystem: java.io.PrintWriter printWriter>;
+
+        if $r1 != null goto label6;
+
+     label1:
+        $r2 = r0.<org.h2.message.TraceSystem: java.lang.String fileName>;
+
+        $r3 = staticinvoke <org.h2.store.fs.FileUtils: java.lang.String getParent(java.lang.String)>($r2);
+
+        staticinvoke <org.h2.store.fs.FileUtils: void createDirectories(java.lang.String)>($r3);
+
+        $r4 = r0.<org.h2.message.TraceSystem: java.lang.String fileName>;
+
+        $z0 = staticinvoke <org.h2.store.fs.FileUtils: boolean exists(java.lang.String)>($r4);
+
+        if $z0 == false goto label3;
+
+        $r10 = r0.<org.h2.message.TraceSystem: java.lang.String fileName>;
+
+        $z1 = staticinvoke <org.h2.store.fs.FileUtils: boolean canWrite(java.lang.String)>($r10);
+
+        if $z1 != 0 goto label3;
+
+     label2:
+        return 0;
+
+     label3:
+        $r5 = r0.<org.h2.message.TraceSystem: java.lang.String fileName>;
+
+        $r6 = staticinvoke <org.h2.store.fs.FileUtils: java.io.OutputStream newOutputStream(java.lang.String,boolean)>($r5, 1);
+
+        $r7 = staticinvoke <org.h2.util.IOUtils: java.io.Writer getBufferedWriter(java.io.OutputStream)>($r6);
+
+        r0.<org.h2.message.TraceSystem: java.io.Writer fileWriter> = $r7;
+
+        $r8 = new java.io.PrintWriter;
+
+        $r9 = r0.<org.h2.message.TraceSystem: java.io.Writer fileWriter>;
+
+        specialinvoke $r8.<java.io.PrintWriter: void <init>(java.io.Writer,boolean)>($r9, 1);
+
+        r0.<org.h2.message.TraceSystem: java.io.PrintWriter printWriter> = $r8;
+
+     label4:
+        goto label6;
+
+     label5:
+        $r11 := @caughtexception;
+
+        specialinvoke r0.<org.h2.message.TraceSystem: void logWritingError(java.lang.Exception)>($r11);
+
+        return 0;
+
+     label6:
+        return 1;
+
+        catch java.lang.Exception from label1 to label2 with label5;
+        catch java.lang.Exception from label3 to label4 with label5;
+    }
+
+    private synchronized void closeWriter()
+    {
+        org.h2.message.TraceSystem r0;
+        java.io.PrintWriter $r1, $r4, $r5;
+        java.io.Writer $r2, $r3;
+        java.io.IOException $r6;
+
+        r0 := @this: org.h2.message.TraceSystem;
+
+        $r1 = r0.<org.h2.message.TraceSystem: java.io.PrintWriter printWriter>;
+
+        if $r1 == null goto label1;
+
+        $r4 = r0.<org.h2.message.TraceSystem: java.io.PrintWriter printWriter>;
+
+        virtualinvoke $r4.<java.io.PrintWriter: void flush()>();
+
+        $r5 = r0.<org.h2.message.TraceSystem: java.io.PrintWriter printWriter>;
+
+        virtualinvoke $r5.<java.io.PrintWriter: void close()>();
+
+        r0.<org.h2.message.TraceSystem: java.io.PrintWriter printWriter> = null;
+
+     label1:
+        $r2 = r0.<org.h2.message.TraceSystem: java.io.Writer fileWriter>;
+
+        if $r2 == null goto label6;
+
+     label2:
+        $r3 = r0.<org.h2.message.TraceSystem: java.io.Writer fileWriter>;
+
+        virtualinvoke $r3.<java.io.Writer: void close()>();
+
+     label3:
+        goto label5;
+
+     label4:
+        $r6 := @caughtexception;
+
+     label5:
+        r0.<org.h2.message.TraceSystem: java.io.Writer fileWriter> = null;
+
+     label6:
+        return;
+
+        catch java.io.IOException from label2 to label3 with label4;
+    }
+
+    public void close()
+    {
+        org.h2.message.TraceSystem r0;
+
+        r0 := @this: org.h2.message.TraceSystem;
+
+        specialinvoke r0.<org.h2.message.TraceSystem: void closeWriter()>();
+
+        r0.<org.h2.message.TraceSystem: boolean closed> = 1;
+
+        return;
+    }
+
+    public void setName(java.lang.String)
+    {
+        org.h2.message.TraceSystem r0;
+        java.lang.String r1;
+
+        r0 := @this: org.h2.message.TraceSystem;
+
+        r1 := @parameter0: java.lang.String;
+
+        return;
+    }
+
+    public static void <clinit>()
+    {
+        <org.h2.message.TraceSystem: int CHECK_SIZE_EACH_WRITES> = 4096;
+
+        <org.h2.message.TraceSystem: int DEFAULT_MAX_FILE_SIZE> = 67108864;
+
+        <org.h2.message.TraceSystem: int DEFAULT_TRACE_LEVEL_FILE> = 1;
+
+        <org.h2.message.TraceSystem: int DEFAULT_TRACE_LEVEL_SYSTEM_OUT> = 0;
+
+        <org.h2.message.TraceSystem: int ADAPTER> = 4;
+
+        <org.h2.message.TraceSystem: int DEBUG> = 3;
+
+        <org.h2.message.TraceSystem: int INFO> = 2;
+
+        <org.h2.message.TraceSystem: int ERROR> = 1;
+
+        <org.h2.message.TraceSystem: int OFF> = 0;
+
+        <org.h2.message.TraceSystem: int PARENT> = -1;
+
+        return;
+    }
+}

@@ -1,0 +1,1005 @@
+public class org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher extends java.lang.Object implements org.testcontainers.shaded.org.bouncycastle.crypto.modes.AEADBlockCipher
+{
+    private static final int MIN_MAC_BITS;
+    private org.testcontainers.shaded.org.bouncycastle.crypto.BlockCipher engine;
+    private org.testcontainers.shaded.org.bouncycastle.crypto.BufferedBlockCipher ctrEngine;
+    private int macSize;
+    private boolean forEncryption;
+    private byte[] initialAssociatedText;
+    private byte[] macBlock;
+    private byte[] iv;
+    private org.testcontainers.shaded.org.bouncycastle.crypto.modes.kgcm.KGCMMultiplier multiplier;
+    private long[] b;
+    private final int blockSize;
+    private org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher$ExposedByteArrayOutputStream associatedText;
+    private org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher$ExposedByteArrayOutputStream data;
+
+    private static org.testcontainers.shaded.org.bouncycastle.crypto.modes.kgcm.KGCMMultiplier createDefaultMultiplier(int)
+    {
+        org.testcontainers.shaded.org.bouncycastle.crypto.modes.kgcm.Tables16kKGCMMultiplier_512 $r0;
+        int i0;
+        org.testcontainers.shaded.org.bouncycastle.crypto.modes.kgcm.Tables8kKGCMMultiplier_256 $r1;
+        org.testcontainers.shaded.org.bouncycastle.crypto.modes.kgcm.Tables4kKGCMMultiplier_128 $r2;
+        java.lang.IllegalArgumentException $r3;
+
+        i0 := @parameter0: int;
+
+        lookupswitch(i0)
+        {
+            case 16: goto label1;
+            case 32: goto label2;
+            case 64: goto label3;
+            default: goto label4;
+        };
+
+     label1:
+        $r2 = new org.testcontainers.shaded.org.bouncycastle.crypto.modes.kgcm.Tables4kKGCMMultiplier_128;
+
+        specialinvoke $r2.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.kgcm.Tables4kKGCMMultiplier_128: void <init>()>();
+
+        return $r2;
+
+     label2:
+        $r1 = new org.testcontainers.shaded.org.bouncycastle.crypto.modes.kgcm.Tables8kKGCMMultiplier_256;
+
+        specialinvoke $r1.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.kgcm.Tables8kKGCMMultiplier_256: void <init>()>();
+
+        return $r1;
+
+     label3:
+        $r0 = new org.testcontainers.shaded.org.bouncycastle.crypto.modes.kgcm.Tables16kKGCMMultiplier_512;
+
+        specialinvoke $r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.kgcm.Tables16kKGCMMultiplier_512: void <init>()>();
+
+        return $r0;
+
+     label4:
+        $r3 = new java.lang.IllegalArgumentException;
+
+        specialinvoke $r3.<java.lang.IllegalArgumentException: void <init>(java.lang.String)>("Only 128, 256, and 512 -bit block sizes supported");
+
+        throw $r3;
+    }
+
+    public void <init>(org.testcontainers.shaded.org.bouncycastle.crypto.BlockCipher)
+    {
+        byte[] $r8, $r9;
+        org.testcontainers.shaded.org.bouncycastle.crypto.modes.kgcm.KGCMMultiplier $r10;
+        long[] $r11;
+        int $i0, $i1, $i2, $i3, $i4, $i5, $i7;
+        org.testcontainers.shaded.org.bouncycastle.crypto.modes.KCTRBlockCipher $r14;
+        org.testcontainers.shaded.org.bouncycastle.crypto.BufferedBlockCipher $r15;
+        org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher$ExposedByteArrayOutputStream $r12, $r13;
+        org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher r0;
+        org.testcontainers.shaded.org.bouncycastle.crypto.BlockCipher r3, $r6, $r7;
+
+        r0 := @this: org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher;
+
+        r3 := @parameter0: org.testcontainers.shaded.org.bouncycastle.crypto.BlockCipher;
+
+        specialinvoke r0.<java.lang.Object: void <init>()>();
+
+        $r12 = new org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher$ExposedByteArrayOutputStream;
+
+        specialinvoke $r12.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher$ExposedByteArrayOutputStream: void <init>(org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher)>(r0);
+
+        r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher$ExposedByteArrayOutputStream associatedText> = $r12;
+
+        $r13 = new org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher$ExposedByteArrayOutputStream;
+
+        specialinvoke $r13.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher$ExposedByteArrayOutputStream: void <init>(org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher)>(r0);
+
+        r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher$ExposedByteArrayOutputStream data> = $r13;
+
+        r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: org.testcontainers.shaded.org.bouncycastle.crypto.BlockCipher engine> = r3;
+
+        $r15 = new org.testcontainers.shaded.org.bouncycastle.crypto.BufferedBlockCipher;
+
+        $r14 = new org.testcontainers.shaded.org.bouncycastle.crypto.modes.KCTRBlockCipher;
+
+        $r6 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: org.testcontainers.shaded.org.bouncycastle.crypto.BlockCipher engine>;
+
+        specialinvoke $r14.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KCTRBlockCipher: void <init>(org.testcontainers.shaded.org.bouncycastle.crypto.BlockCipher)>($r6);
+
+        specialinvoke $r15.<org.testcontainers.shaded.org.bouncycastle.crypto.BufferedBlockCipher: void <init>(org.testcontainers.shaded.org.bouncycastle.crypto.BlockCipher)>($r14);
+
+        r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: org.testcontainers.shaded.org.bouncycastle.crypto.BufferedBlockCipher ctrEngine> = $r15;
+
+        $i7 = (int) -1;
+
+        r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: int macSize> = $i7;
+
+        $r7 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: org.testcontainers.shaded.org.bouncycastle.crypto.BlockCipher engine>;
+
+        $i0 = interfaceinvoke $r7.<org.testcontainers.shaded.org.bouncycastle.crypto.BlockCipher: int getBlockSize()>();
+
+        r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: int blockSize> = $i0;
+
+        $i1 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: int blockSize>;
+
+        $r8 = newarray (byte)[$i1];
+
+        r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: byte[] initialAssociatedText> = $r8;
+
+        $i2 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: int blockSize>;
+
+        $r9 = newarray (byte)[$i2];
+
+        r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: byte[] iv> = $r9;
+
+        $i3 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: int blockSize>;
+
+        $r10 = staticinvoke <org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: org.testcontainers.shaded.org.bouncycastle.crypto.modes.kgcm.KGCMMultiplier createDefaultMultiplier(int)>($i3);
+
+        r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: org.testcontainers.shaded.org.bouncycastle.crypto.modes.kgcm.KGCMMultiplier multiplier> = $r10;
+
+        $i4 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: int blockSize>;
+
+        $i5 = $i4 >>> 3;
+
+        $r11 = newarray (long)[$i5];
+
+        r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: long[] b> = $r11;
+
+        r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: byte[] macBlock> = null;
+
+        return;
+    }
+
+    public void init(boolean, org.testcontainers.shaded.org.bouncycastle.crypto.CipherParameters) throws java.lang.IllegalArgumentException
+    {
+        byte[] $r3, $r4, $r5, $r7, $r9, $r12, $r13, $r14, $r15, $r16, $r17, $r18, r20, r28;
+        org.testcontainers.shaded.org.bouncycastle.crypto.params.KeyParameter r26;
+        boolean z0, $z1, $z2;
+        org.testcontainers.shaded.org.bouncycastle.crypto.params.AEADParameters r19;
+        org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher r0;
+        java.lang.StringBuilder $r22, $r23, $r24;
+        org.testcontainers.shaded.org.bouncycastle.crypto.params.ParametersWithIV $r8, r27;
+        org.testcontainers.shaded.org.bouncycastle.crypto.CipherParameters r1, $r6;
+        int $i0, $i1, $i2, $i3, $i4, $i5, $i6, $i7, i8, $i9, $i10, $i11, $i12, $i13, i14, i15;
+        org.testcontainers.shaded.org.bouncycastle.crypto.BufferedBlockCipher $r10;
+        java.lang.String $r25;
+        java.lang.IllegalArgumentException $r2, $r21;
+        org.testcontainers.shaded.org.bouncycastle.crypto.BlockCipher $r11;
+
+        r0 := @this: org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher;
+
+        z0 := @parameter0: boolean;
+
+        r1 := @parameter1: org.testcontainers.shaded.org.bouncycastle.crypto.CipherParameters;
+
+        r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: boolean forEncryption> = z0;
+
+        $z1 = r1 instanceof org.testcontainers.shaded.org.bouncycastle.crypto.params.AEADParameters;
+
+        if $z1 == false goto label4;
+
+        r19 = (org.testcontainers.shaded.org.bouncycastle.crypto.params.AEADParameters) r1;
+
+        r20 = virtualinvoke r19.<org.testcontainers.shaded.org.bouncycastle.crypto.params.AEADParameters: byte[] getNonce()>();
+
+        $r12 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: byte[] iv>;
+
+        $i6 = lengthof $r12;
+
+        $i5 = lengthof r20;
+
+        i14 = $i6 - $i5;
+
+        $r13 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: byte[] iv>;
+
+        staticinvoke <org.testcontainers.shaded.org.bouncycastle.util.Arrays: void fill(byte[],byte)>($r13, 0);
+
+        $r14 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: byte[] iv>;
+
+        $i7 = lengthof r20;
+
+        staticinvoke <java.lang.System: void arraycopy(java.lang.Object,int,java.lang.Object,int,int)>(r20, 0, $r14, i14, $i7);
+
+        $r15 = virtualinvoke r19.<org.testcontainers.shaded.org.bouncycastle.crypto.params.AEADParameters: byte[] getAssociatedText()>();
+
+        r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: byte[] initialAssociatedText> = $r15;
+
+        i8 = virtualinvoke r19.<org.testcontainers.shaded.org.bouncycastle.crypto.params.AEADParameters: int getMacSize()>();
+
+        if i8 < 64 goto label1;
+
+        $i9 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: int blockSize>;
+
+        $i10 = $i9 << 3;
+
+        if i8 > $i10 goto label1;
+
+        $i11 = i8 & 7;
+
+        if $i11 == false goto label2;
+
+     label1:
+        $r21 = new java.lang.IllegalArgumentException;
+
+        $r22 = new java.lang.StringBuilder;
+
+        specialinvoke $r22.<java.lang.StringBuilder: void <init>()>();
+
+        $r23 = virtualinvoke $r22.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("Invalid value for MAC size: ");
+
+        $r24 = virtualinvoke $r23.<java.lang.StringBuilder: java.lang.StringBuilder append(int)>(i8);
+
+        $r25 = virtualinvoke $r24.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        specialinvoke $r21.<java.lang.IllegalArgumentException: void <init>(java.lang.String)>($r25);
+
+        throw $r21;
+
+     label2:
+        $i12 = i8 >>> 3;
+
+        r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: int macSize> = $i12;
+
+        r26 = virtualinvoke r19.<org.testcontainers.shaded.org.bouncycastle.crypto.params.AEADParameters: org.testcontainers.shaded.org.bouncycastle.crypto.params.KeyParameter getKey()>();
+
+        $r16 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: byte[] initialAssociatedText>;
+
+        if $r16 == null goto label3;
+
+        $r18 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: byte[] initialAssociatedText>;
+
+        $r17 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: byte[] initialAssociatedText>;
+
+        $i13 = lengthof $r17;
+
+        virtualinvoke r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: void processAADBytes(byte[],int,int)>($r18, 0, $i13);
+
+     label3:
+        goto label6;
+
+     label4:
+        $z2 = r1 instanceof org.testcontainers.shaded.org.bouncycastle.crypto.params.ParametersWithIV;
+
+        if $z2 == false goto label5;
+
+        r27 = (org.testcontainers.shaded.org.bouncycastle.crypto.params.ParametersWithIV) r1;
+
+        r28 = virtualinvoke r27.<org.testcontainers.shaded.org.bouncycastle.crypto.params.ParametersWithIV: byte[] getIV()>();
+
+        $r3 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: byte[] iv>;
+
+        $i1 = lengthof $r3;
+
+        $i0 = lengthof r28;
+
+        i15 = $i1 - $i0;
+
+        $r4 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: byte[] iv>;
+
+        staticinvoke <org.testcontainers.shaded.org.bouncycastle.util.Arrays: void fill(byte[],byte)>($r4, 0);
+
+        $r5 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: byte[] iv>;
+
+        $i2 = lengthof r28;
+
+        staticinvoke <java.lang.System: void arraycopy(java.lang.Object,int,java.lang.Object,int,int)>(r28, 0, $r5, i15, $i2);
+
+        r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: byte[] initialAssociatedText> = null;
+
+        $i3 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: int blockSize>;
+
+        r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: int macSize> = $i3;
+
+        $r6 = virtualinvoke r27.<org.testcontainers.shaded.org.bouncycastle.crypto.params.ParametersWithIV: org.testcontainers.shaded.org.bouncycastle.crypto.CipherParameters getParameters()>();
+
+        r26 = (org.testcontainers.shaded.org.bouncycastle.crypto.params.KeyParameter) $r6;
+
+        goto label6;
+
+     label5:
+        $r2 = new java.lang.IllegalArgumentException;
+
+        specialinvoke $r2.<java.lang.IllegalArgumentException: void <init>(java.lang.String)>("Invalid parameter passed");
+
+        throw $r2;
+
+     label6:
+        $i4 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: int blockSize>;
+
+        $r7 = newarray (byte)[$i4];
+
+        r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: byte[] macBlock> = $r7;
+
+        $r10 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: org.testcontainers.shaded.org.bouncycastle.crypto.BufferedBlockCipher ctrEngine>;
+
+        $r8 = new org.testcontainers.shaded.org.bouncycastle.crypto.params.ParametersWithIV;
+
+        $r9 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: byte[] iv>;
+
+        specialinvoke $r8.<org.testcontainers.shaded.org.bouncycastle.crypto.params.ParametersWithIV: void <init>(org.testcontainers.shaded.org.bouncycastle.crypto.CipherParameters,byte[])>(r26, $r9);
+
+        virtualinvoke $r10.<org.testcontainers.shaded.org.bouncycastle.crypto.BufferedBlockCipher: void init(boolean,org.testcontainers.shaded.org.bouncycastle.crypto.CipherParameters)>(1, $r8);
+
+        $r11 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: org.testcontainers.shaded.org.bouncycastle.crypto.BlockCipher engine>;
+
+        interfaceinvoke $r11.<org.testcontainers.shaded.org.bouncycastle.crypto.BlockCipher: void init(boolean,org.testcontainers.shaded.org.bouncycastle.crypto.CipherParameters)>(1, r26);
+
+        return;
+    }
+
+    public java.lang.String getAlgorithmName()
+    {
+        org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher r1;
+        java.lang.StringBuilder $r0, $r4, $r5;
+        java.lang.String $r3, $r6;
+        org.testcontainers.shaded.org.bouncycastle.crypto.BlockCipher $r2;
+
+        r1 := @this: org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher;
+
+        $r0 = new java.lang.StringBuilder;
+
+        specialinvoke $r0.<java.lang.StringBuilder: void <init>()>();
+
+        $r2 = r1.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: org.testcontainers.shaded.org.bouncycastle.crypto.BlockCipher engine>;
+
+        $r3 = interfaceinvoke $r2.<org.testcontainers.shaded.org.bouncycastle.crypto.BlockCipher: java.lang.String getAlgorithmName()>();
+
+        $r4 = virtualinvoke $r0.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r3);
+
+        $r5 = virtualinvoke $r4.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("/KGCM");
+
+        $r6 = virtualinvoke $r5.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        return $r6;
+    }
+
+    public org.testcontainers.shaded.org.bouncycastle.crypto.BlockCipher getUnderlyingCipher()
+    {
+        org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher r0;
+        org.testcontainers.shaded.org.bouncycastle.crypto.BlockCipher $r1;
+
+        r0 := @this: org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher;
+
+        $r1 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: org.testcontainers.shaded.org.bouncycastle.crypto.BlockCipher engine>;
+
+        return $r1;
+    }
+
+    public void processAADByte(byte)
+    {
+        byte b0;
+        org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher r0;
+        org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher$ExposedByteArrayOutputStream $r1;
+        int $i1;
+
+        r0 := @this: org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher;
+
+        b0 := @parameter0: byte;
+
+        $r1 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher$ExposedByteArrayOutputStream associatedText>;
+
+        $i1 = (int) b0;
+
+        virtualinvoke $r1.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher$ExposedByteArrayOutputStream: void write(int)>($i1);
+
+        return;
+    }
+
+    public void processAADBytes(byte[], int, int)
+    {
+        byte[] r1;
+        org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher r0;
+        org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher$ExposedByteArrayOutputStream $r2;
+        int i0, i1;
+
+        r0 := @this: org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher;
+
+        r1 := @parameter0: byte[];
+
+        i0 := @parameter1: int;
+
+        i1 := @parameter2: int;
+
+        $r2 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher$ExposedByteArrayOutputStream associatedText>;
+
+        virtualinvoke $r2.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher$ExposedByteArrayOutputStream: void write(byte[],int,int)>(r1, i0, i1);
+
+        return;
+    }
+
+    private void processAAD(byte[], int, int)
+    {
+        byte[] r1;
+        org.testcontainers.shaded.org.bouncycastle.crypto.modes.kgcm.KGCMMultiplier $r4;
+        long[] $r2, $r3;
+        org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher r0;
+        int i0, i1, i2, $i3, i4;
+
+        r0 := @this: org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher;
+
+        r1 := @parameter0: byte[];
+
+        i0 := @parameter1: int;
+
+        i1 := @parameter2: int;
+
+        i4 = i0;
+
+        i2 = i0 + i1;
+
+     label1:
+        if i4 >= i2 goto label2;
+
+        $r2 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: long[] b>;
+
+        staticinvoke <org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: void xorWithInput(long[],byte[],int)>($r2, r1, i4);
+
+        $r4 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: org.testcontainers.shaded.org.bouncycastle.crypto.modes.kgcm.KGCMMultiplier multiplier>;
+
+        $r3 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: long[] b>;
+
+        interfaceinvoke $r4.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.kgcm.KGCMMultiplier: void multiplyH(long[])>($r3);
+
+        $i3 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: int blockSize>;
+
+        i4 = i4 + $i3;
+
+        goto label1;
+
+     label2:
+        return;
+    }
+
+    public int processByte(byte, byte[], int) throws org.testcontainers.shaded.org.bouncycastle.crypto.DataLengthException, java.lang.IllegalStateException
+    {
+        byte[] r2;
+        byte b0;
+        org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher r0;
+        org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher$ExposedByteArrayOutputStream $r1;
+        int i1, $i2;
+
+        r0 := @this: org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher;
+
+        b0 := @parameter0: byte;
+
+        r2 := @parameter1: byte[];
+
+        i1 := @parameter2: int;
+
+        $r1 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher$ExposedByteArrayOutputStream data>;
+
+        $i2 = (int) b0;
+
+        virtualinvoke $r1.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher$ExposedByteArrayOutputStream: void write(int)>($i2);
+
+        return 0;
+    }
+
+    public int processBytes(byte[], int, int, byte[], int) throws org.testcontainers.shaded.org.bouncycastle.crypto.DataLengthException, java.lang.IllegalStateException
+    {
+        byte[] r0, r4;
+        org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher$ExposedByteArrayOutputStream $r2;
+        org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher r1;
+        int i0, i1, $i2, $i3, i4;
+        org.testcontainers.shaded.org.bouncycastle.crypto.DataLengthException $r3;
+
+        r1 := @this: org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher;
+
+        r0 := @parameter0: byte[];
+
+        i0 := @parameter1: int;
+
+        i1 := @parameter2: int;
+
+        r4 := @parameter3: byte[];
+
+        i4 := @parameter4: int;
+
+        $i3 = lengthof r0;
+
+        $i2 = i0 + i1;
+
+        if $i3 >= $i2 goto label1;
+
+        $r3 = new org.testcontainers.shaded.org.bouncycastle.crypto.DataLengthException;
+
+        specialinvoke $r3.<org.testcontainers.shaded.org.bouncycastle.crypto.DataLengthException: void <init>(java.lang.String)>("input buffer too short");
+
+        throw $r3;
+
+     label1:
+        $r2 = r1.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher$ExposedByteArrayOutputStream data>;
+
+        virtualinvoke $r2.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher$ExposedByteArrayOutputStream: void write(byte[],int,int)>(r0, i0, i1);
+
+        return 0;
+    }
+
+    public int doFinal(byte[], int) throws java.lang.IllegalStateException, org.testcontainers.shaded.org.bouncycastle.crypto.InvalidCipherTextException
+    {
+        byte[] r5, $r7, $r10, $r12, $r14, r15, $r16, $r18, $r23, $r27, $r28, r31;
+        org.testcontainers.shaded.org.bouncycastle.crypto.modes.kgcm.KGCMMultiplier $r3;
+        java.lang.IllegalStateException $r19;
+        boolean $z0, $z1, $z2, $z3;
+        org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher r0;
+        org.testcontainers.shaded.org.bouncycastle.crypto.OutputLengthException $r20, $r25;
+        long[] $r29;
+        int i0, $i1, $i2, $i3, $i4, i5, $i6, $i7, $i8, $i9, $i10, $i11, $i12, $i13, $i14, $i15, $i16, $i17, $i18, $i19, $i20, $i21, $i22, $i23, $i24, $i25, $i26, $i27, i28, i29, i30, i31;
+        org.testcontainers.shaded.org.bouncycastle.crypto.BufferedBlockCipher $r9, $r11, $r22, $r24;
+        org.testcontainers.shaded.org.bouncycastle.crypto.InvalidCipherTextException $r17, $r30;
+        org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher$ExposedByteArrayOutputStream $r1, $r4, $r6, $r8, $r13, $r21, $r26;
+        org.testcontainers.shaded.org.bouncycastle.crypto.BlockCipher $r2;
+
+        r0 := @this: org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher;
+
+        r5 := @parameter0: byte[];
+
+        i5 := @parameter1: int;
+
+        $r1 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher$ExposedByteArrayOutputStream data>;
+
+        i0 = virtualinvoke $r1.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher$ExposedByteArrayOutputStream: int size()>();
+
+        $z0 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: boolean forEncryption>;
+
+        if $z0 != 0 goto label1;
+
+        $i26 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: int macSize>;
+
+        if i0 >= $i26 goto label1;
+
+        $r30 = new org.testcontainers.shaded.org.bouncycastle.crypto.InvalidCipherTextException;
+
+        specialinvoke $r30.<org.testcontainers.shaded.org.bouncycastle.crypto.InvalidCipherTextException: void <init>(java.lang.String)>("data too short");
+
+        throw $r30;
+
+     label1:
+        $i1 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: int blockSize>;
+
+        $r28 = newarray (byte)[$i1];
+
+        $r2 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: org.testcontainers.shaded.org.bouncycastle.crypto.BlockCipher engine>;
+
+        interfaceinvoke $r2.<org.testcontainers.shaded.org.bouncycastle.crypto.BlockCipher: int processBlock(byte[],int,byte[],int)>($r28, 0, $r28, 0);
+
+        $i2 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: int blockSize>;
+
+        $i3 = $i2 >>> 3;
+
+        $r29 = newarray (long)[$i3];
+
+        staticinvoke <org.testcontainers.shaded.org.bouncycastle.util.Pack: void littleEndianToLong(byte[],int,long[])>($r28, 0, $r29);
+
+        $r3 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: org.testcontainers.shaded.org.bouncycastle.crypto.modes.kgcm.KGCMMultiplier multiplier>;
+
+        interfaceinvoke $r3.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.kgcm.KGCMMultiplier: void init(long[])>($r29);
+
+        staticinvoke <org.testcontainers.shaded.org.bouncycastle.util.Arrays: void fill(byte[],byte)>($r28, 0);
+
+        staticinvoke <org.testcontainers.shaded.org.bouncycastle.util.Arrays: void fill(long[],long)>($r29, 0L);
+
+        $r4 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher$ExposedByteArrayOutputStream associatedText>;
+
+        $i27 = virtualinvoke $r4.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher$ExposedByteArrayOutputStream: int size()>();
+
+        if $i27 <= 0 goto label2;
+
+        $r26 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher$ExposedByteArrayOutputStream associatedText>;
+
+        $r27 = virtualinvoke $r26.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher$ExposedByteArrayOutputStream: byte[] getBuffer()>();
+
+        specialinvoke r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: void processAAD(byte[],int,int)>($r27, 0, $i27);
+
+     label2:
+        $z1 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: boolean forEncryption>;
+
+        if $z1 == false goto label4;
+
+        $i20 = lengthof r5;
+
+        $i22 = $i20 - i5;
+
+        $i21 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: int macSize>;
+
+        $i23 = $i22 - $i21;
+
+        if $i23 >= i0 goto label3;
+
+        $r25 = new org.testcontainers.shaded.org.bouncycastle.crypto.OutputLengthException;
+
+        specialinvoke $r25.<org.testcontainers.shaded.org.bouncycastle.crypto.OutputLengthException: void <init>(java.lang.String)>("Output buffer too short");
+
+        throw $r25;
+
+     label3:
+        $r22 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: org.testcontainers.shaded.org.bouncycastle.crypto.BufferedBlockCipher ctrEngine>;
+
+        $r21 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher$ExposedByteArrayOutputStream data>;
+
+        $r23 = virtualinvoke $r21.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher$ExposedByteArrayOutputStream: byte[] getBuffer()>();
+
+        i28 = virtualinvoke $r22.<org.testcontainers.shaded.org.bouncycastle.crypto.BufferedBlockCipher: int processBytes(byte[],int,int,byte[],int)>($r23, 0, i0, r5, i5);
+
+        $r24 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: org.testcontainers.shaded.org.bouncycastle.crypto.BufferedBlockCipher ctrEngine>;
+
+        $i24 = i5 + i28;
+
+        $i25 = virtualinvoke $r24.<org.testcontainers.shaded.org.bouncycastle.crypto.BufferedBlockCipher: int doFinal(byte[],int)>(r5, $i24);
+
+        i29 = i28 + $i25;
+
+        specialinvoke r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: void calculateMac(byte[],int,int,int)>(r5, i5, i0, $i27);
+
+        goto label6;
+
+     label4:
+        $i4 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: int macSize>;
+
+        i30 = i0 - $i4;
+
+        $i6 = lengthof r5;
+
+        $i7 = $i6 - i5;
+
+        if $i7 >= i30 goto label5;
+
+        $r20 = new org.testcontainers.shaded.org.bouncycastle.crypto.OutputLengthException;
+
+        specialinvoke $r20.<org.testcontainers.shaded.org.bouncycastle.crypto.OutputLengthException: void <init>(java.lang.String)>("Output buffer too short");
+
+        throw $r20;
+
+     label5:
+        $r6 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher$ExposedByteArrayOutputStream data>;
+
+        $r7 = virtualinvoke $r6.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher$ExposedByteArrayOutputStream: byte[] getBuffer()>();
+
+        specialinvoke r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: void calculateMac(byte[],int,int,int)>($r7, 0, i30, $i27);
+
+        $r9 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: org.testcontainers.shaded.org.bouncycastle.crypto.BufferedBlockCipher ctrEngine>;
+
+        $r8 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher$ExposedByteArrayOutputStream data>;
+
+        $r10 = virtualinvoke $r8.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher$ExposedByteArrayOutputStream: byte[] getBuffer()>();
+
+        i31 = virtualinvoke $r9.<org.testcontainers.shaded.org.bouncycastle.crypto.BufferedBlockCipher: int processBytes(byte[],int,int,byte[],int)>($r10, 0, i30, r5, i5);
+
+        $r11 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: org.testcontainers.shaded.org.bouncycastle.crypto.BufferedBlockCipher ctrEngine>;
+
+        $i8 = i5 + i31;
+
+        $i9 = virtualinvoke $r11.<org.testcontainers.shaded.org.bouncycastle.crypto.BufferedBlockCipher: int doFinal(byte[],int)>(r5, $i8);
+
+        i29 = i31 + $i9;
+
+     label6:
+        $r12 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: byte[] macBlock>;
+
+        if $r12 != null goto label7;
+
+        $r19 = new java.lang.IllegalStateException;
+
+        specialinvoke $r19.<java.lang.IllegalStateException: void <init>(java.lang.String)>("mac is not calculated");
+
+        throw $r19;
+
+     label7:
+        $z2 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: boolean forEncryption>;
+
+        if $z2 == false goto label8;
+
+        $r18 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: byte[] macBlock>;
+
+        $i17 = i5 + i29;
+
+        $i16 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: int macSize>;
+
+        staticinvoke <java.lang.System: void arraycopy(java.lang.Object,int,java.lang.Object,int,int)>($r18, 0, r5, $i17, $i16);
+
+        virtualinvoke r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: void reset()>();
+
+        $i18 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: int macSize>;
+
+        $i19 = i29 + $i18;
+
+        return $i19;
+
+     label8:
+        $i10 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: int macSize>;
+
+        r31 = newarray (byte)[$i10];
+
+        $r13 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher$ExposedByteArrayOutputStream data>;
+
+        $r14 = virtualinvoke $r13.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher$ExposedByteArrayOutputStream: byte[] getBuffer()>();
+
+        $i11 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: int macSize>;
+
+        $i13 = i0 - $i11;
+
+        $i12 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: int macSize>;
+
+        staticinvoke <java.lang.System: void arraycopy(java.lang.Object,int,java.lang.Object,int,int)>($r14, $i13, r31, 0, $i12);
+
+        $i14 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: int macSize>;
+
+        r15 = newarray (byte)[$i14];
+
+        $r16 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: byte[] macBlock>;
+
+        $i15 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: int macSize>;
+
+        staticinvoke <java.lang.System: void arraycopy(java.lang.Object,int,java.lang.Object,int,int)>($r16, 0, r15, 0, $i15);
+
+        $z3 = staticinvoke <org.testcontainers.shaded.org.bouncycastle.util.Arrays: boolean constantTimeAreEqual(byte[],byte[])>(r31, r15);
+
+        if $z3 != 0 goto label9;
+
+        $r17 = new org.testcontainers.shaded.org.bouncycastle.crypto.InvalidCipherTextException;
+
+        specialinvoke $r17.<org.testcontainers.shaded.org.bouncycastle.crypto.InvalidCipherTextException: void <init>(java.lang.String)>("mac verification failed");
+
+        throw $r17;
+
+     label9:
+        virtualinvoke r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: void reset()>();
+
+        return i29;
+    }
+
+    public byte[] getMac()
+    {
+        byte[] r1, $r2;
+        org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher r0;
+        int $i0, $i1;
+
+        r0 := @this: org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher;
+
+        $i0 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: int macSize>;
+
+        r1 = newarray (byte)[$i0];
+
+        $r2 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: byte[] macBlock>;
+
+        $i1 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: int macSize>;
+
+        staticinvoke <java.lang.System: void arraycopy(java.lang.Object,int,java.lang.Object,int,int)>($r2, 0, r1, 0, $i1);
+
+        return r1;
+    }
+
+    public int getUpdateOutputSize(int)
+    {
+        int i0;
+        org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher r0;
+
+        r0 := @this: org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher;
+
+        i0 := @parameter0: int;
+
+        return 0;
+    }
+
+    public int getOutputSize(int)
+    {
+        org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher$ExposedByteArrayOutputStream $r1;
+        org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher r0;
+        int i0, $i1, i2, $i3, $i4, $i5, $i6, $i7;
+        boolean $z0;
+
+        r0 := @this: org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher;
+
+        i0 := @parameter0: int;
+
+        $r1 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher$ExposedByteArrayOutputStream data>;
+
+        $i1 = virtualinvoke $r1.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher$ExposedByteArrayOutputStream: int size()>();
+
+        i2 = i0 + $i1;
+
+        $z0 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: boolean forEncryption>;
+
+        if $z0 == false goto label1;
+
+        $i5 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: int macSize>;
+
+        $i6 = i2 + $i5;
+
+        return $i6;
+
+     label1:
+        $i3 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: int macSize>;
+
+        if i2 >= $i3 goto label2;
+
+        $i7 = 0;
+
+        goto label3;
+
+     label2:
+        $i4 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: int macSize>;
+
+        $i7 = i2 - $i4;
+
+     label3:
+        return $i7;
+    }
+
+    public void reset()
+    {
+        byte[] $r5, $r6, $r7;
+        org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher$ExposedByteArrayOutputStream $r3, $r4;
+        long[] $r1;
+        org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher r0;
+        int $i0;
+        org.testcontainers.shaded.org.bouncycastle.crypto.BlockCipher $r2;
+
+        r0 := @this: org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher;
+
+        $r1 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: long[] b>;
+
+        staticinvoke <org.testcontainers.shaded.org.bouncycastle.util.Arrays: void fill(long[],long)>($r1, 0L);
+
+        $r2 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: org.testcontainers.shaded.org.bouncycastle.crypto.BlockCipher engine>;
+
+        interfaceinvoke $r2.<org.testcontainers.shaded.org.bouncycastle.crypto.BlockCipher: void reset()>();
+
+        $r3 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher$ExposedByteArrayOutputStream data>;
+
+        virtualinvoke $r3.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher$ExposedByteArrayOutputStream: void reset()>();
+
+        $r4 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher$ExposedByteArrayOutputStream associatedText>;
+
+        virtualinvoke $r4.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher$ExposedByteArrayOutputStream: void reset()>();
+
+        $r5 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: byte[] initialAssociatedText>;
+
+        if $r5 == null goto label1;
+
+        $r7 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: byte[] initialAssociatedText>;
+
+        $r6 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: byte[] initialAssociatedText>;
+
+        $i0 = lengthof $r6;
+
+        virtualinvoke r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: void processAADBytes(byte[],int,int)>($r7, 0, $i0);
+
+     label1:
+        return;
+    }
+
+    private void calculateMac(byte[], int, int, int)
+    {
+        byte[] $r4, $r5, $r6, r8;
+        long $l4, $l5, l6, $l7, $l8, l9, $l10, $l11, $l14, $l15;
+        org.testcontainers.shaded.org.bouncycastle.crypto.modes.kgcm.KGCMMultiplier $r11;
+        long[] $r1, $r2, $r3, $r9, $r10;
+        int i0, i1, i2, i3, $i12, $i13, $i16, i17;
+        org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher r0;
+        org.testcontainers.shaded.org.bouncycastle.crypto.BlockCipher $r7;
+
+        r0 := @this: org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher;
+
+        r8 := @parameter0: byte[];
+
+        i0 := @parameter1: int;
+
+        i1 := @parameter2: int;
+
+        i3 := @parameter3: int;
+
+        i17 = i0;
+
+        i2 = i0 + i1;
+
+     label1:
+        if i17 >= i2 goto label2;
+
+        $r9 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: long[] b>;
+
+        staticinvoke <org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: void xorWithInput(long[],byte[],int)>($r9, r8, i17);
+
+        $r11 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: org.testcontainers.shaded.org.bouncycastle.crypto.modes.kgcm.KGCMMultiplier multiplier>;
+
+        $r10 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: long[] b>;
+
+        interfaceinvoke $r11.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.kgcm.KGCMMultiplier: void multiplyH(long[])>($r10);
+
+        $i16 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: int blockSize>;
+
+        i17 = i17 + $i16;
+
+        goto label1;
+
+     label2:
+        $l4 = (long) i3;
+
+        $l5 = $l4 & 4294967295L;
+
+        l6 = $l5 << 3;
+
+        $l7 = (long) i1;
+
+        $l8 = $l7 & 4294967295L;
+
+        l9 = $l8 << 3;
+
+        $r1 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: long[] b>;
+
+        $l10 = $r1[0];
+
+        $l11 = $l10 ^ l6;
+
+        $r1[0] = $l11;
+
+        $r2 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: long[] b>;
+
+        $i12 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: int blockSize>;
+
+        $i13 = $i12 >>> 4;
+
+        $l14 = $r2[$i13];
+
+        $l15 = $l14 ^ l9;
+
+        $r2[$i13] = $l15;
+
+        $r3 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: long[] b>;
+
+        $r4 = staticinvoke <org.testcontainers.shaded.org.bouncycastle.util.Pack: byte[] longToLittleEndian(long[])>($r3);
+
+        r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: byte[] macBlock> = $r4;
+
+        $r7 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: org.testcontainers.shaded.org.bouncycastle.crypto.BlockCipher engine>;
+
+        $r6 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: byte[] macBlock>;
+
+        $r5 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: byte[] macBlock>;
+
+        interfaceinvoke $r7.<org.testcontainers.shaded.org.bouncycastle.crypto.BlockCipher: int processBlock(byte[],int,byte[],int)>($r6, 0, $r5, 0);
+
+        return;
+    }
+
+    private static void xorWithInput(long[], byte[], int)
+    {
+        byte[] r1;
+        long $l1, $l2, $l3;
+        long[] r0;
+        int $i0, i4, i5;
+
+        r0 := @parameter0: long[];
+
+        r1 := @parameter1: byte[];
+
+        i4 := @parameter2: int;
+
+        i5 = 0;
+
+     label1:
+        $i0 = lengthof r0;
+
+        if i5 >= $i0 goto label2;
+
+        $l1 = r0[i5];
+
+        $l2 = staticinvoke <org.testcontainers.shaded.org.bouncycastle.util.Pack: long littleEndianToLong(byte[],int)>(r1, i4);
+
+        $l3 = $l1 ^ $l2;
+
+        r0[i5] = $l3;
+
+        i4 = i4 + 8;
+
+        i5 = i5 + 1;
+
+        goto label1;
+
+     label2:
+        return;
+    }
+
+    public static void <clinit>()
+    {
+        <org.testcontainers.shaded.org.bouncycastle.crypto.modes.KGCMBlockCipher: int MIN_MAC_BITS> = 64;
+
+        return;
+    }
+}

@@ -1,0 +1,2487 @@
+public class org.h2.table.TableLink extends org.h2.table.Table
+{
+    private static final int MAX_RETRY;
+    private static final long ROW_COUNT_APPROXIMATION;
+    private final java.lang.String originalSchema;
+    private java.lang.String driver;
+    private java.lang.String url;
+    private java.lang.String user;
+    private java.lang.String password;
+    private java.lang.String originalTable;
+    private java.lang.String qualifiedTableName;
+    private org.h2.table.TableLinkConnection conn;
+    private java.util.HashMap preparedMap;
+    private final java.util.ArrayList indexes;
+    private final boolean emitUpdates;
+    private org.h2.index.LinkedIndex linkedIndex;
+    private org.h2.message.DbException connectException;
+    private boolean storesLowerCase;
+    private boolean storesMixedCase;
+    private boolean storesMixedCaseQuoted;
+    private boolean supportsMixedCaseIdentifiers;
+    private java.lang.String identifierQuoteString;
+    private boolean globalTemporary;
+    private boolean readOnly;
+    private final boolean targetsMySql;
+    private int fetchSize;
+    private boolean autocommit;
+
+    public void <init>(org.h2.schema.Schema, int, java.lang.String, java.lang.String, java.lang.String, java.lang.String, java.lang.String, java.lang.String, java.lang.String, boolean, boolean)
+    {
+        java.util.HashMap $r3;
+        org.h2.message.DbException $r12;
+        java.util.ArrayList $r4, $r18;
+        org.h2.index.LinkedIndex $r14, $r17;
+        org.h2.table.TableLink r0;
+        org.h2.schema.Schema r1;
+        org.h2.index.IndexType $r15;
+        int i0;
+        java.lang.String r2, r5, r6, r7, r8, r9, r10, $r11;
+        boolean z0, $z1, z2;
+        org.h2.table.IndexColumn[] $r16;
+        org.h2.table.Column[] r13;
+
+        r0 := @this: org.h2.table.TableLink;
+
+        r1 := @parameter0: org.h2.schema.Schema;
+
+        i0 := @parameter1: int;
+
+        r2 := @parameter2: java.lang.String;
+
+        r5 := @parameter3: java.lang.String;
+
+        r6 := @parameter4: java.lang.String;
+
+        r7 := @parameter5: java.lang.String;
+
+        r8 := @parameter6: java.lang.String;
+
+        r9 := @parameter7: java.lang.String;
+
+        r10 := @parameter8: java.lang.String;
+
+        z0 := @parameter9: boolean;
+
+        z2 := @parameter10: boolean;
+
+        specialinvoke r0.<org.h2.table.Table: void <init>(org.h2.schema.Schema,int,java.lang.String,boolean,boolean)>(r1, i0, r2, 0, 1);
+
+        $r3 = new java.util.HashMap;
+
+        specialinvoke $r3.<java.util.HashMap: void <init>()>();
+
+        r0.<org.h2.table.TableLink: java.util.HashMap preparedMap> = $r3;
+
+        $r4 = staticinvoke <org.h2.util.Utils: java.util.ArrayList newSmallArrayList()>();
+
+        r0.<org.h2.table.TableLink: java.util.ArrayList indexes> = $r4;
+
+        r0.<org.h2.table.TableLink: int fetchSize> = 0;
+
+        r0.<org.h2.table.TableLink: boolean autocommit> = 1;
+
+        r0.<org.h2.table.TableLink: java.lang.String driver> = r5;
+
+        r0.<org.h2.table.TableLink: java.lang.String url> = r6;
+
+        r0.<org.h2.table.TableLink: java.lang.String user> = r7;
+
+        r0.<org.h2.table.TableLink: java.lang.String password> = r8;
+
+        r0.<org.h2.table.TableLink: java.lang.String originalSchema> = r9;
+
+        r0.<org.h2.table.TableLink: java.lang.String originalTable> = r10;
+
+        r0.<org.h2.table.TableLink: boolean emitUpdates> = z0;
+
+        $r11 = r0.<org.h2.table.TableLink: java.lang.String url>;
+
+        $z1 = staticinvoke <org.h2.table.TableLink: boolean isMySqlUrl(java.lang.String)>($r11);
+
+        r0.<org.h2.table.TableLink: boolean targetsMySql> = $z1;
+
+     label1:
+        specialinvoke r0.<org.h2.table.TableLink: void connect()>();
+
+     label2:
+        goto label5;
+
+     label3:
+        $r12 := @caughtexception;
+
+        if z2 != 0 goto label4;
+
+        throw $r12;
+
+     label4:
+        r13 = newarray (org.h2.table.Column)[0];
+
+        virtualinvoke r0.<org.h2.table.TableLink: void setColumns(org.h2.table.Column[])>(r13);
+
+        $r14 = new org.h2.index.LinkedIndex;
+
+        $r16 = staticinvoke <org.h2.table.IndexColumn: org.h2.table.IndexColumn[] wrap(org.h2.table.Column[])>(r13);
+
+        $r15 = staticinvoke <org.h2.index.IndexType: org.h2.index.IndexType createNonUnique(boolean)>(0);
+
+        specialinvoke $r14.<org.h2.index.LinkedIndex: void <init>(org.h2.table.TableLink,int,org.h2.table.IndexColumn[],int,org.h2.index.IndexType)>(r0, i0, $r16, 0, $r15);
+
+        r0.<org.h2.table.TableLink: org.h2.index.LinkedIndex linkedIndex> = $r14;
+
+        $r18 = r0.<org.h2.table.TableLink: java.util.ArrayList indexes>;
+
+        $r17 = r0.<org.h2.table.TableLink: org.h2.index.LinkedIndex linkedIndex>;
+
+        virtualinvoke $r18.<java.util.ArrayList: boolean add(java.lang.Object)>($r17);
+
+     label5:
+        return;
+
+        catch org.h2.message.DbException from label1 to label2 with label3;
+    }
+
+    private void connect()
+    {
+        java.lang.Throwable $r10;
+        org.h2.message.DbException $r9, $r13;
+        org.h2.table.TableLink r0;
+        org.h2.engine.Database $r5;
+        int i0;
+        java.lang.String $r1, $r2, $r3, $r4;
+        boolean $z0;
+        org.h2.table.TableLinkConnection $r6, $r7, $r8, $r12;
+        java.lang.Exception $r11;
+
+        r0 := @this: org.h2.table.TableLink;
+
+        r0.<org.h2.table.TableLink: org.h2.message.DbException connectException> = null;
+
+        i0 = 0;
+
+     label1:
+        $r5 = r0.<org.h2.table.TableLink: org.h2.engine.Database database>;
+
+        $r4 = r0.<org.h2.table.TableLink: java.lang.String driver>;
+
+        $r3 = r0.<org.h2.table.TableLink: java.lang.String url>;
+
+        $r2 = r0.<org.h2.table.TableLink: java.lang.String user>;
+
+        $r1 = r0.<org.h2.table.TableLink: java.lang.String password>;
+
+        $r6 = virtualinvoke $r5.<org.h2.engine.Database: org.h2.table.TableLinkConnection getLinkConnection(java.lang.String,java.lang.String,java.lang.String,java.lang.String)>($r4, $r3, $r2, $r1);
+
+        r0.<org.h2.table.TableLink: org.h2.table.TableLinkConnection conn> = $r6;
+
+        $r7 = r0.<org.h2.table.TableLink: org.h2.table.TableLinkConnection conn>;
+
+        $z0 = r0.<org.h2.table.TableLink: boolean autocommit>;
+
+        virtualinvoke $r7.<org.h2.table.TableLinkConnection: void setAutoCommit(boolean)>($z0);
+
+        $r8 = r0.<org.h2.table.TableLink: org.h2.table.TableLinkConnection conn>;
+
+        entermonitor $r8;
+
+     label2:
+        specialinvoke r0.<org.h2.table.TableLink: void readMetaData()>();
+
+     label3:
+        exitmonitor $r8;
+
+     label4:
+        return;
+
+     label5:
+        $r11 := @caughtexception;
+
+        $r12 = r0.<org.h2.table.TableLink: org.h2.table.TableLinkConnection conn>;
+
+        virtualinvoke $r12.<org.h2.table.TableLinkConnection: void close(boolean)>(1);
+
+        r0.<org.h2.table.TableLink: org.h2.table.TableLinkConnection conn> = null;
+
+        $r13 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException convert(java.lang.Throwable)>($r11);
+
+        throw $r13;
+
+     label6:
+        $r10 := @caughtexception;
+
+        exitmonitor $r8;
+
+     label7:
+        throw $r10;
+
+     label8:
+        $r9 := @caughtexception;
+
+        if i0 < 2 goto label9;
+
+        r0.<org.h2.table.TableLink: org.h2.message.DbException connectException> = $r9;
+
+        throw $r9;
+
+     label9:
+        i0 = i0 + 1;
+
+        goto label1;
+
+        catch java.lang.Exception from label2 to label3 with label5;
+        catch java.lang.Throwable from label2 to label4 with label6;
+        catch java.lang.Throwable from label5 to label7 with label6;
+        catch org.h2.message.DbException from label1 to label4 with label8;
+        catch org.h2.message.DbException from label5 to label8 with label8;
+    }
+
+    private void readMetaData() throws java.sql.SQLException
+    {
+        java.lang.StringBuilder $r22, $r24, $r25, $r38, $r39, $r40, $r41, $r78, $r80, $r81, $r93, $r94, $r97;
+        java.lang.Object[] $r10;
+        java.sql.DatabaseMetaData r3;
+        long l11, l12, l22, l23;
+        java.sql.Connection $r2, $r74;
+        org.h2.table.TableLinkConnection $r1, $r73;
+        org.h2.table.IndexColumn[] $r13;
+        org.h2.result.ResultInterface r85;
+        java.sql.ResultSetMetaData r87;
+        org.h2.index.LinkedIndex $r14, $r98;
+        org.h2.index.IndexType $r12;
+        int $i0, $i1, $i2, $i3, $i4, $i5, $i6, $i7, $i8, i9, i10, i13, i14, i15, $i16, i17, i18, i19, i20, i21, i24, i25, i26, i27, $i29;
+        org.h2.jdbc.JdbcResultSet $r18;
+        org.h2.message.DbException $r33, $r43;
+        java.sql.ResultSet r61, $r65, $r83;
+        org.h2.value.TypeInfo $r17, $r20, $r30;
+        java.lang.Exception $r34;
+        java.lang.Throwable $r44, $r45, $r46, $r48, $r49, $r50, $r52, $r53, $r54, $r56, $r57, $r58, r62, r66, r76, r84;
+        java.util.ArrayList r5, $r15;
+        org.h2.table.Column $r92, $r95, $r96;
+        java.lang.String $r4, $r7, $r8, $r23, $r26, $r27, $r28, $r31, $r32, $r37, $r42, r60, $r63, $r64, r67, r68, r69, r70, r71, $r72, $r79, $r82, r86, r88, r89;
+        java.sql.Statement $r75;
+        org.h2.table.TableLink r0;
+        boolean $z0, $z1, $z2, $z3, z4, $z5, $z6, $z7, $z8, $z9, $z10, $z11, $z12;
+        java.lang.String[] $r35;
+        java.util.HashMap $r91;
+        org.h2.table.Column[] $r9, r90;
+
+        r0 := @this: org.h2.table.TableLink;
+
+        $r1 = r0.<org.h2.table.TableLink: org.h2.table.TableLinkConnection conn>;
+
+        $r2 = virtualinvoke $r1.<org.h2.table.TableLinkConnection: java.sql.Connection getConnection()>();
+
+        r3 = interfaceinvoke $r2.<java.sql.Connection: java.sql.DatabaseMetaData getMetaData()>();
+
+        $z0 = interfaceinvoke r3.<java.sql.DatabaseMetaData: boolean storesLowerCaseIdentifiers()>();
+
+        r0.<org.h2.table.TableLink: boolean storesLowerCase> = $z0;
+
+        $z1 = interfaceinvoke r3.<java.sql.DatabaseMetaData: boolean storesMixedCaseIdentifiers()>();
+
+        r0.<org.h2.table.TableLink: boolean storesMixedCase> = $z1;
+
+        $z2 = interfaceinvoke r3.<java.sql.DatabaseMetaData: boolean storesMixedCaseQuotedIdentifiers()>();
+
+        r0.<org.h2.table.TableLink: boolean storesMixedCaseQuoted> = $z2;
+
+        $z3 = interfaceinvoke r3.<java.sql.DatabaseMetaData: boolean supportsMixedCaseIdentifiers()>();
+
+        r0.<org.h2.table.TableLink: boolean supportsMixedCaseIdentifiers> = $z3;
+
+        $r4 = interfaceinvoke r3.<java.sql.DatabaseMetaData: java.lang.String getIdentifierQuoteString()>();
+
+        r0.<org.h2.table.TableLink: java.lang.String identifierQuoteString> = $r4;
+
+        r5 = staticinvoke <org.h2.util.Utils: java.util.ArrayList newSmallArrayList()>();
+
+        $r91 = new java.util.HashMap;
+
+        specialinvoke $r91.<java.util.HashMap: void <init>()>();
+
+        r60 = null;
+
+        $r7 = r0.<org.h2.table.TableLink: java.lang.String originalTable>;
+
+        z4 = virtualinvoke $r7.<java.lang.String: boolean startsWith(java.lang.String)>("(");
+
+        if z4 != 0 goto label29;
+
+        $r28 = r0.<org.h2.table.TableLink: java.lang.String originalSchema>;
+
+        $r27 = r0.<org.h2.table.TableLink: java.lang.String originalTable>;
+
+        r61 = interfaceinvoke r3.<java.sql.DatabaseMetaData: java.sql.ResultSet getTables(java.lang.String,java.lang.String,java.lang.String,java.lang.String[])>(null, $r28, $r27, null);
+
+        r62 = null;
+
+     label01:
+        $z7 = interfaceinvoke r61.<java.sql.ResultSet: boolean next()>();
+
+        if $z7 == false goto label02;
+
+        $z10 = interfaceinvoke r61.<java.sql.ResultSet: boolean next()>();
+
+        if $z10 == false goto label02;
+
+        $r32 = r0.<org.h2.table.TableLink: java.lang.String originalTable>;
+
+        $r33 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException get(int,java.lang.String)>(90080, $r32);
+
+        throw $r33;
+
+     label02:
+        if r61 == null goto label12;
+
+        goto label03;
+
+     label03:
+        interfaceinvoke r61.<java.sql.ResultSet: void close()>();
+
+        goto label12;
+
+     label04:
+        $r58 := @caughtexception;
+
+        r62 = $r58;
+
+        throw $r58;
+
+     label05:
+        $r57 := @caughtexception;
+
+     label06:
+        if r61 == null goto label11;
+
+        if r62 == null goto label10;
+
+     label07:
+        interfaceinvoke r61.<java.sql.ResultSet: void close()>();
+
+     label08:
+        goto label11;
+
+     label09:
+        $r56 := @caughtexception;
+
+        virtualinvoke r62.<java.lang.Throwable: void addSuppressed(java.lang.Throwable)>($r56);
+
+        goto label11;
+
+     label10:
+        interfaceinvoke r61.<java.sql.ResultSet: void close()>();
+
+     label11:
+        throw $r57;
+
+     label12:
+        $r63 = r0.<org.h2.table.TableLink: java.lang.String originalSchema>;
+
+        $r64 = r0.<org.h2.table.TableLink: java.lang.String originalTable>;
+
+        $r65 = interfaceinvoke r3.<java.sql.DatabaseMetaData: java.sql.ResultSet getColumns(java.lang.String,java.lang.String,java.lang.String,java.lang.String)>(null, $r63, $r64, null);
+
+        r66 = null;
+
+     label13:
+        i9 = 0;
+
+        r67 = null;
+
+     label14:
+        $z11 = interfaceinvoke $r65.<java.sql.ResultSet: boolean next()>();
+
+        if $z11 == false goto label19;
+
+        r68 = interfaceinvoke $r65.<java.sql.ResultSet: java.lang.String getString(java.lang.String)>("TABLE_CAT");
+
+        if r67 != null goto label15;
+
+        r67 = r68;
+
+     label15:
+        $r31 = interfaceinvoke $r65.<java.sql.ResultSet: java.lang.String getString(java.lang.String)>("TABLE_SCHEM");
+
+        if r60 != null goto label16;
+
+        r60 = $r31;
+
+     label16:
+        $z8 = staticinvoke <java.util.Objects: boolean equals(java.lang.Object,java.lang.Object)>(r67, r68);
+
+        if $z8 == false goto label17;
+
+        $z9 = staticinvoke <java.util.Objects: boolean equals(java.lang.Object,java.lang.Object)>(r60, $r31);
+
+        if $z9 != 0 goto label18;
+
+     label17:
+        virtualinvoke $r91.<java.util.HashMap: void clear()>();
+
+        virtualinvoke r5.<java.util.ArrayList: void clear()>();
+
+        goto label19;
+
+     label18:
+        r69 = interfaceinvoke $r65.<java.sql.ResultSet: java.lang.String getString(java.lang.String)>("COLUMN_NAME");
+
+        r70 = specialinvoke r0.<org.h2.table.TableLink: java.lang.String convertColumnName(java.lang.String)>(r69);
+
+        i10 = interfaceinvoke $r65.<java.sql.ResultSet: int getInt(java.lang.String)>("DATA_TYPE");
+
+        r71 = interfaceinvoke $r65.<java.sql.ResultSet: java.lang.String getString(java.lang.String)>("TYPE_NAME");
+
+        $i7 = interfaceinvoke $r65.<java.sql.ResultSet: int getInt(java.lang.String)>("COLUMN_SIZE");
+
+        l11 = (long) $i7;
+
+        l12 = staticinvoke <org.h2.table.TableLink: long convertPrecision(int,long)>(i10, l11);
+
+        i13 = interfaceinvoke $r65.<java.sql.ResultSet: int getInt(java.lang.String)>("DECIMAL_DIGITS");
+
+        i14 = staticinvoke <org.h2.table.TableLink: int convertScale(int,int)>(i10, i13);
+
+        i15 = staticinvoke <org.h2.value.DataType: int convertSQLTypeToValueType(int,java.lang.String)>(i10, r71);
+
+        $r92 = new org.h2.table.Column;
+
+        $r30 = staticinvoke <org.h2.value.TypeInfo: org.h2.value.TypeInfo getTypeInfo(int,long,int,org.h2.value.ExtTypeInfo)>(i15, l12, i14, null);
+
+        $i8 = i9;
+
+        i9 = i9 + 1;
+
+        specialinvoke $r92.<org.h2.table.Column: void <init>(java.lang.String,org.h2.value.TypeInfo,org.h2.table.Table,int)>(r70, $r30, r0, $i8);
+
+        virtualinvoke r5.<java.util.ArrayList: boolean add(java.lang.Object)>($r92);
+
+        virtualinvoke $r91.<java.util.HashMap: java.lang.Object put(java.lang.Object,java.lang.Object)>(r70, $r92);
+
+        goto label14;
+
+     label19:
+        if $r65 == null goto label29;
+
+        goto label20;
+
+     label20:
+        interfaceinvoke $r65.<java.sql.ResultSet: void close()>();
+
+        goto label29;
+
+     label21:
+        $r54 := @caughtexception;
+
+        r66 = $r54;
+
+        throw $r54;
+
+     label22:
+        $r53 := @caughtexception;
+
+     label23:
+        if $r65 == null goto label28;
+
+        if r66 == null goto label27;
+
+     label24:
+        interfaceinvoke $r65.<java.sql.ResultSet: void close()>();
+
+     label25:
+        goto label28;
+
+     label26:
+        $r52 := @caughtexception;
+
+        virtualinvoke r66.<java.lang.Throwable: void addSuppressed(java.lang.Throwable)>($r52);
+
+        goto label28;
+
+     label27:
+        interfaceinvoke $r65.<java.sql.ResultSet: void close()>();
+
+     label28:
+        throw $r53;
+
+     label29:
+        $r72 = r0.<org.h2.table.TableLink: java.lang.String originalTable>;
+
+        $i16 = virtualinvoke $r72.<java.lang.String: int indexOf(int)>(46);
+
+        if $i16 >= 0 goto label30;
+
+        $z6 = staticinvoke <org.h2.util.StringUtils: boolean isNullOrEmpty(java.lang.String)>(r60);
+
+        if $z6 != 0 goto label30;
+
+        $r93 = new java.lang.StringBuilder;
+
+        specialinvoke $r93.<java.lang.StringBuilder: void <init>()>();
+
+        $r22 = virtualinvoke $r93.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r60);
+
+        $r24 = virtualinvoke $r22.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(46);
+
+        $r23 = r0.<org.h2.table.TableLink: java.lang.String originalTable>;
+
+        $r25 = virtualinvoke $r24.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r23);
+
+        $r26 = virtualinvoke $r25.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        r0.<org.h2.table.TableLink: java.lang.String qualifiedTableName> = $r26;
+
+        goto label31;
+
+     label30:
+        $r8 = r0.<org.h2.table.TableLink: java.lang.String originalTable>;
+
+        r0.<org.h2.table.TableLink: java.lang.String qualifiedTableName> = $r8;
+
+     label31:
+        $r73 = r0.<org.h2.table.TableLink: org.h2.table.TableLinkConnection conn>;
+
+        $r74 = virtualinvoke $r73.<org.h2.table.TableLinkConnection: java.sql.Connection getConnection()>();
+
+        $r75 = interfaceinvoke $r74.<java.sql.Connection: java.sql.Statement createStatement()>();
+
+        r76 = null;
+
+     label32:
+        $r94 = new java.lang.StringBuilder;
+
+        specialinvoke $r94.<java.lang.StringBuilder: void <init>()>();
+
+        $r78 = virtualinvoke $r94.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("SELECT * FROM ");
+
+        $r79 = r0.<org.h2.table.TableLink: java.lang.String qualifiedTableName>;
+
+        $r80 = virtualinvoke $r78.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r79);
+
+        $r81 = virtualinvoke $r80.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(" T WHERE 1=0");
+
+        $r82 = virtualinvoke $r81.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        $r83 = interfaceinvoke $r75.<java.sql.Statement: java.sql.ResultSet executeQuery(java.lang.String)>($r82);
+
+        r84 = null;
+
+     label33:
+        $z12 = $r83 instanceof org.h2.jdbc.JdbcResultSet;
+
+        if $z12 == false goto label36;
+
+        $r18 = (org.h2.jdbc.JdbcResultSet) $r83;
+
+        r85 = virtualinvoke $r18.<org.h2.jdbc.JdbcResultSet: org.h2.result.ResultInterface getResult()>();
+
+        virtualinvoke r5.<java.util.ArrayList: void clear()>();
+
+        virtualinvoke $r91.<java.util.HashMap: void clear()>();
+
+        i17 = 0;
+
+        i18 = interfaceinvoke r85.<org.h2.result.ResultInterface: int getVisibleColumnCount()>();
+
+     label34:
+        if i17 >= i18 goto label35;
+
+        r86 = interfaceinvoke r85.<org.h2.result.ResultInterface: java.lang.String getColumnName(int)>(i17);
+
+        $r95 = new org.h2.table.Column;
+
+        $r20 = interfaceinvoke r85.<org.h2.result.ResultInterface: org.h2.value.TypeInfo getColumnType(int)>(i17);
+
+        i17 = i17 + 1;
+
+        specialinvoke $r95.<org.h2.table.Column: void <init>(java.lang.String,org.h2.value.TypeInfo,org.h2.table.Table,int)>(r86, $r20, r0, i17);
+
+        virtualinvoke r5.<java.util.ArrayList: boolean add(java.lang.Object)>($r95);
+
+        virtualinvoke $r91.<java.util.HashMap: java.lang.Object put(java.lang.Object,java.lang.Object)>(r86, $r95);
+
+        goto label34;
+
+     label35:
+        goto label38;
+
+     label36:
+        $z5 = virtualinvoke r5.<java.util.ArrayList: boolean isEmpty()>();
+
+        if $z5 == false goto label38;
+
+        r87 = interfaceinvoke $r83.<java.sql.ResultSet: java.sql.ResultSetMetaData getMetaData()>();
+
+        i19 = 0;
+
+        i20 = interfaceinvoke r87.<java.sql.ResultSetMetaData: int getColumnCount()>();
+
+     label37:
+        if i19 >= i20 goto label38;
+
+        $i0 = i19 + 1;
+
+        r88 = interfaceinvoke r87.<java.sql.ResultSetMetaData: java.lang.String getColumnName(int)>($i0);
+
+        r89 = specialinvoke r0.<org.h2.table.TableLink: java.lang.String convertColumnName(java.lang.String)>(r88);
+
+        $i1 = i19 + 1;
+
+        i21 = interfaceinvoke r87.<java.sql.ResultSetMetaData: int getColumnType(int)>($i1);
+
+        $i2 = i19 + 1;
+
+        $i3 = interfaceinvoke r87.<java.sql.ResultSetMetaData: int getPrecision(int)>($i2);
+
+        l22 = (long) $i3;
+
+        l23 = staticinvoke <org.h2.table.TableLink: long convertPrecision(int,long)>(i21, l22);
+
+        $i4 = i19 + 1;
+
+        i24 = interfaceinvoke r87.<java.sql.ResultSetMetaData: int getScale(int)>($i4);
+
+        i25 = staticinvoke <org.h2.table.TableLink: int convertScale(int,int)>(i21, i24);
+
+        $i5 = i19 + 1;
+
+        i26 = staticinvoke <org.h2.value.DataType: int getValueTypeFromResultSet(java.sql.ResultSetMetaData,int)>(r87, $i5);
+
+        $r96 = new org.h2.table.Column;
+
+        $r17 = staticinvoke <org.h2.value.TypeInfo: org.h2.value.TypeInfo getTypeInfo(int,long,int,org.h2.value.ExtTypeInfo)>(i26, l23, i25, null);
+
+        $i6 = i19;
+
+        i19 = i19 + 1;
+
+        specialinvoke $r96.<org.h2.table.Column: void <init>(java.lang.String,org.h2.value.TypeInfo,org.h2.table.Table,int)>(r89, $r17, r0, $i6);
+
+        virtualinvoke r5.<java.util.ArrayList: boolean add(java.lang.Object)>($r96);
+
+        virtualinvoke $r91.<java.util.HashMap: java.lang.Object put(java.lang.Object,java.lang.Object)>(r89, $r96);
+
+        goto label37;
+
+     label38:
+        if $r83 == null goto label48;
+
+        goto label39;
+
+     label39:
+        interfaceinvoke $r83.<java.sql.ResultSet: void close()>();
+
+        goto label48;
+
+     label40:
+        $r50 := @caughtexception;
+
+        r84 = $r50;
+
+        throw $r50;
+
+     label41:
+        $r49 := @caughtexception;
+
+     label42:
+        if $r83 == null goto label47;
+
+        if r84 == null goto label46;
+
+     label43:
+        interfaceinvoke $r83.<java.sql.ResultSet: void close()>();
+
+     label44:
+        goto label47;
+
+     label45:
+        $r48 := @caughtexception;
+
+        virtualinvoke r84.<java.lang.Throwable: void addSuppressed(java.lang.Throwable)>($r48);
+
+        goto label47;
+
+     label46:
+        interfaceinvoke $r83.<java.sql.ResultSet: void close()>();
+
+     label47:
+        throw $r49;
+
+     label48:
+        if $r75 == null goto label58;
+
+        goto label49;
+
+     label49:
+        interfaceinvoke $r75.<java.sql.Statement: void close()>();
+
+        goto label58;
+
+     label50:
+        $r46 := @caughtexception;
+
+        r76 = $r46;
+
+        throw $r46;
+
+     label51:
+        $r45 := @caughtexception;
+
+     label52:
+        if $r75 == null goto label57;
+
+        if r76 == null goto label56;
+
+     label53:
+        interfaceinvoke $r75.<java.sql.Statement: void close()>();
+
+     label54:
+        goto label57;
+
+     label55:
+        $r44 := @caughtexception;
+
+        virtualinvoke r76.<java.lang.Throwable: void addSuppressed(java.lang.Throwable)>($r44);
+
+        goto label57;
+
+     label56:
+        interfaceinvoke $r75.<java.sql.Statement: void close()>();
+
+     label57:
+        throw $r45;
+
+     label58:
+        goto label60;
+
+     label59:
+        $r34 := @caughtexception;
+
+        $r35 = newarray (java.lang.String)[1];
+
+        $r97 = new java.lang.StringBuilder;
+
+        specialinvoke $r97.<java.lang.StringBuilder: void <init>()>();
+
+        $r37 = r0.<org.h2.table.TableLink: java.lang.String originalTable>;
+
+        $r38 = virtualinvoke $r97.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r37);
+
+        $r39 = virtualinvoke $r38.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(40);
+
+        $r40 = virtualinvoke $r39.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.Object)>($r34);
+
+        $r41 = virtualinvoke $r40.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(41);
+
+        $r42 = virtualinvoke $r41.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        $r35[0] = $r42;
+
+        $i29 = (int) 42102;
+
+        $r43 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException get(int,java.lang.Throwable,java.lang.String[])>($i29, $r34, $r35);
+
+        throw $r43;
+
+     label60:
+        $r9 = newarray (org.h2.table.Column)[0];
+
+        $r10 = virtualinvoke r5.<java.util.ArrayList: java.lang.Object[] toArray(java.lang.Object[])>($r9);
+
+        r90 = (org.h2.table.Column[]) $r10;
+
+        virtualinvoke r0.<org.h2.table.TableLink: void setColumns(org.h2.table.Column[])>(r90);
+
+        i27 = virtualinvoke r0.<org.h2.table.TableLink: int getId()>();
+
+        $r98 = new org.h2.index.LinkedIndex;
+
+        $r13 = staticinvoke <org.h2.table.IndexColumn: org.h2.table.IndexColumn[] wrap(org.h2.table.Column[])>(r90);
+
+        $r12 = staticinvoke <org.h2.index.IndexType: org.h2.index.IndexType createNonUnique(boolean)>(0);
+
+        specialinvoke $r98.<org.h2.index.LinkedIndex: void <init>(org.h2.table.TableLink,int,org.h2.table.IndexColumn[],int,org.h2.index.IndexType)>(r0, i27, $r13, 0, $r12);
+
+        r0.<org.h2.table.TableLink: org.h2.index.LinkedIndex linkedIndex> = $r98;
+
+        $r15 = r0.<org.h2.table.TableLink: java.util.ArrayList indexes>;
+
+        $r14 = r0.<org.h2.table.TableLink: org.h2.index.LinkedIndex linkedIndex>;
+
+        virtualinvoke $r15.<java.util.ArrayList: boolean add(java.lang.Object)>($r14);
+
+        if z4 != 0 goto label61;
+
+        specialinvoke r0.<org.h2.table.TableLink: void readIndexes(java.sql.DatabaseMetaData,java.util.HashMap)>(r3, $r91);
+
+     label61:
+        return;
+
+        catch java.lang.Throwable from label01 to label02 with label04;
+        catch java.lang.Throwable from label07 to label08 with label09;
+        catch java.lang.Throwable from label04 to label06 with label05;
+        catch java.lang.Throwable from label13 to label19 with label21;
+        catch java.lang.Throwable from label24 to label25 with label26;
+        catch java.lang.Throwable from label21 to label23 with label22;
+        catch java.lang.Throwable from label33 to label38 with label40;
+        catch java.lang.Throwable from label43 to label44 with label45;
+        catch java.lang.Throwable from label40 to label42 with label41;
+        catch java.lang.Throwable from label32 to label48 with label50;
+        catch java.lang.Throwable from label53 to label54 with label55;
+        catch java.lang.Throwable from label50 to label52 with label51;
+        catch java.lang.Exception from label31 to label58 with label59;
+    }
+
+    private void readIndexes(java.sql.DatabaseMetaData, java.util.HashMap)
+    {
+        java.lang.Throwable $r8, $r9, $r10, $r14, $r15, $r16, r20, r21;
+        java.sql.DatabaseMetaData r0;
+        java.util.HashMap r6;
+        org.h2.table.TableLink r1;
+        java.sql.ResultSet $r13, r19;
+        java.lang.String $r2, $r3, $r4, $r5, r18;
+        boolean $z0;
+        java.lang.Exception $r7, $r12;
+
+        r1 := @this: org.h2.table.TableLink;
+
+        r0 := @parameter0: java.sql.DatabaseMetaData;
+
+        r6 := @parameter1: java.util.HashMap;
+
+        r18 = null;
+
+     label01:
+        $r3 = r1.<org.h2.table.TableLink: java.lang.String originalSchema>;
+
+        $r2 = r1.<org.h2.table.TableLink: java.lang.String originalTable>;
+
+        r19 = interfaceinvoke r0.<java.sql.DatabaseMetaData: java.sql.ResultSet getPrimaryKeys(java.lang.String,java.lang.String,java.lang.String)>(null, $r3, $r2);
+
+        r20 = null;
+
+     label02:
+        $z0 = interfaceinvoke r19.<java.sql.ResultSet: boolean next()>();
+
+        if $z0 == false goto label03;
+
+        r18 = specialinvoke r1.<org.h2.table.TableLink: java.lang.String readPrimaryKey(java.sql.ResultSet,java.util.HashMap)>(r19, r6);
+
+     label03:
+        if r19 == null goto label13;
+
+        goto label04;
+
+     label04:
+        interfaceinvoke r19.<java.sql.ResultSet: void close()>();
+
+        goto label13;
+
+     label05:
+        $r16 := @caughtexception;
+
+        r20 = $r16;
+
+        throw $r16;
+
+     label06:
+        $r15 := @caughtexception;
+
+     label07:
+        if r19 == null goto label12;
+
+        if r20 == null goto label11;
+
+     label08:
+        interfaceinvoke r19.<java.sql.ResultSet: void close()>();
+
+     label09:
+        goto label12;
+
+     label10:
+        $r14 := @caughtexception;
+
+        virtualinvoke r20.<java.lang.Throwable: void addSuppressed(java.lang.Throwable)>($r14);
+
+        goto label12;
+
+     label11:
+        interfaceinvoke r19.<java.sql.ResultSet: void close()>();
+
+     label12:
+        throw $r15;
+
+     label13:
+        goto label15;
+
+     label14:
+        $r12 := @caughtexception;
+
+     label15:
+        $r5 = r1.<org.h2.table.TableLink: java.lang.String originalSchema>;
+
+        $r4 = r1.<org.h2.table.TableLink: java.lang.String originalTable>;
+
+        $r13 = interfaceinvoke r0.<java.sql.DatabaseMetaData: java.sql.ResultSet getIndexInfo(java.lang.String,java.lang.String,java.lang.String,boolean,boolean)>(null, $r5, $r4, 0, 1);
+
+        r21 = null;
+
+     label16:
+        specialinvoke r1.<org.h2.table.TableLink: void readIndexes(java.sql.ResultSet,java.util.HashMap,java.lang.String)>($r13, r6, r18);
+
+     label17:
+        if $r13 == null goto label27;
+
+        goto label18;
+
+     label18:
+        interfaceinvoke $r13.<java.sql.ResultSet: void close()>();
+
+        goto label27;
+
+     label19:
+        $r10 := @caughtexception;
+
+        r21 = $r10;
+
+        throw $r10;
+
+     label20:
+        $r9 := @caughtexception;
+
+     label21:
+        if $r13 == null goto label26;
+
+        if r21 == null goto label25;
+
+     label22:
+        interfaceinvoke $r13.<java.sql.ResultSet: void close()>();
+
+     label23:
+        goto label26;
+
+     label24:
+        $r8 := @caughtexception;
+
+        virtualinvoke r21.<java.lang.Throwable: void addSuppressed(java.lang.Throwable)>($r8);
+
+        goto label26;
+
+     label25:
+        interfaceinvoke $r13.<java.sql.ResultSet: void close()>();
+
+     label26:
+        throw $r9;
+
+     label27:
+        goto label29;
+
+     label28:
+        $r7 := @caughtexception;
+
+     label29:
+        return;
+
+        catch java.lang.Throwable from label02 to label03 with label05;
+        catch java.lang.Throwable from label08 to label09 with label10;
+        catch java.lang.Throwable from label05 to label07 with label06;
+        catch java.lang.Exception from label01 to label13 with label14;
+        catch java.lang.Throwable from label16 to label17 with label19;
+        catch java.lang.Throwable from label22 to label23 with label24;
+        catch java.lang.Throwable from label19 to label21 with label20;
+        catch java.lang.Exception from label15 to label27 with label28;
+    }
+
+    private java.lang.String readPrimaryKey(java.sql.ResultSet, java.util.HashMap) throws java.sql.SQLException
+    {
+        java.util.HashMap r3;
+        java.util.ArrayList r0;
+        org.h2.table.Column r5;
+        org.h2.table.TableLink r2;
+        java.sql.ResultSet r1;
+        org.h2.index.IndexType $r6;
+        int $i0, $i1, $i2, $i3;
+        java.lang.String r7, r8, r9;
+        boolean $z0, $z1;
+        java.lang.Object $r4;
+
+        r2 := @this: org.h2.table.TableLink;
+
+        r1 := @parameter0: java.sql.ResultSet;
+
+        r3 := @parameter1: java.util.HashMap;
+
+        r7 = null;
+
+        r0 = staticinvoke <org.h2.util.Utils: java.util.ArrayList newSmallArrayList()>();
+
+     label1:
+        $i1 = interfaceinvoke r1.<java.sql.ResultSet: int getInt(java.lang.String)>("KEY_SEQ");
+
+        $z0 = staticinvoke <org.h2.util.StringUtils: boolean isNullOrEmpty(java.lang.String)>(r7);
+
+        if $z0 == false goto label2;
+
+        r7 = interfaceinvoke r1.<java.sql.ResultSet: java.lang.String getString(java.lang.String)>("PK_NAME");
+
+     label2:
+        $i3 = virtualinvoke r0.<java.util.ArrayList: int size()>();
+
+        if $i3 >= $i1 goto label3;
+
+        virtualinvoke r0.<java.util.ArrayList: boolean add(java.lang.Object)>(null);
+
+        goto label2;
+
+     label3:
+        r8 = interfaceinvoke r1.<java.sql.ResultSet: java.lang.String getString(java.lang.String)>("COLUMN_NAME");
+
+        r9 = specialinvoke r2.<org.h2.table.TableLink: java.lang.String convertColumnName(java.lang.String)>(r8);
+
+        $r4 = virtualinvoke r3.<java.util.HashMap: java.lang.Object get(java.lang.Object)>(r9);
+
+        r5 = (org.h2.table.Column) $r4;
+
+        if $i1 != 0 goto label4;
+
+        virtualinvoke r0.<java.util.ArrayList: boolean add(java.lang.Object)>(r5);
+
+        goto label5;
+
+     label4:
+        $i0 = $i1 - 1;
+
+        virtualinvoke r0.<java.util.ArrayList: java.lang.Object set(int,java.lang.Object)>($i0, r5);
+
+     label5:
+        $z1 = interfaceinvoke r1.<java.sql.ResultSet: boolean next()>();
+
+        if $z1 != 0 goto label1;
+
+        $i2 = virtualinvoke r0.<java.util.ArrayList: int size()>();
+
+        $r6 = staticinvoke <org.h2.index.IndexType: org.h2.index.IndexType createPrimaryKey(boolean,boolean)>(0, 0);
+
+        specialinvoke r2.<org.h2.table.TableLink: void addIndex(java.util.List,int,org.h2.index.IndexType)>(r0, $i2, $r6);
+
+        return r7;
+    }
+
+    private void readIndexes(java.sql.ResultSet, java.util.HashMap, java.lang.String) throws java.sql.SQLException
+    {
+        java.util.HashMap r5;
+        java.util.ArrayList r0;
+        org.h2.table.Column $r9;
+        org.h2.table.TableLink r2;
+        short $s0;
+        java.sql.ResultSet r1;
+        org.h2.index.IndexType r11, $r12;
+        int i1;
+        java.lang.String r3, r4, $r7, $r8, r10;
+        boolean $z0, $z1, $z2, $z3;
+        java.lang.Object $r6;
+
+        r2 := @this: org.h2.table.TableLink;
+
+        r1 := @parameter0: java.sql.ResultSet;
+
+        r5 := @parameter1: java.util.HashMap;
+
+        r4 := @parameter2: java.lang.String;
+
+        r10 = null;
+
+        r0 = staticinvoke <org.h2.util.Utils: java.util.ArrayList newSmallArrayList()>();
+
+        i1 = 0;
+
+        r11 = null;
+
+     label01:
+        $z3 = interfaceinvoke r1.<java.sql.ResultSet: boolean next()>();
+
+        if $z3 == false goto label09;
+
+        $s0 = interfaceinvoke r1.<java.sql.ResultSet: short getShort(java.lang.String)>("TYPE");
+
+        if $s0 != 0 goto label02;
+
+        goto label01;
+
+     label02:
+        r3 = interfaceinvoke r1.<java.sql.ResultSet: java.lang.String getString(java.lang.String)>("INDEX_NAME");
+
+        if r4 == null goto label03;
+
+        $z2 = virtualinvoke r4.<java.lang.String: boolean equals(java.lang.Object)>(r3);
+
+        if $z2 == false goto label03;
+
+        goto label01;
+
+     label03:
+        if r10 == null goto label04;
+
+        $z1 = virtualinvoke r10.<java.lang.String: boolean equals(java.lang.Object)>(r3);
+
+        if $z1 != 0 goto label04;
+
+        specialinvoke r2.<org.h2.table.TableLink: void addIndex(java.util.List,int,org.h2.index.IndexType)>(r0, i1, r11);
+
+        i1 = 0;
+
+        r10 = null;
+
+     label04:
+        if r10 != null goto label05;
+
+        r10 = r3;
+
+        virtualinvoke r0.<java.util.ArrayList: void clear()>();
+
+     label05:
+        $z0 = interfaceinvoke r1.<java.sql.ResultSet: boolean getBoolean(java.lang.String)>("NON_UNIQUE");
+
+        if $z0 != 0 goto label06;
+
+        i1 = i1 + 1;
+
+     label06:
+        if i1 <= 0 goto label07;
+
+        $r12 = staticinvoke <org.h2.index.IndexType: org.h2.index.IndexType createUnique(boolean,boolean)>(0, 0);
+
+        goto label08;
+
+     label07:
+        $r12 = staticinvoke <org.h2.index.IndexType: org.h2.index.IndexType createNonUnique(boolean)>(0);
+
+     label08:
+        r11 = $r12;
+
+        $r7 = interfaceinvoke r1.<java.sql.ResultSet: java.lang.String getString(java.lang.String)>("COLUMN_NAME");
+
+        $r8 = specialinvoke r2.<org.h2.table.TableLink: java.lang.String convertColumnName(java.lang.String)>($r7);
+
+        $r6 = virtualinvoke r5.<java.util.HashMap: java.lang.Object get(java.lang.Object)>($r8);
+
+        $r9 = (org.h2.table.Column) $r6;
+
+        virtualinvoke r0.<java.util.ArrayList: boolean add(java.lang.Object)>($r9);
+
+        goto label01;
+
+     label09:
+        if r10 == null goto label10;
+
+        specialinvoke r2.<org.h2.table.TableLink: void addIndex(java.util.List,int,org.h2.index.IndexType)>(r0, i1, r11);
+
+     label10:
+        return;
+    }
+
+    private static long convertPrecision(int, long)
+    {
+        int i0;
+        long l2;
+        byte $b1;
+
+        i0 := @parameter0: int;
+
+        l2 := @parameter1: long;
+
+        lookupswitch(i0)
+        {
+            case 2: goto label1;
+            case 3: goto label1;
+            case 91: goto label2;
+            case 92: goto label4;
+            case 93: goto label3;
+            default: goto label5;
+        };
+
+     label1:
+        $b1 = l2 cmp 0L;
+
+        if $b1 != 0 goto label5;
+
+        l2 = 65535L;
+
+        goto label5;
+
+     label2:
+        l2 = staticinvoke <java.lang.Math: long max(long,long)>(10L, l2);
+
+        goto label5;
+
+     label3:
+        l2 = staticinvoke <java.lang.Math: long max(long,long)>(29L, l2);
+
+        goto label5;
+
+     label4:
+        l2 = staticinvoke <java.lang.Math: long max(long,long)>(18L, l2);
+
+     label5:
+        return l2;
+    }
+
+    private static int convertScale(int, int)
+    {
+        int i0, i1;
+
+        i0 := @parameter0: int;
+
+        i1 := @parameter1: int;
+
+        lookupswitch(i0)
+        {
+            case 2: goto label1;
+            case 3: goto label1;
+            default: goto label2;
+        };
+
+     label1:
+        if i1 >= 0 goto label2;
+
+        i1 = 32767;
+
+     label2:
+        return i1;
+    }
+
+    private java.lang.String convertColumnName(java.lang.String)
+    {
+        org.h2.table.TableLink r0;
+        java.lang.String $r1, r2;
+        boolean $z0, $z1, $z2, $z3, $z4, $z5, $z6, $z7;
+
+        r0 := @this: org.h2.table.TableLink;
+
+        r2 := @parameter0: java.lang.String;
+
+        $z0 = r0.<org.h2.table.TableLink: boolean targetsMySql>;
+
+        if $z0 == false goto label1;
+
+        r2 = staticinvoke <org.h2.util.StringUtils: java.lang.String toUpperEnglish(java.lang.String)>(r2);
+
+        goto label5;
+
+     label1:
+        $z1 = r0.<org.h2.table.TableLink: boolean storesMixedCase>;
+
+        if $z1 != 0 goto label2;
+
+        $z7 = r0.<org.h2.table.TableLink: boolean storesLowerCase>;
+
+        if $z7 == false goto label3;
+
+     label2:
+        $r1 = staticinvoke <org.h2.util.StringUtils: java.lang.String toLowerEnglish(java.lang.String)>(r2);
+
+        $z2 = virtualinvoke r2.<java.lang.String: boolean equals(java.lang.Object)>($r1);
+
+        if $z2 == false goto label3;
+
+        r2 = staticinvoke <org.h2.util.StringUtils: java.lang.String toUpperEnglish(java.lang.String)>(r2);
+
+        goto label5;
+
+     label3:
+        $z3 = r0.<org.h2.table.TableLink: boolean storesMixedCase>;
+
+        if $z3 == false goto label4;
+
+        $z6 = r0.<org.h2.table.TableLink: boolean supportsMixedCaseIdentifiers>;
+
+        if $z6 != 0 goto label4;
+
+        r2 = staticinvoke <org.h2.util.StringUtils: java.lang.String toUpperEnglish(java.lang.String)>(r2);
+
+        goto label5;
+
+     label4:
+        $z4 = r0.<org.h2.table.TableLink: boolean storesMixedCase>;
+
+        if $z4 == false goto label5;
+
+        $z5 = r0.<org.h2.table.TableLink: boolean storesMixedCaseQuoted>;
+
+        if $z5 == false goto label5;
+
+        r2 = staticinvoke <org.h2.util.StringUtils: java.lang.String toUpperEnglish(java.lang.String)>(r2);
+
+     label5:
+        return r2;
+    }
+
+    private void addIndex(java.util.List, int, org.h2.index.IndexType)
+    {
+        java.lang.Object[] $r1, $r7;
+        java.lang.Integer $r9, $r10;
+        org.h2.index.LinkedIndex $r2;
+        java.util.ArrayList $r6;
+        org.h2.table.TableLink r3;
+        org.h2.index.IndexType r4;
+        int i0, i1, $i2;
+        org.h2.message.Trace $r8, $r12;
+        org.h2.table.IndexColumn[] $r5;
+        java.util.List r13;
+        org.h2.table.Column[] $r0, $r11;
+
+        r3 := @this: org.h2.table.TableLink;
+
+        r13 := @parameter0: java.util.List;
+
+        i1 := @parameter1: int;
+
+        r4 := @parameter2: org.h2.index.IndexType;
+
+        i0 = interfaceinvoke r13.<java.util.List: int indexOf(java.lang.Object)>(null);
+
+        if i0 != 0 goto label1;
+
+        $r12 = r3.<org.h2.table.TableLink: org.h2.message.Trace trace>;
+
+        virtualinvoke $r12.<org.h2.message.Trace: void info(java.lang.String)>("Omitting linked index - no recognized columns.");
+
+        return;
+
+     label1:
+        if i0 <= 0 goto label2;
+
+        $r8 = r3.<org.h2.table.TableLink: org.h2.message.Trace trace>;
+
+        $r7 = newarray (java.lang.Object)[2];
+
+        $r9 = staticinvoke <java.lang.Integer: java.lang.Integer valueOf(int)>(i0);
+
+        $r7[0] = $r9;
+
+        $i2 = interfaceinvoke r13.<java.util.List: int size()>();
+
+        $r10 = staticinvoke <java.lang.Integer: java.lang.Integer valueOf(int)>($i2);
+
+        $r7[1] = $r10;
+
+        virtualinvoke $r8.<org.h2.message.Trace: void info(java.lang.String,java.lang.Object[])>("Unrecognized columns in linked index. Registering the index against the leading {0} recognized columns of {1} total columns.", $r7);
+
+        r13 = interfaceinvoke r13.<java.util.List: java.util.List subList(int,int)>(0, i0);
+
+     label2:
+        $r0 = newarray (org.h2.table.Column)[0];
+
+        $r1 = interfaceinvoke r13.<java.util.List: java.lang.Object[] toArray(java.lang.Object[])>($r0);
+
+        $r11 = (org.h2.table.Column[]) $r1;
+
+        $r2 = new org.h2.index.LinkedIndex;
+
+        $r5 = staticinvoke <org.h2.table.IndexColumn: org.h2.table.IndexColumn[] wrap(org.h2.table.Column[])>($r11);
+
+        specialinvoke $r2.<org.h2.index.LinkedIndex: void <init>(org.h2.table.TableLink,int,org.h2.table.IndexColumn[],int,org.h2.index.IndexType)>(r3, 0, $r5, i1, r4);
+
+        $r6 = r3.<org.h2.table.TableLink: java.util.ArrayList indexes>;
+
+        virtualinvoke $r6.<java.util.ArrayList: boolean add(java.lang.Object)>($r2);
+
+        return;
+    }
+
+    public java.lang.String getDropSQL()
+    {
+        org.h2.table.TableLink r1;
+        java.lang.StringBuilder $r0, $r2;
+        java.lang.String $r3;
+
+        r1 := @this: org.h2.table.TableLink;
+
+        $r0 = new java.lang.StringBuilder;
+
+        specialinvoke $r0.<java.lang.StringBuilder: void <init>(java.lang.String)>("DROP TABLE IF EXISTS ");
+
+        $r2 = virtualinvoke r1.<org.h2.table.TableLink: java.lang.StringBuilder getSQL(java.lang.StringBuilder,int)>($r0, 0);
+
+        $r3 = virtualinvoke $r2.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        return $r3;
+    }
+
+    public java.lang.String getCreateSQL()
+    {
+        org.h2.table.TableLink r1;
+        int $i0, $i1;
+        java.lang.String $r2, $r4, $r6, $r8, $r10, $r14, $r16, $r17;
+        boolean $z0, $z1, $z2, $z3, $z4;
+        java.lang.StringBuilder $r0, $r3, $r5, $r7, $r9, $r11, $r12, $r13, $r15;
+
+        r1 := @this: org.h2.table.TableLink;
+
+        $r0 = new java.lang.StringBuilder;
+
+        specialinvoke $r0.<java.lang.StringBuilder: void <init>(java.lang.String)>("CREATE FORCE ");
+
+        $z0 = virtualinvoke r1.<org.h2.table.TableLink: boolean isTemporary()>();
+
+        if $z0 == false goto label3;
+
+        $z4 = r1.<org.h2.table.TableLink: boolean globalTemporary>;
+
+        if $z4 == false goto label1;
+
+        virtualinvoke $r0.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("GLOBAL ");
+
+        goto label2;
+
+     label1:
+        virtualinvoke $r0.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("LOCAL ");
+
+     label2:
+        virtualinvoke $r0.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("TEMPORARY ");
+
+     label3:
+        virtualinvoke $r0.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("LINKED TABLE ");
+
+        virtualinvoke r1.<org.h2.table.TableLink: java.lang.StringBuilder getSQL(java.lang.StringBuilder,int)>($r0, 0);
+
+        $r17 = r1.<org.h2.table.TableLink: java.lang.String comment>;
+
+        if $r17 == null goto label4;
+
+        virtualinvoke $r0.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(" COMMENT ");
+
+        $r16 = r1.<org.h2.table.TableLink: java.lang.String comment>;
+
+        staticinvoke <org.h2.util.StringUtils: java.lang.StringBuilder quoteStringSQL(java.lang.StringBuilder,java.lang.String)>($r0, $r16);
+
+     label4:
+        virtualinvoke $r0.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(40);
+
+        $r2 = r1.<org.h2.table.TableLink: java.lang.String driver>;
+
+        $r3 = staticinvoke <org.h2.util.StringUtils: java.lang.StringBuilder quoteStringSQL(java.lang.StringBuilder,java.lang.String)>($r0, $r2);
+
+        virtualinvoke $r3.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(", ");
+
+        $r4 = r1.<org.h2.table.TableLink: java.lang.String url>;
+
+        $r5 = staticinvoke <org.h2.util.StringUtils: java.lang.StringBuilder quoteStringSQL(java.lang.StringBuilder,java.lang.String)>($r0, $r4);
+
+        virtualinvoke $r5.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(", ");
+
+        $r6 = r1.<org.h2.table.TableLink: java.lang.String user>;
+
+        $r7 = staticinvoke <org.h2.util.StringUtils: java.lang.StringBuilder quoteStringSQL(java.lang.StringBuilder,java.lang.String)>($r0, $r6);
+
+        virtualinvoke $r7.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(", ");
+
+        $r8 = r1.<org.h2.table.TableLink: java.lang.String password>;
+
+        $r9 = staticinvoke <org.h2.util.StringUtils: java.lang.StringBuilder quoteStringSQL(java.lang.StringBuilder,java.lang.String)>($r0, $r8);
+
+        virtualinvoke $r9.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(", ");
+
+        $r10 = r1.<org.h2.table.TableLink: java.lang.String originalTable>;
+
+        $r11 = staticinvoke <org.h2.util.StringUtils: java.lang.StringBuilder quoteStringSQL(java.lang.StringBuilder,java.lang.String)>($r0, $r10);
+
+        virtualinvoke $r11.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(41);
+
+        $z1 = r1.<org.h2.table.TableLink: boolean emitUpdates>;
+
+        if $z1 == false goto label5;
+
+        virtualinvoke $r0.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(" EMIT UPDATES");
+
+     label5:
+        $z2 = r1.<org.h2.table.TableLink: boolean readOnly>;
+
+        if $z2 == false goto label6;
+
+        virtualinvoke $r0.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(" READONLY");
+
+     label6:
+        $i0 = r1.<org.h2.table.TableLink: int fetchSize>;
+
+        if $i0 == false goto label7;
+
+        $r15 = virtualinvoke $r0.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(" FETCH_SIZE ");
+
+        $i1 = r1.<org.h2.table.TableLink: int fetchSize>;
+
+        virtualinvoke $r15.<java.lang.StringBuilder: java.lang.StringBuilder append(int)>($i1);
+
+     label7:
+        $z3 = r1.<org.h2.table.TableLink: boolean autocommit>;
+
+        if $z3 != 0 goto label8;
+
+        virtualinvoke $r0.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(" AUTOCOMMIT OFF");
+
+     label8:
+        $r12 = virtualinvoke $r0.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(" /*");
+
+        $r13 = virtualinvoke $r12.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("--hide--");
+
+        virtualinvoke $r13.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("*/");
+
+        $r14 = virtualinvoke $r0.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        return $r14;
+    }
+
+    public org.h2.index.Index addIndex(org.h2.engine.SessionLocal, java.lang.String, int, org.h2.table.IndexColumn[], int, org.h2.index.IndexType, boolean, java.lang.String)
+    {
+        org.h2.table.IndexColumn[] r4;
+        org.h2.message.DbException $r0;
+        org.h2.engine.SessionLocal r2;
+        org.h2.table.TableLink r1;
+        org.h2.index.IndexType r5;
+        int i0, i1;
+        java.lang.String r3, r6;
+        boolean z0;
+
+        r1 := @this: org.h2.table.TableLink;
+
+        r2 := @parameter0: org.h2.engine.SessionLocal;
+
+        r3 := @parameter1: java.lang.String;
+
+        i0 := @parameter2: int;
+
+        r4 := @parameter3: org.h2.table.IndexColumn[];
+
+        i1 := @parameter4: int;
+
+        r5 := @parameter5: org.h2.index.IndexType;
+
+        z0 := @parameter6: boolean;
+
+        r6 := @parameter7: java.lang.String;
+
+        $r0 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException getUnsupportedException(java.lang.String)>("LINK");
+
+        throw $r0;
+    }
+
+    public org.h2.index.Index getScanIndex(org.h2.engine.SessionLocal)
+    {
+        org.h2.table.TableLink r0;
+        org.h2.engine.SessionLocal r2;
+        org.h2.index.LinkedIndex $r1;
+
+        r0 := @this: org.h2.table.TableLink;
+
+        r2 := @parameter0: org.h2.engine.SessionLocal;
+
+        $r1 = r0.<org.h2.table.TableLink: org.h2.index.LinkedIndex linkedIndex>;
+
+        return $r1;
+    }
+
+    public boolean isInsertable()
+    {
+        org.h2.table.TableLink r0;
+        boolean $z0, $z1;
+
+        r0 := @this: org.h2.table.TableLink;
+
+        $z0 = r0.<org.h2.table.TableLink: boolean readOnly>;
+
+        if $z0 != 0 goto label1;
+
+        $z1 = 1;
+
+        goto label2;
+
+     label1:
+        $z1 = 0;
+
+     label2:
+        return $z1;
+    }
+
+    private void checkReadOnly()
+    {
+        org.h2.table.TableLink r0;
+        org.h2.message.DbException $r1;
+        boolean $z0;
+
+        r0 := @this: org.h2.table.TableLink;
+
+        $z0 = r0.<org.h2.table.TableLink: boolean readOnly>;
+
+        if $z0 == false goto label1;
+
+        $r1 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException get(int)>(90097);
+
+        throw $r1;
+
+     label1:
+        return;
+    }
+
+    public void removeRow(org.h2.engine.SessionLocal, org.h2.result.Row)
+    {
+        org.h2.table.TableLink r0;
+        org.h2.result.Row r2;
+        org.h2.engine.SessionLocal r1;
+        org.h2.index.Index $r3;
+
+        r0 := @this: org.h2.table.TableLink;
+
+        r1 := @parameter0: org.h2.engine.SessionLocal;
+
+        r2 := @parameter1: org.h2.result.Row;
+
+        specialinvoke r0.<org.h2.table.TableLink: void checkReadOnly()>();
+
+        $r3 = virtualinvoke r0.<org.h2.table.TableLink: org.h2.index.Index getScanIndex(org.h2.engine.SessionLocal)>(r1);
+
+        virtualinvoke $r3.<org.h2.index.Index: void remove(org.h2.engine.SessionLocal,org.h2.result.Row)>(r1, r2);
+
+        return;
+    }
+
+    public void addRow(org.h2.engine.SessionLocal, org.h2.result.Row)
+    {
+        org.h2.table.TableLink r0;
+        org.h2.result.Row r2;
+        org.h2.engine.SessionLocal r1;
+        org.h2.index.Index $r3;
+
+        r0 := @this: org.h2.table.TableLink;
+
+        r1 := @parameter0: org.h2.engine.SessionLocal;
+
+        r2 := @parameter1: org.h2.result.Row;
+
+        specialinvoke r0.<org.h2.table.TableLink: void checkReadOnly()>();
+
+        $r3 = virtualinvoke r0.<org.h2.table.TableLink: org.h2.index.Index getScanIndex(org.h2.engine.SessionLocal)>(r1);
+
+        virtualinvoke $r3.<org.h2.index.Index: void add(org.h2.engine.SessionLocal,org.h2.result.Row)>(r1, r2);
+
+        return;
+    }
+
+    public void close(org.h2.engine.SessionLocal)
+    {
+        org.h2.table.TableLinkConnection $r1, $r2;
+        java.lang.Throwable $r3;
+        org.h2.table.TableLink r0;
+        org.h2.engine.SessionLocal r4;
+
+        r0 := @this: org.h2.table.TableLink;
+
+        r4 := @parameter0: org.h2.engine.SessionLocal;
+
+        $r1 = r0.<org.h2.table.TableLink: org.h2.table.TableLinkConnection conn>;
+
+        if $r1 == null goto label4;
+
+     label1:
+        $r2 = r0.<org.h2.table.TableLink: org.h2.table.TableLinkConnection conn>;
+
+        virtualinvoke $r2.<org.h2.table.TableLinkConnection: void close(boolean)>(0);
+
+     label2:
+        r0.<org.h2.table.TableLink: org.h2.table.TableLinkConnection conn> = null;
+
+        goto label4;
+
+     label3:
+        $r3 := @caughtexception;
+
+        r0.<org.h2.table.TableLink: org.h2.table.TableLinkConnection conn> = null;
+
+        throw $r3;
+
+     label4:
+        return;
+
+        catch java.lang.Throwable from label1 to label2 with label3;
+    }
+
+    public synchronized long getRowCount(org.h2.engine.SessionLocal)
+    {
+        long l0;
+        org.h2.message.DbException $r10;
+        org.h2.engine.SessionLocal r7;
+        java.sql.PreparedStatement r11;
+        java.lang.Exception $r9;
+        org.h2.table.TableLink r1;
+        java.sql.ResultSet r8;
+        java.lang.StringBuilder $r0, $r3, $r4, $r5;
+        java.lang.String $r2, r6;
+
+        r1 := @this: org.h2.table.TableLink;
+
+        r7 := @parameter0: org.h2.engine.SessionLocal;
+
+        $r0 = new java.lang.StringBuilder;
+
+        specialinvoke $r0.<java.lang.StringBuilder: void <init>()>();
+
+        $r3 = virtualinvoke $r0.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("SELECT COUNT(*) FROM ");
+
+        $r2 = r1.<org.h2.table.TableLink: java.lang.String qualifiedTableName>;
+
+        $r4 = virtualinvoke $r3.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r2);
+
+        $r5 = virtualinvoke $r4.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(" as foo");
+
+        r6 = virtualinvoke $r5.<java.lang.StringBuilder: java.lang.String toString()>();
+
+     label1:
+        r11 = virtualinvoke r1.<org.h2.table.TableLink: java.sql.PreparedStatement execute(java.lang.String,java.util.ArrayList,boolean,org.h2.engine.SessionLocal)>(r6, null, 0, r7);
+
+        r8 = interfaceinvoke r11.<java.sql.PreparedStatement: java.sql.ResultSet getResultSet()>();
+
+        interfaceinvoke r8.<java.sql.ResultSet: boolean next()>();
+
+        l0 = interfaceinvoke r8.<java.sql.ResultSet: long getLong(int)>(1);
+
+        interfaceinvoke r8.<java.sql.ResultSet: void close()>();
+
+        virtualinvoke r1.<org.h2.table.TableLink: void reusePreparedStatement(java.sql.PreparedStatement,java.lang.String)>(r11, r6);
+
+     label2:
+        return l0;
+
+     label3:
+        $r9 := @caughtexception;
+
+        $r10 = staticinvoke <org.h2.table.TableLink: org.h2.message.DbException wrapException(java.lang.String,java.lang.Exception)>(r6, $r9);
+
+        throw $r10;
+
+        catch java.lang.Exception from label1 to label2 with label3;
+    }
+
+    public static org.h2.message.DbException wrapException(java.lang.String, java.lang.Exception)
+    {
+        java.sql.SQLException r1;
+        java.lang.String[] $r2;
+        org.h2.message.DbException $r5;
+        java.lang.String r3, $r4;
+        java.lang.Exception r0;
+
+        r3 := @parameter0: java.lang.String;
+
+        r0 := @parameter1: java.lang.Exception;
+
+        r1 = staticinvoke <org.h2.message.DbException: java.sql.SQLException toSQLException(java.lang.Throwable)>(r0);
+
+        $r2 = newarray (java.lang.String)[2];
+
+        $r2[0] = r3;
+
+        $r4 = virtualinvoke r1.<java.sql.SQLException: java.lang.String toString()>();
+
+        $r2[1] = $r4;
+
+        $r5 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException get(int,java.lang.Throwable,java.lang.String[])>(90111, r1, $r2);
+
+        return $r5;
+    }
+
+    public java.lang.String getQualifiedTable()
+    {
+        org.h2.table.TableLink r0;
+        java.lang.String $r1;
+
+        r0 := @this: org.h2.table.TableLink;
+
+        $r1 = r0.<org.h2.table.TableLink: java.lang.String qualifiedTableName>;
+
+        return $r1;
+    }
+
+    public java.sql.PreparedStatement execute(java.lang.String, java.util.ArrayList, boolean, org.h2.engine.SessionLocal)
+    {
+        java.sql.Connection $r15;
+        org.h2.message.DbException $r16, $r20;
+        org.h2.table.TableLink r0;
+        org.h2.jdbc.JdbcConnection r28;
+        boolean z0, $z1, $z2;
+        org.h2.table.TableLinkConnection $r1, $r2, $r14, $r18;
+        org.h2.message.Trace $r23, $r26;
+        org.h2.engine.SessionLocal r7;
+        java.sql.PreparedStatement $r19, r22;
+        java.lang.StringBuilder $r9, $r11, $r13, r24;
+        java.lang.Throwable $r21;
+        java.util.HashMap $r4;
+        java.util.ArrayList r6;
+        java.sql.SQLException $r17;
+        int $i0, $i1, $i2, i3, i4, i5, i6, i7;
+        java.lang.String r3, $r10, $r27;
+        org.h2.value.Value r25, r29;
+        java.lang.Object $r5, $r8, $r12;
+
+        r0 := @this: org.h2.table.TableLink;
+
+        r3 := @parameter0: java.lang.String;
+
+        r6 := @parameter1: java.util.ArrayList;
+
+        z0 := @parameter2: boolean;
+
+        r7 := @parameter3: org.h2.engine.SessionLocal;
+
+        $r1 = r0.<org.h2.table.TableLink: org.h2.table.TableLinkConnection conn>;
+
+        if $r1 != null goto label01;
+
+        $r16 = r0.<org.h2.table.TableLink: org.h2.message.DbException connectException>;
+
+        throw $r16;
+
+     label01:
+        i3 = 0;
+
+     label02:
+        $r2 = r0.<org.h2.table.TableLink: org.h2.table.TableLinkConnection conn>;
+
+        entermonitor $r2;
+
+     label03:
+        $r4 = r0.<org.h2.table.TableLink: java.util.HashMap preparedMap>;
+
+        $r5 = virtualinvoke $r4.<java.util.HashMap: java.lang.Object remove(java.lang.Object)>(r3);
+
+        $r19 = (java.sql.PreparedStatement) $r5;
+
+        r22 = $r19;
+
+        if $r19 != null goto label04;
+
+        $r14 = r0.<org.h2.table.TableLink: org.h2.table.TableLinkConnection conn>;
+
+        $r15 = virtualinvoke $r14.<org.h2.table.TableLinkConnection: java.sql.Connection getConnection()>();
+
+        r22 = interfaceinvoke $r15.<java.sql.Connection: java.sql.PreparedStatement prepareStatement(java.lang.String)>(r3);
+
+        $i1 = r0.<org.h2.table.TableLink: int fetchSize>;
+
+        if $i1 == false goto label04;
+
+        $i2 = r0.<org.h2.table.TableLink: int fetchSize>;
+
+        interfaceinvoke r22.<java.sql.PreparedStatement: void setFetchSize(int)>($i2);
+
+     label04:
+        $r23 = r0.<org.h2.table.TableLink: org.h2.message.Trace trace>;
+
+        $z2 = virtualinvoke $r23.<org.h2.message.Trace: boolean isDebugEnabled()>();
+
+        if $z2 == false goto label09;
+
+        $r9 = new java.lang.StringBuilder;
+
+        $r10 = virtualinvoke r0.<org.h2.table.TableLink: java.lang.String getName()>();
+
+        specialinvoke $r9.<java.lang.StringBuilder: void <init>(java.lang.String)>($r10);
+
+        $r11 = virtualinvoke $r9.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(":\n");
+
+        r24 = virtualinvoke $r11.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r3);
+
+        if r6 == null goto label08;
+
+        $z1 = virtualinvoke r6.<java.util.ArrayList: boolean isEmpty()>();
+
+        if $z1 != 0 goto label08;
+
+        virtualinvoke r24.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(" {");
+
+        i4 = 0;
+
+        i5 = virtualinvoke r6.<java.util.ArrayList: int size()>();
+
+     label05:
+        if i4 >= i5 goto label07;
+
+        $r12 = virtualinvoke r6.<java.util.ArrayList: java.lang.Object get(int)>(i4);
+
+        r25 = (org.h2.value.Value) $r12;
+
+        if i4 <= 0 goto label06;
+
+        virtualinvoke r24.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(", ");
+
+     label06:
+        i4 = i4 + 1;
+
+        $r13 = virtualinvoke r24.<java.lang.StringBuilder: java.lang.StringBuilder append(int)>(i4);
+
+        virtualinvoke $r13.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(": ");
+
+        virtualinvoke r25.<org.h2.value.Value: java.lang.StringBuilder getSQL(java.lang.StringBuilder,int)>(r24, 0);
+
+        goto label05;
+
+     label07:
+        virtualinvoke r24.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(125);
+
+     label08:
+        virtualinvoke r24.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(59);
+
+        $r26 = r0.<org.h2.table.TableLink: org.h2.message.Trace trace>;
+
+        $r27 = virtualinvoke r24.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        virtualinvoke $r26.<org.h2.message.Trace: void debug(java.lang.String)>($r27);
+
+     label09:
+        if r6 == null goto label11;
+
+        r28 = virtualinvoke r7.<org.h2.engine.SessionLocal: org.h2.jdbc.JdbcConnection createConnection(boolean)>(0);
+
+        i6 = 0;
+
+        i7 = virtualinvoke r6.<java.util.ArrayList: int size()>();
+
+     label10:
+        if i6 >= i7 goto label11;
+
+        $r8 = virtualinvoke r6.<java.util.ArrayList: java.lang.Object get(int)>(i6);
+
+        r29 = (org.h2.value.Value) $r8;
+
+        $i0 = i6 + 1;
+
+        staticinvoke <org.h2.util.JdbcUtils: void set(java.sql.PreparedStatement,int,org.h2.value.Value,org.h2.jdbc.JdbcConnection)>(r22, $i0, r29, r28);
+
+        i6 = i6 + 1;
+
+        goto label10;
+
+     label11:
+        interfaceinvoke r22.<java.sql.PreparedStatement: boolean execute()>();
+
+        if z0 == false goto label13;
+
+        virtualinvoke r0.<org.h2.table.TableLink: void reusePreparedStatement(java.sql.PreparedStatement,java.lang.String)>(r22, r3);
+
+        exitmonitor $r2;
+
+     label12:
+        return null;
+
+     label13:
+        exitmonitor $r2;
+
+     label14:
+        return r22;
+
+     label15:
+        $r21 := @caughtexception;
+
+        exitmonitor $r2;
+
+     label16:
+        throw $r21;
+
+     label17:
+        $r17 := @caughtexception;
+
+        if i3 < 2 goto label18;
+
+        $r20 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException convert(java.lang.Throwable)>($r17);
+
+        throw $r20;
+
+     label18:
+        $r18 = r0.<org.h2.table.TableLink: org.h2.table.TableLinkConnection conn>;
+
+        virtualinvoke $r18.<org.h2.table.TableLinkConnection: void close(boolean)>(1);
+
+        specialinvoke r0.<org.h2.table.TableLink: void connect()>();
+
+        i3 = i3 + 1;
+
+        goto label02;
+
+        catch java.lang.Throwable from label03 to label12 with label15;
+        catch java.lang.Throwable from label13 to label14 with label15;
+        catch java.lang.Throwable from label15 to label16 with label15;
+        catch java.sql.SQLException from label02 to label12 with label17;
+        catch java.sql.SQLException from label13 to label14 with label17;
+        catch java.sql.SQLException from label15 to label17 with label17;
+    }
+
+    public void checkSupportAlter()
+    {
+        org.h2.table.TableLink r1;
+        org.h2.message.DbException $r0;
+
+        r1 := @this: org.h2.table.TableLink;
+
+        $r0 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException getUnsupportedException(java.lang.String)>("LINK");
+
+        throw $r0;
+    }
+
+    public long truncate(org.h2.engine.SessionLocal)
+    {
+        org.h2.table.TableLink r1;
+        org.h2.message.DbException $r0;
+        org.h2.engine.SessionLocal r2;
+
+        r1 := @this: org.h2.table.TableLink;
+
+        r2 := @parameter0: org.h2.engine.SessionLocal;
+
+        $r0 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException getUnsupportedException(java.lang.String)>("LINK");
+
+        throw $r0;
+    }
+
+    public boolean canGetRowCount(org.h2.engine.SessionLocal)
+    {
+        org.h2.table.TableLink r0;
+        org.h2.engine.SessionLocal r1;
+
+        r0 := @this: org.h2.table.TableLink;
+
+        r1 := @parameter0: org.h2.engine.SessionLocal;
+
+        return 1;
+    }
+
+    public boolean canDrop()
+    {
+        org.h2.table.TableLink r0;
+
+        r0 := @this: org.h2.table.TableLink;
+
+        return 1;
+    }
+
+    public org.h2.table.TableType getTableType()
+    {
+        org.h2.table.TableLink r1;
+        org.h2.table.TableType $r0;
+
+        r1 := @this: org.h2.table.TableLink;
+
+        $r0 = <org.h2.table.TableType: org.h2.table.TableType TABLE_LINK>;
+
+        return $r0;
+    }
+
+    public void removeChildrenAndResources(org.h2.engine.SessionLocal)
+    {
+        org.h2.table.TableLink r0;
+        org.h2.engine.Database $r2;
+        int $i0;
+        org.h2.engine.SessionLocal r1;
+
+        r0 := @this: org.h2.table.TableLink;
+
+        r1 := @parameter0: org.h2.engine.SessionLocal;
+
+        specialinvoke r0.<org.h2.table.Table: void removeChildrenAndResources(org.h2.engine.SessionLocal)>(r1);
+
+        virtualinvoke r0.<org.h2.table.TableLink: void close(org.h2.engine.SessionLocal)>(r1);
+
+        $r2 = r0.<org.h2.table.TableLink: org.h2.engine.Database database>;
+
+        $i0 = virtualinvoke r0.<org.h2.table.TableLink: int getId()>();
+
+        virtualinvoke $r2.<org.h2.engine.Database: void removeMeta(org.h2.engine.SessionLocal,int)>(r1, $i0);
+
+        r0.<org.h2.table.TableLink: java.lang.String driver> = null;
+
+        r0.<org.h2.table.TableLink: java.lang.String originalTable> = null;
+
+        r0.<org.h2.table.TableLink: java.lang.String password> = null;
+
+        r0.<org.h2.table.TableLink: java.lang.String user> = null;
+
+        r0.<org.h2.table.TableLink: java.lang.String url> = null;
+
+        r0.<org.h2.table.TableLink: java.util.HashMap preparedMap> = null;
+
+        virtualinvoke r0.<org.h2.table.TableLink: void invalidate()>();
+
+        return;
+    }
+
+    public boolean isOracle()
+    {
+        org.h2.table.TableLink r0;
+        java.lang.String $r1;
+        boolean $z0;
+
+        r0 := @this: org.h2.table.TableLink;
+
+        $r1 = r0.<org.h2.table.TableLink: java.lang.String url>;
+
+        $z0 = virtualinvoke $r1.<java.lang.String: boolean startsWith(java.lang.String)>("jdbc:oracle:");
+
+        return $z0;
+    }
+
+    private static boolean isMySqlUrl(java.lang.String)
+    {
+        java.lang.String r0;
+        boolean $z0, $z1, $z2;
+
+        r0 := @parameter0: java.lang.String;
+
+        $z0 = virtualinvoke r0.<java.lang.String: boolean startsWith(java.lang.String)>("jdbc:mysql:");
+
+        if $z0 != 0 goto label1;
+
+        $z1 = virtualinvoke r0.<java.lang.String: boolean startsWith(java.lang.String)>("jdbc:mariadb:");
+
+        if $z1 == false goto label2;
+
+     label1:
+        $z2 = 1;
+
+        goto label3;
+
+     label2:
+        $z2 = 0;
+
+     label3:
+        return $z2;
+    }
+
+    public java.util.ArrayList getIndexes()
+    {
+        org.h2.table.TableLink r0;
+        java.util.ArrayList $r1;
+
+        r0 := @this: org.h2.table.TableLink;
+
+        $r1 = r0.<org.h2.table.TableLink: java.util.ArrayList indexes>;
+
+        return $r1;
+    }
+
+    public long getMaxDataModificationId()
+    {
+        org.h2.table.TableLink r0;
+
+        r0 := @this: org.h2.table.TableLink;
+
+        return 9223372036854775807L;
+    }
+
+    public void updateRows(org.h2.command.Prepared, org.h2.engine.SessionLocal, org.h2.result.LocalResult)
+    {
+        org.h2.result.LocalResult r3;
+        org.h2.engine.SessionLocal r2;
+        org.h2.command.Prepared r1;
+        org.h2.index.LinkedIndex $r6;
+        org.h2.table.TableLink r0;
+        org.h2.result.Row r4, r5;
+        boolean $z0, $z1;
+
+        r0 := @this: org.h2.table.TableLink;
+
+        r1 := @parameter0: org.h2.command.Prepared;
+
+        r2 := @parameter1: org.h2.engine.SessionLocal;
+
+        r3 := @parameter2: org.h2.result.LocalResult;
+
+        specialinvoke r0.<org.h2.table.TableLink: void checkReadOnly()>();
+
+        $z0 = r0.<org.h2.table.TableLink: boolean emitUpdates>;
+
+        if $z0 == false goto label2;
+
+     label1:
+        $z1 = virtualinvoke r3.<org.h2.result.LocalResult: boolean next()>();
+
+        if $z1 == false goto label3;
+
+        virtualinvoke r1.<org.h2.command.Prepared: void checkCanceled()>();
+
+        r4 = virtualinvoke r3.<org.h2.result.LocalResult: org.h2.result.Row currentRowForTable()>();
+
+        virtualinvoke r3.<org.h2.result.LocalResult: boolean next()>();
+
+        r5 = virtualinvoke r3.<org.h2.result.LocalResult: org.h2.result.Row currentRowForTable()>();
+
+        $r6 = r0.<org.h2.table.TableLink: org.h2.index.LinkedIndex linkedIndex>;
+
+        virtualinvoke $r6.<org.h2.index.LinkedIndex: void update(org.h2.result.Row,org.h2.result.Row,org.h2.engine.SessionLocal)>(r4, r5, r2);
+
+        goto label1;
+
+     label2:
+        specialinvoke r0.<org.h2.table.Table: void updateRows(org.h2.command.Prepared,org.h2.engine.SessionLocal,org.h2.result.LocalResult)>(r1, r2, r3);
+
+     label3:
+        return;
+    }
+
+    public void setGlobalTemporary(boolean)
+    {
+        org.h2.table.TableLink r0;
+        boolean z0;
+
+        r0 := @this: org.h2.table.TableLink;
+
+        z0 := @parameter0: boolean;
+
+        r0.<org.h2.table.TableLink: boolean globalTemporary> = z0;
+
+        return;
+    }
+
+    public void setReadOnly(boolean)
+    {
+        org.h2.table.TableLink r0;
+        boolean z0;
+
+        r0 := @this: org.h2.table.TableLink;
+
+        z0 := @parameter0: boolean;
+
+        r0.<org.h2.table.TableLink: boolean readOnly> = z0;
+
+        return;
+    }
+
+    public long getRowCountApproximation(org.h2.engine.SessionLocal)
+    {
+        org.h2.table.TableLink r0;
+        org.h2.engine.SessionLocal r1;
+
+        r0 := @this: org.h2.table.TableLink;
+
+        r1 := @parameter0: org.h2.engine.SessionLocal;
+
+        return 100000L;
+    }
+
+    public void reusePreparedStatement(java.sql.PreparedStatement, java.lang.String)
+    {
+        org.h2.table.TableLinkConnection $r1;
+        java.lang.Throwable $r5;
+        org.h2.table.TableLink r0;
+        java.util.HashMap $r4;
+        java.lang.String r2;
+        java.sql.PreparedStatement r3;
+
+        r0 := @this: org.h2.table.TableLink;
+
+        r3 := @parameter0: java.sql.PreparedStatement;
+
+        r2 := @parameter1: java.lang.String;
+
+        $r1 = r0.<org.h2.table.TableLink: org.h2.table.TableLinkConnection conn>;
+
+        entermonitor $r1;
+
+     label1:
+        $r4 = r0.<org.h2.table.TableLink: java.util.HashMap preparedMap>;
+
+        virtualinvoke $r4.<java.util.HashMap: java.lang.Object put(java.lang.Object,java.lang.Object)>(r2, r3);
+
+        exitmonitor $r1;
+
+     label2:
+        goto label5;
+
+     label3:
+        $r5 := @caughtexception;
+
+        exitmonitor $r1;
+
+     label4:
+        throw $r5;
+
+     label5:
+        return;
+
+        catch java.lang.Throwable from label1 to label2 with label3;
+        catch java.lang.Throwable from label3 to label4 with label3;
+    }
+
+    public boolean isDeterministic()
+    {
+        org.h2.table.TableLink r0;
+
+        r0 := @this: org.h2.table.TableLink;
+
+        return 0;
+    }
+
+    public void checkWritingAllowed()
+    {
+        org.h2.table.TableLink r0;
+
+        r0 := @this: org.h2.table.TableLink;
+
+        return;
+    }
+
+    public void convertInsertRow(org.h2.engine.SessionLocal, org.h2.result.Row, java.lang.Boolean)
+    {
+        org.h2.table.TableLink r0;
+        org.h2.result.Row r2;
+        java.lang.Boolean r3;
+        org.h2.engine.SessionLocal r1;
+
+        r0 := @this: org.h2.table.TableLink;
+
+        r1 := @parameter0: org.h2.engine.SessionLocal;
+
+        r2 := @parameter1: org.h2.result.Row;
+
+        r3 := @parameter2: java.lang.Boolean;
+
+        specialinvoke r0.<org.h2.table.TableLink: void convertRow(org.h2.engine.SessionLocal,org.h2.result.Row)>(r1, r2);
+
+        return;
+    }
+
+    public void convertUpdateRow(org.h2.engine.SessionLocal, org.h2.result.Row, boolean)
+    {
+        org.h2.table.TableLink r0;
+        org.h2.result.Row r2;
+        org.h2.engine.SessionLocal r1;
+        boolean z0;
+
+        r0 := @this: org.h2.table.TableLink;
+
+        r1 := @parameter0: org.h2.engine.SessionLocal;
+
+        r2 := @parameter1: org.h2.result.Row;
+
+        z0 := @parameter2: boolean;
+
+        specialinvoke r0.<org.h2.table.TableLink: void convertRow(org.h2.engine.SessionLocal,org.h2.result.Row)>(r1, r2);
+
+        return;
+    }
+
+    private void convertRow(org.h2.engine.SessionLocal, org.h2.result.Row)
+    {
+        org.h2.engine.SessionLocal r6;
+        org.h2.table.Column r5;
+        org.h2.table.TableLink r0;
+        int $i0, i1;
+        org.h2.result.Row r2;
+        org.h2.value.Value r3, r7;
+        org.h2.table.Column[] $r1, $r4;
+
+        r0 := @this: org.h2.table.TableLink;
+
+        r6 := @parameter0: org.h2.engine.SessionLocal;
+
+        r2 := @parameter1: org.h2.result.Row;
+
+        i1 = 0;
+
+     label1:
+        $r1 = r0.<org.h2.table.TableLink: org.h2.table.Column[] columns>;
+
+        $i0 = lengthof $r1;
+
+        if i1 >= $i0 goto label3;
+
+        r3 = virtualinvoke r2.<org.h2.result.Row: org.h2.value.Value getValue(int)>(i1);
+
+        if r3 == null goto label2;
+
+        $r4 = r0.<org.h2.table.TableLink: org.h2.table.Column[] columns>;
+
+        r5 = $r4[i1];
+
+        r7 = virtualinvoke r5.<org.h2.table.Column: org.h2.value.Value validateConvertUpdateSequence(org.h2.engine.SessionLocal,org.h2.value.Value,org.h2.result.Row)>(r6, r3, r2);
+
+        if r7 == r3 goto label2;
+
+        virtualinvoke r2.<org.h2.result.Row: void setValue(int,org.h2.value.Value)>(i1, r7);
+
+     label2:
+        i1 = i1 + 1;
+
+        goto label1;
+
+     label3:
+        return;
+    }
+
+    public void setFetchSize(int)
+    {
+        int i0;
+        org.h2.table.TableLink r0;
+
+        r0 := @this: org.h2.table.TableLink;
+
+        i0 := @parameter0: int;
+
+        r0.<org.h2.table.TableLink: int fetchSize> = i0;
+
+        return;
+    }
+
+    public void setAutoCommit(boolean)
+    {
+        org.h2.table.TableLink r0;
+        boolean z0;
+
+        r0 := @this: org.h2.table.TableLink;
+
+        z0 := @parameter0: boolean;
+
+        r0.<org.h2.table.TableLink: boolean autocommit> = z0;
+
+        return;
+    }
+
+    public boolean getAutocommit()
+    {
+        org.h2.table.TableLink r0;
+        boolean $z0;
+
+        r0 := @this: org.h2.table.TableLink;
+
+        $z0 = r0.<org.h2.table.TableLink: boolean autocommit>;
+
+        return $z0;
+    }
+
+    public int getFetchSize()
+    {
+        int $i0;
+        org.h2.table.TableLink r0;
+
+        r0 := @this: org.h2.table.TableLink;
+
+        $i0 = r0.<org.h2.table.TableLink: int fetchSize>;
+
+        return $i0;
+    }
+
+    public java.lang.String getIdentifierQuoteString()
+    {
+        org.h2.table.TableLink r0;
+        java.lang.String $r1;
+
+        r0 := @this: org.h2.table.TableLink;
+
+        $r1 = r0.<org.h2.table.TableLink: java.lang.String identifierQuoteString>;
+
+        return $r1;
+    }
+
+    public static void <clinit>()
+    {
+        <org.h2.table.TableLink: long ROW_COUNT_APPROXIMATION> = 100000L;
+
+        <org.h2.table.TableLink: int MAX_RETRY> = 2;
+
+        return;
+    }
+}

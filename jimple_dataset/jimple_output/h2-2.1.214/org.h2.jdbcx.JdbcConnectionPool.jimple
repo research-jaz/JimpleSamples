@@ -1,0 +1,646 @@
+public final class org.h2.jdbcx.JdbcConnectionPool extends java.lang.Object implements javax.sql.DataSource, javax.sql.ConnectionEventListener, org.h2.jdbcx.JdbcConnectionPoolBackwardsCompat
+{
+    private static final int DEFAULT_TIMEOUT;
+    private static final int DEFAULT_MAX_CONNECTIONS;
+    private final javax.sql.ConnectionPoolDataSource dataSource;
+    private final java.util.Queue recycledConnections;
+    private java.io.PrintWriter logWriter;
+    private volatile int maxConnections;
+    private volatile int timeout;
+    private java.util.concurrent.atomic.AtomicInteger activeConnections;
+    private java.util.concurrent.atomic.AtomicBoolean isDisposed;
+
+    private void <init>(javax.sql.ConnectionPoolDataSource)
+    {
+        java.io.PrintWriter $r5;
+        java.sql.SQLException $r6;
+        java.util.concurrent.atomic.AtomicInteger $r2;
+        java.util.concurrent.atomic.AtomicBoolean $r3;
+        javax.sql.ConnectionPoolDataSource r4;
+        org.h2.jdbcx.JdbcConnectionPool r0;
+        java.util.concurrent.ConcurrentLinkedQueue $r1;
+
+        r0 := @this: org.h2.jdbcx.JdbcConnectionPool;
+
+        r4 := @parameter0: javax.sql.ConnectionPoolDataSource;
+
+        specialinvoke r0.<java.lang.Object: void <init>()>();
+
+        $r1 = new java.util.concurrent.ConcurrentLinkedQueue;
+
+        specialinvoke $r1.<java.util.concurrent.ConcurrentLinkedQueue: void <init>()>();
+
+        r0.<org.h2.jdbcx.JdbcConnectionPool: java.util.Queue recycledConnections> = $r1;
+
+        r0.<org.h2.jdbcx.JdbcConnectionPool: int maxConnections> = 10;
+
+        r0.<org.h2.jdbcx.JdbcConnectionPool: int timeout> = 30;
+
+        $r2 = new java.util.concurrent.atomic.AtomicInteger;
+
+        specialinvoke $r2.<java.util.concurrent.atomic.AtomicInteger: void <init>()>();
+
+        r0.<org.h2.jdbcx.JdbcConnectionPool: java.util.concurrent.atomic.AtomicInteger activeConnections> = $r2;
+
+        $r3 = new java.util.concurrent.atomic.AtomicBoolean;
+
+        specialinvoke $r3.<java.util.concurrent.atomic.AtomicBoolean: void <init>()>();
+
+        r0.<org.h2.jdbcx.JdbcConnectionPool: java.util.concurrent.atomic.AtomicBoolean isDisposed> = $r3;
+
+        r0.<org.h2.jdbcx.JdbcConnectionPool: javax.sql.ConnectionPoolDataSource dataSource> = r4;
+
+        if r4 == null goto label4;
+
+     label1:
+        $r5 = interfaceinvoke r4.<javax.sql.ConnectionPoolDataSource: java.io.PrintWriter getLogWriter()>();
+
+        r0.<org.h2.jdbcx.JdbcConnectionPool: java.io.PrintWriter logWriter> = $r5;
+
+     label2:
+        goto label4;
+
+     label3:
+        $r6 := @caughtexception;
+
+     label4:
+        return;
+
+        catch java.sql.SQLException from label1 to label2 with label3;
+    }
+
+    public static org.h2.jdbcx.JdbcConnectionPool create(javax.sql.ConnectionPoolDataSource)
+    {
+        javax.sql.ConnectionPoolDataSource r1;
+        org.h2.jdbcx.JdbcConnectionPool $r0;
+
+        r1 := @parameter0: javax.sql.ConnectionPoolDataSource;
+
+        $r0 = new org.h2.jdbcx.JdbcConnectionPool;
+
+        specialinvoke $r0.<org.h2.jdbcx.JdbcConnectionPool: void <init>(javax.sql.ConnectionPoolDataSource)>(r1);
+
+        return $r0;
+    }
+
+    public static org.h2.jdbcx.JdbcConnectionPool create(java.lang.String, java.lang.String, java.lang.String)
+    {
+        org.h2.jdbcx.JdbcDataSource $r0;
+        java.lang.String r1, r2, r3;
+        org.h2.jdbcx.JdbcConnectionPool $r4;
+
+        r1 := @parameter0: java.lang.String;
+
+        r2 := @parameter1: java.lang.String;
+
+        r3 := @parameter2: java.lang.String;
+
+        $r0 = new org.h2.jdbcx.JdbcDataSource;
+
+        specialinvoke $r0.<org.h2.jdbcx.JdbcDataSource: void <init>()>();
+
+        virtualinvoke $r0.<org.h2.jdbcx.JdbcDataSource: void setURL(java.lang.String)>(r1);
+
+        virtualinvoke $r0.<org.h2.jdbcx.JdbcDataSource: void setUser(java.lang.String)>(r2);
+
+        virtualinvoke $r0.<org.h2.jdbcx.JdbcDataSource: void setPassword(java.lang.String)>(r3);
+
+        $r4 = new org.h2.jdbcx.JdbcConnectionPool;
+
+        specialinvoke $r4.<org.h2.jdbcx.JdbcConnectionPool: void <init>(javax.sql.ConnectionPoolDataSource)>($r0);
+
+        return $r4;
+    }
+
+    public void setMaxConnections(int)
+    {
+        int i0;
+        java.lang.StringBuilder $r2, $r3, $r4;
+        java.lang.String $r5;
+        java.lang.IllegalArgumentException $r1;
+        org.h2.jdbcx.JdbcConnectionPool r0;
+
+        r0 := @this: org.h2.jdbcx.JdbcConnectionPool;
+
+        i0 := @parameter0: int;
+
+        if i0 >= 1 goto label1;
+
+        $r1 = new java.lang.IllegalArgumentException;
+
+        $r2 = new java.lang.StringBuilder;
+
+        specialinvoke $r2.<java.lang.StringBuilder: void <init>()>();
+
+        $r3 = virtualinvoke $r2.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("Invalid maxConnections value: ");
+
+        $r4 = virtualinvoke $r3.<java.lang.StringBuilder: java.lang.StringBuilder append(int)>(i0);
+
+        $r5 = virtualinvoke $r4.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        specialinvoke $r1.<java.lang.IllegalArgumentException: void <init>(java.lang.String)>($r5);
+
+        throw $r1;
+
+     label1:
+        r0.<org.h2.jdbcx.JdbcConnectionPool: int maxConnections> = i0;
+
+        return;
+    }
+
+    public int getMaxConnections()
+    {
+        int $i0;
+        org.h2.jdbcx.JdbcConnectionPool r0;
+
+        r0 := @this: org.h2.jdbcx.JdbcConnectionPool;
+
+        $i0 = r0.<org.h2.jdbcx.JdbcConnectionPool: int maxConnections>;
+
+        return $i0;
+    }
+
+    public int getLoginTimeout()
+    {
+        int $i0;
+        org.h2.jdbcx.JdbcConnectionPool r0;
+
+        r0 := @this: org.h2.jdbcx.JdbcConnectionPool;
+
+        $i0 = r0.<org.h2.jdbcx.JdbcConnectionPool: int timeout>;
+
+        return $i0;
+    }
+
+    public void setLoginTimeout(int)
+    {
+        int i0;
+        org.h2.jdbcx.JdbcConnectionPool r0;
+
+        r0 := @this: org.h2.jdbcx.JdbcConnectionPool;
+
+        i0 := @parameter0: int;
+
+        if i0 != 0 goto label1;
+
+        i0 = 30;
+
+     label1:
+        r0.<org.h2.jdbcx.JdbcConnectionPool: int timeout> = i0;
+
+        return;
+    }
+
+    public void dispose()
+    {
+        java.util.concurrent.atomic.AtomicBoolean $r1;
+        java.lang.Object $r3;
+        java.util.Queue $r2;
+        javax.sql.PooledConnection $r4;
+        org.h2.jdbcx.JdbcConnectionPool r0;
+
+        r0 := @this: org.h2.jdbcx.JdbcConnectionPool;
+
+        $r1 = r0.<org.h2.jdbcx.JdbcConnectionPool: java.util.concurrent.atomic.AtomicBoolean isDisposed>;
+
+        virtualinvoke $r1.<java.util.concurrent.atomic.AtomicBoolean: void set(boolean)>(1);
+
+     label1:
+        $r2 = r0.<org.h2.jdbcx.JdbcConnectionPool: java.util.Queue recycledConnections>;
+
+        $r3 = interfaceinvoke $r2.<java.util.Queue: java.lang.Object poll()>();
+
+        $r4 = (javax.sql.PooledConnection) $r3;
+
+        if $r4 == null goto label2;
+
+        specialinvoke r0.<org.h2.jdbcx.JdbcConnectionPool: void closeConnection(javax.sql.PooledConnection)>($r4);
+
+        goto label1;
+
+     label2:
+        return;
+    }
+
+    public java.sql.Connection getConnection() throws java.sql.SQLException
+    {
+        java.lang.Throwable $r7;
+        java.sql.Connection $r4;
+        long $l1, $l2, $l3, l4, $l8, $l9;
+        java.sql.SQLException $r9;
+        byte $b10;
+        java.util.concurrent.atomic.AtomicInteger $r1, $r2, $r8;
+        java.lang.Thread $r6;
+        int $i0, $i5, $i6, i7, $i12, $i13;
+        java.lang.InterruptedException $r5;
+        org.h2.jdbcx.JdbcConnectionPool r0;
+
+        r0 := @this: org.h2.jdbcx.JdbcConnectionPool;
+
+        $l3 = staticinvoke <java.lang.System: long nanoTime()>();
+
+        $i0 = r0.<org.h2.jdbcx.JdbcConnectionPool: int timeout>;
+
+        $l1 = (long) $i0;
+
+        $l2 = $l1 * 1000000000L;
+
+        l4 = $l3 + $l2;
+
+        i7 = 0;
+
+     label1:
+        $r1 = r0.<org.h2.jdbcx.JdbcConnectionPool: java.util.concurrent.atomic.AtomicInteger activeConnections>;
+
+        $i6 = virtualinvoke $r1.<java.util.concurrent.atomic.AtomicInteger: int incrementAndGet()>();
+
+        $i5 = r0.<org.h2.jdbcx.JdbcConnectionPool: int maxConnections>;
+
+        if $i6 > $i5 goto label5;
+
+     label2:
+        $r4 = specialinvoke r0.<org.h2.jdbcx.JdbcConnectionPool: java.sql.Connection getConnectionNow()>();
+
+     label3:
+        return $r4;
+
+     label4:
+        $r7 := @caughtexception;
+
+        $r8 = r0.<org.h2.jdbcx.JdbcConnectionPool: java.util.concurrent.atomic.AtomicInteger activeConnections>;
+
+        virtualinvoke $r8.<java.util.concurrent.atomic.AtomicInteger: int decrementAndGet()>();
+
+        throw $r7;
+
+     label5:
+        $r2 = r0.<org.h2.jdbcx.JdbcConnectionPool: java.util.concurrent.atomic.AtomicInteger activeConnections>;
+
+        virtualinvoke $r2.<java.util.concurrent.atomic.AtomicInteger: int decrementAndGet()>();
+
+        $i12 = (int) -1;
+
+        i7 = i7 + $i12;
+
+        if i7 < 0 goto label6;
+
+        goto label9;
+
+     label6:
+        i7 = 3;
+
+        staticinvoke <java.lang.Thread: void sleep(long)>(1L);
+
+     label7:
+        goto label9;
+
+     label8:
+        $r5 := @caughtexception;
+
+        $r6 = staticinvoke <java.lang.Thread: java.lang.Thread currentThread()>();
+
+        virtualinvoke $r6.<java.lang.Thread: void interrupt()>();
+
+     label9:
+        $l8 = staticinvoke <java.lang.System: long nanoTime()>();
+
+        $l9 = $l8 - l4;
+
+        $b10 = $l9 cmp 0L;
+
+        $i13 = (int) $b10;
+
+        if $i13 <= 0 goto label1;
+
+        $r9 = new java.sql.SQLException;
+
+        specialinvoke $r9.<java.sql.SQLException: void <init>(java.lang.String,java.lang.String,int)>("Login timeout", "08001", 8001);
+
+        throw $r9;
+
+        catch java.lang.Throwable from label2 to label3 with label4;
+        catch java.lang.InterruptedException from label6 to label7 with label8;
+    }
+
+    public java.sql.Connection getConnection(java.lang.String, java.lang.String)
+    {
+        java.lang.UnsupportedOperationException $r0;
+        java.lang.String r2, r3;
+        org.h2.jdbcx.JdbcConnectionPool r1;
+
+        r1 := @this: org.h2.jdbcx.JdbcConnectionPool;
+
+        r2 := @parameter0: java.lang.String;
+
+        r3 := @parameter1: java.lang.String;
+
+        $r0 = new java.lang.UnsupportedOperationException;
+
+        specialinvoke $r0.<java.lang.UnsupportedOperationException: void <init>()>();
+
+        throw $r0;
+    }
+
+    private java.sql.Connection getConnectionNow() throws java.sql.SQLException
+    {
+        java.lang.IllegalStateException $r6;
+        java.sql.Connection $r5;
+        java.util.concurrent.atomic.AtomicBoolean $r1;
+        javax.sql.ConnectionPoolDataSource $r4;
+        javax.sql.PooledConnection r7;
+        java.lang.Object $r3;
+        java.util.Queue $r2;
+        org.h2.jdbcx.JdbcConnectionPool r0;
+        boolean $z0;
+
+        r0 := @this: org.h2.jdbcx.JdbcConnectionPool;
+
+        $r1 = r0.<org.h2.jdbcx.JdbcConnectionPool: java.util.concurrent.atomic.AtomicBoolean isDisposed>;
+
+        $z0 = virtualinvoke $r1.<java.util.concurrent.atomic.AtomicBoolean: boolean get()>();
+
+        if $z0 == false goto label1;
+
+        $r6 = new java.lang.IllegalStateException;
+
+        specialinvoke $r6.<java.lang.IllegalStateException: void <init>(java.lang.String)>("Connection pool has been disposed.");
+
+        throw $r6;
+
+     label1:
+        $r2 = r0.<org.h2.jdbcx.JdbcConnectionPool: java.util.Queue recycledConnections>;
+
+        $r3 = interfaceinvoke $r2.<java.util.Queue: java.lang.Object poll()>();
+
+        r7 = (javax.sql.PooledConnection) $r3;
+
+        if r7 != null goto label2;
+
+        $r4 = r0.<org.h2.jdbcx.JdbcConnectionPool: javax.sql.ConnectionPoolDataSource dataSource>;
+
+        r7 = interfaceinvoke $r4.<javax.sql.ConnectionPoolDataSource: javax.sql.PooledConnection getPooledConnection()>();
+
+     label2:
+        $r5 = interfaceinvoke r7.<javax.sql.PooledConnection: java.sql.Connection getConnection()>();
+
+        interfaceinvoke r7.<javax.sql.PooledConnection: void addConnectionEventListener(javax.sql.ConnectionEventListener)>(r0);
+
+        return $r5;
+    }
+
+    private void recycleConnection(javax.sql.PooledConnection)
+    {
+        java.util.concurrent.atomic.AtomicBoolean $r2, $r5;
+        java.lang.AssertionError $r7;
+        javax.sql.PooledConnection r3;
+        java.util.concurrent.atomic.AtomicInteger $r1, $r6;
+        int i0, $i1;
+        java.util.Queue $r4;
+        org.h2.jdbcx.JdbcConnectionPool r0;
+        boolean $z0, $z1;
+
+        r0 := @this: org.h2.jdbcx.JdbcConnectionPool;
+
+        r3 := @parameter0: javax.sql.PooledConnection;
+
+        $r1 = r0.<org.h2.jdbcx.JdbcConnectionPool: java.util.concurrent.atomic.AtomicInteger activeConnections>;
+
+        i0 = virtualinvoke $r1.<java.util.concurrent.atomic.AtomicInteger: int decrementAndGet()>();
+
+        if i0 >= 0 goto label1;
+
+        $r6 = r0.<org.h2.jdbcx.JdbcConnectionPool: java.util.concurrent.atomic.AtomicInteger activeConnections>;
+
+        virtualinvoke $r6.<java.util.concurrent.atomic.AtomicInteger: int incrementAndGet()>();
+
+        $r7 = new java.lang.AssertionError;
+
+        specialinvoke $r7.<java.lang.AssertionError: void <init>()>();
+
+        throw $r7;
+
+     label1:
+        $r2 = r0.<org.h2.jdbcx.JdbcConnectionPool: java.util.concurrent.atomic.AtomicBoolean isDisposed>;
+
+        $z0 = virtualinvoke $r2.<java.util.concurrent.atomic.AtomicBoolean: boolean get()>();
+
+        if $z0 != 0 goto label2;
+
+        $i1 = r0.<org.h2.jdbcx.JdbcConnectionPool: int maxConnections>;
+
+        if i0 >= $i1 goto label2;
+
+        $r4 = r0.<org.h2.jdbcx.JdbcConnectionPool: java.util.Queue recycledConnections>;
+
+        interfaceinvoke $r4.<java.util.Queue: boolean add(java.lang.Object)>(r3);
+
+        $r5 = r0.<org.h2.jdbcx.JdbcConnectionPool: java.util.concurrent.atomic.AtomicBoolean isDisposed>;
+
+        $z1 = virtualinvoke $r5.<java.util.concurrent.atomic.AtomicBoolean: boolean get()>();
+
+        if $z1 == false goto label3;
+
+        virtualinvoke r0.<org.h2.jdbcx.JdbcConnectionPool: void dispose()>();
+
+        goto label3;
+
+     label2:
+        specialinvoke r0.<org.h2.jdbcx.JdbcConnectionPool: void closeConnection(javax.sql.PooledConnection)>(r3);
+
+     label3:
+        return;
+    }
+
+    private void closeConnection(javax.sql.PooledConnection)
+    {
+        java.io.PrintWriter $r3, $r4;
+        java.sql.SQLException $r1;
+        javax.sql.PooledConnection r0;
+        org.h2.jdbcx.JdbcConnectionPool r2;
+
+        r2 := @this: org.h2.jdbcx.JdbcConnectionPool;
+
+        r0 := @parameter0: javax.sql.PooledConnection;
+
+     label1:
+        interfaceinvoke r0.<javax.sql.PooledConnection: void close()>();
+
+     label2:
+        goto label4;
+
+     label3:
+        $r1 := @caughtexception;
+
+        $r3 = r2.<org.h2.jdbcx.JdbcConnectionPool: java.io.PrintWriter logWriter>;
+
+        if $r3 == null goto label4;
+
+        $r4 = r2.<org.h2.jdbcx.JdbcConnectionPool: java.io.PrintWriter logWriter>;
+
+        virtualinvoke $r1.<java.sql.SQLException: void printStackTrace(java.io.PrintWriter)>($r4);
+
+     label4:
+        return;
+
+        catch java.sql.SQLException from label1 to label2 with label3;
+    }
+
+    public void connectionClosed(javax.sql.ConnectionEvent)
+    {
+        java.lang.Object $r1;
+        javax.sql.PooledConnection r2;
+        javax.sql.ConnectionEvent r0;
+        org.h2.jdbcx.JdbcConnectionPool r3;
+
+        r3 := @this: org.h2.jdbcx.JdbcConnectionPool;
+
+        r0 := @parameter0: javax.sql.ConnectionEvent;
+
+        $r1 = virtualinvoke r0.<javax.sql.ConnectionEvent: java.lang.Object getSource()>();
+
+        r2 = (javax.sql.PooledConnection) $r1;
+
+        interfaceinvoke r2.<javax.sql.PooledConnection: void removeConnectionEventListener(javax.sql.ConnectionEventListener)>(r3);
+
+        specialinvoke r3.<org.h2.jdbcx.JdbcConnectionPool: void recycleConnection(javax.sql.PooledConnection)>(r2);
+
+        return;
+    }
+
+    public void connectionErrorOccurred(javax.sql.ConnectionEvent)
+    {
+        javax.sql.ConnectionEvent r1;
+        org.h2.jdbcx.JdbcConnectionPool r0;
+
+        r0 := @this: org.h2.jdbcx.JdbcConnectionPool;
+
+        r1 := @parameter0: javax.sql.ConnectionEvent;
+
+        return;
+    }
+
+    public int getActiveConnections()
+    {
+        int $i0;
+        java.util.concurrent.atomic.AtomicInteger $r1;
+        org.h2.jdbcx.JdbcConnectionPool r0;
+
+        r0 := @this: org.h2.jdbcx.JdbcConnectionPool;
+
+        $r1 = r0.<org.h2.jdbcx.JdbcConnectionPool: java.util.concurrent.atomic.AtomicInteger activeConnections>;
+
+        $i0 = virtualinvoke $r1.<java.util.concurrent.atomic.AtomicInteger: int get()>();
+
+        return $i0;
+    }
+
+    public java.io.PrintWriter getLogWriter()
+    {
+        java.io.PrintWriter $r1;
+        org.h2.jdbcx.JdbcConnectionPool r0;
+
+        r0 := @this: org.h2.jdbcx.JdbcConnectionPool;
+
+        $r1 = r0.<org.h2.jdbcx.JdbcConnectionPool: java.io.PrintWriter logWriter>;
+
+        return $r1;
+    }
+
+    public void setLogWriter(java.io.PrintWriter)
+    {
+        java.io.PrintWriter r1;
+        org.h2.jdbcx.JdbcConnectionPool r0;
+
+        r0 := @this: org.h2.jdbcx.JdbcConnectionPool;
+
+        r1 := @parameter0: java.io.PrintWriter;
+
+        r0.<org.h2.jdbcx.JdbcConnectionPool: java.io.PrintWriter logWriter> = r1;
+
+        return;
+    }
+
+    public java.lang.Object unwrap(java.lang.Class) throws java.sql.SQLException
+    {
+        java.sql.SQLException $r4;
+        java.lang.Class r1;
+        org.h2.message.DbException $r2;
+        java.lang.Exception $r3;
+        org.h2.jdbcx.JdbcConnectionPool r0;
+        boolean $z0;
+
+        r0 := @this: org.h2.jdbcx.JdbcConnectionPool;
+
+        r1 := @parameter0: java.lang.Class;
+
+     label1:
+        $z0 = virtualinvoke r0.<org.h2.jdbcx.JdbcConnectionPool: boolean isWrapperFor(java.lang.Class)>(r1);
+
+        if $z0 == false goto label3;
+
+     label2:
+        return r0;
+
+     label3:
+        $r2 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException getInvalidValueException(java.lang.String,java.lang.Object)>("iface", r1);
+
+        throw $r2;
+
+     label4:
+        $r3 := @caughtexception;
+
+        $r4 = staticinvoke <org.h2.message.DbException: java.sql.SQLException toSQLException(java.lang.Throwable)>($r3);
+
+        throw $r4;
+
+        catch java.lang.Exception from label1 to label2 with label4;
+        catch java.lang.Exception from label3 to label4 with label4;
+    }
+
+    public boolean isWrapperFor(java.lang.Class) throws java.sql.SQLException
+    {
+        java.lang.Class r0, $r2;
+        org.h2.jdbcx.JdbcConnectionPool r1;
+        boolean $z0, $z1;
+
+        r1 := @this: org.h2.jdbcx.JdbcConnectionPool;
+
+        r0 := @parameter0: java.lang.Class;
+
+        if r0 == null goto label1;
+
+        $r2 = virtualinvoke r1.<java.lang.Object: java.lang.Class getClass()>();
+
+        $z0 = virtualinvoke r0.<java.lang.Class: boolean isAssignableFrom(java.lang.Class)>($r2);
+
+        if $z0 == false goto label1;
+
+        $z1 = 1;
+
+        goto label2;
+
+     label1:
+        $z1 = 0;
+
+     label2:
+        return $z1;
+    }
+
+    public java.util.logging.Logger getParentLogger()
+    {
+        org.h2.jdbcx.JdbcConnectionPool r0;
+
+        r0 := @this: org.h2.jdbcx.JdbcConnectionPool;
+
+        return null;
+    }
+
+    public static void <clinit>()
+    {
+        <org.h2.jdbcx.JdbcConnectionPool: int DEFAULT_MAX_CONNECTIONS> = 10;
+
+        <org.h2.jdbcx.JdbcConnectionPool: int DEFAULT_TIMEOUT> = 30;
+
+        return;
+    }
+}

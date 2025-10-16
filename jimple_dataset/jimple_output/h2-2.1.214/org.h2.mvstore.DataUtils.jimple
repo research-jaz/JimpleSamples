@@ -1,0 +1,2568 @@
+public final class org.h2.mvstore.DataUtils extends java.lang.Object
+{
+    public static final int ERROR_READING_FAILED;
+    public static final int ERROR_WRITING_FAILED;
+    public static final int ERROR_INTERNAL;
+    public static final int ERROR_CLOSED;
+    public static final int ERROR_UNSUPPORTED_FORMAT;
+    public static final int ERROR_FILE_CORRUPT;
+    public static final int ERROR_FILE_LOCKED;
+    public static final int ERROR_SERIALIZATION;
+    public static final int ERROR_CHUNK_NOT_FOUND;
+    public static final int ERROR_BLOCK_NOT_FOUND;
+    public static final int ERROR_TRANSACTION_CORRUPT;
+    public static final int ERROR_TRANSACTION_LOCKED;
+    public static final int ERROR_TOO_MANY_OPEN_TRANSACTIONS;
+    public static final int ERROR_TRANSACTION_ILLEGAL_STATE;
+    public static final int ERROR_TRANSACTION_TOO_BIG;
+    public static final int ERROR_TRANSACTIONS_DEADLOCK;
+    public static final int ERROR_UNKNOWN_DATA_TYPE;
+    public static final int PAGE_TYPE_LEAF;
+    public static final int PAGE_TYPE_NODE;
+    public static final int PAGE_COMPRESSED;
+    public static final int PAGE_COMPRESSED_HIGH;
+    public static final int PAGE_HAS_PAGE_NO;
+    public static final int MAX_VAR_INT_LEN;
+    public static final int MAX_VAR_LONG_LEN;
+    public static final int COMPRESSED_VAR_INT_MAX;
+    public static final long COMPRESSED_VAR_LONG_MAX;
+    public static final int PAGE_LARGE;
+    public static final java.lang.String META_CHUNK;
+    public static final java.lang.String META_ROOT;
+    public static final java.lang.String META_NAME;
+    public static final java.lang.String META_MAP;
+
+    public void <init>()
+    {
+        org.h2.mvstore.DataUtils r0;
+
+        r0 := @this: org.h2.mvstore.DataUtils;
+
+        specialinvoke r0.<java.lang.Object: void <init>()>();
+
+        return;
+    }
+
+    public static int getVarIntLen(int)
+    {
+        int i0, $i1, $i2, $i3, $i4, $i6, $i8;
+
+        i0 := @parameter0: int;
+
+        $i6 = (int) -128;
+
+        $i1 = i0 & $i6;
+
+        if $i1 != 0 goto label1;
+
+        return 1;
+
+     label1:
+        $i8 = (int) -16384;
+
+        $i2 = i0 & $i8;
+
+        if $i2 != 0 goto label2;
+
+        return 2;
+
+     label2:
+        $i3 = i0 & -2097152;
+
+        if $i3 != 0 goto label3;
+
+        return 3;
+
+     label3:
+        $i4 = i0 & -268435456;
+
+        if $i4 != 0 goto label4;
+
+        return 4;
+
+     label4:
+        return 5;
+    }
+
+    public static int getVarLongLen(long)
+    {
+        byte $b0;
+        int i3;
+        long $l1, l2;
+
+        l2 := @parameter0: long;
+
+        i3 = 1;
+
+     label1:
+        $l1 = l2 >>> 7;
+
+        l2 = $l1;
+
+        $b0 = $l1 cmp 0L;
+
+        if $b0 != 0 goto label2;
+
+        return i3;
+
+     label2:
+        i3 = i3 + 1;
+
+        goto label1;
+    }
+
+    public static int readVarInt(java.nio.ByteBuffer)
+    {
+        byte b0;
+        int $i1, $i2, $i3, $i4;
+        java.nio.ByteBuffer r0;
+
+        r0 := @parameter0: java.nio.ByteBuffer;
+
+        b0 = virtualinvoke r0.<java.nio.ByteBuffer: byte get()>();
+
+        $i2 = (int) b0;
+
+        if $i2 < 0 goto label1;
+
+        $i3 = (int) b0;
+
+        return $i3;
+
+     label1:
+        $i4 = (int) b0;
+
+        $i1 = staticinvoke <org.h2.mvstore.DataUtils: int readVarIntRest(java.nio.ByteBuffer,int)>(r0, $i4);
+
+        return $i1;
+    }
+
+    private static int readVarIntRest(java.nio.ByteBuffer, int)
+    {
+        java.nio.ByteBuffer r0;
+        byte $b0, $b2, $b4, $b5, b17, b19, b21;
+        int $i1, $i3, $i6, $i7, $i8, $i9, $i10, $i11, $i12, $i13, $i14, i15, i16, i18, i20, i22, $i23, $i24, $i25, $i26, $i27, $i28, $i29, $i30, $i31, $i32;
+
+        r0 := @parameter0: java.nio.ByteBuffer;
+
+        i15 := @parameter1: int;
+
+        i16 = i15 & 127;
+
+        b17 = virtualinvoke r0.<java.nio.ByteBuffer: byte get()>();
+
+        $i23 = (int) b17;
+
+        if $i23 < 0 goto label1;
+
+        $i24 = (int) b17;
+
+        $i13 = $i24 << 7;
+
+        $i14 = i16 | $i13;
+
+        return $i14;
+
+     label1:
+        $b0 = b17 & 127;
+
+        $i25 = (int) $b0;
+
+        $i1 = $i25 << 7;
+
+        i18 = i16 | $i1;
+
+        b19 = virtualinvoke r0.<java.nio.ByteBuffer: byte get()>();
+
+        $i26 = (int) b19;
+
+        if $i26 < 0 goto label2;
+
+        $i27 = (int) b19;
+
+        $i11 = $i27 << 14;
+
+        $i12 = i18 | $i11;
+
+        return $i12;
+
+     label2:
+        $b2 = b19 & 127;
+
+        $i28 = (int) $b2;
+
+        $i3 = $i28 << 14;
+
+        i20 = i18 | $i3;
+
+        b21 = virtualinvoke r0.<java.nio.ByteBuffer: byte get()>();
+
+        $i29 = (int) b21;
+
+        if $i29 < 0 goto label3;
+
+        $i30 = (int) b21;
+
+        $i9 = $i30 << 21;
+
+        $i10 = i20 | $i9;
+
+        return $i10;
+
+     label3:
+        $b4 = b21 & 127;
+
+        $i31 = (int) $b4;
+
+        $i7 = $i31 << 21;
+
+        $b5 = virtualinvoke r0.<java.nio.ByteBuffer: byte get()>();
+
+        $i32 = (int) $b5;
+
+        $i6 = $i32 << 28;
+
+        $i8 = $i7 | $i6;
+
+        i22 = i20 | $i8;
+
+        return i22;
+    }
+
+    public static long readVarLong(java.nio.ByteBuffer)
+    {
+        long l3, $l4, $l5, l7, l8;
+        java.nio.ByteBuffer r0;
+        byte $b0, $b1, $b2, $b6;
+        int i9, $i10, $i11;
+
+        r0 := @parameter0: java.nio.ByteBuffer;
+
+        $b0 = virtualinvoke r0.<java.nio.ByteBuffer: byte get()>();
+
+        l7 = (long) $b0;
+
+        $b1 = l7 cmp 0L;
+
+        $i10 = (int) $b1;
+
+        if $i10 < 0 goto label1;
+
+        return l7;
+
+     label1:
+        l8 = l7 & 127L;
+
+        i9 = 7;
+
+     label2:
+        if i9 >= 64 goto label4;
+
+        $b2 = virtualinvoke r0.<java.nio.ByteBuffer: byte get()>();
+
+        l3 = (long) $b2;
+
+        $l4 = l3 & 127L;
+
+        $l5 = $l4 << i9;
+
+        l8 = l8 | $l5;
+
+        $b6 = l3 cmp 0L;
+
+        $i11 = (int) $b6;
+
+        if $i11 < 0 goto label3;
+
+        goto label4;
+
+     label3:
+        i9 = i9 + 7;
+
+        goto label2;
+
+     label4:
+        return l8;
+    }
+
+    public static void writeVarInt(java.io.OutputStream, int) throws java.io.IOException
+    {
+        java.io.OutputStream r0;
+        byte $b1, $b3;
+        int $i0, $i2, i4, $i6, $i7, $i8;
+
+        r0 := @parameter0: java.io.OutputStream;
+
+        i4 := @parameter1: int;
+
+     label1:
+        $i6 = (int) -128;
+
+        $i0 = i4 & $i6;
+
+        if $i0 == false goto label2;
+
+        $i2 = i4 | 128;
+
+        $b3 = (byte) $i2;
+
+        $i7 = (int) $b3;
+
+        virtualinvoke r0.<java.io.OutputStream: void write(int)>($i7);
+
+        i4 = i4 >>> 7;
+
+        goto label1;
+
+     label2:
+        $b1 = (byte) i4;
+
+        $i8 = (int) $b1;
+
+        virtualinvoke r0.<java.io.OutputStream: void write(int)>($i8);
+
+        return;
+    }
+
+    public static void writeVarInt(java.nio.ByteBuffer, int)
+    {
+        byte $b1, $b3;
+        int $i0, $i2, i4, $i6;
+        java.nio.ByteBuffer r0;
+
+        r0 := @parameter0: java.nio.ByteBuffer;
+
+        i4 := @parameter1: int;
+
+     label1:
+        $i6 = (int) -128;
+
+        $i0 = i4 & $i6;
+
+        if $i0 == false goto label2;
+
+        $i2 = i4 | 128;
+
+        $b3 = (byte) $i2;
+
+        virtualinvoke r0.<java.nio.ByteBuffer: java.nio.ByteBuffer put(byte)>($b3);
+
+        i4 = i4 >>> 7;
+
+        goto label1;
+
+     label2:
+        $b1 = (byte) i4;
+
+        virtualinvoke r0.<java.nio.ByteBuffer: java.nio.ByteBuffer put(byte)>($b1);
+
+        return;
+    }
+
+    public static void writeStringData(java.nio.ByteBuffer, java.lang.String, int)
+    {
+        java.nio.ByteBuffer r1;
+        byte $b4, $b6, $b9, $b12, $b14, $b15;
+        int i0, $i2, $i3, $i7, $i8, $i10, $i11, i16, $i17, $i18, $i19, $i20, $i21;
+        java.lang.String r0;
+        char c1, $c5, $c13;
+
+        r1 := @parameter0: java.nio.ByteBuffer;
+
+        r0 := @parameter1: java.lang.String;
+
+        i0 := @parameter2: int;
+
+        i16 = 0;
+
+     label1:
+        if i16 >= i0 goto label5;
+
+        c1 = virtualinvoke r0.<java.lang.String: char charAt(int)>(i16);
+
+        $i17 = (int) c1;
+
+        if $i17 >= 128 goto label2;
+
+        $b15 = (byte) c1;
+
+        virtualinvoke r1.<java.nio.ByteBuffer: java.nio.ByteBuffer put(byte)>($b15);
+
+        goto label4;
+
+     label2:
+        $i18 = (int) c1;
+
+        if $i18 < 2048 goto label3;
+
+        $i19 = (int) c1;
+
+        $i7 = $i19 >> 12;
+
+        $i8 = 224 | $i7;
+
+        $b9 = (byte) $i8;
+
+        virtualinvoke r1.<java.nio.ByteBuffer: java.nio.ByteBuffer put(byte)>($b9);
+
+        $i20 = (int) c1;
+
+        $i10 = $i20 >> 6;
+
+        $i11 = $i10 & 63;
+
+        $b12 = (byte) $i11;
+
+        virtualinvoke r1.<java.nio.ByteBuffer: java.nio.ByteBuffer put(byte)>($b12);
+
+        $c13 = c1 & 63;
+
+        $b14 = (byte) $c13;
+
+        virtualinvoke r1.<java.nio.ByteBuffer: java.nio.ByteBuffer put(byte)>($b14);
+
+        goto label4;
+
+     label3:
+        $i21 = (int) c1;
+
+        $i2 = $i21 >> 6;
+
+        $i3 = 192 | $i2;
+
+        $b4 = (byte) $i3;
+
+        virtualinvoke r1.<java.nio.ByteBuffer: java.nio.ByteBuffer put(byte)>($b4);
+
+        $c5 = c1 & 63;
+
+        $b6 = (byte) $c5;
+
+        virtualinvoke r1.<java.nio.ByteBuffer: java.nio.ByteBuffer put(byte)>($b6);
+
+     label4:
+        i16 = i16 + 1;
+
+        goto label1;
+
+     label5:
+        return;
+    }
+
+    public static java.lang.String readString(java.nio.ByteBuffer)
+    {
+        int $i0;
+        java.lang.String $r1;
+        java.nio.ByteBuffer r0;
+
+        r0 := @parameter0: java.nio.ByteBuffer;
+
+        $i0 = staticinvoke <org.h2.mvstore.DataUtils: int readVarInt(java.nio.ByteBuffer)>(r0);
+
+        $r1 = staticinvoke <org.h2.mvstore.DataUtils: java.lang.String readString(java.nio.ByteBuffer,int)>(r0, $i0);
+
+        return $r1;
+    }
+
+    public static java.lang.String readString(java.nio.ByteBuffer, int)
+    {
+        java.nio.ByteBuffer r2;
+        byte $b1, $b4, $b5, $b10, $b11, $b14, $b15;
+        short s2, $s3, $s9, $s21;
+        int i0, $i6, $i7, $i12, $i13, $i16, $i17, i20, $i22, $i23, $i24, $i25, $i26, $i27, $i28;
+        java.lang.String $r3;
+        char $c8, $c18, $c19;
+        char[] r0;
+
+        r2 := @parameter0: java.nio.ByteBuffer;
+
+        i0 := @parameter1: int;
+
+        r0 = newarray (char)[i0];
+
+        i20 = 0;
+
+     label1:
+        if i20 >= i0 goto label5;
+
+        $b1 = virtualinvoke r2.<java.nio.ByteBuffer: byte get()>();
+
+        $s21 = (short) $b1;
+
+        s2 = $s21 & 255;
+
+        $i22 = (int) s2;
+
+        if $i22 >= 128 goto label2;
+
+        $c19 = (char) s2;
+
+        r0[i20] = $c19;
+
+        goto label4;
+
+     label2:
+        $i23 = (int) s2;
+
+        if $i23 < 224 goto label3;
+
+        $s9 = s2 & 15;
+
+        $i24 = (int) $s9;
+
+        $i13 = $i24 << 12;
+
+        $b10 = virtualinvoke r2.<java.nio.ByteBuffer: byte get()>();
+
+        $b11 = $b10 & 63;
+
+        $i25 = (int) $b11;
+
+        $i12 = $i25 << 6;
+
+        $i16 = $i13 + $i12;
+
+        $b14 = virtualinvoke r2.<java.nio.ByteBuffer: byte get()>();
+
+        $b15 = $b14 & 63;
+
+        $i26 = (int) $b15;
+
+        $i17 = $i16 + $i26;
+
+        $c18 = (char) $i17;
+
+        r0[i20] = $c18;
+
+        goto label4;
+
+     label3:
+        $s3 = s2 & 31;
+
+        $i27 = (int) $s3;
+
+        $i6 = $i27 << 6;
+
+        $b4 = virtualinvoke r2.<java.nio.ByteBuffer: byte get()>();
+
+        $b5 = $b4 & 63;
+
+        $i28 = (int) $b5;
+
+        $i7 = $i6 + $i28;
+
+        $c8 = (char) $i7;
+
+        r0[i20] = $c8;
+
+     label4:
+        i20 = i20 + 1;
+
+        goto label1;
+
+     label5:
+        $r3 = new java.lang.String;
+
+        specialinvoke $r3.<java.lang.String: void <init>(char[])>(r0);
+
+        return $r3;
+    }
+
+    public static void writeVarLong(java.nio.ByteBuffer, long)
+    {
+        long $l0, $l4, l7;
+        java.nio.ByteBuffer r0;
+        byte $b1, $b3, $b6;
+        int $i2, $i5;
+
+        r0 := @parameter0: java.nio.ByteBuffer;
+
+        l7 := @parameter1: long;
+
+     label1:
+        $l0 = l7 & -128L;
+
+        $b1 = $l0 cmp 0L;
+
+        if $b1 == false goto label2;
+
+        $l4 = l7 | 128L;
+
+        $i5 = (int) $l4;
+
+        $b6 = (byte) $i5;
+
+        virtualinvoke r0.<java.nio.ByteBuffer: java.nio.ByteBuffer put(byte)>($b6);
+
+        l7 = l7 >>> 7;
+
+        goto label1;
+
+     label2:
+        $i2 = (int) l7;
+
+        $b3 = (byte) $i2;
+
+        virtualinvoke r0.<java.nio.ByteBuffer: java.nio.ByteBuffer put(byte)>($b3);
+
+        return;
+    }
+
+    public static void writeVarLong(java.io.OutputStream, long) throws java.io.IOException
+    {
+        java.io.OutputStream r0;
+        long $l0, $l4, l7;
+        byte $b1, $b3, $b6;
+        int $i2, $i5, $i8, $i9;
+
+        r0 := @parameter0: java.io.OutputStream;
+
+        l7 := @parameter1: long;
+
+     label1:
+        $l0 = l7 & -128L;
+
+        $b1 = $l0 cmp 0L;
+
+        if $b1 == false goto label2;
+
+        $l4 = l7 | 128L;
+
+        $i5 = (int) $l4;
+
+        $b6 = (byte) $i5;
+
+        $i8 = (int) $b6;
+
+        virtualinvoke r0.<java.io.OutputStream: void write(int)>($i8);
+
+        l7 = l7 >>> 7;
+
+        goto label1;
+
+     label2:
+        $i2 = (int) l7;
+
+        $b3 = (byte) $i2;
+
+        $i9 = (int) $b3;
+
+        virtualinvoke r0.<java.io.OutputStream: void write(int)>($i9);
+
+        return;
+    }
+
+    public static void copyWithGap(java.lang.Object, java.lang.Object, int, int)
+    {
+        int i0, i1, $i2, $i3;
+        java.lang.Object r0, r1;
+
+        r0 := @parameter0: java.lang.Object;
+
+        r1 := @parameter1: java.lang.Object;
+
+        i1 := @parameter2: int;
+
+        i0 := @parameter3: int;
+
+        if i0 <= 0 goto label1;
+
+        staticinvoke <java.lang.System: void arraycopy(java.lang.Object,int,java.lang.Object,int,int)>(r0, 0, r1, 0, i0);
+
+     label1:
+        if i0 >= i1 goto label2;
+
+        $i3 = i0 + 1;
+
+        $i2 = i1 - i0;
+
+        staticinvoke <java.lang.System: void arraycopy(java.lang.Object,int,java.lang.Object,int,int)>(r0, i0, r1, $i3, $i2);
+
+     label2:
+        return;
+    }
+
+    public static void copyExcept(java.lang.Object, java.lang.Object, int, int)
+    {
+        int i0, i1, $i2, $i3, $i4;
+        java.lang.Object r0, r1;
+
+        r0 := @parameter0: java.lang.Object;
+
+        r1 := @parameter1: java.lang.Object;
+
+        i1 := @parameter2: int;
+
+        i0 := @parameter3: int;
+
+        if i0 <= 0 goto label1;
+
+        if i1 <= 0 goto label1;
+
+        staticinvoke <java.lang.System: void arraycopy(java.lang.Object,int,java.lang.Object,int,int)>(r0, 0, r1, 0, i0);
+
+     label1:
+        if i0 >= i1 goto label2;
+
+        $i4 = i0 + 1;
+
+        $i2 = i1 - i0;
+
+        $i3 = $i2 - 1;
+
+        staticinvoke <java.lang.System: void arraycopy(java.lang.Object,int,java.lang.Object,int,int)>(r0, $i4, r1, i0, $i3);
+
+     label2:
+        return;
+    }
+
+    public static void readFully(java.nio.channels.FileChannel, long, java.nio.ByteBuffer)
+    {
+        java.lang.Object[] $r4;
+        long $l0, l5, l6;
+        java.lang.Integer $r7, $r8;
+        java.nio.ByteBuffer r1;
+        java.lang.Long $r5, $r6;
+        int $i1, $i2, $i3, $i4;
+        java.io.IOException $r3, $r10;
+        java.io.EOFException $r2;
+        org.h2.mvstore.MVStoreException $r9;
+        java.nio.channels.FileChannel r0;
+
+        r0 := @parameter0: java.nio.channels.FileChannel;
+
+        l5 := @parameter1: long;
+
+        r1 := @parameter2: java.nio.ByteBuffer;
+
+     label1:
+        $i2 = virtualinvoke r0.<java.nio.channels.FileChannel: int read(java.nio.ByteBuffer,long)>(r1, l5);
+
+        if $i2 >= 0 goto label2;
+
+        $r2 = new java.io.EOFException;
+
+        specialinvoke $r2.<java.io.EOFException: void <init>()>();
+
+        throw $r2;
+
+     label2:
+        $l0 = (long) $i2;
+
+        l5 = l5 + $l0;
+
+        $i1 = virtualinvoke r1.<java.nio.ByteBuffer: int remaining()>();
+
+        if $i1 > 0 goto label1;
+
+        virtualinvoke r1.<java.nio.ByteBuffer: java.nio.Buffer rewind()>();
+
+     label3:
+        goto label9;
+
+     label4:
+        $r10 := @caughtexception;
+
+     label5:
+        l6 = virtualinvoke r0.<java.nio.channels.FileChannel: long size()>();
+
+     label6:
+        goto label8;
+
+     label7:
+        $r3 := @caughtexception;
+
+        l6 = -1L;
+
+     label8:
+        $r4 = newarray (java.lang.Object)[6];
+
+        $r4[0] = r0;
+
+        $r5 = staticinvoke <java.lang.Long: java.lang.Long valueOf(long)>(l5);
+
+        $r4[1] = $r5;
+
+        $r6 = staticinvoke <java.lang.Long: java.lang.Long valueOf(long)>(l6);
+
+        $r4[2] = $r6;
+
+        $i3 = virtualinvoke r1.<java.nio.ByteBuffer: int position()>();
+
+        $r7 = staticinvoke <java.lang.Integer: java.lang.Integer valueOf(int)>($i3);
+
+        $r4[3] = $r7;
+
+        $i4 = virtualinvoke r1.<java.nio.ByteBuffer: int remaining()>();
+
+        $r8 = staticinvoke <java.lang.Integer: java.lang.Integer valueOf(int)>($i4);
+
+        $r4[4] = $r8;
+
+        $r4[5] = $r10;
+
+        $r9 = staticinvoke <org.h2.mvstore.DataUtils: org.h2.mvstore.MVStoreException newMVStoreException(int,java.lang.String,java.lang.Object[])>(1, "Reading from file {0} failed at {1} (length {2}), read {3}, remaining {4}", $r4);
+
+        throw $r9;
+
+     label9:
+        return;
+
+        catch java.io.IOException from label1 to label3 with label4;
+        catch java.io.IOException from label5 to label6 with label7;
+    }
+
+    public static void writeFully(java.nio.channels.FileChannel, long, java.nio.ByteBuffer)
+    {
+        java.lang.Object[] $r3;
+        long l0, $l1, $l2;
+        java.io.IOException $r2;
+        java.lang.Integer $r4;
+        java.nio.ByteBuffer r1;
+        org.h2.mvstore.MVStoreException $r6;
+        java.lang.Long $r5;
+        int $i3, $i4, $i5, i6;
+        java.nio.channels.FileChannel r0;
+
+        r0 := @parameter0: java.nio.channels.FileChannel;
+
+        l0 := @parameter1: long;
+
+        r1 := @parameter2: java.nio.ByteBuffer;
+
+     label1:
+        i6 = 0;
+
+     label2:
+        $l1 = (long) i6;
+
+        $l2 = l0 + $l1;
+
+        $i4 = virtualinvoke r0.<java.nio.channels.FileChannel: int write(java.nio.ByteBuffer,long)>(r1, $l2);
+
+        i6 = i6 + $i4;
+
+        $i3 = virtualinvoke r1.<java.nio.ByteBuffer: int remaining()>();
+
+        if $i3 > 0 goto label2;
+
+     label3:
+        goto label5;
+
+     label4:
+        $r2 := @caughtexception;
+
+        $r3 = newarray (java.lang.Object)[4];
+
+        $r3[0] = r0;
+
+        $i5 = virtualinvoke r1.<java.nio.ByteBuffer: int remaining()>();
+
+        $r4 = staticinvoke <java.lang.Integer: java.lang.Integer valueOf(int)>($i5);
+
+        $r3[1] = $r4;
+
+        $r5 = staticinvoke <java.lang.Long: java.lang.Long valueOf(long)>(l0);
+
+        $r3[2] = $r5;
+
+        $r3[3] = $r2;
+
+        $r6 = staticinvoke <org.h2.mvstore.DataUtils: org.h2.mvstore.MVStoreException newMVStoreException(int,java.lang.String,java.lang.Object[])>(2, "Writing to {0} failed; length {1} at {2}", $r3);
+
+        throw $r6;
+
+     label5:
+        return;
+
+        catch java.io.IOException from label1 to label3 with label4;
+    }
+
+    public static int encodeLength(int)
+    {
+        int i0, $i1, i2, $i3, $i4, $i5, $i6, i7, i8, $i10, $i12;
+
+        i0 := @parameter0: int;
+
+        if i0 > 32 goto label1;
+
+        return 0;
+
+     label1:
+        i7 = staticinvoke <java.lang.Integer: int numberOfLeadingZeros(int)>(i0);
+
+        $i1 = i7 + 1;
+
+        i2 = i0 << $i1;
+
+        i8 = i7 + i7;
+
+        $i3 = i2 & -2147483648;
+
+        if $i3 == false goto label2;
+
+        $i10 = (int) -1;
+
+        i8 = i8 + $i10;
+
+     label2:
+        $i4 = i2 << 1;
+
+        if $i4 == false goto label3;
+
+        $i12 = (int) -1;
+
+        i8 = i8 + $i12;
+
+     label3:
+        $i5 = 52 - i8;
+
+        $i6 = staticinvoke <java.lang.Math: int min(int,int)>(31, $i5);
+
+        return $i6;
+    }
+
+    public static int getPageChunkId(long)
+    {
+        int $i2;
+        long l0, $l1;
+
+        l0 := @parameter0: long;
+
+        $l1 = l0 >>> 38;
+
+        $i2 = (int) $l1;
+
+        return $i2;
+    }
+
+    public static int getPageMapId(long)
+    {
+        int $i2;
+        long l0, $l1;
+
+        l0 := @parameter0: long;
+
+        $l1 = l0 >>> 38;
+
+        $i2 = (int) $l1;
+
+        return $i2;
+    }
+
+    public static int getPageMaxLength(long)
+    {
+        int i3, $i4;
+        long l0, $l1, $l2;
+
+        l0 := @parameter0: long;
+
+        $l1 = l0 >> 1;
+
+        $l2 = $l1 & 31L;
+
+        i3 = (int) $l2;
+
+        $i4 = staticinvoke <org.h2.mvstore.DataUtils: int decodePageLength(int)>(i3);
+
+        return $i4;
+    }
+
+    public static int decodePageLength(int)
+    {
+        int i0, $i1, $i2, $i3, $i4, $i5;
+
+        i0 := @parameter0: int;
+
+        if i0 != 31 goto label1;
+
+        return 2097152;
+
+     label1:
+        $i1 = i0 & 1;
+
+        $i4 = 2 + $i1;
+
+        $i2 = i0 >> 1;
+
+        $i3 = $i2 + 4;
+
+        $i5 = $i4 << $i3;
+
+        return $i5;
+    }
+
+    public static int getPageOffset(long)
+    {
+        int $i2;
+        long l0, $l1;
+
+        l0 := @parameter0: long;
+
+        $l1 = l0 >> 6;
+
+        $i2 = (int) $l1;
+
+        return $i2;
+    }
+
+    public static int getPageType(long)
+    {
+        int $i1, $i2;
+        long l0;
+
+        l0 := @parameter0: long;
+
+        $i1 = (int) l0;
+
+        $i2 = $i1 & 1;
+
+        return $i2;
+    }
+
+    public static boolean isLeafPosition(long)
+    {
+        int $i1;
+        long l0;
+        boolean $z0;
+
+        l0 := @parameter0: long;
+
+        $i1 = staticinvoke <org.h2.mvstore.DataUtils: int getPageType(long)>(l0);
+
+        if $i1 != 0 goto label1;
+
+        $z0 = 1;
+
+        goto label2;
+
+     label1:
+        $z0 = 0;
+
+     label2:
+        return $z0;
+    }
+
+    public static boolean isPageSaved(long)
+    {
+        byte $b2;
+        long l0, $l1;
+        boolean $z0;
+
+        l0 := @parameter0: long;
+
+        $l1 = l0 & -2L;
+
+        $b2 = $l1 cmp 0L;
+
+        if $b2 == false goto label1;
+
+        $z0 = 1;
+
+        goto label2;
+
+     label1:
+        $z0 = 0;
+
+     label2:
+        return $z0;
+    }
+
+    static boolean isPageRemoved(long)
+    {
+        long l0;
+        byte $b1;
+        boolean $z0;
+
+        l0 := @parameter0: long;
+
+        $b1 = l0 cmp 1L;
+
+        if $b1 != 0 goto label1;
+
+        $z0 = 1;
+
+        goto label2;
+
+     label1:
+        $z0 = 0;
+
+     label2:
+        return $z0;
+    }
+
+    public static long getPagePos(int, int, int, int)
+    {
+        long $l1, $l3, $l4, $l8, $l10, l11, l12, l13, l14;
+        int i0, i2, i5, $i6, $i7, i9;
+
+        i0 := @parameter0: int;
+
+        i2 := @parameter1: int;
+
+        i5 := @parameter2: int;
+
+        i9 := @parameter3: int;
+
+        $l1 = (long) i0;
+
+        l11 = $l1 << 38;
+
+        $l3 = (long) i2;
+
+        $l4 = $l3 << 6;
+
+        l12 = l11 | $l4;
+
+        $i6 = staticinvoke <org.h2.mvstore.DataUtils: int encodeLength(int)>(i5);
+
+        $i7 = $i6 << 1;
+
+        $l8 = (long) $i7;
+
+        l13 = l12 | $l8;
+
+        $l10 = (long) i9;
+
+        l14 = l13 | $l10;
+
+        return l14;
+    }
+
+    public static long getPagePos(int, long)
+    {
+        int i1;
+        long l0, $l2, $l3, $l4, $l5;
+
+        i1 := @parameter0: int;
+
+        l0 := @parameter1: long;
+
+        $l4 = l0 & 274877906943L;
+
+        $l2 = (long) i1;
+
+        $l3 = $l2 << 38;
+
+        $l5 = $l4 | $l3;
+
+        return $l5;
+    }
+
+    public static long getTocElement(int, int, int, int)
+    {
+        long $l1, $l3, $l4, $l8, $l10, l11, l12, l13, l14;
+        int i0, i2, i5, $i6, $i7, i9;
+
+        i0 := @parameter0: int;
+
+        i2 := @parameter1: int;
+
+        i5 := @parameter2: int;
+
+        i9 := @parameter3: int;
+
+        $l1 = (long) i0;
+
+        l11 = $l1 << 38;
+
+        $l3 = (long) i2;
+
+        $l4 = $l3 << 6;
+
+        l12 = l11 | $l4;
+
+        $i6 = staticinvoke <org.h2.mvstore.DataUtils: int encodeLength(int)>(i5);
+
+        $i7 = $i6 << 1;
+
+        $l8 = (long) $i7;
+
+        l13 = l12 | $l8;
+
+        $l10 = (long) i9;
+
+        l14 = l13 | $l10;
+
+        return l14;
+    }
+
+    public static short getCheckValue(int)
+    {
+        short $s3;
+        int i0, $i1, $i2;
+
+        i0 := @parameter0: int;
+
+        $i1 = i0 >> 16;
+
+        $i2 = $i1 ^ i0;
+
+        $s3 = (short) $i2;
+
+        return $s3;
+    }
+
+    public static java.lang.StringBuilder appendMap(java.lang.StringBuilder, java.util.HashMap)
+    {
+        java.lang.Object[] r2;
+        java.util.HashMap r0;
+        long $l2;
+        java.lang.Integer $r8;
+        java.lang.Long $r9;
+        int i0, $i1, i3;
+        java.lang.String r5, $r7;
+        boolean $z0, $z1;
+        java.util.Set $r1;
+        java.lang.StringBuilder r3;
+        java.lang.Object r4, r6;
+
+        r3 := @parameter0: java.lang.StringBuilder;
+
+        r0 := @parameter1: java.util.HashMap;
+
+        $r1 = virtualinvoke r0.<java.util.HashMap: java.util.Set keySet()>();
+
+        r2 = interfaceinvoke $r1.<java.util.Set: java.lang.Object[] toArray()>();
+
+        staticinvoke <java.util.Arrays: void sort(java.lang.Object[])>(r2);
+
+        i0 = lengthof r2;
+
+        i3 = 0;
+
+     label1:
+        if i3 >= i0 goto label5;
+
+        r4 = r2[i3];
+
+        r5 = (java.lang.String) r4;
+
+        r6 = virtualinvoke r0.<java.util.HashMap: java.lang.Object get(java.lang.Object)>(r5);
+
+        $z0 = r6 instanceof java.lang.Long;
+
+        if $z0 == false goto label2;
+
+        $r9 = (java.lang.Long) r6;
+
+        $l2 = virtualinvoke $r9.<java.lang.Long: long longValue()>();
+
+        staticinvoke <org.h2.mvstore.DataUtils: void appendMap(java.lang.StringBuilder,java.lang.String,long)>(r3, r5, $l2);
+
+        goto label4;
+
+     label2:
+        $z1 = r6 instanceof java.lang.Integer;
+
+        if $z1 == false goto label3;
+
+        $r8 = (java.lang.Integer) r6;
+
+        $i1 = virtualinvoke $r8.<java.lang.Integer: int intValue()>();
+
+        staticinvoke <org.h2.mvstore.DataUtils: void appendMap(java.lang.StringBuilder,java.lang.String,int)>(r3, r5, $i1);
+
+        goto label4;
+
+     label3:
+        $r7 = virtualinvoke r6.<java.lang.Object: java.lang.String toString()>();
+
+        staticinvoke <org.h2.mvstore.DataUtils: void appendMap(java.lang.StringBuilder,java.lang.String,java.lang.String)>(r3, r5, $r7);
+
+     label4:
+        i3 = i3 + 1;
+
+        goto label1;
+
+     label5:
+        return r3;
+    }
+
+    private static java.lang.StringBuilder appendMapKey(java.lang.StringBuilder, java.lang.String)
+    {
+        int $i0;
+        java.lang.StringBuilder r0, $r2, $r3;
+        java.lang.String r1;
+
+        r0 := @parameter0: java.lang.StringBuilder;
+
+        r1 := @parameter1: java.lang.String;
+
+        $i0 = virtualinvoke r0.<java.lang.StringBuilder: int length()>();
+
+        if $i0 <= 0 goto label1;
+
+        virtualinvoke r0.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(44);
+
+     label1:
+        $r2 = virtualinvoke r0.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r1);
+
+        $r3 = virtualinvoke $r2.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(58);
+
+        return $r3;
+    }
+
+    public static void appendMap(java.lang.StringBuilder, java.lang.String, java.lang.String)
+    {
+        char c1;
+        int $i0, $i2, $i3, i4, $i5;
+        java.lang.StringBuilder r0;
+        java.lang.String r1, r2;
+
+        r0 := @parameter0: java.lang.StringBuilder;
+
+        r1 := @parameter1: java.lang.String;
+
+        r2 := @parameter2: java.lang.String;
+
+        staticinvoke <org.h2.mvstore.DataUtils: java.lang.StringBuilder appendMapKey(java.lang.StringBuilder,java.lang.String)>(r0, r1);
+
+        $i0 = virtualinvoke r2.<java.lang.String: int indexOf(int)>(44);
+
+        if $i0 >= 0 goto label1;
+
+        $i2 = virtualinvoke r2.<java.lang.String: int indexOf(int)>(34);
+
+        if $i2 >= 0 goto label1;
+
+        virtualinvoke r0.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r2);
+
+        goto label5;
+
+     label1:
+        virtualinvoke r0.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(34);
+
+        i4 = 0;
+
+        $i3 = virtualinvoke r2.<java.lang.String: int length()>();
+
+     label2:
+        if i4 >= $i3 goto label4;
+
+        c1 = virtualinvoke r2.<java.lang.String: char charAt(int)>(i4);
+
+        $i5 = (int) c1;
+
+        if $i5 != 34 goto label3;
+
+        virtualinvoke r0.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(92);
+
+     label3:
+        virtualinvoke r0.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(c1);
+
+        i4 = i4 + 1;
+
+        goto label2;
+
+     label4:
+        virtualinvoke r0.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(34);
+
+     label5:
+        return;
+    }
+
+    public static void appendMap(java.lang.StringBuilder, java.lang.String, long)
+    {
+        java.lang.StringBuilder r0, $r3;
+        long l0;
+        java.lang.String r1, $r2;
+
+        r0 := @parameter0: java.lang.StringBuilder;
+
+        r1 := @parameter1: java.lang.String;
+
+        l0 := @parameter2: long;
+
+        $r3 = staticinvoke <org.h2.mvstore.DataUtils: java.lang.StringBuilder appendMapKey(java.lang.StringBuilder,java.lang.String)>(r0, r1);
+
+        $r2 = staticinvoke <java.lang.Long: java.lang.String toHexString(long)>(l0);
+
+        virtualinvoke $r3.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r2);
+
+        return;
+    }
+
+    public static void appendMap(java.lang.StringBuilder, java.lang.String, int)
+    {
+        int i0;
+        java.lang.StringBuilder r0, $r3;
+        java.lang.String r1, $r2;
+
+        r0 := @parameter0: java.lang.StringBuilder;
+
+        r1 := @parameter1: java.lang.String;
+
+        i0 := @parameter2: int;
+
+        $r3 = staticinvoke <org.h2.mvstore.DataUtils: java.lang.StringBuilder appendMapKey(java.lang.StringBuilder,java.lang.String)>(r0, r1);
+
+        $r2 = staticinvoke <java.lang.Integer: java.lang.String toHexString(int)>(i0);
+
+        virtualinvoke $r3.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r2);
+
+        return;
+    }
+
+    private static int parseMapValue(java.lang.StringBuilder, java.lang.String, int, int)
+    {
+        java.lang.Object[] $r2;
+        char c5, c6;
+        org.h2.mvstore.MVStoreException $r3;
+        int i0, $i1, $i2, $i3, i4, $i7, $i8, $i9, $i10;
+        java.lang.StringBuilder r1;
+        java.lang.String r0;
+
+        r1 := @parameter0: java.lang.StringBuilder;
+
+        r0 := @parameter1: java.lang.String;
+
+        i4 := @parameter2: int;
+
+        i0 := @parameter3: int;
+
+     label1:
+        if i4 >= i0 goto label9;
+
+        $i1 = i4;
+
+        i4 = i4 + 1;
+
+        c5 = virtualinvoke r0.<java.lang.String: char charAt(int)>($i1);
+
+        $i7 = (int) c5;
+
+        if $i7 != 44 goto label2;
+
+        goto label9;
+
+     label2:
+        $i8 = (int) c5;
+
+        if $i8 != 34 goto label7;
+
+     label3:
+        if i4 >= i0 goto label8;
+
+        $i2 = i4;
+
+        i4 = i4 + 1;
+
+        c6 = virtualinvoke r0.<java.lang.String: char charAt(int)>($i2);
+
+        $i9 = (int) c6;
+
+        if $i9 != 92 goto label5;
+
+        if i4 != i0 goto label4;
+
+        $r2 = newarray (java.lang.Object)[1];
+
+        $r2[0] = r0;
+
+        $r3 = staticinvoke <org.h2.mvstore.DataUtils: org.h2.mvstore.MVStoreException newMVStoreException(int,java.lang.String,java.lang.Object[])>(6, "Not a map: {0}", $r2);
+
+        throw $r3;
+
+     label4:
+        $i3 = i4;
+
+        i4 = i4 + 1;
+
+        c6 = virtualinvoke r0.<java.lang.String: char charAt(int)>($i3);
+
+        goto label6;
+
+     label5:
+        $i10 = (int) c6;
+
+        if $i10 != 34 goto label6;
+
+        goto label8;
+
+     label6:
+        virtualinvoke r1.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(c6);
+
+        goto label3;
+
+     label7:
+        virtualinvoke r1.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(c5);
+
+     label8:
+        goto label1;
+
+     label9:
+        return i4;
+    }
+
+    public static java.util.HashMap parseMap(java.lang.String)
+    {
+        java.lang.Object[] $r5;
+        java.util.HashMap $r0;
+        org.h2.mvstore.MVStoreException $r6;
+        int i0, i1, i2, i3;
+        java.lang.StringBuilder $r1;
+        java.lang.String r2, r3, $r4;
+
+        r2 := @parameter0: java.lang.String;
+
+        $r0 = new java.util.HashMap;
+
+        specialinvoke $r0.<java.util.HashMap: void <init>()>();
+
+        $r1 = new java.lang.StringBuilder;
+
+        specialinvoke $r1.<java.lang.StringBuilder: void <init>()>();
+
+        i1 = 0;
+
+        i0 = virtualinvoke r2.<java.lang.String: int length()>();
+
+     label1:
+        if i1 >= i0 goto label3;
+
+        i2 = virtualinvoke r2.<java.lang.String: int indexOf(int,int)>(58, i1);
+
+        if i2 >= 0 goto label2;
+
+        $r5 = newarray (java.lang.Object)[1];
+
+        $r5[0] = r2;
+
+        $r6 = staticinvoke <org.h2.mvstore.DataUtils: org.h2.mvstore.MVStoreException newMVStoreException(int,java.lang.String,java.lang.Object[])>(6, "Not a map: {0}", $r5);
+
+        throw $r6;
+
+     label2:
+        i3 = i2 + 1;
+
+        r3 = virtualinvoke r2.<java.lang.String: java.lang.String substring(int,int)>(i1, i2);
+
+        i1 = staticinvoke <org.h2.mvstore.DataUtils: int parseMapValue(java.lang.StringBuilder,java.lang.String,int,int)>($r1, r2, i3, i0);
+
+        $r4 = virtualinvoke $r1.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        virtualinvoke $r0.<java.util.HashMap: java.lang.Object put(java.lang.Object,java.lang.Object)>(r3, $r4);
+
+        virtualinvoke $r1.<java.lang.StringBuilder: void setLength(int)>(0);
+
+        goto label1;
+
+     label3:
+        return $r0;
+    }
+
+    static java.util.HashMap parseChecksummedMap(byte[])
+    {
+        byte[] r0;
+        long $l4;
+        java.util.HashMap $r9;
+        java.nio.charset.Charset $r2;
+        byte $b8, $b10;
+        int $i0, i1, $i2, $i3, $i5, $i6, $i7, $i9, i11, i12, i13, i14, i15, i16, $i17, $i18, $i20;
+        java.lang.String $r5, $r6, $r7, $r8;
+        boolean $z0;
+        java.lang.StringBuilder $r10;
+
+        r0 := @parameter0: byte[];
+
+        i11 = 0;
+
+        i12 = lengthof r0;
+
+     label1:
+        if i11 >= i12 goto label2;
+
+        $b10 = r0[i11];
+
+        $i17 = (int) $b10;
+
+        if $i17 > 32 goto label2;
+
+        i11 = i11 + 1;
+
+        goto label1;
+
+     label2:
+        if i11 >= i12 goto label3;
+
+        $i7 = i12 - 1;
+
+        $b8 = r0[$i7];
+
+        $i18 = (int) $b8;
+
+        if $i18 > 32 goto label3;
+
+        $i20 = (int) -1;
+
+        i12 = i12 + $i20;
+
+        goto label2;
+
+     label3:
+        $r8 = new java.lang.String;
+
+        $i0 = i12 - i11;
+
+        $r2 = <java.nio.charset.StandardCharsets: java.nio.charset.Charset ISO_8859_1>;
+
+        specialinvoke $r8.<java.lang.String: void <init>(byte[],int,int,java.nio.charset.Charset)>(r0, i11, $i0, $r2);
+
+        $r9 = new java.util.HashMap;
+
+        specialinvoke $r9.<java.util.HashMap: void <init>()>();
+
+        $r10 = new java.lang.StringBuilder;
+
+        specialinvoke $r10.<java.lang.StringBuilder: void <init>()>();
+
+        i13 = 0;
+
+        $i9 = virtualinvoke $r8.<java.lang.String: int length()>();
+
+     label4:
+        if i13 >= $i9 goto label8;
+
+        i1 = i13;
+
+        i14 = virtualinvoke $r8.<java.lang.String: int indexOf(int,int)>(58, i13);
+
+        if i14 >= 0 goto label5;
+
+        return null;
+
+     label5:
+        $i2 = i14 - i13;
+
+        if $i2 != 8 goto label7;
+
+        $z0 = virtualinvoke $r8.<java.lang.String: boolean regionMatches(int,java.lang.String,int,int)>(i13, "fletcher", 0, 8);
+
+        if $z0 == false goto label7;
+
+        $i3 = i14 + 1;
+
+        staticinvoke <org.h2.mvstore.DataUtils: int parseMapValue(java.lang.StringBuilder,java.lang.String,int,int)>($r10, $r8, $i3, $i9);
+
+        $r7 = virtualinvoke $r10.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        $l4 = staticinvoke <java.lang.Long: long parseLong(java.lang.String,int)>($r7, 16);
+
+        i15 = (int) $l4;
+
+        $i5 = i13 - 1;
+
+        $i6 = staticinvoke <org.h2.mvstore.DataUtils: int getFletcher32(byte[],int,int)>(r0, i11, $i5);
+
+        if i15 != $i6 goto label6;
+
+        return $r9;
+
+     label6:
+        return null;
+
+     label7:
+        i16 = i14 + 1;
+
+        $r6 = virtualinvoke $r8.<java.lang.String: java.lang.String substring(int,int)>(i1, i14);
+
+        i13 = staticinvoke <org.h2.mvstore.DataUtils: int parseMapValue(java.lang.StringBuilder,java.lang.String,int,int)>($r10, $r8, i16, $i9);
+
+        $r5 = virtualinvoke $r10.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        virtualinvoke $r9.<java.util.HashMap: java.lang.Object put(java.lang.Object,java.lang.Object)>($r6, $r5);
+
+        virtualinvoke $r10.<java.lang.StringBuilder: void setLength(int)>(0);
+
+        goto label4;
+
+     label8:
+        return null;
+    }
+
+    public static java.lang.String getMapName(java.lang.String)
+    {
+        java.lang.String r0, $r1;
+
+        r0 := @parameter0: java.lang.String;
+
+        $r1 = staticinvoke <org.h2.mvstore.DataUtils: java.lang.String getFromMap(java.lang.String,java.lang.String)>(r0, "name");
+
+        return $r1;
+    }
+
+    public static java.lang.String getFromMap(java.lang.String, java.lang.String)
+    {
+        java.lang.Object[] $r2, $r6;
+        int i0, i1, i2, $i3, $i4, $i5, $i6, i7, i8, $i11, $i12, $i13, $i14;
+        java.lang.String r0, r1, $r5;
+        boolean $z0;
+        char c9, c10;
+        org.h2.mvstore.MVStoreException $r3, $r7;
+        java.lang.StringBuilder $r8;
+
+        r1 := @parameter0: java.lang.String;
+
+        r0 := @parameter1: java.lang.String;
+
+        i0 = virtualinvoke r0.<java.lang.String: int length()>();
+
+        i7 = 0;
+
+        i1 = virtualinvoke r1.<java.lang.String: int length()>();
+
+     label1:
+        if i7 >= i1 goto label9;
+
+        i2 = i7;
+
+        i8 = virtualinvoke r1.<java.lang.String: int indexOf(int,int)>(58, i7);
+
+        if i8 >= 0 goto label2;
+
+        $r6 = newarray (java.lang.Object)[1];
+
+        $r6[0] = r1;
+
+        $r7 = staticinvoke <org.h2.mvstore.DataUtils: org.h2.mvstore.MVStoreException newMVStoreException(int,java.lang.String,java.lang.Object[])>(6, "Not a map: {0}", $r6);
+
+        throw $r7;
+
+     label2:
+        i7 = i8 + 1;
+
+        $i3 = i8 - i2;
+
+        if $i3 != i0 goto label3;
+
+        $z0 = virtualinvoke r1.<java.lang.String: boolean regionMatches(int,java.lang.String,int,int)>(i2, r0, 0, i0);
+
+        if $z0 == false goto label3;
+
+        $r8 = new java.lang.StringBuilder;
+
+        specialinvoke $r8.<java.lang.StringBuilder: void <init>()>();
+
+        staticinvoke <org.h2.mvstore.DataUtils: int parseMapValue(java.lang.StringBuilder,java.lang.String,int,int)>($r8, r1, i7, i1);
+
+        $r5 = virtualinvoke $r8.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        return $r5;
+
+     label3:
+        if i7 >= i1 goto label8;
+
+        $i4 = i7;
+
+        i7 = i7 + 1;
+
+        c9 = virtualinvoke r1.<java.lang.String: char charAt(int)>($i4);
+
+        $i11 = (int) c9;
+
+        if $i11 != 44 goto label4;
+
+        goto label8;
+
+     label4:
+        $i12 = (int) c9;
+
+        if $i12 != 34 goto label7;
+
+     label5:
+        if i7 >= i1 goto label7;
+
+        $i5 = i7;
+
+        i7 = i7 + 1;
+
+        c10 = virtualinvoke r1.<java.lang.String: char charAt(int)>($i5);
+
+        $i13 = (int) c10;
+
+        if $i13 != 92 goto label6;
+
+        $i6 = i7;
+
+        i7 = i7 + 1;
+
+        if $i6 != i1 goto label5;
+
+        $r2 = newarray (java.lang.Object)[1];
+
+        $r2[0] = r1;
+
+        $r3 = staticinvoke <org.h2.mvstore.DataUtils: org.h2.mvstore.MVStoreException newMVStoreException(int,java.lang.String,java.lang.Object[])>(6, "Not a map: {0}", $r2);
+
+        throw $r3;
+
+     label6:
+        $i14 = (int) c10;
+
+        if $i14 != 34 goto label5;
+
+        goto label7;
+
+     label7:
+        goto label3;
+
+     label8:
+        goto label1;
+
+     label9:
+        return null;
+    }
+
+    public static int getFletcher32(byte[], int, int)
+    {
+        byte[] r0;
+        byte $b11, $b21, $b23;
+        short $s12, $s22, $s24, $s40, $s42, $s48;
+        int i0, i1, $i2, i3, $i4, $i5, $i6, $i7, $i8, $i9, $i10, $i13, $i14, $i15, $i16, $i17, $i18, $i19, $i20, $i25, i26, $i27, i28, i29, i30, i31, i32, i33, $i35, $i37, $i39, $i41, $i43, $i45, $i47, $i49, $i51, $i53;
+
+        r0 := @parameter0: byte[];
+
+        i0 := @parameter1: int;
+
+        i1 := @parameter2: int;
+
+        $i35 = (int) 65535;
+
+        i28 = $i35;
+
+        $i37 = (int) 65535;
+
+        i29 = $i37;
+
+        i30 = i0;
+
+        $i39 = (int) -2;
+
+        $i2 = i1 & $i39;
+
+        i3 = i0 + $i2;
+
+     label1:
+        if i30 >= i3 goto label4;
+
+        $i16 = i30 + 720;
+
+        i31 = staticinvoke <java.lang.Math: int min(int,int)>($i16, i3);
+
+     label2:
+        if i30 >= i31 goto label3;
+
+        i32 = i30 + 1;
+
+        $b21 = r0[i30];
+
+        $s40 = (short) $b21;
+
+        $s22 = $s40 & 255;
+
+        $i41 = (int) $s22;
+
+        $i25 = $i41 << 8;
+
+        i30 = i32 + 1;
+
+        $b23 = r0[i32];
+
+        $s42 = (short) $b23;
+
+        $s24 = $s42 & 255;
+
+        $i43 = (int) $s24;
+
+        i26 = $i25 | $i43;
+
+        $i27 = i28 + i26;
+
+        i28 = $i27;
+
+        i29 = i29 + $i27;
+
+        goto label2;
+
+     label3:
+        $i45 = (int) 65535;
+
+        $i18 = i28 & $i45;
+
+        $i17 = i28 >>> 16;
+
+        i28 = $i18 + $i17;
+
+        $i47 = (int) 65535;
+
+        $i20 = i29 & $i47;
+
+        $i19 = i29 >>> 16;
+
+        i29 = $i20 + $i19;
+
+        goto label1;
+
+     label4:
+        $i4 = i1 & 1;
+
+        if $i4 == false goto label5;
+
+        $b11 = r0[i30];
+
+        $s48 = (short) $b11;
+
+        $s12 = $s48 & 255;
+
+        $i49 = (int) $s12;
+
+        i33 = $i49 << 8;
+
+        $i13 = i28 + i33;
+
+        i28 = $i13;
+
+        i29 = i29 + $i13;
+
+     label5:
+        $i51 = (int) 65535;
+
+        $i6 = i28 & $i51;
+
+        $i5 = i28 >>> 16;
+
+        $i14 = $i6 + $i5;
+
+        $i53 = (int) 65535;
+
+        $i8 = i29 & $i53;
+
+        $i7 = i29 >>> 16;
+
+        $i15 = $i8 + $i7;
+
+        $i9 = $i15 << 16;
+
+        $i10 = $i9 | $i14;
+
+        return $i10;
+    }
+
+    public static transient void checkArgument(boolean, java.lang.String, java.lang.Object[])
+    {
+        java.lang.Object[] r1;
+        java.lang.String r0;
+        java.lang.IllegalArgumentException $r2;
+        boolean z0;
+
+        z0 := @parameter0: boolean;
+
+        r0 := @parameter1: java.lang.String;
+
+        r1 := @parameter2: java.lang.Object[];
+
+        if z0 != 0 goto label1;
+
+        $r2 = staticinvoke <org.h2.mvstore.DataUtils: java.lang.IllegalArgumentException newIllegalArgumentException(java.lang.String,java.lang.Object[])>(r0, r1);
+
+        throw $r2;
+
+     label1:
+        return;
+    }
+
+    public static transient java.lang.IllegalArgumentException newIllegalArgumentException(java.lang.String, java.lang.Object[])
+    {
+        java.lang.Object[] r2;
+        java.lang.String r1, $r3;
+        java.lang.IllegalArgumentException $r0, $r5;
+        java.lang.Exception $r4;
+
+        r1 := @parameter0: java.lang.String;
+
+        r2 := @parameter1: java.lang.Object[];
+
+        $r0 = new java.lang.IllegalArgumentException;
+
+        $r3 = staticinvoke <org.h2.mvstore.DataUtils: java.lang.String formatMessage(int,java.lang.String,java.lang.Object[])>(0, r1, r2);
+
+        specialinvoke $r0.<java.lang.IllegalArgumentException: void <init>(java.lang.String)>($r3);
+
+        $r4 = staticinvoke <org.h2.mvstore.DataUtils: java.lang.Exception initCause(java.lang.Exception,java.lang.Object[])>($r0, r2);
+
+        $r5 = (java.lang.IllegalArgumentException) $r4;
+
+        return $r5;
+    }
+
+    public static java.lang.UnsupportedOperationException newUnsupportedOperationException(java.lang.String)
+    {
+        java.lang.UnsupportedOperationException $r0;
+        java.lang.Object[] $r2;
+        java.lang.String r1, $r3;
+
+        r1 := @parameter0: java.lang.String;
+
+        $r0 = new java.lang.UnsupportedOperationException;
+
+        $r2 = newarray (java.lang.Object)[0];
+
+        $r3 = staticinvoke <org.h2.mvstore.DataUtils: java.lang.String formatMessage(int,java.lang.String,java.lang.Object[])>(0, r1, $r2);
+
+        specialinvoke $r0.<java.lang.UnsupportedOperationException: void <init>(java.lang.String)>($r3);
+
+        return $r0;
+    }
+
+    public static transient org.h2.mvstore.MVStoreException newMVStoreException(int, java.lang.String, java.lang.Object[])
+    {
+        org.h2.mvstore.MVStoreException $r0, $r5;
+        java.lang.Object[] r2;
+        int i0;
+        java.lang.String r1, $r3;
+        java.lang.Exception $r4;
+
+        i0 := @parameter0: int;
+
+        r1 := @parameter1: java.lang.String;
+
+        r2 := @parameter2: java.lang.Object[];
+
+        $r0 = new org.h2.mvstore.MVStoreException;
+
+        $r3 = staticinvoke <org.h2.mvstore.DataUtils: java.lang.String formatMessage(int,java.lang.String,java.lang.Object[])>(i0, r1, r2);
+
+        specialinvoke $r0.<org.h2.mvstore.MVStoreException: void <init>(int,java.lang.String)>(i0, $r3);
+
+        $r4 = staticinvoke <org.h2.mvstore.DataUtils: java.lang.Exception initCause(java.lang.Exception,java.lang.Object[])>($r0, r2);
+
+        $r5 = (org.h2.mvstore.MVStoreException) $r4;
+
+        return $r5;
+    }
+
+    private static transient java.lang.Exception initCause(java.lang.Exception, java.lang.Object[])
+    {
+        java.lang.Throwable $r3;
+        java.lang.Object[] r0;
+        int i0, $i1;
+        java.lang.Object r2;
+        java.lang.Exception r1;
+        boolean $z0;
+
+        r1 := @parameter0: java.lang.Exception;
+
+        r0 := @parameter1: java.lang.Object[];
+
+        i0 = lengthof r0;
+
+        if i0 <= 0 goto label1;
+
+        $i1 = i0 - 1;
+
+        r2 = r0[$i1];
+
+        $z0 = r2 instanceof java.lang.Throwable;
+
+        if $z0 == false goto label1;
+
+        $r3 = (java.lang.Throwable) r2;
+
+        virtualinvoke r1.<java.lang.Exception: java.lang.Throwable initCause(java.lang.Throwable)>($r3);
+
+     label1:
+        return r1;
+    }
+
+    public static transient java.lang.String formatMessage(int, java.lang.String, java.lang.Object[])
+    {
+        java.lang.Object[] r20, r21;
+        int $i0, i1, $i2, i3;
+        java.lang.String r2, $r3, $r14, $r17, $r22, r23;
+        boolean $z0;
+        java.lang.Object $r0, r15;
+        java.lang.StringBuilder $r1, $r4, $r5, $r6, $r7, $r8, $r9, $r10, $r11, $r12, $r13, $r16, $r18, $r19;
+
+        i1 := @parameter0: int;
+
+        r2 := @parameter1: java.lang.String;
+
+        r20 := @parameter2: java.lang.Object[];
+
+        $r0 = virtualinvoke r20.<java.lang.Object: java.lang.Object clone()>();
+
+        r21 = (java.lang.Object[]) $r0;
+
+        i3 = 0;
+
+     label1:
+        $i0 = lengthof r21;
+
+        if i3 >= $i0 goto label6;
+
+        r15 = r21[i3];
+
+        $z0 = r15 instanceof java.lang.Exception;
+
+        if $z0 != 0 goto label5;
+
+        if r15 != null goto label2;
+
+        $r22 = "null";
+
+        goto label3;
+
+     label2:
+        $r22 = virtualinvoke r15.<java.lang.Object: java.lang.String toString()>();
+
+     label3:
+        r23 = $r22;
+
+        $i2 = virtualinvoke $r22.<java.lang.String: int length()>();
+
+        if $i2 <= 1000 goto label4;
+
+        $r16 = new java.lang.StringBuilder;
+
+        specialinvoke $r16.<java.lang.StringBuilder: void <init>()>();
+
+        $r17 = virtualinvoke $r22.<java.lang.String: java.lang.String substring(int,int)>(0, 1000);
+
+        $r18 = virtualinvoke $r16.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r17);
+
+        $r19 = virtualinvoke $r18.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("...");
+
+        r23 = virtualinvoke $r19.<java.lang.StringBuilder: java.lang.String toString()>();
+
+     label4:
+        r21[i3] = r23;
+
+     label5:
+        i3 = i3 + 1;
+
+        goto label1;
+
+     label6:
+        $r1 = new java.lang.StringBuilder;
+
+        specialinvoke $r1.<java.lang.StringBuilder: void <init>()>();
+
+        $r3 = staticinvoke <java.text.MessageFormat: java.lang.String format(java.lang.String,java.lang.Object[])>(r2, r21);
+
+        $r4 = virtualinvoke $r1.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r3);
+
+        $r5 = virtualinvoke $r4.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(" [");
+
+        $r6 = virtualinvoke $r5.<java.lang.StringBuilder: java.lang.StringBuilder append(int)>(2);
+
+        $r7 = virtualinvoke $r6.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(".");
+
+        $r8 = virtualinvoke $r7.<java.lang.StringBuilder: java.lang.StringBuilder append(int)>(1);
+
+        $r9 = virtualinvoke $r8.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(".");
+
+        $r10 = virtualinvoke $r9.<java.lang.StringBuilder: java.lang.StringBuilder append(int)>(214);
+
+        $r11 = virtualinvoke $r10.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("/");
+
+        $r12 = virtualinvoke $r11.<java.lang.StringBuilder: java.lang.StringBuilder append(int)>(i1);
+
+        $r13 = virtualinvoke $r12.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("]");
+
+        $r14 = virtualinvoke $r13.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        return $r14;
+    }
+
+    public static long readHexLong(java.util.Map, java.lang.String, long)
+    {
+        java.lang.Object[] $r6;
+        long $l0, $l1, l2;
+        java.lang.NumberFormatException $r5;
+        org.h2.mvstore.MVStoreException $r7;
+        java.lang.Long $r4;
+        java.util.Map r0;
+        java.lang.Object r2;
+        java.lang.String r1, $r3;
+        boolean $z0;
+
+        r0 := @parameter0: java.util.Map;
+
+        r1 := @parameter1: java.lang.String;
+
+        l2 := @parameter2: long;
+
+        r2 = interfaceinvoke r0.<java.util.Map: java.lang.Object get(java.lang.Object)>(r1);
+
+        if r2 != null goto label1;
+
+        return l2;
+
+     label1:
+        $z0 = r2 instanceof java.lang.Long;
+
+        if $z0 == false goto label2;
+
+        $r4 = (java.lang.Long) r2;
+
+        $l1 = virtualinvoke $r4.<java.lang.Long: long longValue()>();
+
+        return $l1;
+
+     label2:
+        $r3 = (java.lang.String) r2;
+
+        $l0 = staticinvoke <org.h2.mvstore.DataUtils: long parseHexLong(java.lang.String)>($r3);
+
+     label3:
+        return $l0;
+
+     label4:
+        $r5 := @caughtexception;
+
+        $r6 = newarray (java.lang.Object)[2];
+
+        $r6[0] = r2;
+
+        $r6[1] = $r5;
+
+        $r7 = staticinvoke <org.h2.mvstore.DataUtils: org.h2.mvstore.MVStoreException newMVStoreException(int,java.lang.String,java.lang.Object[])>(6, "Error parsing the value {0}", $r6);
+
+        throw $r7;
+
+        catch java.lang.NumberFormatException from label2 to label3 with label4;
+    }
+
+    public static long parseHexLong(java.lang.String)
+    {
+        java.lang.Object[] $r4;
+        long $l1, $l2, $l3, $l4, $l5;
+        java.lang.NumberFormatException $r3;
+        org.h2.mvstore.MVStoreException $r5;
+        int $i0;
+        java.lang.String r0, $r1, $r2;
+
+        r0 := @parameter0: java.lang.String;
+
+     label1:
+        $i0 = virtualinvoke r0.<java.lang.String: int length()>();
+
+        if $i0 != 16 goto label3;
+
+        $r1 = virtualinvoke r0.<java.lang.String: java.lang.String substring(int,int)>(0, 8);
+
+        $l2 = staticinvoke <java.lang.Long: long parseLong(java.lang.String,int)>($r1, 16);
+
+        $l4 = $l2 << 32;
+
+        $r2 = virtualinvoke r0.<java.lang.String: java.lang.String substring(int,int)>(8, 16);
+
+        $l3 = staticinvoke <java.lang.Long: long parseLong(java.lang.String,int)>($r2, 16);
+
+        $l5 = $l4 | $l3;
+
+     label2:
+        return $l5;
+
+     label3:
+        $l1 = staticinvoke <java.lang.Long: long parseLong(java.lang.String,int)>(r0, 16);
+
+     label4:
+        return $l1;
+
+     label5:
+        $r3 := @caughtexception;
+
+        $r4 = newarray (java.lang.Object)[2];
+
+        $r4[0] = r0;
+
+        $r4[1] = $r3;
+
+        $r5 = staticinvoke <org.h2.mvstore.DataUtils: org.h2.mvstore.MVStoreException newMVStoreException(int,java.lang.String,java.lang.Object[])>(6, "Error parsing the value {0}", $r4);
+
+        throw $r5;
+
+        catch java.lang.NumberFormatException from label1 to label2 with label5;
+        catch java.lang.NumberFormatException from label3 to label4 with label5;
+    }
+
+    public static int parseHexInt(java.lang.String)
+    {
+        org.h2.mvstore.MVStoreException $r3;
+        java.lang.Object[] $r2;
+        int $i1;
+        long $l0;
+        java.lang.NumberFormatException $r1;
+        java.lang.String r0;
+
+        r0 := @parameter0: java.lang.String;
+
+     label1:
+        $l0 = staticinvoke <java.lang.Long: long parseLong(java.lang.String,int)>(r0, 16);
+
+        $i1 = (int) $l0;
+
+     label2:
+        return $i1;
+
+     label3:
+        $r1 := @caughtexception;
+
+        $r2 = newarray (java.lang.Object)[2];
+
+        $r2[0] = r0;
+
+        $r2[1] = $r1;
+
+        $r3 = staticinvoke <org.h2.mvstore.DataUtils: org.h2.mvstore.MVStoreException newMVStoreException(int,java.lang.String,java.lang.Object[])>(6, "Error parsing the value {0}", $r2);
+
+        throw $r3;
+
+        catch java.lang.NumberFormatException from label1 to label2 with label3;
+    }
+
+    static int readHexInt(java.util.Map, java.lang.String, int)
+    {
+        java.lang.Object[] $r6;
+        long $l0;
+        java.lang.NumberFormatException $r5;
+        java.lang.Integer $r4;
+        org.h2.mvstore.MVStoreException $r7;
+        java.util.Map r0;
+        int $i1, $i2, i3;
+        java.lang.Object r2;
+        java.lang.String r1, $r3;
+        boolean $z0;
+
+        r0 := @parameter0: java.util.Map;
+
+        r1 := @parameter1: java.lang.String;
+
+        i3 := @parameter2: int;
+
+        r2 = interfaceinvoke r0.<java.util.Map: java.lang.Object get(java.lang.Object)>(r1);
+
+        if r2 != null goto label1;
+
+        return i3;
+
+     label1:
+        $z0 = r2 instanceof java.lang.Integer;
+
+        if $z0 == false goto label2;
+
+        $r4 = (java.lang.Integer) r2;
+
+        $i2 = virtualinvoke $r4.<java.lang.Integer: int intValue()>();
+
+        return $i2;
+
+     label2:
+        $r3 = (java.lang.String) r2;
+
+        $l0 = staticinvoke <java.lang.Long: long parseLong(java.lang.String,int)>($r3, 16);
+
+        $i1 = (int) $l0;
+
+     label3:
+        return $i1;
+
+     label4:
+        $r5 := @caughtexception;
+
+        $r6 = newarray (java.lang.Object)[2];
+
+        $r6[0] = r2;
+
+        $r6[1] = $r5;
+
+        $r7 = staticinvoke <org.h2.mvstore.DataUtils: org.h2.mvstore.MVStoreException newMVStoreException(int,java.lang.String,java.lang.Object[])>(6, "Error parsing the value {0}", $r6);
+
+        throw $r7;
+
+        catch java.lang.NumberFormatException from label2 to label3 with label4;
+    }
+
+    static byte[] parseHexBytes(java.util.Map, java.lang.String)
+    {
+        byte[] $r4;
+        java.util.Map r0;
+        java.lang.Object r2;
+        java.lang.String r1, $r3;
+
+        r0 := @parameter0: java.util.Map;
+
+        r1 := @parameter1: java.lang.String;
+
+        r2 = interfaceinvoke r0.<java.util.Map: java.lang.Object get(java.lang.Object)>(r1);
+
+        if r2 != null goto label1;
+
+        return null;
+
+     label1:
+        $r3 = (java.lang.String) r2;
+
+        $r4 = staticinvoke <org.h2.util.StringUtils: byte[] convertHexToBytes(java.lang.String)>($r3);
+
+        return $r4;
+    }
+
+    static int getConfigParam(java.util.Map, java.lang.String, int)
+    {
+        java.lang.NumberFormatException $r6;
+        java.lang.Integer $r4;
+        java.util.Map r0;
+        int i0, $i1, $i2;
+        java.lang.Object r2;
+        java.lang.String r1, $r3;
+        java.lang.Number $r5;
+        boolean $z0;
+
+        r0 := @parameter0: java.util.Map;
+
+        r1 := @parameter1: java.lang.String;
+
+        i0 := @parameter2: int;
+
+        r2 = interfaceinvoke r0.<java.util.Map: java.lang.Object get(java.lang.Object)>(r1);
+
+        $z0 = r2 instanceof java.lang.Number;
+
+        if $z0 == false goto label1;
+
+        $r5 = (java.lang.Number) r2;
+
+        $i2 = virtualinvoke $r5.<java.lang.Number: int intValue()>();
+
+        return $i2;
+
+     label1:
+        if r2 == null goto label5;
+
+     label2:
+        $r3 = virtualinvoke r2.<java.lang.Object: java.lang.String toString()>();
+
+        $r4 = staticinvoke <java.lang.Integer: java.lang.Integer decode(java.lang.String)>($r3);
+
+        $i1 = virtualinvoke $r4.<java.lang.Integer: int intValue()>();
+
+     label3:
+        return $i1;
+
+     label4:
+        $r6 := @caughtexception;
+
+     label5:
+        return i0;
+
+        catch java.lang.NumberFormatException from label2 to label3 with label4;
+    }
+
+    public static java.io.IOException convertToIOException(java.lang.Throwable)
+    {
+        java.lang.Throwable $r0, r2;
+        java.io.IOException $r1, $r3;
+        java.lang.String $r4;
+        boolean $z0, $z1;
+
+        r2 := @parameter0: java.lang.Throwable;
+
+        $z0 = r2 instanceof java.io.IOException;
+
+        if $z0 == false goto label1;
+
+        $r1 = (java.io.IOException) r2;
+
+        return $r1;
+
+     label1:
+        $z1 = r2 instanceof org.h2.jdbc.JdbcException;
+
+        if $z1 == false goto label2;
+
+        $r0 = virtualinvoke r2.<java.lang.Throwable: java.lang.Throwable getCause()>();
+
+        if $r0 == null goto label2;
+
+        r2 = virtualinvoke r2.<java.lang.Throwable: java.lang.Throwable getCause()>();
+
+     label2:
+        $r3 = new java.io.IOException;
+
+        $r4 = virtualinvoke r2.<java.lang.Throwable: java.lang.String toString()>();
+
+        specialinvoke $r3.<java.io.IOException: void <init>(java.lang.String,java.lang.Throwable)>($r4, r2);
+
+        return $r3;
+    }
+
+    public static void <clinit>()
+    {
+        <org.h2.mvstore.DataUtils: java.lang.String META_MAP> = "map.";
+
+        <org.h2.mvstore.DataUtils: java.lang.String META_NAME> = "name.";
+
+        <org.h2.mvstore.DataUtils: java.lang.String META_ROOT> = "root.";
+
+        <org.h2.mvstore.DataUtils: java.lang.String META_CHUNK> = "chunk.";
+
+        <org.h2.mvstore.DataUtils: int PAGE_LARGE> = 2097152;
+
+        <org.h2.mvstore.DataUtils: long COMPRESSED_VAR_LONG_MAX> = 562949953421311L;
+
+        <org.h2.mvstore.DataUtils: int COMPRESSED_VAR_INT_MAX> = 2097151;
+
+        <org.h2.mvstore.DataUtils: int MAX_VAR_LONG_LEN> = 10;
+
+        <org.h2.mvstore.DataUtils: int MAX_VAR_INT_LEN> = 5;
+
+        <org.h2.mvstore.DataUtils: int PAGE_HAS_PAGE_NO> = 8;
+
+        <org.h2.mvstore.DataUtils: int PAGE_COMPRESSED_HIGH> = 6;
+
+        <org.h2.mvstore.DataUtils: int PAGE_COMPRESSED> = 2;
+
+        <org.h2.mvstore.DataUtils: int PAGE_TYPE_NODE> = 1;
+
+        <org.h2.mvstore.DataUtils: int PAGE_TYPE_LEAF> = 0;
+
+        <org.h2.mvstore.DataUtils: int ERROR_UNKNOWN_DATA_TYPE> = 106;
+
+        <org.h2.mvstore.DataUtils: int ERROR_TRANSACTIONS_DEADLOCK> = 105;
+
+        <org.h2.mvstore.DataUtils: int ERROR_TRANSACTION_TOO_BIG> = 104;
+
+        <org.h2.mvstore.DataUtils: int ERROR_TRANSACTION_ILLEGAL_STATE> = 103;
+
+        <org.h2.mvstore.DataUtils: int ERROR_TOO_MANY_OPEN_TRANSACTIONS> = 102;
+
+        <org.h2.mvstore.DataUtils: int ERROR_TRANSACTION_LOCKED> = 101;
+
+        <org.h2.mvstore.DataUtils: int ERROR_TRANSACTION_CORRUPT> = 100;
+
+        <org.h2.mvstore.DataUtils: int ERROR_BLOCK_NOT_FOUND> = 50;
+
+        <org.h2.mvstore.DataUtils: int ERROR_CHUNK_NOT_FOUND> = 9;
+
+        <org.h2.mvstore.DataUtils: int ERROR_SERIALIZATION> = 8;
+
+        <org.h2.mvstore.DataUtils: int ERROR_FILE_LOCKED> = 7;
+
+        <org.h2.mvstore.DataUtils: int ERROR_FILE_CORRUPT> = 6;
+
+        <org.h2.mvstore.DataUtils: int ERROR_UNSUPPORTED_FORMAT> = 5;
+
+        <org.h2.mvstore.DataUtils: int ERROR_CLOSED> = 4;
+
+        <org.h2.mvstore.DataUtils: int ERROR_INTERNAL> = 3;
+
+        <org.h2.mvstore.DataUtils: int ERROR_WRITING_FAILED> = 2;
+
+        <org.h2.mvstore.DataUtils: int ERROR_READING_FAILED> = 1;
+
+        return;
+    }
+}

@@ -1,0 +1,1004 @@
+public class org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl extends java.lang.Object implements org.hibernate.resource.transaction.spi.TransactionCoordinator, org.hibernate.resource.transaction.backend.jta.internal.synchronization.SynchronizationCallbackTarget
+{
+    private static final org.jboss.logging.Logger log;
+    private final org.hibernate.resource.transaction.spi.TransactionCoordinatorBuilder transactionCoordinatorBuilder;
+    private final org.hibernate.resource.transaction.spi.TransactionCoordinatorOwner transactionCoordinatorOwner;
+    private final org.hibernate.engine.transaction.jta.platform.spi.JtaPlatform jtaPlatform;
+    private final boolean autoJoinTransactions;
+    private final boolean preferUserTransactions;
+    private final boolean performJtaThreadTracking;
+    private boolean synchronizationRegistered;
+    private org.hibernate.resource.transaction.backend.jta.internal.synchronization.SynchronizationCallbackCoordinator callbackCoordinator;
+    private org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl$TransactionDriverControlImpl physicalTransactionDelegate;
+    private final org.hibernate.resource.transaction.internal.SynchronizationRegistryStandardImpl synchronizationRegistry;
+    private int timeOut;
+    private transient java.util.List observers;
+
+    void <init>(org.hibernate.resource.transaction.spi.TransactionCoordinatorBuilder, org.hibernate.resource.transaction.spi.TransactionCoordinatorOwner, boolean, org.hibernate.engine.transaction.jta.platform.spi.JtaPlatform)
+    {
+        org.hibernate.resource.transaction.internal.SynchronizationRegistryStandardImpl $r9;
+        org.hibernate.engine.transaction.jta.platform.spi.JtaPlatform r6;
+        org.hibernate.boot.spi.SessionFactoryOptions r8;
+        org.hibernate.resource.jdbc.spi.JdbcSessionContext r5;
+        org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl r0;
+        org.hibernate.resource.transaction.spi.TransactionCoordinatorBuilder r2;
+        org.hibernate.resource.jdbc.spi.JdbcSessionOwner $r4;
+        org.hibernate.resource.transaction.spi.TransactionCoordinatorOwner r3;
+        int $i1;
+        org.hibernate.engine.spi.SessionFactoryImplementor $r7;
+        boolean z0, $z1, $z2;
+
+        r0 := @this: org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl;
+
+        r2 := @parameter0: org.hibernate.resource.transaction.spi.TransactionCoordinatorBuilder;
+
+        r3 := @parameter1: org.hibernate.resource.transaction.spi.TransactionCoordinatorOwner;
+
+        z0 := @parameter2: boolean;
+
+        r6 := @parameter3: org.hibernate.engine.transaction.jta.platform.spi.JtaPlatform;
+
+        specialinvoke r0.<java.lang.Object: void <init>()>();
+
+        $r9 = new org.hibernate.resource.transaction.internal.SynchronizationRegistryStandardImpl;
+
+        specialinvoke $r9.<org.hibernate.resource.transaction.internal.SynchronizationRegistryStandardImpl: void <init>()>();
+
+        r0.<org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl: org.hibernate.resource.transaction.internal.SynchronizationRegistryStandardImpl synchronizationRegistry> = $r9;
+
+        $i1 = (int) -1;
+
+        r0.<org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl: int timeOut> = $i1;
+
+        r0.<org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl: java.util.List observers> = null;
+
+        r0.<org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl: org.hibernate.resource.transaction.spi.TransactionCoordinatorBuilder transactionCoordinatorBuilder> = r2;
+
+        r0.<org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl: org.hibernate.resource.transaction.spi.TransactionCoordinatorOwner transactionCoordinatorOwner> = r3;
+
+        r0.<org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl: boolean autoJoinTransactions> = z0;
+
+        $r4 = interfaceinvoke r3.<org.hibernate.resource.transaction.spi.TransactionCoordinatorOwner: org.hibernate.resource.jdbc.spi.JdbcSessionOwner getJdbcSessionOwner()>();
+
+        r5 = interfaceinvoke $r4.<org.hibernate.resource.jdbc.spi.JdbcSessionOwner: org.hibernate.resource.jdbc.spi.JdbcSessionContext getJdbcSessionContext()>();
+
+        r0.<org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl: org.hibernate.engine.transaction.jta.platform.spi.JtaPlatform jtaPlatform> = r6;
+
+        $r7 = interfaceinvoke r5.<org.hibernate.resource.jdbc.spi.JdbcSessionContext: org.hibernate.engine.spi.SessionFactoryImplementor getSessionFactory()>();
+
+        r8 = interfaceinvoke $r7.<org.hibernate.engine.spi.SessionFactoryImplementor: org.hibernate.boot.spi.SessionFactoryOptions getSessionFactoryOptions()>();
+
+        $z1 = interfaceinvoke r8.<org.hibernate.boot.spi.SessionFactoryOptions: boolean isPreferUserTransaction()>();
+
+        r0.<org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl: boolean preferUserTransactions> = $z1;
+
+        $z2 = interfaceinvoke r8.<org.hibernate.boot.spi.SessionFactoryOptions: boolean isJtaTrackByThread()>();
+
+        r0.<org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl: boolean performJtaThreadTracking> = $z2;
+
+        r0.<org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl: boolean synchronizationRegistered> = 0;
+
+        virtualinvoke r0.<org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl: void pulse()>();
+
+        return;
+    }
+
+    public transient void <init>(org.hibernate.resource.transaction.spi.TransactionCoordinatorBuilder, org.hibernate.resource.transaction.spi.TransactionCoordinatorOwner, boolean, org.hibernate.engine.transaction.jta.platform.spi.JtaPlatform, boolean, boolean, org.hibernate.engine.transaction.spi.TransactionObserver[])
+    {
+        org.hibernate.resource.transaction.internal.SynchronizationRegistryStandardImpl $r8;
+        org.hibernate.engine.transaction.jta.platform.spi.JtaPlatform r4;
+        org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl r0;
+        org.hibernate.resource.transaction.spi.TransactionCoordinatorBuilder r2;
+        java.util.ArrayList $r9;
+        java.util.List $r7;
+        org.hibernate.resource.transaction.spi.TransactionCoordinatorOwner r3;
+        int $i0, $i2;
+        org.hibernate.engine.transaction.spi.TransactionObserver[] r5;
+        boolean z0, z1, z2;
+
+        r0 := @this: org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl;
+
+        r2 := @parameter0: org.hibernate.resource.transaction.spi.TransactionCoordinatorBuilder;
+
+        r3 := @parameter1: org.hibernate.resource.transaction.spi.TransactionCoordinatorOwner;
+
+        z0 := @parameter2: boolean;
+
+        r4 := @parameter3: org.hibernate.engine.transaction.jta.platform.spi.JtaPlatform;
+
+        z1 := @parameter4: boolean;
+
+        z2 := @parameter5: boolean;
+
+        r5 := @parameter6: org.hibernate.engine.transaction.spi.TransactionObserver[];
+
+        specialinvoke r0.<java.lang.Object: void <init>()>();
+
+        $r8 = new org.hibernate.resource.transaction.internal.SynchronizationRegistryStandardImpl;
+
+        specialinvoke $r8.<org.hibernate.resource.transaction.internal.SynchronizationRegistryStandardImpl: void <init>()>();
+
+        r0.<org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl: org.hibernate.resource.transaction.internal.SynchronizationRegistryStandardImpl synchronizationRegistry> = $r8;
+
+        $i2 = (int) -1;
+
+        r0.<org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl: int timeOut> = $i2;
+
+        r0.<org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl: java.util.List observers> = null;
+
+        r0.<org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl: org.hibernate.resource.transaction.spi.TransactionCoordinatorBuilder transactionCoordinatorBuilder> = r2;
+
+        r0.<org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl: org.hibernate.resource.transaction.spi.TransactionCoordinatorOwner transactionCoordinatorOwner> = r3;
+
+        r0.<org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl: boolean autoJoinTransactions> = z0;
+
+        r0.<org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl: org.hibernate.engine.transaction.jta.platform.spi.JtaPlatform jtaPlatform> = r4;
+
+        r0.<org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl: boolean preferUserTransactions> = z1;
+
+        r0.<org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl: boolean performJtaThreadTracking> = z2;
+
+        if r5 == null goto label1;
+
+        $r9 = new java.util.ArrayList;
+
+        $i0 = lengthof r5;
+
+        specialinvoke $r9.<java.util.ArrayList: void <init>(int)>($i0);
+
+        r0.<org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl: java.util.List observers> = $r9;
+
+        $r7 = r0.<org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl: java.util.List observers>;
+
+        staticinvoke <java.util.Collections: boolean addAll(java.util.Collection,java.lang.Object[])>($r7, r5);
+
+     label1:
+        r0.<org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl: boolean synchronizationRegistered> = 0;
+
+        virtualinvoke r0.<org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl: void pulse()>();
+
+        return;
+    }
+
+    private java.lang.Iterable observers()
+    {
+        java.util.List $r1, $r3, $r4;
+        org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl r0;
+        java.util.ArrayList $r2;
+
+        r0 := @this: org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl;
+
+        $r1 = r0.<org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl: java.util.List observers>;
+
+        if $r1 != null goto label1;
+
+        $r4 = <java.util.Collections: java.util.List EMPTY_LIST>;
+
+        return $r4;
+
+     label1:
+        $r2 = new java.util.ArrayList;
+
+        $r3 = r0.<org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl: java.util.List observers>;
+
+        specialinvoke $r2.<java.util.ArrayList: void <init>(java.util.Collection)>($r3);
+
+        return $r2;
+    }
+
+    public org.hibernate.resource.transaction.backend.jta.internal.synchronization.SynchronizationCallbackCoordinator getSynchronizationCallbackCoordinator()
+    {
+        org.hibernate.resource.transaction.backend.jta.internal.synchronization.SynchronizationCallbackCoordinator $r1, $r3;
+        org.hibernate.resource.transaction.backend.jta.internal.synchronization.SynchronizationCallbackCoordinatorTrackingImpl $r4;
+        org.hibernate.resource.transaction.backend.jta.internal.synchronization.SynchronizationCallbackCoordinatorNonTrackingImpl $r2, $r5;
+        org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl r0;
+        boolean $z0;
+
+        r0 := @this: org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl;
+
+        $r1 = r0.<org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl: org.hibernate.resource.transaction.backend.jta.internal.synchronization.SynchronizationCallbackCoordinator callbackCoordinator>;
+
+        if $r1 != null goto label3;
+
+        $z0 = r0.<org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl: boolean performJtaThreadTracking>;
+
+        if $z0 == false goto label1;
+
+        $r4 = new org.hibernate.resource.transaction.backend.jta.internal.synchronization.SynchronizationCallbackCoordinatorTrackingImpl;
+
+        $r2 = $r4;
+
+        specialinvoke $r4.<org.hibernate.resource.transaction.backend.jta.internal.synchronization.SynchronizationCallbackCoordinatorTrackingImpl: void <init>(org.hibernate.resource.transaction.backend.jta.internal.synchronization.SynchronizationCallbackTarget)>(r0);
+
+        goto label2;
+
+     label1:
+        $r5 = new org.hibernate.resource.transaction.backend.jta.internal.synchronization.SynchronizationCallbackCoordinatorNonTrackingImpl;
+
+        $r2 = $r5;
+
+        specialinvoke $r5.<org.hibernate.resource.transaction.backend.jta.internal.synchronization.SynchronizationCallbackCoordinatorNonTrackingImpl: void <init>(org.hibernate.resource.transaction.backend.jta.internal.synchronization.SynchronizationCallbackTarget)>(r0);
+
+     label2:
+        r0.<org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl: org.hibernate.resource.transaction.backend.jta.internal.synchronization.SynchronizationCallbackCoordinator callbackCoordinator> = $r2;
+
+     label3:
+        $r3 = r0.<org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl: org.hibernate.resource.transaction.backend.jta.internal.synchronization.SynchronizationCallbackCoordinator callbackCoordinator>;
+
+        return $r3;
+    }
+
+    public void pulse()
+    {
+        org.jboss.logging.Logger $r2;
+        org.hibernate.engine.transaction.jta.platform.spi.JtaPlatform $r1;
+        org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl r0;
+        boolean $z0, $z1, $z2;
+
+        r0 := @this: org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl;
+
+        $z0 = r0.<org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl: boolean autoJoinTransactions>;
+
+        if $z0 != 0 goto label1;
+
+        return;
+
+     label1:
+        $z1 = r0.<org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl: boolean synchronizationRegistered>;
+
+        if $z1 == false goto label2;
+
+        return;
+
+     label2:
+        $r1 = r0.<org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl: org.hibernate.engine.transaction.jta.platform.spi.JtaPlatform jtaPlatform>;
+
+        $z2 = interfaceinvoke $r1.<org.hibernate.engine.transaction.jta.platform.spi.JtaPlatform: boolean canRegisterSynchronization()>();
+
+        if $z2 != 0 goto label3;
+
+        $r2 = <org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl: org.jboss.logging.Logger log>;
+
+        virtualinvoke $r2.<org.jboss.logging.Logger: void trace(java.lang.Object)>("JTA platform says we cannot currently register synchronization; skipping");
+
+        return;
+
+     label3:
+        specialinvoke r0.<org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl: void joinJtaTransaction()>();
+
+        return;
+    }
+
+    private void joinJtaTransaction()
+    {
+        org.hibernate.resource.transaction.backend.jta.internal.synchronization.SynchronizationCallbackCoordinator $r3, $r4;
+        org.jboss.logging.Logger $r5;
+        org.hibernate.engine.transaction.jta.platform.spi.JtaPlatform $r2;
+        org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl r0;
+        org.hibernate.resource.transaction.backend.jta.internal.synchronization.RegisteredSynchronization $r1;
+        org.hibernate.resource.transaction.spi.TransactionCoordinatorOwner $r6;
+        boolean $z0;
+
+        r0 := @this: org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl;
+
+        $z0 = r0.<org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl: boolean synchronizationRegistered>;
+
+        if $z0 == false goto label1;
+
+        return;
+
+     label1:
+        $r2 = r0.<org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl: org.hibernate.engine.transaction.jta.platform.spi.JtaPlatform jtaPlatform>;
+
+        $r1 = new org.hibernate.resource.transaction.backend.jta.internal.synchronization.RegisteredSynchronization;
+
+        $r3 = virtualinvoke r0.<org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl: org.hibernate.resource.transaction.backend.jta.internal.synchronization.SynchronizationCallbackCoordinator getSynchronizationCallbackCoordinator()>();
+
+        specialinvoke $r1.<org.hibernate.resource.transaction.backend.jta.internal.synchronization.RegisteredSynchronization: void <init>(org.hibernate.resource.transaction.backend.jta.internal.synchronization.SynchronizationCallbackCoordinator)>($r3);
+
+        interfaceinvoke $r2.<org.hibernate.engine.transaction.jta.platform.spi.JtaPlatform: void registerSynchronization(javax.transaction.Synchronization)>($r1);
+
+        $r4 = virtualinvoke r0.<org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl: org.hibernate.resource.transaction.backend.jta.internal.synchronization.SynchronizationCallbackCoordinator getSynchronizationCallbackCoordinator()>();
+
+        interfaceinvoke $r4.<org.hibernate.resource.transaction.backend.jta.internal.synchronization.SynchronizationCallbackCoordinator: void synchronizationRegistered()>();
+
+        r0.<org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl: boolean synchronizationRegistered> = 1;
+
+        $r5 = <org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl: org.jboss.logging.Logger log>;
+
+        virtualinvoke $r5.<org.jboss.logging.Logger: void debug(java.lang.Object)>("Hibernate RegisteredSynchronization successfully registered with JTA platform");
+
+        $r6 = virtualinvoke r0.<org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl: org.hibernate.resource.transaction.spi.TransactionCoordinatorOwner getTransactionCoordinatorOwner()>();
+
+        interfaceinvoke $r6.<org.hibernate.resource.transaction.spi.TransactionCoordinatorOwner: void startTransactionBoundary()>();
+
+        return;
+    }
+
+    public void explicitJoin()
+    {
+        java.lang.Throwable $r7;
+        org.hibernate.resource.transaction.spi.TransactionCoordinator$TransactionDriver $r1;
+        org.jboss.logging.Logger $r5;
+        org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl r0;
+        org.hibernate.resource.transaction.spi.TransactionStatus $r2, $r3;
+        org.hibernate.resource.transaction.TransactionRequiredForJoinException $r6;
+        boolean $z0;
+
+        r0 := @this: org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl;
+
+        $z0 = r0.<org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl: boolean synchronizationRegistered>;
+
+        if $z0 == false goto label1;
+
+        $r5 = <org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl: org.jboss.logging.Logger log>;
+
+        virtualinvoke $r5.<org.jboss.logging.Logger: void debug(java.lang.Object)>("JTA transaction was already joined (RegisteredSynchronization already registered)");
+
+        return;
+
+     label1:
+        $r1 = virtualinvoke r0.<org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl: org.hibernate.resource.transaction.spi.TransactionCoordinator$TransactionDriver getTransactionDriverControl()>();
+
+        $r3 = interfaceinvoke $r1.<org.hibernate.resource.transaction.spi.TransactionCoordinator$TransactionDriver: org.hibernate.resource.transaction.spi.TransactionStatus getStatus()>();
+
+        $r2 = <org.hibernate.resource.transaction.spi.TransactionStatus: org.hibernate.resource.transaction.spi.TransactionStatus ACTIVE>;
+
+        if $r3 == $r2 goto label2;
+
+        $r6 = new org.hibernate.resource.transaction.TransactionRequiredForJoinException;
+
+        specialinvoke $r6.<org.hibernate.resource.transaction.TransactionRequiredForJoinException: void <init>(java.lang.String)>("Explicitly joining a JTA transaction requires a JTA transaction be currently active");
+
+        $r7 = (java.lang.Throwable) $r6;
+
+        throw $r7;
+
+     label2:
+        specialinvoke r0.<org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl: void joinJtaTransaction()>();
+
+        return;
+    }
+
+    public boolean isJoined()
+    {
+        org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl r0;
+        boolean $z0;
+
+        r0 := @this: org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl;
+
+        $z0 = r0.<org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl: boolean synchronizationRegistered>;
+
+        return $z0;
+    }
+
+    public boolean isSynchronizationRegistered()
+    {
+        org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl r0;
+        boolean $z0;
+
+        r0 := @this: org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl;
+
+        $z0 = r0.<org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl: boolean synchronizationRegistered>;
+
+        return $z0;
+    }
+
+    public org.hibernate.resource.transaction.spi.TransactionCoordinatorOwner getTransactionCoordinatorOwner()
+    {
+        org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl r0;
+        org.hibernate.resource.transaction.spi.TransactionCoordinatorOwner $r1;
+
+        r0 := @this: org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl;
+
+        $r1 = r0.<org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl: org.hibernate.resource.transaction.spi.TransactionCoordinatorOwner transactionCoordinatorOwner>;
+
+        return $r1;
+    }
+
+    public org.hibernate.jpa.spi.JpaCompliance getJpaCompliance()
+    {
+        org.hibernate.resource.jdbc.spi.JdbcSessionOwner $r2;
+        org.hibernate.resource.transaction.spi.TransactionCoordinatorOwner $r1;
+        org.hibernate.boot.spi.SessionFactoryOptions $r5;
+        org.hibernate.jpa.spi.JpaCompliance $r6;
+        org.hibernate.resource.jdbc.spi.JdbcSessionContext $r3;
+        org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl r0;
+        org.hibernate.engine.spi.SessionFactoryImplementor $r4;
+
+        r0 := @this: org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl;
+
+        $r1 = r0.<org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl: org.hibernate.resource.transaction.spi.TransactionCoordinatorOwner transactionCoordinatorOwner>;
+
+        $r2 = interfaceinvoke $r1.<org.hibernate.resource.transaction.spi.TransactionCoordinatorOwner: org.hibernate.resource.jdbc.spi.JdbcSessionOwner getJdbcSessionOwner()>();
+
+        $r3 = interfaceinvoke $r2.<org.hibernate.resource.jdbc.spi.JdbcSessionOwner: org.hibernate.resource.jdbc.spi.JdbcSessionContext getJdbcSessionContext()>();
+
+        $r4 = interfaceinvoke $r3.<org.hibernate.resource.jdbc.spi.JdbcSessionContext: org.hibernate.engine.spi.SessionFactoryImplementor getSessionFactory()>();
+
+        $r5 = interfaceinvoke $r4.<org.hibernate.engine.spi.SessionFactoryImplementor: org.hibernate.boot.spi.SessionFactoryOptions getSessionFactoryOptions()>();
+
+        $r6 = interfaceinvoke $r5.<org.hibernate.boot.spi.SessionFactoryOptions: org.hibernate.jpa.spi.JpaCompliance getJpaCompliance()>();
+
+        return $r6;
+    }
+
+    public org.hibernate.resource.transaction.spi.TransactionCoordinator$TransactionDriver getTransactionDriverControl()
+    {
+        org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl$TransactionDriverControlImpl $r1, $r2, $r3;
+        org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl r0;
+
+        r0 := @this: org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl;
+
+        $r1 = r0.<org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl: org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl$TransactionDriverControlImpl physicalTransactionDelegate>;
+
+        if $r1 != null goto label1;
+
+        $r3 = specialinvoke r0.<org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl: org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl$TransactionDriverControlImpl makePhysicalTransactionDelegate()>();
+
+        r0.<org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl: org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl$TransactionDriverControlImpl physicalTransactionDelegate> = $r3;
+
+     label1:
+        $r2 = r0.<org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl: org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl$TransactionDriverControlImpl physicalTransactionDelegate>;
+
+        return $r2;
+    }
+
+    private org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl$TransactionDriverControlImpl makePhysicalTransactionDelegate()
+    {
+        java.lang.Throwable $r8;
+        org.hibernate.resource.transaction.backend.jta.internal.JtaPlatformInaccessibleException $r6;
+        org.jboss.logging.Logger $r3, $r4;
+        org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl$TransactionDriverControlImpl $r7;
+        org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl r0;
+        org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionAdapter r5;
+        boolean $z0;
+
+        r0 := @this: org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl;
+
+        $z0 = r0.<org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl: boolean preferUserTransactions>;
+
+        if $z0 == false goto label1;
+
+        r5 = specialinvoke r0.<org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl: org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionAdapter makeUserTransactionAdapter()>();
+
+        if r5 != null goto label2;
+
+        $r4 = <org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl: org.jboss.logging.Logger log>;
+
+        virtualinvoke $r4.<org.jboss.logging.Logger: void debug(java.lang.Object)>("Unable to access UserTransaction, attempting to use TransactionManager instead");
+
+        r5 = specialinvoke r0.<org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl: org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionAdapter makeTransactionManagerAdapter()>();
+
+        goto label2;
+
+     label1:
+        r5 = specialinvoke r0.<org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl: org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionAdapter makeTransactionManagerAdapter()>();
+
+        if r5 != null goto label2;
+
+        $r3 = <org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl: org.jboss.logging.Logger log>;
+
+        virtualinvoke $r3.<org.jboss.logging.Logger: void debug(java.lang.Object)>("Unable to access TransactionManager, attempting to use UserTransaction instead");
+
+        r5 = specialinvoke r0.<org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl: org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionAdapter makeUserTransactionAdapter()>();
+
+     label2:
+        if r5 != null goto label3;
+
+        $r6 = new org.hibernate.resource.transaction.backend.jta.internal.JtaPlatformInaccessibleException;
+
+        specialinvoke $r6.<org.hibernate.resource.transaction.backend.jta.internal.JtaPlatformInaccessibleException: void <init>(java.lang.String)>("Unable to access TransactionManager or UserTransaction to make physical transaction delegate");
+
+        $r8 = (java.lang.Throwable) $r6;
+
+        throw $r8;
+
+     label3:
+        $r7 = new org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl$TransactionDriverControlImpl;
+
+        specialinvoke $r7.<org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl$TransactionDriverControlImpl: void <init>(org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl,org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionAdapter)>(r0, r5);
+
+        return $r7;
+    }
+
+    private org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionAdapter makeUserTransactionAdapter()
+    {
+        org.jboss.logging.Logger $r3, $r5;
+        javax.transaction.UserTransaction r7;
+        org.hibernate.engine.transaction.jta.platform.spi.JtaPlatform $r1;
+        org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl r0;
+        java.lang.Exception $r4;
+        java.lang.String $r6;
+        org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionAdapterUserTransactionImpl $r2;
+
+        r0 := @this: org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl;
+
+     label1:
+        $r1 = r0.<org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl: org.hibernate.engine.transaction.jta.platform.spi.JtaPlatform jtaPlatform>;
+
+        r7 = interfaceinvoke $r1.<org.hibernate.engine.transaction.jta.platform.spi.JtaPlatform: javax.transaction.UserTransaction retrieveUserTransaction()>();
+
+        if r7 != null goto label2;
+
+        $r3 = <org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl: org.jboss.logging.Logger log>;
+
+        virtualinvoke $r3.<org.jboss.logging.Logger: void debug(java.lang.Object)>("JtaPlatform#retrieveUserTransaction returned null");
+
+        goto label4;
+
+     label2:
+        $r2 = new org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionAdapterUserTransactionImpl;
+
+        specialinvoke $r2.<org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionAdapterUserTransactionImpl: void <init>(javax.transaction.UserTransaction)>(r7);
+
+     label3:
+        return $r2;
+
+     label4:
+        goto label6;
+
+     label5:
+        $r4 := @caughtexception;
+
+        $r5 = <org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl: org.jboss.logging.Logger log>;
+
+        $r6 = virtualinvoke $r4.<java.lang.Exception: java.lang.String getMessage()>();
+
+        virtualinvoke $r5.<org.jboss.logging.Logger: void debugf(java.lang.String,java.lang.Object)>("JtaPlatform#retrieveUserTransaction threw an exception [%s]", $r6);
+
+     label6:
+        return null;
+
+        catch java.lang.Exception from label1 to label3 with label5;
+    }
+
+    private org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionAdapter makeTransactionManagerAdapter()
+    {
+        org.jboss.logging.Logger $r3, $r5;
+        org.hibernate.engine.transaction.jta.platform.spi.JtaPlatform $r1;
+        org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl r0;
+        org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionAdapterTransactionManagerImpl $r2;
+        java.lang.Exception $r4;
+        java.lang.String $r6;
+        javax.transaction.TransactionManager r7;
+
+        r0 := @this: org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl;
+
+     label1:
+        $r1 = r0.<org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl: org.hibernate.engine.transaction.jta.platform.spi.JtaPlatform jtaPlatform>;
+
+        r7 = interfaceinvoke $r1.<org.hibernate.engine.transaction.jta.platform.spi.JtaPlatform: javax.transaction.TransactionManager retrieveTransactionManager()>();
+
+        if r7 != null goto label2;
+
+        $r3 = <org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl: org.jboss.logging.Logger log>;
+
+        virtualinvoke $r3.<org.jboss.logging.Logger: void debug(java.lang.Object)>("JtaPlatform#retrieveTransactionManager returned null");
+
+        goto label4;
+
+     label2:
+        $r2 = new org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionAdapterTransactionManagerImpl;
+
+        specialinvoke $r2.<org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionAdapterTransactionManagerImpl: void <init>(javax.transaction.TransactionManager)>(r7);
+
+     label3:
+        return $r2;
+
+     label4:
+        goto label6;
+
+     label5:
+        $r4 := @caughtexception;
+
+        $r5 = <org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl: org.jboss.logging.Logger log>;
+
+        $r6 = virtualinvoke $r4.<java.lang.Exception: java.lang.String getMessage()>();
+
+        virtualinvoke $r5.<org.jboss.logging.Logger: void debugf(java.lang.String,java.lang.Object)>("JtaPlatform#retrieveTransactionManager threw an exception [%s]", $r6);
+
+     label6:
+        return null;
+
+        catch java.lang.Exception from label1 to label3 with label5;
+    }
+
+    public org.hibernate.resource.transaction.spi.SynchronizationRegistry getLocalSynchronizations()
+    {
+        org.hibernate.resource.transaction.internal.SynchronizationRegistryStandardImpl $r1;
+        org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl r0;
+
+        r0 := @this: org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl;
+
+        $r1 = r0.<org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl: org.hibernate.resource.transaction.internal.SynchronizationRegistryStandardImpl synchronizationRegistry>;
+
+        return $r1;
+    }
+
+    public boolean isActive()
+    {
+        org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl r0;
+        org.hibernate.resource.transaction.spi.TransactionCoordinatorOwner $r1;
+        boolean $z0;
+
+        r0 := @this: org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl;
+
+        $r1 = r0.<org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl: org.hibernate.resource.transaction.spi.TransactionCoordinatorOwner transactionCoordinatorOwner>;
+
+        $z0 = interfaceinvoke $r1.<org.hibernate.resource.transaction.spi.TransactionCoordinatorOwner: boolean isActive()>();
+
+        return $z0;
+    }
+
+    public boolean isJtaTransactionCurrentlyActive()
+    {
+        org.hibernate.resource.transaction.spi.TransactionCoordinator$TransactionDriver $r1;
+        org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl r0;
+        org.hibernate.resource.transaction.spi.TransactionStatus $r2, $r3;
+        boolean $z0;
+
+        r0 := @this: org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl;
+
+        $r1 = virtualinvoke r0.<org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl: org.hibernate.resource.transaction.spi.TransactionCoordinator$TransactionDriver getTransactionDriverControl()>();
+
+        $r3 = interfaceinvoke $r1.<org.hibernate.resource.transaction.spi.TransactionCoordinator$TransactionDriver: org.hibernate.resource.transaction.spi.TransactionStatus getStatus()>();
+
+        $r2 = <org.hibernate.resource.transaction.spi.TransactionStatus: org.hibernate.resource.transaction.spi.TransactionStatus ACTIVE>;
+
+        if $r3 != $r2 goto label1;
+
+        $z0 = 1;
+
+        goto label2;
+
+     label1:
+        $z0 = 0;
+
+     label2:
+        return $z0;
+    }
+
+    public org.hibernate.engine.transaction.spi.IsolationDelegate createIsolationDelegate()
+    {
+        org.hibernate.engine.jdbc.connections.spi.JdbcConnectionAccess $r11;
+        org.hibernate.engine.transaction.jta.platform.spi.JtaPlatform $r8;
+        org.hibernate.resource.jdbc.spi.JdbcSessionContext $r4;
+        org.hibernate.engine.jdbc.spi.JdbcServices $r7;
+        org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl r0;
+        org.hibernate.resource.transaction.backend.jta.internal.JtaIsolationDelegate $r3;
+        org.hibernate.service.ServiceRegistry $r5;
+        org.hibernate.resource.jdbc.spi.JdbcSessionOwner r2;
+        org.hibernate.service.Service $r6;
+        org.hibernate.resource.transaction.spi.TransactionCoordinatorOwner $r1;
+        org.hibernate.engine.jdbc.spi.SqlExceptionHelper $r10;
+        javax.transaction.TransactionManager $r9;
+
+        r0 := @this: org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl;
+
+        $r1 = r0.<org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl: org.hibernate.resource.transaction.spi.TransactionCoordinatorOwner transactionCoordinatorOwner>;
+
+        r2 = interfaceinvoke $r1.<org.hibernate.resource.transaction.spi.TransactionCoordinatorOwner: org.hibernate.resource.jdbc.spi.JdbcSessionOwner getJdbcSessionOwner()>();
+
+        $r3 = new org.hibernate.resource.transaction.backend.jta.internal.JtaIsolationDelegate;
+
+        $r11 = interfaceinvoke r2.<org.hibernate.resource.jdbc.spi.JdbcSessionOwner: org.hibernate.engine.jdbc.connections.spi.JdbcConnectionAccess getJdbcConnectionAccess()>();
+
+        $r4 = interfaceinvoke r2.<org.hibernate.resource.jdbc.spi.JdbcSessionOwner: org.hibernate.resource.jdbc.spi.JdbcSessionContext getJdbcSessionContext()>();
+
+        $r5 = interfaceinvoke $r4.<org.hibernate.resource.jdbc.spi.JdbcSessionContext: org.hibernate.service.ServiceRegistry getServiceRegistry()>();
+
+        $r6 = interfaceinvoke $r5.<org.hibernate.service.ServiceRegistry: org.hibernate.service.Service getService(java.lang.Class)>(class "Lorg/hibernate/engine/jdbc/spi/JdbcServices;");
+
+        $r7 = (org.hibernate.engine.jdbc.spi.JdbcServices) $r6;
+
+        $r10 = interfaceinvoke $r7.<org.hibernate.engine.jdbc.spi.JdbcServices: org.hibernate.engine.jdbc.spi.SqlExceptionHelper getSqlExceptionHelper()>();
+
+        $r8 = r0.<org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl: org.hibernate.engine.transaction.jta.platform.spi.JtaPlatform jtaPlatform>;
+
+        $r9 = interfaceinvoke $r8.<org.hibernate.engine.transaction.jta.platform.spi.JtaPlatform: javax.transaction.TransactionManager retrieveTransactionManager()>();
+
+        specialinvoke $r3.<org.hibernate.resource.transaction.backend.jta.internal.JtaIsolationDelegate: void <init>(org.hibernate.engine.jdbc.connections.spi.JdbcConnectionAccess,org.hibernate.engine.jdbc.spi.SqlExceptionHelper,javax.transaction.TransactionManager)>($r11, $r10, $r9);
+
+        return $r3;
+    }
+
+    public org.hibernate.resource.transaction.spi.TransactionCoordinatorBuilder getTransactionCoordinatorBuilder()
+    {
+        org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl r0;
+        org.hibernate.resource.transaction.spi.TransactionCoordinatorBuilder $r1;
+
+        r0 := @this: org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl;
+
+        $r1 = r0.<org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl: org.hibernate.resource.transaction.spi.TransactionCoordinatorBuilder transactionCoordinatorBuilder>;
+
+        return $r1;
+    }
+
+    public void setTimeOut(int)
+    {
+        org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionAdapter $r2;
+        int i0;
+        org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl$TransactionDriverControlImpl $r1;
+        org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl r0;
+
+        r0 := @this: org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl;
+
+        i0 := @parameter0: int;
+
+        r0.<org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl: int timeOut> = i0;
+
+        $r1 = r0.<org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl: org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl$TransactionDriverControlImpl physicalTransactionDelegate>;
+
+        $r2 = staticinvoke <org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl$TransactionDriverControlImpl: org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionAdapter access$000(org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl$TransactionDriverControlImpl)>($r1);
+
+        interfaceinvoke $r2.<org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionAdapter: void setTimeOut(int)>(i0);
+
+        return;
+    }
+
+    public int getTimeOut()
+    {
+        int $i0;
+        org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl r0;
+
+        r0 := @this: org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl;
+
+        $i0 = r0.<org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl: int timeOut>;
+
+        return $i0;
+    }
+
+    public void invalidate()
+    {
+        org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl$TransactionDriverControlImpl $r1, $r2;
+        org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl r0;
+
+        r0 := @this: org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl;
+
+        $r1 = r0.<org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl: org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl$TransactionDriverControlImpl physicalTransactionDelegate>;
+
+        if $r1 == null goto label1;
+
+        $r2 = r0.<org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl: org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl$TransactionDriverControlImpl physicalTransactionDelegate>;
+
+        virtualinvoke $r2.<org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl$TransactionDriverControlImpl: void invalidate()>();
+
+     label1:
+        r0.<org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl: org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl$TransactionDriverControlImpl physicalTransactionDelegate> = null;
+
+        return;
+    }
+
+    public void beforeCompletion()
+    {
+        java.lang.Throwable $r6;
+        org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl$TransactionDriverControlImpl $r13;
+        org.hibernate.engine.transaction.spi.TransactionObserver r5, r11;
+        org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl r0;
+        java.lang.Iterable $r3, $r8;
+        org.hibernate.resource.transaction.spi.TransactionCoordinatorOwner $r1;
+        boolean $z0, $z1;
+        org.hibernate.resource.transaction.internal.SynchronizationRegistryStandardImpl $r2, $r7;
+        java.util.Iterator r9, r14;
+        java.lang.RuntimeException $r12;
+        java.lang.Object $r4, $r10;
+
+        r0 := @this: org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl;
+
+     label01:
+        $r1 = r0.<org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl: org.hibernate.resource.transaction.spi.TransactionCoordinatorOwner transactionCoordinatorOwner>;
+
+        interfaceinvoke $r1.<org.hibernate.resource.transaction.spi.TransactionCoordinatorOwner: void beforeTransactionCompletion()>();
+
+     label02:
+        $r2 = r0.<org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl: org.hibernate.resource.transaction.internal.SynchronizationRegistryStandardImpl synchronizationRegistry>;
+
+        virtualinvoke $r2.<org.hibernate.resource.transaction.internal.SynchronizationRegistryStandardImpl: void notifySynchronizationsBeforeTransactionCompletion()>();
+
+        $r3 = specialinvoke r0.<org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl: java.lang.Iterable observers()>();
+
+        r14 = interfaceinvoke $r3.<java.lang.Iterable: java.util.Iterator iterator()>();
+
+     label03:
+        $z0 = interfaceinvoke r14.<java.util.Iterator: boolean hasNext()>();
+
+        if $z0 == false goto label04;
+
+        $r4 = interfaceinvoke r14.<java.util.Iterator: java.lang.Object next()>();
+
+        r5 = (org.hibernate.engine.transaction.spi.TransactionObserver) $r4;
+
+        interfaceinvoke r5.<org.hibernate.engine.transaction.spi.TransactionObserver: void beforeCompletion()>();
+
+        goto label03;
+
+     label04:
+        goto label10;
+
+     label05:
+        $r12 := @caughtexception;
+
+        $r13 = r0.<org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl: org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl$TransactionDriverControlImpl physicalTransactionDelegate>;
+
+        virtualinvoke $r13.<org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl$TransactionDriverControlImpl: void markRollbackOnly()>();
+
+        throw $r12;
+
+     label06:
+        $r6 := @caughtexception;
+
+     label07:
+        $r7 = r0.<org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl: org.hibernate.resource.transaction.internal.SynchronizationRegistryStandardImpl synchronizationRegistry>;
+
+        virtualinvoke $r7.<org.hibernate.resource.transaction.internal.SynchronizationRegistryStandardImpl: void notifySynchronizationsBeforeTransactionCompletion()>();
+
+        $r8 = specialinvoke r0.<org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl: java.lang.Iterable observers()>();
+
+        r9 = interfaceinvoke $r8.<java.lang.Iterable: java.util.Iterator iterator()>();
+
+     label08:
+        $z1 = interfaceinvoke r9.<java.util.Iterator: boolean hasNext()>();
+
+        if $z1 == false goto label09;
+
+        $r10 = interfaceinvoke r9.<java.util.Iterator: java.lang.Object next()>();
+
+        r11 = (org.hibernate.engine.transaction.spi.TransactionObserver) $r10;
+
+        interfaceinvoke r11.<org.hibernate.engine.transaction.spi.TransactionObserver: void beforeCompletion()>();
+
+        goto label08;
+
+     label09:
+        throw $r6;
+
+     label10:
+        return;
+
+        catch java.lang.RuntimeException from label01 to label02 with label05;
+        catch java.lang.Throwable from label01 to label02 with label06;
+        catch java.lang.Throwable from label05 to label07 with label06;
+    }
+
+    public void afterCompletion(boolean, boolean)
+    {
+        org.hibernate.resource.transaction.internal.SynchronizationRegistryStandardImpl $r2;
+        java.util.Iterator $r7;
+        org.hibernate.engine.transaction.spi.TransactionObserver r6;
+        org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl r0;
+        java.lang.Iterable $r4;
+        byte $b0;
+        org.hibernate.resource.transaction.spi.TransactionCoordinatorOwner $r1, $r3;
+        java.lang.Object $r5;
+        boolean $z0, z1, z2, $z3;
+
+        r0 := @this: org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl;
+
+        z1 := @parameter0: boolean;
+
+        z2 := @parameter1: boolean;
+
+        $r1 = r0.<org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl: org.hibernate.resource.transaction.spi.TransactionCoordinatorOwner transactionCoordinatorOwner>;
+
+        $z0 = interfaceinvoke $r1.<org.hibernate.resource.transaction.spi.TransactionCoordinatorOwner: boolean isActive()>();
+
+        if $z0 != 0 goto label1;
+
+        return;
+
+     label1:
+        if z1 == false goto label2;
+
+        $b0 = 3;
+
+        goto label3;
+
+     label2:
+        $b0 = 5;
+
+     label3:
+        $r2 = r0.<org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl: org.hibernate.resource.transaction.internal.SynchronizationRegistryStandardImpl synchronizationRegistry>;
+
+        virtualinvoke $r2.<org.hibernate.resource.transaction.internal.SynchronizationRegistryStandardImpl: void notifySynchronizationsAfterTransactionCompletion(int)>($b0);
+
+        $r3 = r0.<org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl: org.hibernate.resource.transaction.spi.TransactionCoordinatorOwner transactionCoordinatorOwner>;
+
+        interfaceinvoke $r3.<org.hibernate.resource.transaction.spi.TransactionCoordinatorOwner: void afterTransactionCompletion(boolean,boolean)>(z1, z2);
+
+        $r4 = specialinvoke r0.<org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl: java.lang.Iterable observers()>();
+
+        $r7 = interfaceinvoke $r4.<java.lang.Iterable: java.util.Iterator iterator()>();
+
+     label4:
+        $z3 = interfaceinvoke $r7.<java.util.Iterator: boolean hasNext()>();
+
+        if $z3 == false goto label5;
+
+        $r5 = interfaceinvoke $r7.<java.util.Iterator: java.lang.Object next()>();
+
+        r6 = (org.hibernate.engine.transaction.spi.TransactionObserver) $r5;
+
+        interfaceinvoke r6.<org.hibernate.engine.transaction.spi.TransactionObserver: void afterCompletion(boolean,boolean)>(z1, z2);
+
+        goto label4;
+
+     label5:
+        r0.<org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl: boolean synchronizationRegistered> = 0;
+
+        return;
+    }
+
+    public void addObserver(org.hibernate.engine.transaction.spi.TransactionObserver)
+    {
+        java.util.List $r1, $r3;
+        org.hibernate.engine.transaction.spi.TransactionObserver r2;
+        org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl r0;
+        java.util.ArrayList $r4;
+
+        r0 := @this: org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl;
+
+        r2 := @parameter0: org.hibernate.engine.transaction.spi.TransactionObserver;
+
+        $r1 = r0.<org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl: java.util.List observers>;
+
+        if $r1 != null goto label1;
+
+        $r4 = new java.util.ArrayList;
+
+        specialinvoke $r4.<java.util.ArrayList: void <init>(int)>(3);
+
+        r0.<org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl: java.util.List observers> = $r4;
+
+     label1:
+        $r3 = r0.<org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl: java.util.List observers>;
+
+        interfaceinvoke $r3.<java.util.List: boolean add(java.lang.Object)>(r2);
+
+        return;
+    }
+
+    public void removeObserver(org.hibernate.engine.transaction.spi.TransactionObserver)
+    {
+        java.util.List $r1, $r3;
+        org.hibernate.engine.transaction.spi.TransactionObserver r2;
+        org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl r0;
+
+        r0 := @this: org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl;
+
+        r2 := @parameter0: org.hibernate.engine.transaction.spi.TransactionObserver;
+
+        $r1 = r0.<org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl: java.util.List observers>;
+
+        if $r1 == null goto label1;
+
+        $r3 = r0.<org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl: java.util.List observers>;
+
+        interfaceinvoke $r3.<java.util.List: boolean remove(java.lang.Object)>(r2);
+
+     label1:
+        return;
+    }
+
+    static void access$100(org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl)
+    {
+        org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl r0;
+
+        r0 := @parameter0: org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl;
+
+        specialinvoke r0.<org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl: void joinJtaTransaction()>();
+
+        return;
+    }
+
+    static void <clinit>()
+    {
+        org.jboss.logging.Logger $r0;
+
+        $r0 = staticinvoke <org.hibernate.internal.CoreLogging: org.jboss.logging.Logger logger(java.lang.Class)>(class "Lorg/hibernate/resource/transaction/backend/jta/internal/JtaTransactionCoordinatorImpl;");
+
+        <org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl: org.jboss.logging.Logger log> = $r0;
+
+        return;
+    }
+}

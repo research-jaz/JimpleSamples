@@ -1,0 +1,1230 @@
+public class org.hibernate.boot.internal.MetadataBuilderImpl extends java.lang.Object implements org.hibernate.boot.spi.MetadataBuilderImplementor, org.hibernate.boot.model.TypeContributions
+{
+    private static final org.hibernate.internal.CoreMessageLogger log;
+    private final org.hibernate.boot.MetadataSources sources;
+    private final org.hibernate.boot.internal.BootstrapContextImpl bootstrapContext;
+    private final org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl options;
+
+    public void <init>(org.hibernate.boot.MetadataSources)
+    {
+        org.hibernate.boot.internal.MetadataBuilderImpl r0;
+        org.hibernate.service.ServiceRegistry $r2;
+        org.hibernate.boot.registry.StandardServiceRegistry $r3;
+        org.hibernate.boot.MetadataSources r1;
+
+        r0 := @this: org.hibernate.boot.internal.MetadataBuilderImpl;
+
+        r1 := @parameter0: org.hibernate.boot.MetadataSources;
+
+        $r2 = virtualinvoke r1.<org.hibernate.boot.MetadataSources: org.hibernate.service.ServiceRegistry getServiceRegistry()>();
+
+        $r3 = staticinvoke <org.hibernate.boot.internal.MetadataBuilderImpl: org.hibernate.boot.registry.StandardServiceRegistry getStandardServiceRegistry(org.hibernate.service.ServiceRegistry)>($r2);
+
+        specialinvoke r0.<org.hibernate.boot.internal.MetadataBuilderImpl: void <init>(org.hibernate.boot.MetadataSources,org.hibernate.boot.registry.StandardServiceRegistry)>(r1, $r3);
+
+        return;
+    }
+
+    private static org.hibernate.boot.registry.StandardServiceRegistry getStandardServiceRegistry(org.hibernate.service.ServiceRegistry)
+    {
+        java.lang.Throwable $r18, $r19;
+        java.lang.Object[] $r4, $r8;
+        org.hibernate.internal.CoreMessageLogger $r9;
+        org.hibernate.boot.registry.StandardServiceRegistryBuilder $r16;
+        java.lang.String $r6, $r7;
+        org.hibernate.boot.registry.StandardServiceRegistry $r12, $r13;
+        boolean $z0, $z1;
+        org.hibernate.boot.registry.BootstrapServiceRegistry $r11;
+        org.hibernate.service.ServiceRegistry r0;
+        java.lang.Class $r1, $r2, $r5;
+        org.hibernate.HibernateException $r15, $r17;
+
+        r0 := @parameter0: org.hibernate.service.ServiceRegistry;
+
+        if r0 != null goto label1;
+
+        $r15 = new org.hibernate.HibernateException;
+
+        specialinvoke $r15.<org.hibernate.HibernateException: void <init>(java.lang.String)>("ServiceRegistry passed to MetadataBuilder cannot be null");
+
+        $r18 = (java.lang.Throwable) $r15;
+
+        throw $r18;
+
+     label1:
+        $r1 = class "Lorg/hibernate/boot/registry/StandardServiceRegistry;";
+
+        $z0 = virtualinvoke $r1.<java.lang.Class: boolean isInstance(java.lang.Object)>(r0);
+
+        if $z0 == false goto label2;
+
+        $r13 = (org.hibernate.boot.registry.StandardServiceRegistry) r0;
+
+        return $r13;
+
+     label2:
+        $r2 = class "Lorg/hibernate/boot/registry/BootstrapServiceRegistry;";
+
+        $z1 = virtualinvoke $r2.<java.lang.Class: boolean isInstance(java.lang.Object)>(r0);
+
+        if $z1 == false goto label3;
+
+        $r9 = <org.hibernate.boot.internal.MetadataBuilderImpl: org.hibernate.internal.CoreMessageLogger log>;
+
+        $r8 = newarray (java.lang.Object)[0];
+
+        interfaceinvoke $r9.<org.hibernate.internal.CoreMessageLogger: void debugf(java.lang.String,java.lang.Object[])>("ServiceRegistry passed to MetadataBuilder was a BootstrapServiceRegistry; this likely wont end wellif attempt is made to build SessionFactory", $r8);
+
+        $r16 = new org.hibernate.boot.registry.StandardServiceRegistryBuilder;
+
+        $r11 = (org.hibernate.boot.registry.BootstrapServiceRegistry) r0;
+
+        specialinvoke $r16.<org.hibernate.boot.registry.StandardServiceRegistryBuilder: void <init>(org.hibernate.boot.registry.BootstrapServiceRegistry)>($r11);
+
+        $r12 = virtualinvoke $r16.<org.hibernate.boot.registry.StandardServiceRegistryBuilder: org.hibernate.boot.registry.StandardServiceRegistry build()>();
+
+        return $r12;
+
+     label3:
+        $r17 = new org.hibernate.HibernateException;
+
+        $r4 = newarray (java.lang.Object)[1];
+
+        $r5 = virtualinvoke r0.<java.lang.Object: java.lang.Class getClass()>();
+
+        $r6 = virtualinvoke $r5.<java.lang.Class: java.lang.String getName()>();
+
+        $r4[0] = $r6;
+
+        $r7 = staticinvoke <java.lang.String: java.lang.String format(java.lang.String,java.lang.Object[])>("Unexpected type of ServiceRegistry [%s] encountered in attempt to build MetadataBuilder", $r4);
+
+        specialinvoke $r17.<org.hibernate.HibernateException: void <init>(java.lang.String)>($r7);
+
+        $r19 = (java.lang.Throwable) $r17;
+
+        throw $r19;
+    }
+
+    public void <init>(org.hibernate.boot.MetadataSources, org.hibernate.boot.registry.StandardServiceRegistry)
+    {
+        org.hibernate.boot.cfgxml.spi.CfgXmlAccessService $r13;
+        org.hibernate.service.Service $r9, $r12, $r14;
+        org.hibernate.boot.internal.MetadataBuilderImpl r0;
+        org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl $r2, $r5, $r7;
+        org.hibernate.boot.registry.StandardServiceRegistry r3;
+        boolean $z0, $z1;
+        java.util.Iterator r19, r22;
+        org.hibernate.boot.spi.MetadataSourcesContributor r20;
+        org.hibernate.boot.registry.classloading.spi.ClassLoaderService $r10, r21;
+        java.util.Collection $r11, $r15;
+        org.hibernate.service.ServiceRegistry $r8;
+        org.hibernate.boot.MetadataSources r1;
+        org.hibernate.boot.internal.BootstrapContextImpl $r4, $r6;
+        java.lang.Object $r16, $r18;
+        org.hibernate.boot.spi.MetadataBuilderInitializer r17;
+
+        r0 := @this: org.hibernate.boot.internal.MetadataBuilderImpl;
+
+        r1 := @parameter0: org.hibernate.boot.MetadataSources;
+
+        r3 := @parameter1: org.hibernate.boot.registry.StandardServiceRegistry;
+
+        specialinvoke r0.<java.lang.Object: void <init>()>();
+
+        r0.<org.hibernate.boot.internal.MetadataBuilderImpl: org.hibernate.boot.MetadataSources sources> = r1;
+
+        $r2 = new org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl;
+
+        specialinvoke $r2.<org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl: void <init>(org.hibernate.boot.registry.StandardServiceRegistry)>(r3);
+
+        r0.<org.hibernate.boot.internal.MetadataBuilderImpl: org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl options> = $r2;
+
+        $r4 = new org.hibernate.boot.internal.BootstrapContextImpl;
+
+        $r5 = r0.<org.hibernate.boot.internal.MetadataBuilderImpl: org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl options>;
+
+        specialinvoke $r4.<org.hibernate.boot.internal.BootstrapContextImpl: void <init>(org.hibernate.boot.registry.StandardServiceRegistry,org.hibernate.boot.spi.MetadataBuildingOptions)>(r3, $r5);
+
+        r0.<org.hibernate.boot.internal.MetadataBuilderImpl: org.hibernate.boot.internal.BootstrapContextImpl bootstrapContext> = $r4;
+
+        $r7 = r0.<org.hibernate.boot.internal.MetadataBuilderImpl: org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl options>;
+
+        $r6 = r0.<org.hibernate.boot.internal.MetadataBuilderImpl: org.hibernate.boot.internal.BootstrapContextImpl bootstrapContext>;
+
+        virtualinvoke $r7.<org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl: void setBootstrapContext(org.hibernate.boot.internal.BootstrapContextImpl)>($r6);
+
+        $r8 = virtualinvoke r1.<org.hibernate.boot.MetadataSources: org.hibernate.service.ServiceRegistry getServiceRegistry()>();
+
+        $r9 = interfaceinvoke $r8.<org.hibernate.service.ServiceRegistry: org.hibernate.service.Service getService(java.lang.Class)>(class "Lorg/hibernate/boot/registry/classloading/spi/ClassLoaderService;");
+
+        $r10 = (org.hibernate.boot.registry.classloading.spi.ClassLoaderService) $r9;
+
+        $r11 = interfaceinvoke $r10.<org.hibernate.boot.registry.classloading.spi.ClassLoaderService: java.util.Collection loadJavaServices(java.lang.Class)>(class "Lorg/hibernate/boot/spi/MetadataSourcesContributor;");
+
+        r19 = interfaceinvoke $r11.<java.util.Collection: java.util.Iterator iterator()>();
+
+     label1:
+        $z0 = interfaceinvoke r19.<java.util.Iterator: boolean hasNext()>();
+
+        if $z0 == false goto label2;
+
+        $r18 = interfaceinvoke r19.<java.util.Iterator: java.lang.Object next()>();
+
+        r20 = (org.hibernate.boot.spi.MetadataSourcesContributor) $r18;
+
+        interfaceinvoke r20.<org.hibernate.boot.spi.MetadataSourcesContributor: void contribute(org.hibernate.boot.MetadataSources)>(r1);
+
+        goto label1;
+
+     label2:
+        $r12 = interfaceinvoke r3.<org.hibernate.boot.registry.StandardServiceRegistry: org.hibernate.service.Service getService(java.lang.Class)>(class "Lorg/hibernate/boot/cfgxml/spi/CfgXmlAccessService;");
+
+        $r13 = (org.hibernate.boot.cfgxml.spi.CfgXmlAccessService) $r12;
+
+        specialinvoke r0.<org.hibernate.boot.internal.MetadataBuilderImpl: void applyCfgXmlValues(org.hibernate.boot.cfgxml.spi.CfgXmlAccessService)>($r13);
+
+        $r14 = interfaceinvoke r3.<org.hibernate.boot.registry.StandardServiceRegistry: org.hibernate.service.Service getService(java.lang.Class)>(class "Lorg/hibernate/boot/registry/classloading/spi/ClassLoaderService;");
+
+        r21 = (org.hibernate.boot.registry.classloading.spi.ClassLoaderService) $r14;
+
+        $r15 = interfaceinvoke r21.<org.hibernate.boot.registry.classloading.spi.ClassLoaderService: java.util.Collection loadJavaServices(java.lang.Class)>(class "Lorg/hibernate/boot/spi/MetadataBuilderInitializer;");
+
+        r22 = interfaceinvoke $r15.<java.util.Collection: java.util.Iterator iterator()>();
+
+     label3:
+        $z1 = interfaceinvoke r22.<java.util.Iterator: boolean hasNext()>();
+
+        if $z1 == false goto label4;
+
+        $r16 = interfaceinvoke r22.<java.util.Iterator: java.lang.Object next()>();
+
+        r17 = (org.hibernate.boot.spi.MetadataBuilderInitializer) $r16;
+
+        interfaceinvoke r17.<org.hibernate.boot.spi.MetadataBuilderInitializer: void contribute(org.hibernate.boot.MetadataBuilder,org.hibernate.boot.registry.StandardServiceRegistry)>(r0, r3);
+
+        goto label3;
+
+     label4:
+        return;
+    }
+
+    private void applyCfgXmlValues(org.hibernate.boot.cfgxml.spi.CfgXmlAccessService)
+    {
+        java.util.Iterator r3;
+        org.hibernate.boot.CacheRegionDefinition r5;
+        org.hibernate.boot.cfgxml.spi.CfgXmlAccessService r0;
+        java.util.List $r2;
+        org.hibernate.boot.internal.MetadataBuilderImpl r6;
+        java.lang.Object $r4;
+        org.hibernate.boot.cfgxml.spi.LoadedConfig r1;
+        boolean $z0;
+
+        r6 := @this: org.hibernate.boot.internal.MetadataBuilderImpl;
+
+        r0 := @parameter0: org.hibernate.boot.cfgxml.spi.CfgXmlAccessService;
+
+        r1 = interfaceinvoke r0.<org.hibernate.boot.cfgxml.spi.CfgXmlAccessService: org.hibernate.boot.cfgxml.spi.LoadedConfig getAggregatedConfig()>();
+
+        if r1 != null goto label1;
+
+        return;
+
+     label1:
+        $r2 = virtualinvoke r1.<org.hibernate.boot.cfgxml.spi.LoadedConfig: java.util.List getCacheRegionDefinitions()>();
+
+        r3 = interfaceinvoke $r2.<java.util.List: java.util.Iterator iterator()>();
+
+     label2:
+        $z0 = interfaceinvoke r3.<java.util.Iterator: boolean hasNext()>();
+
+        if $z0 == false goto label3;
+
+        $r4 = interfaceinvoke r3.<java.util.Iterator: java.lang.Object next()>();
+
+        r5 = (org.hibernate.boot.CacheRegionDefinition) $r4;
+
+        virtualinvoke r6.<org.hibernate.boot.internal.MetadataBuilderImpl: org.hibernate.boot.MetadataBuilder applyCacheRegionDefinition(org.hibernate.boot.CacheRegionDefinition)>(r5);
+
+        goto label2;
+
+     label3:
+        return;
+    }
+
+    public org.hibernate.boot.MetadataBuilder applyImplicitSchemaName(java.lang.String)
+    {
+        org.hibernate.boot.internal.MetadataBuilderImpl r0;
+        org.hibernate.boot.internal.MetadataBuilderImpl$MappingDefaultsImpl $r3;
+        org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl $r1;
+        java.lang.String r2;
+
+        r0 := @this: org.hibernate.boot.internal.MetadataBuilderImpl;
+
+        r2 := @parameter0: java.lang.String;
+
+        $r1 = r0.<org.hibernate.boot.internal.MetadataBuilderImpl: org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl options>;
+
+        $r3 = staticinvoke <org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl: org.hibernate.boot.internal.MetadataBuilderImpl$MappingDefaultsImpl access$000(org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl)>($r1);
+
+        staticinvoke <org.hibernate.boot.internal.MetadataBuilderImpl$MappingDefaultsImpl: java.lang.String access$102(org.hibernate.boot.internal.MetadataBuilderImpl$MappingDefaultsImpl,java.lang.String)>($r3, r2);
+
+        return r0;
+    }
+
+    public org.hibernate.boot.MetadataBuilder applyImplicitCatalogName(java.lang.String)
+    {
+        org.hibernate.boot.internal.MetadataBuilderImpl r0;
+        org.hibernate.boot.internal.MetadataBuilderImpl$MappingDefaultsImpl $r3;
+        org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl $r1;
+        java.lang.String r2;
+
+        r0 := @this: org.hibernate.boot.internal.MetadataBuilderImpl;
+
+        r2 := @parameter0: java.lang.String;
+
+        $r1 = r0.<org.hibernate.boot.internal.MetadataBuilderImpl: org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl options>;
+
+        $r3 = staticinvoke <org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl: org.hibernate.boot.internal.MetadataBuilderImpl$MappingDefaultsImpl access$000(org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl)>($r1);
+
+        staticinvoke <org.hibernate.boot.internal.MetadataBuilderImpl$MappingDefaultsImpl: java.lang.String access$202(org.hibernate.boot.internal.MetadataBuilderImpl$MappingDefaultsImpl,java.lang.String)>($r3, r2);
+
+        return r0;
+    }
+
+    public org.hibernate.boot.MetadataBuilder applyImplicitNamingStrategy(org.hibernate.boot.model.naming.ImplicitNamingStrategy)
+    {
+        org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl $r2;
+        org.hibernate.boot.internal.MetadataBuilderImpl r0;
+        org.hibernate.boot.model.naming.ImplicitNamingStrategy r1;
+
+        r0 := @this: org.hibernate.boot.internal.MetadataBuilderImpl;
+
+        r1 := @parameter0: org.hibernate.boot.model.naming.ImplicitNamingStrategy;
+
+        $r2 = r0.<org.hibernate.boot.internal.MetadataBuilderImpl: org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl options>;
+
+        staticinvoke <org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl: org.hibernate.boot.model.naming.ImplicitNamingStrategy access$302(org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl,org.hibernate.boot.model.naming.ImplicitNamingStrategy)>($r2, r1);
+
+        return r0;
+    }
+
+    public org.hibernate.boot.MetadataBuilder applyPhysicalNamingStrategy(org.hibernate.boot.model.naming.PhysicalNamingStrategy)
+    {
+        org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl $r2;
+        org.hibernate.boot.internal.MetadataBuilderImpl r0;
+        org.hibernate.boot.model.naming.PhysicalNamingStrategy r1;
+
+        r0 := @this: org.hibernate.boot.internal.MetadataBuilderImpl;
+
+        r1 := @parameter0: org.hibernate.boot.model.naming.PhysicalNamingStrategy;
+
+        $r2 = r0.<org.hibernate.boot.internal.MetadataBuilderImpl: org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl options>;
+
+        staticinvoke <org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl: org.hibernate.boot.model.naming.PhysicalNamingStrategy access$402(org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl,org.hibernate.boot.model.naming.PhysicalNamingStrategy)>($r2, r1);
+
+        return r0;
+    }
+
+    public org.hibernate.boot.MetadataBuilder applySharedCacheMode(javax.persistence.SharedCacheMode)
+    {
+        javax.persistence.SharedCacheMode r1;
+        org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl $r2;
+        org.hibernate.boot.internal.MetadataBuilderImpl r0;
+
+        r0 := @this: org.hibernate.boot.internal.MetadataBuilderImpl;
+
+        r1 := @parameter0: javax.persistence.SharedCacheMode;
+
+        $r2 = r0.<org.hibernate.boot.internal.MetadataBuilderImpl: org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl options>;
+
+        staticinvoke <org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl: javax.persistence.SharedCacheMode access$502(org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl,javax.persistence.SharedCacheMode)>($r2, r1);
+
+        return r0;
+    }
+
+    public org.hibernate.boot.MetadataBuilder applyAccessType(org.hibernate.cache.spi.access.AccessType)
+    {
+        org.hibernate.boot.internal.MetadataBuilderImpl r0;
+        org.hibernate.boot.internal.MetadataBuilderImpl$MappingDefaultsImpl $r3;
+        org.hibernate.cache.spi.access.AccessType r2;
+        org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl $r1;
+
+        r0 := @this: org.hibernate.boot.internal.MetadataBuilderImpl;
+
+        r2 := @parameter0: org.hibernate.cache.spi.access.AccessType;
+
+        $r1 = r0.<org.hibernate.boot.internal.MetadataBuilderImpl: org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl options>;
+
+        $r3 = staticinvoke <org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl: org.hibernate.boot.internal.MetadataBuilderImpl$MappingDefaultsImpl access$000(org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl)>($r1);
+
+        staticinvoke <org.hibernate.boot.internal.MetadataBuilderImpl$MappingDefaultsImpl: org.hibernate.cache.spi.access.AccessType access$602(org.hibernate.boot.internal.MetadataBuilderImpl$MappingDefaultsImpl,org.hibernate.cache.spi.access.AccessType)>($r3, r2);
+
+        return r0;
+    }
+
+    public org.hibernate.boot.MetadataBuilder applyIndexView(org.jboss.jandex.IndexView)
+    {
+        org.jboss.jandex.IndexView r1;
+        org.hibernate.boot.internal.BootstrapContextImpl $r2;
+        org.hibernate.boot.internal.MetadataBuilderImpl r0;
+
+        r0 := @this: org.hibernate.boot.internal.MetadataBuilderImpl;
+
+        r1 := @parameter0: org.jboss.jandex.IndexView;
+
+        $r2 = r0.<org.hibernate.boot.internal.MetadataBuilderImpl: org.hibernate.boot.internal.BootstrapContextImpl bootstrapContext>;
+
+        virtualinvoke $r2.<org.hibernate.boot.internal.BootstrapContextImpl: void injectJandexView(org.jboss.jandex.IndexView)>(r1);
+
+        return r0;
+    }
+
+    public org.hibernate.boot.MetadataBuilder applyScanOptions(org.hibernate.boot.archive.scan.spi.ScanOptions)
+    {
+        org.hibernate.boot.internal.BootstrapContextImpl $r2;
+        org.hibernate.boot.internal.MetadataBuilderImpl r0;
+        org.hibernate.boot.archive.scan.spi.ScanOptions r1;
+
+        r0 := @this: org.hibernate.boot.internal.MetadataBuilderImpl;
+
+        r1 := @parameter0: org.hibernate.boot.archive.scan.spi.ScanOptions;
+
+        $r2 = r0.<org.hibernate.boot.internal.MetadataBuilderImpl: org.hibernate.boot.internal.BootstrapContextImpl bootstrapContext>;
+
+        virtualinvoke $r2.<org.hibernate.boot.internal.BootstrapContextImpl: void injectScanOptions(org.hibernate.boot.archive.scan.spi.ScanOptions)>(r1);
+
+        return r0;
+    }
+
+    public org.hibernate.boot.MetadataBuilder applyScanEnvironment(org.hibernate.boot.archive.scan.spi.ScanEnvironment)
+    {
+        org.hibernate.boot.archive.scan.spi.ScanEnvironment r1;
+        org.hibernate.boot.internal.BootstrapContextImpl $r2;
+        org.hibernate.boot.internal.MetadataBuilderImpl r0;
+
+        r0 := @this: org.hibernate.boot.internal.MetadataBuilderImpl;
+
+        r1 := @parameter0: org.hibernate.boot.archive.scan.spi.ScanEnvironment;
+
+        $r2 = r0.<org.hibernate.boot.internal.MetadataBuilderImpl: org.hibernate.boot.internal.BootstrapContextImpl bootstrapContext>;
+
+        virtualinvoke $r2.<org.hibernate.boot.internal.BootstrapContextImpl: void injectScanEnvironment(org.hibernate.boot.archive.scan.spi.ScanEnvironment)>(r1);
+
+        return r0;
+    }
+
+    public org.hibernate.boot.MetadataBuilder applyScanner(org.hibernate.boot.archive.scan.spi.Scanner)
+    {
+        org.hibernate.boot.internal.BootstrapContextImpl $r2;
+        org.hibernate.boot.internal.MetadataBuilderImpl r0;
+        org.hibernate.boot.archive.scan.spi.Scanner r1;
+
+        r0 := @this: org.hibernate.boot.internal.MetadataBuilderImpl;
+
+        r1 := @parameter0: org.hibernate.boot.archive.scan.spi.Scanner;
+
+        $r2 = r0.<org.hibernate.boot.internal.MetadataBuilderImpl: org.hibernate.boot.internal.BootstrapContextImpl bootstrapContext>;
+
+        virtualinvoke $r2.<org.hibernate.boot.internal.BootstrapContextImpl: void injectScanner(org.hibernate.boot.archive.scan.spi.Scanner)>(r1);
+
+        return r0;
+    }
+
+    public org.hibernate.boot.MetadataBuilder applyArchiveDescriptorFactory(org.hibernate.boot.archive.spi.ArchiveDescriptorFactory)
+    {
+        org.hibernate.boot.internal.BootstrapContextImpl $r2;
+        org.hibernate.boot.internal.MetadataBuilderImpl r0;
+        org.hibernate.boot.archive.spi.ArchiveDescriptorFactory r1;
+
+        r0 := @this: org.hibernate.boot.internal.MetadataBuilderImpl;
+
+        r1 := @parameter0: org.hibernate.boot.archive.spi.ArchiveDescriptorFactory;
+
+        $r2 = r0.<org.hibernate.boot.internal.MetadataBuilderImpl: org.hibernate.boot.internal.BootstrapContextImpl bootstrapContext>;
+
+        virtualinvoke $r2.<org.hibernate.boot.internal.BootstrapContextImpl: void injectArchiveDescriptorFactory(org.hibernate.boot.archive.spi.ArchiveDescriptorFactory)>(r1);
+
+        return r0;
+    }
+
+    public org.hibernate.boot.MetadataBuilder enableExplicitDiscriminatorsForJoinedSubclassSupport(boolean)
+    {
+        org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl $r1;
+        org.hibernate.boot.internal.MetadataBuilderImpl r0;
+        boolean z0;
+
+        r0 := @this: org.hibernate.boot.internal.MetadataBuilderImpl;
+
+        z0 := @parameter0: boolean;
+
+        $r1 = r0.<org.hibernate.boot.internal.MetadataBuilderImpl: org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl options>;
+
+        staticinvoke <org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl: boolean access$702(org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl,boolean)>($r1, z0);
+
+        return r0;
+    }
+
+    public org.hibernate.boot.MetadataBuilder enableImplicitDiscriminatorsForJoinedSubclassSupport(boolean)
+    {
+        org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl $r1;
+        org.hibernate.boot.internal.MetadataBuilderImpl r0;
+        boolean z0;
+
+        r0 := @this: org.hibernate.boot.internal.MetadataBuilderImpl;
+
+        z0 := @parameter0: boolean;
+
+        $r1 = r0.<org.hibernate.boot.internal.MetadataBuilderImpl: org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl options>;
+
+        staticinvoke <org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl: boolean access$802(org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl,boolean)>($r1, z0);
+
+        return r0;
+    }
+
+    public org.hibernate.boot.MetadataBuilder enableImplicitForcingOfDiscriminatorsInSelect(boolean)
+    {
+        org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl $r1;
+        org.hibernate.boot.internal.MetadataBuilderImpl r0;
+        boolean z0;
+
+        r0 := @this: org.hibernate.boot.internal.MetadataBuilderImpl;
+
+        z0 := @parameter0: boolean;
+
+        $r1 = r0.<org.hibernate.boot.internal.MetadataBuilderImpl: org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl options>;
+
+        staticinvoke <org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl: boolean access$902(org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl,boolean)>($r1, z0);
+
+        return r0;
+    }
+
+    public org.hibernate.boot.MetadataBuilder enableGlobalNationalizedCharacterDataSupport(boolean)
+    {
+        org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl $r1;
+        org.hibernate.boot.internal.MetadataBuilderImpl r0;
+        boolean z0;
+
+        r0 := @this: org.hibernate.boot.internal.MetadataBuilderImpl;
+
+        z0 := @parameter0: boolean;
+
+        $r1 = r0.<org.hibernate.boot.internal.MetadataBuilderImpl: org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl options>;
+
+        staticinvoke <org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl: boolean access$1002(org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl,boolean)>($r1, z0);
+
+        return r0;
+    }
+
+    public org.hibernate.boot.MetadataBuilder applyBasicType(org.hibernate.type.BasicType)
+    {
+        org.hibernate.boot.internal.MetadataBuilderImpl r0;
+        org.hibernate.type.BasicType r3;
+        org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl $r1;
+        org.hibernate.boot.spi.BasicTypeRegistration $r2;
+        java.util.ArrayList $r4;
+
+        r0 := @this: org.hibernate.boot.internal.MetadataBuilderImpl;
+
+        r3 := @parameter0: org.hibernate.type.BasicType;
+
+        $r1 = r0.<org.hibernate.boot.internal.MetadataBuilderImpl: org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl options>;
+
+        $r4 = staticinvoke <org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl: java.util.ArrayList access$1100(org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl)>($r1);
+
+        $r2 = new org.hibernate.boot.spi.BasicTypeRegistration;
+
+        specialinvoke $r2.<org.hibernate.boot.spi.BasicTypeRegistration: void <init>(org.hibernate.type.BasicType)>(r3);
+
+        virtualinvoke $r4.<java.util.ArrayList: boolean add(java.lang.Object)>($r2);
+
+        return r0;
+    }
+
+    public transient org.hibernate.boot.MetadataBuilder applyBasicType(org.hibernate.type.BasicType, java.lang.String[])
+    {
+        org.hibernate.boot.internal.MetadataBuilderImpl r0;
+        org.hibernate.type.BasicType r3;
+        java.lang.String[] r4;
+        org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl $r1;
+        org.hibernate.boot.spi.BasicTypeRegistration $r2;
+        java.util.ArrayList $r5;
+
+        r0 := @this: org.hibernate.boot.internal.MetadataBuilderImpl;
+
+        r3 := @parameter0: org.hibernate.type.BasicType;
+
+        r4 := @parameter1: java.lang.String[];
+
+        $r1 = r0.<org.hibernate.boot.internal.MetadataBuilderImpl: org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl options>;
+
+        $r5 = staticinvoke <org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl: java.util.ArrayList access$1100(org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl)>($r1);
+
+        $r2 = new org.hibernate.boot.spi.BasicTypeRegistration;
+
+        specialinvoke $r2.<org.hibernate.boot.spi.BasicTypeRegistration: void <init>(org.hibernate.type.BasicType,java.lang.String[])>(r3, r4);
+
+        virtualinvoke $r5.<java.util.ArrayList: boolean add(java.lang.Object)>($r2);
+
+        return r0;
+    }
+
+    public transient org.hibernate.boot.MetadataBuilder applyBasicType(org.hibernate.usertype.UserType, java.lang.String[])
+    {
+        org.hibernate.usertype.UserType r3;
+        org.hibernate.boot.internal.MetadataBuilderImpl r0;
+        java.lang.String[] r4;
+        org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl $r1;
+        org.hibernate.boot.spi.BasicTypeRegistration $r2;
+        java.util.ArrayList $r5;
+
+        r0 := @this: org.hibernate.boot.internal.MetadataBuilderImpl;
+
+        r3 := @parameter0: org.hibernate.usertype.UserType;
+
+        r4 := @parameter1: java.lang.String[];
+
+        $r1 = r0.<org.hibernate.boot.internal.MetadataBuilderImpl: org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl options>;
+
+        $r5 = staticinvoke <org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl: java.util.ArrayList access$1100(org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl)>($r1);
+
+        $r2 = new org.hibernate.boot.spi.BasicTypeRegistration;
+
+        specialinvoke $r2.<org.hibernate.boot.spi.BasicTypeRegistration: void <init>(org.hibernate.usertype.UserType,java.lang.String[])>(r3, r4);
+
+        virtualinvoke $r5.<java.util.ArrayList: boolean add(java.lang.Object)>($r2);
+
+        return r0;
+    }
+
+    public transient org.hibernate.boot.MetadataBuilder applyBasicType(org.hibernate.usertype.CompositeUserType, java.lang.String[])
+    {
+        org.hibernate.boot.internal.MetadataBuilderImpl r0;
+        org.hibernate.usertype.CompositeUserType r3;
+        java.lang.String[] r4;
+        org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl $r1;
+        org.hibernate.boot.spi.BasicTypeRegistration $r2;
+        java.util.ArrayList $r5;
+
+        r0 := @this: org.hibernate.boot.internal.MetadataBuilderImpl;
+
+        r3 := @parameter0: org.hibernate.usertype.CompositeUserType;
+
+        r4 := @parameter1: java.lang.String[];
+
+        $r1 = r0.<org.hibernate.boot.internal.MetadataBuilderImpl: org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl options>;
+
+        $r5 = staticinvoke <org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl: java.util.ArrayList access$1100(org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl)>($r1);
+
+        $r2 = new org.hibernate.boot.spi.BasicTypeRegistration;
+
+        specialinvoke $r2.<org.hibernate.boot.spi.BasicTypeRegistration: void <init>(org.hibernate.usertype.CompositeUserType,java.lang.String[])>(r3, r4);
+
+        virtualinvoke $r5.<java.util.ArrayList: boolean add(java.lang.Object)>($r2);
+
+        return r0;
+    }
+
+    public org.hibernate.boot.MetadataBuilder applyTypes(org.hibernate.boot.model.TypeContributor)
+    {
+        org.hibernate.boot.internal.MetadataBuilderImpl r1;
+        org.hibernate.boot.model.TypeContributor r0;
+        org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl $r2;
+        org.hibernate.boot.registry.StandardServiceRegistry $r3;
+
+        r1 := @this: org.hibernate.boot.internal.MetadataBuilderImpl;
+
+        r0 := @parameter0: org.hibernate.boot.model.TypeContributor;
+
+        $r2 = r1.<org.hibernate.boot.internal.MetadataBuilderImpl: org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl options>;
+
+        $r3 = staticinvoke <org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl: org.hibernate.boot.registry.StandardServiceRegistry access$1200(org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl)>($r2);
+
+        interfaceinvoke r0.<org.hibernate.boot.model.TypeContributor: void contribute(org.hibernate.boot.model.TypeContributions,org.hibernate.service.ServiceRegistry)>(r1, $r3);
+
+        return r1;
+    }
+
+    public void contributeType(org.hibernate.type.BasicType)
+    {
+        org.hibernate.boot.internal.MetadataBuilderImpl r0;
+        org.hibernate.type.BasicType r3;
+        org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl $r1;
+        org.hibernate.boot.spi.BasicTypeRegistration $r2;
+        java.util.ArrayList $r4;
+
+        r0 := @this: org.hibernate.boot.internal.MetadataBuilderImpl;
+
+        r3 := @parameter0: org.hibernate.type.BasicType;
+
+        $r1 = r0.<org.hibernate.boot.internal.MetadataBuilderImpl: org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl options>;
+
+        $r4 = staticinvoke <org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl: java.util.ArrayList access$1100(org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl)>($r1);
+
+        $r2 = new org.hibernate.boot.spi.BasicTypeRegistration;
+
+        specialinvoke $r2.<org.hibernate.boot.spi.BasicTypeRegistration: void <init>(org.hibernate.type.BasicType)>(r3);
+
+        virtualinvoke $r4.<java.util.ArrayList: boolean add(java.lang.Object)>($r2);
+
+        return;
+    }
+
+    public transient void contributeType(org.hibernate.type.BasicType, java.lang.String[])
+    {
+        org.hibernate.boot.internal.MetadataBuilderImpl r0;
+        org.hibernate.type.BasicType r3;
+        java.lang.String[] r4;
+        org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl $r1;
+        org.hibernate.boot.spi.BasicTypeRegistration $r2;
+        java.util.ArrayList $r5;
+
+        r0 := @this: org.hibernate.boot.internal.MetadataBuilderImpl;
+
+        r3 := @parameter0: org.hibernate.type.BasicType;
+
+        r4 := @parameter1: java.lang.String[];
+
+        $r1 = r0.<org.hibernate.boot.internal.MetadataBuilderImpl: org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl options>;
+
+        $r5 = staticinvoke <org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl: java.util.ArrayList access$1100(org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl)>($r1);
+
+        $r2 = new org.hibernate.boot.spi.BasicTypeRegistration;
+
+        specialinvoke $r2.<org.hibernate.boot.spi.BasicTypeRegistration: void <init>(org.hibernate.type.BasicType,java.lang.String[])>(r3, r4);
+
+        virtualinvoke $r5.<java.util.ArrayList: boolean add(java.lang.Object)>($r2);
+
+        return;
+    }
+
+    public void contributeType(org.hibernate.usertype.UserType, java.lang.String[])
+    {
+        org.hibernate.usertype.UserType r3;
+        org.hibernate.boot.internal.MetadataBuilderImpl r0;
+        java.lang.String[] r4;
+        org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl $r1;
+        org.hibernate.boot.spi.BasicTypeRegistration $r2;
+        java.util.ArrayList $r5;
+
+        r0 := @this: org.hibernate.boot.internal.MetadataBuilderImpl;
+
+        r3 := @parameter0: org.hibernate.usertype.UserType;
+
+        r4 := @parameter1: java.lang.String[];
+
+        $r1 = r0.<org.hibernate.boot.internal.MetadataBuilderImpl: org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl options>;
+
+        $r5 = staticinvoke <org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl: java.util.ArrayList access$1100(org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl)>($r1);
+
+        $r2 = new org.hibernate.boot.spi.BasicTypeRegistration;
+
+        specialinvoke $r2.<org.hibernate.boot.spi.BasicTypeRegistration: void <init>(org.hibernate.usertype.UserType,java.lang.String[])>(r3, r4);
+
+        virtualinvoke $r5.<java.util.ArrayList: boolean add(java.lang.Object)>($r2);
+
+        return;
+    }
+
+    public void contributeType(org.hibernate.usertype.CompositeUserType, java.lang.String[])
+    {
+        org.hibernate.boot.internal.MetadataBuilderImpl r0;
+        org.hibernate.usertype.CompositeUserType r3;
+        java.lang.String[] r4;
+        org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl $r1;
+        org.hibernate.boot.spi.BasicTypeRegistration $r2;
+        java.util.ArrayList $r5;
+
+        r0 := @this: org.hibernate.boot.internal.MetadataBuilderImpl;
+
+        r3 := @parameter0: org.hibernate.usertype.CompositeUserType;
+
+        r4 := @parameter1: java.lang.String[];
+
+        $r1 = r0.<org.hibernate.boot.internal.MetadataBuilderImpl: org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl options>;
+
+        $r5 = staticinvoke <org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl: java.util.ArrayList access$1100(org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl)>($r1);
+
+        $r2 = new org.hibernate.boot.spi.BasicTypeRegistration;
+
+        specialinvoke $r2.<org.hibernate.boot.spi.BasicTypeRegistration: void <init>(org.hibernate.usertype.CompositeUserType,java.lang.String[])>(r3, r4);
+
+        virtualinvoke $r5.<java.util.ArrayList: boolean add(java.lang.Object)>($r2);
+
+        return;
+    }
+
+    public void contributeJavaTypeDescriptor(org.hibernate.type.descriptor.java.JavaTypeDescriptor)
+    {
+        org.hibernate.boot.internal.MetadataBuilderImpl r0;
+        org.hibernate.type.spi.TypeConfiguration $r2;
+        org.hibernate.boot.internal.BootstrapContextImpl $r1;
+        org.hibernate.type.descriptor.java.JavaTypeDescriptor r3;
+        org.hibernate.type.descriptor.java.spi.JavaTypeDescriptorRegistry $r4;
+
+        r0 := @this: org.hibernate.boot.internal.MetadataBuilderImpl;
+
+        r3 := @parameter0: org.hibernate.type.descriptor.java.JavaTypeDescriptor;
+
+        $r1 = r0.<org.hibernate.boot.internal.MetadataBuilderImpl: org.hibernate.boot.internal.BootstrapContextImpl bootstrapContext>;
+
+        $r2 = virtualinvoke $r1.<org.hibernate.boot.internal.BootstrapContextImpl: org.hibernate.type.spi.TypeConfiguration getTypeConfiguration()>();
+
+        $r4 = virtualinvoke $r2.<org.hibernate.type.spi.TypeConfiguration: org.hibernate.type.descriptor.java.spi.JavaTypeDescriptorRegistry getJavaTypeDescriptorRegistry()>();
+
+        virtualinvoke $r4.<org.hibernate.type.descriptor.java.spi.JavaTypeDescriptorRegistry: void addDescriptor(org.hibernate.type.descriptor.java.JavaTypeDescriptor)>(r3);
+
+        return;
+    }
+
+    public void contributeSqlTypeDescriptor(org.hibernate.type.descriptor.sql.SqlTypeDescriptor)
+    {
+        org.hibernate.type.descriptor.sql.spi.SqlTypeDescriptorRegistry $r4;
+        org.hibernate.type.descriptor.sql.SqlTypeDescriptor r3;
+        org.hibernate.boot.internal.MetadataBuilderImpl r0;
+        org.hibernate.type.spi.TypeConfiguration $r2;
+        org.hibernate.boot.internal.BootstrapContextImpl $r1;
+
+        r0 := @this: org.hibernate.boot.internal.MetadataBuilderImpl;
+
+        r3 := @parameter0: org.hibernate.type.descriptor.sql.SqlTypeDescriptor;
+
+        $r1 = r0.<org.hibernate.boot.internal.MetadataBuilderImpl: org.hibernate.boot.internal.BootstrapContextImpl bootstrapContext>;
+
+        $r2 = virtualinvoke $r1.<org.hibernate.boot.internal.BootstrapContextImpl: org.hibernate.type.spi.TypeConfiguration getTypeConfiguration()>();
+
+        $r4 = virtualinvoke $r2.<org.hibernate.type.spi.TypeConfiguration: org.hibernate.type.descriptor.sql.spi.SqlTypeDescriptorRegistry getSqlTypeDescriptorRegistry()>();
+
+        virtualinvoke $r4.<org.hibernate.type.descriptor.sql.spi.SqlTypeDescriptorRegistry: void addDescriptor(org.hibernate.type.descriptor.sql.SqlTypeDescriptor)>(r3);
+
+        return;
+    }
+
+    public org.hibernate.type.spi.TypeConfiguration getTypeConfiguration()
+    {
+        org.hibernate.boot.internal.BootstrapContextImpl $r1;
+        org.hibernate.boot.internal.MetadataBuilderImpl r0;
+        org.hibernate.type.spi.TypeConfiguration $r2;
+
+        r0 := @this: org.hibernate.boot.internal.MetadataBuilderImpl;
+
+        $r1 = r0.<org.hibernate.boot.internal.MetadataBuilderImpl: org.hibernate.boot.internal.BootstrapContextImpl bootstrapContext>;
+
+        $r2 = virtualinvoke $r1.<org.hibernate.boot.internal.BootstrapContextImpl: org.hibernate.type.spi.TypeConfiguration getTypeConfiguration()>();
+
+        return $r2;
+    }
+
+    public org.hibernate.boot.MetadataBuilder applyCacheRegionDefinition(org.hibernate.boot.CacheRegionDefinition)
+    {
+        org.hibernate.boot.internal.BootstrapContextImpl $r2;
+        org.hibernate.boot.CacheRegionDefinition r1;
+        org.hibernate.boot.internal.MetadataBuilderImpl r0;
+
+        r0 := @this: org.hibernate.boot.internal.MetadataBuilderImpl;
+
+        r1 := @parameter0: org.hibernate.boot.CacheRegionDefinition;
+
+        $r2 = r0.<org.hibernate.boot.internal.MetadataBuilderImpl: org.hibernate.boot.internal.BootstrapContextImpl bootstrapContext>;
+
+        virtualinvoke $r2.<org.hibernate.boot.internal.BootstrapContextImpl: void addCacheRegionDefinition(org.hibernate.boot.CacheRegionDefinition)>(r1);
+
+        return r0;
+    }
+
+    public org.hibernate.boot.MetadataBuilder applyTempClassLoader(java.lang.ClassLoader)
+    {
+        org.hibernate.boot.internal.BootstrapContextImpl $r2;
+        java.lang.ClassLoader r1;
+        org.hibernate.boot.internal.MetadataBuilderImpl r0;
+
+        r0 := @this: org.hibernate.boot.internal.MetadataBuilderImpl;
+
+        r1 := @parameter0: java.lang.ClassLoader;
+
+        $r2 = r0.<org.hibernate.boot.internal.MetadataBuilderImpl: org.hibernate.boot.internal.BootstrapContextImpl bootstrapContext>;
+
+        virtualinvoke $r2.<org.hibernate.boot.internal.BootstrapContextImpl: void injectJpaTempClassLoader(java.lang.ClassLoader)>(r1);
+
+        return r0;
+    }
+
+    public transient org.hibernate.boot.MetadataBuilder applySourceProcessOrdering(org.hibernate.cfg.MetadataSourceType[])
+    {
+        java.util.List $r3;
+        org.hibernate.boot.internal.MetadataBuilderImpl r0;
+        org.hibernate.cfg.MetadataSourceType[] r2;
+        org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl $r1;
+        java.util.ArrayList $r4;
+
+        r0 := @this: org.hibernate.boot.internal.MetadataBuilderImpl;
+
+        r2 := @parameter0: org.hibernate.cfg.MetadataSourceType[];
+
+        $r1 = r0.<org.hibernate.boot.internal.MetadataBuilderImpl: org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl options>;
+
+        $r4 = staticinvoke <org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl: java.util.ArrayList access$1300(org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl)>($r1);
+
+        $r3 = staticinvoke <java.util.Arrays: java.util.List asList(java.lang.Object[])>(r2);
+
+        virtualinvoke $r4.<java.util.ArrayList: boolean addAll(java.util.Collection)>($r3);
+
+        return r0;
+    }
+
+    public org.hibernate.boot.MetadataBuilder allowSpecjSyntax()
+    {
+        org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl $r1;
+        org.hibernate.boot.internal.MetadataBuilderImpl r0;
+
+        r0 := @this: org.hibernate.boot.internal.MetadataBuilderImpl;
+
+        $r1 = r0.<org.hibernate.boot.internal.MetadataBuilderImpl: org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl options>;
+
+        staticinvoke <org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl: boolean access$1402(org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl,boolean)>($r1, 1);
+
+        return r0;
+    }
+
+    public org.hibernate.boot.MetadataBuilder noConstraintByDefault()
+    {
+        org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl $r1;
+        org.hibernate.boot.internal.MetadataBuilderImpl r0;
+
+        r0 := @this: org.hibernate.boot.internal.MetadataBuilderImpl;
+
+        $r1 = r0.<org.hibernate.boot.internal.MetadataBuilderImpl: org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl options>;
+
+        staticinvoke <org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl: boolean access$1502(org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl,boolean)>($r1, 1);
+
+        return r0;
+    }
+
+    public org.hibernate.boot.MetadataBuilder applySqlFunction(java.lang.String, org.hibernate.dialect.function.SQLFunction)
+    {
+        org.hibernate.boot.internal.MetadataBuilderImpl r0;
+        org.hibernate.boot.internal.BootstrapContextImpl $r3;
+        java.lang.String r1;
+        org.hibernate.dialect.function.SQLFunction r2;
+
+        r0 := @this: org.hibernate.boot.internal.MetadataBuilderImpl;
+
+        r1 := @parameter0: java.lang.String;
+
+        r2 := @parameter1: org.hibernate.dialect.function.SQLFunction;
+
+        $r3 = r0.<org.hibernate.boot.internal.MetadataBuilderImpl: org.hibernate.boot.internal.BootstrapContextImpl bootstrapContext>;
+
+        virtualinvoke $r3.<org.hibernate.boot.internal.BootstrapContextImpl: void addSqlFunction(java.lang.String,org.hibernate.dialect.function.SQLFunction)>(r1, r2);
+
+        return r0;
+    }
+
+    public org.hibernate.boot.MetadataBuilder applyAuxiliaryDatabaseObject(org.hibernate.boot.model.relational.AuxiliaryDatabaseObject)
+    {
+        org.hibernate.boot.model.relational.AuxiliaryDatabaseObject r1;
+        org.hibernate.boot.internal.BootstrapContextImpl $r2;
+        org.hibernate.boot.internal.MetadataBuilderImpl r0;
+
+        r0 := @this: org.hibernate.boot.internal.MetadataBuilderImpl;
+
+        r1 := @parameter0: org.hibernate.boot.model.relational.AuxiliaryDatabaseObject;
+
+        $r2 = r0.<org.hibernate.boot.internal.MetadataBuilderImpl: org.hibernate.boot.internal.BootstrapContextImpl bootstrapContext>;
+
+        virtualinvoke $r2.<org.hibernate.boot.internal.BootstrapContextImpl: void addAuxiliaryDatabaseObject(org.hibernate.boot.model.relational.AuxiliaryDatabaseObject)>(r1);
+
+        return r0;
+    }
+
+    public org.hibernate.boot.MetadataBuilder applyAttributeConverter(org.hibernate.cfg.AttributeConverterDefinition)
+    {
+        org.hibernate.cfg.AttributeConverterDefinition r1;
+        org.hibernate.boot.internal.BootstrapContextImpl $r2;
+        org.hibernate.boot.internal.MetadataBuilderImpl r0;
+
+        r0 := @this: org.hibernate.boot.internal.MetadataBuilderImpl;
+
+        r1 := @parameter0: org.hibernate.cfg.AttributeConverterDefinition;
+
+        $r2 = r0.<org.hibernate.boot.internal.MetadataBuilderImpl: org.hibernate.boot.internal.BootstrapContextImpl bootstrapContext>;
+
+        virtualinvoke $r2.<org.hibernate.boot.internal.BootstrapContextImpl: void addAttributeConverterInfo(org.hibernate.boot.AttributeConverterInfo)>(r1);
+
+        return r0;
+    }
+
+    public org.hibernate.boot.MetadataBuilder applyAttributeConverter(java.lang.Class)
+    {
+        org.hibernate.boot.internal.MetadataBuilderImpl r0;
+        org.hibernate.boot.internal.MetadataBuilderImpl$1 $r1;
+        org.hibernate.boot.internal.BootstrapContextImpl $r3;
+        java.lang.Class r2;
+
+        r0 := @this: org.hibernate.boot.internal.MetadataBuilderImpl;
+
+        r2 := @parameter0: java.lang.Class;
+
+        $r3 = r0.<org.hibernate.boot.internal.MetadataBuilderImpl: org.hibernate.boot.internal.BootstrapContextImpl bootstrapContext>;
+
+        $r1 = new org.hibernate.boot.internal.MetadataBuilderImpl$1;
+
+        specialinvoke $r1.<org.hibernate.boot.internal.MetadataBuilderImpl$1: void <init>(org.hibernate.boot.internal.MetadataBuilderImpl,java.lang.Class)>(r0, r2);
+
+        virtualinvoke $r3.<org.hibernate.boot.internal.BootstrapContextImpl: void addAttributeConverterInfo(org.hibernate.boot.AttributeConverterInfo)>($r1);
+
+        return r0;
+    }
+
+    public org.hibernate.boot.MetadataBuilder applyAttributeConverter(java.lang.Class, boolean)
+    {
+        org.hibernate.boot.internal.MetadataBuilderImpl r0;
+        org.hibernate.boot.internal.MetadataBuilderImpl$2 $r1;
+        org.hibernate.boot.internal.BootstrapContextImpl $r3;
+        java.lang.Class r2;
+        boolean z0;
+
+        r0 := @this: org.hibernate.boot.internal.MetadataBuilderImpl;
+
+        r2 := @parameter0: java.lang.Class;
+
+        z0 := @parameter1: boolean;
+
+        $r3 = r0.<org.hibernate.boot.internal.MetadataBuilderImpl: org.hibernate.boot.internal.BootstrapContextImpl bootstrapContext>;
+
+        $r1 = new org.hibernate.boot.internal.MetadataBuilderImpl$2;
+
+        specialinvoke $r1.<org.hibernate.boot.internal.MetadataBuilderImpl$2: void <init>(org.hibernate.boot.internal.MetadataBuilderImpl,java.lang.Class,boolean)>(r0, r2, z0);
+
+        virtualinvoke $r3.<org.hibernate.boot.internal.BootstrapContextImpl: void addAttributeConverterInfo(org.hibernate.boot.AttributeConverterInfo)>($r1);
+
+        return r0;
+    }
+
+    public org.hibernate.boot.MetadataBuilder applyAttributeConverter(javax.persistence.AttributeConverter)
+    {
+        javax.persistence.AttributeConverter r2;
+        org.hibernate.boot.internal.MetadataBuilderImpl r0;
+        org.hibernate.boot.internal.BootstrapContextImpl $r3;
+        org.hibernate.boot.internal.MetadataBuilderImpl$3 $r1;
+
+        r0 := @this: org.hibernate.boot.internal.MetadataBuilderImpl;
+
+        r2 := @parameter0: javax.persistence.AttributeConverter;
+
+        $r3 = r0.<org.hibernate.boot.internal.MetadataBuilderImpl: org.hibernate.boot.internal.BootstrapContextImpl bootstrapContext>;
+
+        $r1 = new org.hibernate.boot.internal.MetadataBuilderImpl$3;
+
+        specialinvoke $r1.<org.hibernate.boot.internal.MetadataBuilderImpl$3: void <init>(org.hibernate.boot.internal.MetadataBuilderImpl,javax.persistence.AttributeConverter)>(r0, r2);
+
+        virtualinvoke $r3.<org.hibernate.boot.internal.BootstrapContextImpl: void addAttributeConverterInfo(org.hibernate.boot.AttributeConverterInfo)>($r1);
+
+        return r0;
+    }
+
+    public org.hibernate.boot.MetadataBuilder applyAttributeConverter(javax.persistence.AttributeConverter, boolean)
+    {
+        javax.persistence.AttributeConverter r2;
+        org.hibernate.boot.internal.MetadataBuilderImpl r0;
+        org.hibernate.boot.internal.BootstrapContextImpl $r3;
+        org.hibernate.boot.internal.MetadataBuilderImpl$4 $r1;
+        boolean z0;
+
+        r0 := @this: org.hibernate.boot.internal.MetadataBuilderImpl;
+
+        r2 := @parameter0: javax.persistence.AttributeConverter;
+
+        z0 := @parameter1: boolean;
+
+        $r3 = r0.<org.hibernate.boot.internal.MetadataBuilderImpl: org.hibernate.boot.internal.BootstrapContextImpl bootstrapContext>;
+
+        $r1 = new org.hibernate.boot.internal.MetadataBuilderImpl$4;
+
+        specialinvoke $r1.<org.hibernate.boot.internal.MetadataBuilderImpl$4: void <init>(org.hibernate.boot.internal.MetadataBuilderImpl,javax.persistence.AttributeConverter,boolean)>(r0, r2, z0);
+
+        virtualinvoke $r3.<org.hibernate.boot.internal.BootstrapContextImpl: void addAttributeConverterInfo(org.hibernate.boot.AttributeConverterInfo)>($r1);
+
+        return r0;
+    }
+
+    public org.hibernate.boot.MetadataBuilder enableNewIdentifierGeneratorSupport(boolean)
+    {
+        org.hibernate.boot.internal.MetadataBuilderImpl r0;
+        org.hibernate.boot.internal.IdGeneratorInterpreterImpl $r2, $r4;
+        org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl $r1, $r3;
+        boolean z0;
+
+        r0 := @this: org.hibernate.boot.internal.MetadataBuilderImpl;
+
+        z0 := @parameter0: boolean;
+
+        if z0 == false goto label1;
+
+        $r3 = r0.<org.hibernate.boot.internal.MetadataBuilderImpl: org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl options>;
+
+        $r4 = staticinvoke <org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl: org.hibernate.boot.internal.IdGeneratorInterpreterImpl access$1600(org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl)>($r3);
+
+        virtualinvoke $r4.<org.hibernate.boot.internal.IdGeneratorInterpreterImpl: void disableLegacyFallback()>();
+
+        goto label2;
+
+     label1:
+        $r1 = r0.<org.hibernate.boot.internal.MetadataBuilderImpl: org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl options>;
+
+        $r2 = staticinvoke <org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl: org.hibernate.boot.internal.IdGeneratorInterpreterImpl access$1600(org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl)>($r1);
+
+        virtualinvoke $r2.<org.hibernate.boot.internal.IdGeneratorInterpreterImpl: void enableLegacyFallback()>();
+
+     label2:
+        return r0;
+    }
+
+    public org.hibernate.boot.MetadataBuilder applyIdGenerationTypeInterpreter(org.hibernate.boot.model.IdGeneratorStrategyInterpreter)
+    {
+        org.hibernate.boot.internal.MetadataBuilderImpl r0;
+        org.hibernate.boot.model.IdGeneratorStrategyInterpreter r2;
+        org.hibernate.boot.internal.IdGeneratorInterpreterImpl $r3;
+        org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl $r1;
+
+        r0 := @this: org.hibernate.boot.internal.MetadataBuilderImpl;
+
+        r2 := @parameter0: org.hibernate.boot.model.IdGeneratorStrategyInterpreter;
+
+        $r1 = r0.<org.hibernate.boot.internal.MetadataBuilderImpl: org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl options>;
+
+        $r3 = staticinvoke <org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl: org.hibernate.boot.internal.IdGeneratorInterpreterImpl access$1600(org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl)>($r1);
+
+        virtualinvoke $r3.<org.hibernate.boot.internal.IdGeneratorInterpreterImpl: void addInterpreterDelegate(org.hibernate.boot.model.IdGeneratorStrategyInterpreter)>(r2);
+
+        return r0;
+    }
+
+    public org.hibernate.boot.MetadataBuilder unwrap(java.lang.Class)
+    {
+        java.lang.Class r1;
+        org.hibernate.boot.internal.MetadataBuilderImpl r0;
+
+        r0 := @this: org.hibernate.boot.internal.MetadataBuilderImpl;
+
+        r1 := @parameter0: java.lang.Class;
+
+        return r0;
+    }
+
+    public org.hibernate.boot.spi.MetadataImplementor build()
+    {
+        org.hibernate.boot.cfgxml.spi.CfgXmlAccessService r4;
+        org.hibernate.service.Service $r3;
+        org.hibernate.boot.internal.MetadataBuilderImpl r0;
+        org.hibernate.boot.spi.MetadataImplementor $r17;
+        org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl $r1, $r16;
+        org.hibernate.boot.cfgxml.spi.LoadedConfig $r5, $r6, $r8;
+        org.hibernate.boot.registry.StandardServiceRegistry $r2;
+        boolean $z0;
+        java.util.Iterator r10;
+        org.hibernate.boot.cfgxml.spi.MappingReference r12;
+        org.hibernate.boot.MetadataSources $r13, $r14;
+        java.util.List $r7, $r9;
+        org.hibernate.boot.internal.BootstrapContextImpl $r15;
+        java.lang.Object $r11;
+
+        r0 := @this: org.hibernate.boot.internal.MetadataBuilderImpl;
+
+        $r1 = r0.<org.hibernate.boot.internal.MetadataBuilderImpl: org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl options>;
+
+        $r2 = staticinvoke <org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl: org.hibernate.boot.registry.StandardServiceRegistry access$1200(org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl)>($r1);
+
+        $r3 = interfaceinvoke $r2.<org.hibernate.boot.registry.StandardServiceRegistry: org.hibernate.service.Service getService(java.lang.Class)>(class "Lorg/hibernate/boot/cfgxml/spi/CfgXmlAccessService;");
+
+        r4 = (org.hibernate.boot.cfgxml.spi.CfgXmlAccessService) $r3;
+
+        $r5 = interfaceinvoke r4.<org.hibernate.boot.cfgxml.spi.CfgXmlAccessService: org.hibernate.boot.cfgxml.spi.LoadedConfig getAggregatedConfig()>();
+
+        if $r5 == null goto label2;
+
+        $r6 = interfaceinvoke r4.<org.hibernate.boot.cfgxml.spi.CfgXmlAccessService: org.hibernate.boot.cfgxml.spi.LoadedConfig getAggregatedConfig()>();
+
+        $r7 = virtualinvoke $r6.<org.hibernate.boot.cfgxml.spi.LoadedConfig: java.util.List getMappingReferences()>();
+
+        if $r7 == null goto label2;
+
+        $r8 = interfaceinvoke r4.<org.hibernate.boot.cfgxml.spi.CfgXmlAccessService: org.hibernate.boot.cfgxml.spi.LoadedConfig getAggregatedConfig()>();
+
+        $r9 = virtualinvoke $r8.<org.hibernate.boot.cfgxml.spi.LoadedConfig: java.util.List getMappingReferences()>();
+
+        r10 = interfaceinvoke $r9.<java.util.List: java.util.Iterator iterator()>();
+
+     label1:
+        $z0 = interfaceinvoke r10.<java.util.Iterator: boolean hasNext()>();
+
+        if $z0 == false goto label2;
+
+        $r11 = interfaceinvoke r10.<java.util.Iterator: java.lang.Object next()>();
+
+        r12 = (org.hibernate.boot.cfgxml.spi.MappingReference) $r11;
+
+        $r13 = r0.<org.hibernate.boot.internal.MetadataBuilderImpl: org.hibernate.boot.MetadataSources sources>;
+
+        virtualinvoke r12.<org.hibernate.boot.cfgxml.spi.MappingReference: void apply(org.hibernate.boot.MetadataSources)>($r13);
+
+        goto label1;
+
+     label2:
+        $r14 = r0.<org.hibernate.boot.internal.MetadataBuilderImpl: org.hibernate.boot.MetadataSources sources>;
+
+        $r15 = r0.<org.hibernate.boot.internal.MetadataBuilderImpl: org.hibernate.boot.internal.BootstrapContextImpl bootstrapContext>;
+
+        $r16 = r0.<org.hibernate.boot.internal.MetadataBuilderImpl: org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl options>;
+
+        $r17 = staticinvoke <org.hibernate.boot.model.process.spi.MetadataBuildingProcess: org.hibernate.boot.spi.MetadataImplementor build(org.hibernate.boot.MetadataSources,org.hibernate.boot.spi.BootstrapContext,org.hibernate.boot.spi.MetadataBuildingOptions)>($r14, $r15, $r16);
+
+        return $r17;
+    }
+
+    public org.hibernate.boot.spi.BootstrapContext getBootstrapContext()
+    {
+        org.hibernate.boot.internal.BootstrapContextImpl $r1;
+        org.hibernate.boot.internal.MetadataBuilderImpl r0;
+
+        r0 := @this: org.hibernate.boot.internal.MetadataBuilderImpl;
+
+        $r1 = r0.<org.hibernate.boot.internal.MetadataBuilderImpl: org.hibernate.boot.internal.BootstrapContextImpl bootstrapContext>;
+
+        return $r1;
+    }
+
+    public org.hibernate.boot.spi.MetadataBuildingOptions getMetadataBuildingOptions()
+    {
+        org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl $r1;
+        org.hibernate.boot.internal.MetadataBuilderImpl r0;
+
+        r0 := @this: org.hibernate.boot.internal.MetadataBuilderImpl;
+
+        $r1 = r0.<org.hibernate.boot.internal.MetadataBuilderImpl: org.hibernate.boot.internal.MetadataBuilderImpl$MetadataBuildingOptionsImpl options>;
+
+        return $r1;
+    }
+
+    public volatile org.hibernate.boot.Metadata build()
+    {
+        org.hibernate.boot.internal.MetadataBuilderImpl r0;
+        org.hibernate.boot.spi.MetadataImplementor $r1;
+
+        r0 := @this: org.hibernate.boot.internal.MetadataBuilderImpl;
+
+        $r1 = virtualinvoke r0.<org.hibernate.boot.internal.MetadataBuilderImpl: org.hibernate.boot.spi.MetadataImplementor build()>();
+
+        return $r1;
+    }
+
+    static void <clinit>()
+    {
+        org.hibernate.internal.CoreMessageLogger $r0;
+
+        $r0 = staticinvoke <org.hibernate.internal.CoreLogging: org.hibernate.internal.CoreMessageLogger messageLogger(java.lang.Class)>(class "Lorg/hibernate/boot/internal/MetadataBuilderImpl;");
+
+        <org.hibernate.boot.internal.MetadataBuilderImpl: org.hibernate.internal.CoreMessageLogger log> = $r0;
+
+        return;
+    }
+}

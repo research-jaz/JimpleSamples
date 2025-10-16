@@ -1,0 +1,160 @@
+public class com.mysql.cj.jdbc.ha.ServerAffinityStrategy extends com.mysql.cj.jdbc.ha.RandomBalanceStrategy
+{
+    public java.lang.String[] affinityOrderedServers;
+
+    public void <init>(java.lang.String)
+    {
+        com.mysql.cj.jdbc.ha.ServerAffinityStrategy r0;
+        java.lang.String[] $r2;
+        java.lang.String r1;
+        boolean $z0;
+
+        r0 := @this: com.mysql.cj.jdbc.ha.ServerAffinityStrategy;
+
+        r1 := @parameter0: java.lang.String;
+
+        specialinvoke r0.<com.mysql.cj.jdbc.ha.RandomBalanceStrategy: void <init>()>();
+
+        r0.<com.mysql.cj.jdbc.ha.ServerAffinityStrategy: java.lang.String[] affinityOrderedServers> = null;
+
+        $z0 = staticinvoke <com.mysql.cj.util.StringUtils: boolean isNullOrEmpty(java.lang.String)>(r1);
+
+        if $z0 != 0 goto label1;
+
+        $r2 = virtualinvoke r1.<java.lang.String: java.lang.String[] split(java.lang.String)>(",");
+
+        r0.<com.mysql.cj.jdbc.ha.ServerAffinityStrategy: java.lang.String[] affinityOrderedServers> = $r2;
+
+     label1:
+        return;
+    }
+
+    public com.mysql.cj.jdbc.ConnectionImpl pickConnection(java.lang.reflect.InvocationHandler, java.util.List, java.util.Map, long[], int) throws java.sql.SQLException
+    {
+        java.lang.String[] $r1, r5;
+        java.sql.SQLException $r14;
+        long[] r8;
+        java.util.Map r4, r7;
+        int i0, i1, i2;
+        java.lang.String r10;
+        boolean $z0, $z1, $z2;
+        com.mysql.cj.jdbc.ha.ServerAffinityStrategy r0;
+        com.mysql.cj.jdbc.ConnectionImpl $r9, $r13, r17, r18;
+        java.util.List r6;
+        java.lang.Object $r11;
+        java.lang.reflect.InvocationHandler r2;
+        com.mysql.cj.jdbc.ha.LoadBalancedConnectionProxy $r3, $r12, $r15, $r16;
+
+        r0 := @this: com.mysql.cj.jdbc.ha.ServerAffinityStrategy;
+
+        r2 := @parameter0: java.lang.reflect.InvocationHandler;
+
+        r6 := @parameter1: java.util.List;
+
+        r7 := @parameter2: java.util.Map;
+
+        r8 := @parameter3: long[];
+
+        i1 := @parameter4: int;
+
+        $r1 = r0.<com.mysql.cj.jdbc.ha.ServerAffinityStrategy: java.lang.String[] affinityOrderedServers>;
+
+        if $r1 != null goto label1;
+
+        $r13 = specialinvoke r0.<com.mysql.cj.jdbc.ha.RandomBalanceStrategy: com.mysql.cj.jdbc.ConnectionImpl pickConnection(java.lang.reflect.InvocationHandler,java.util.List,java.util.Map,long[],int)>(r2, r6, r7, r8, i1);
+
+        return $r13;
+
+     label1:
+        $r3 = (com.mysql.cj.jdbc.ha.LoadBalancedConnectionProxy) r2;
+
+        r4 = virtualinvoke $r3.<com.mysql.cj.jdbc.ha.LoadBalancedConnectionProxy: java.util.Map getGlobalBlocklist()>();
+
+        r5 = r0.<com.mysql.cj.jdbc.ha.ServerAffinityStrategy: java.lang.String[] affinityOrderedServers>;
+
+        i0 = lengthof r5;
+
+        i2 = 0;
+
+     label2:
+        if i2 >= i0 goto label7;
+
+        r10 = r5[i2];
+
+        $z0 = interfaceinvoke r6.<java.util.List: boolean contains(java.lang.Object)>(r10);
+
+        if $z0 == false goto label6;
+
+        $z1 = interfaceinvoke r4.<java.util.Map: boolean containsKey(java.lang.Object)>(r10);
+
+        if $z1 != 0 goto label6;
+
+        $r11 = interfaceinvoke r7.<java.util.Map: java.lang.Object get(java.lang.Object)>(r10);
+
+        r17 = (com.mysql.cj.jdbc.ConnectionImpl) $r11;
+
+        if r17 == null goto label3;
+
+        return r17;
+
+     label3:
+        $r12 = (com.mysql.cj.jdbc.ha.LoadBalancedConnectionProxy) r2;
+
+        r18 = virtualinvoke $r12.<com.mysql.cj.jdbc.ha.LoadBalancedConnectionProxy: com.mysql.cj.jdbc.ConnectionImpl createConnectionForHost(java.lang.String)>(r10);
+
+     label4:
+        return r18;
+
+     label5:
+        $r14 := @caughtexception;
+
+        $r15 = (com.mysql.cj.jdbc.ha.LoadBalancedConnectionProxy) r2;
+
+        $z2 = virtualinvoke $r15.<com.mysql.cj.jdbc.ha.LoadBalancedConnectionProxy: boolean shouldExceptionTriggerConnectionSwitch(java.lang.Throwable)>($r14);
+
+        if $z2 == false goto label6;
+
+        $r16 = (com.mysql.cj.jdbc.ha.LoadBalancedConnectionProxy) r2;
+
+        virtualinvoke $r16.<com.mysql.cj.jdbc.ha.LoadBalancedConnectionProxy: void addToGlobalBlocklist(java.lang.String)>(r10);
+
+     label6:
+        i2 = i2 + 1;
+
+        goto label2;
+
+     label7:
+        $r9 = specialinvoke r0.<com.mysql.cj.jdbc.ha.RandomBalanceStrategy: com.mysql.cj.jdbc.ConnectionImpl pickConnection(java.lang.reflect.InvocationHandler,java.util.List,java.util.Map,long[],int)>(r2, r6, r7, r8, i1);
+
+        return $r9;
+
+        catch java.sql.SQLException from label3 to label4 with label5;
+    }
+
+    public volatile com.mysql.cj.jdbc.JdbcConnection pickConnection(java.lang.reflect.InvocationHandler, java.util.List, java.util.Map, long[], int) throws java.sql.SQLException
+    {
+        java.util.List r2;
+        long[] r4;
+        java.util.Map r3;
+        com.mysql.cj.jdbc.ha.ServerAffinityStrategy r0;
+        int i0;
+        com.mysql.cj.jdbc.ConnectionImpl $r5;
+        java.lang.reflect.InvocationHandler r1;
+
+        r0 := @this: com.mysql.cj.jdbc.ha.ServerAffinityStrategy;
+
+        r1 := @parameter0: java.lang.reflect.InvocationHandler;
+
+        r2 := @parameter1: java.util.List;
+
+        r3 := @parameter2: java.util.Map;
+
+        r4 := @parameter3: long[];
+
+        i0 := @parameter4: int;
+
+        $r5 = virtualinvoke r0.<com.mysql.cj.jdbc.ha.ServerAffinityStrategy: com.mysql.cj.jdbc.ConnectionImpl pickConnection(java.lang.reflect.InvocationHandler,java.util.List,java.util.Map,long[],int)>(r1, r2, r3, r4, i0);
+
+        return $r5;
+    }
+}

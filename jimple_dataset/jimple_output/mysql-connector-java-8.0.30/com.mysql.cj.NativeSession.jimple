@@ -1,0 +1,2991 @@
+public class com.mysql.cj.NativeSession extends com.mysql.cj.CoreSession implements java.io.Serializable
+{
+    private static final long serialVersionUID;
+    private com.mysql.cj.CacheAdapter serverConfigCache;
+    private long lastQueryFinishedTime;
+    private boolean needsPing;
+    private com.mysql.cj.protocol.a.NativeMessageBuilder commandBuilder;
+    private boolean isClosed;
+    private java.lang.Throwable forceClosedReason;
+    private java.util.concurrent.CopyOnWriteArrayList listeners;
+    private transient java.util.Timer cancelTimer;
+    private static final java.lang.String SERVER_VERSION_STRING_VAR_NAME;
+
+    public void <init>(com.mysql.cj.conf.HostInfo, com.mysql.cj.conf.PropertySet)
+    {
+        com.mysql.cj.conf.PropertySet r2;
+        com.mysql.cj.conf.HostInfo r1;
+        com.mysql.cj.NativeSession r0;
+        java.util.concurrent.CopyOnWriteArrayList $r3;
+
+        r0 := @this: com.mysql.cj.NativeSession;
+
+        r1 := @parameter0: com.mysql.cj.conf.HostInfo;
+
+        r2 := @parameter1: com.mysql.cj.conf.PropertySet;
+
+        specialinvoke r0.<com.mysql.cj.CoreSession: void <init>(com.mysql.cj.conf.HostInfo,com.mysql.cj.conf.PropertySet)>(r1, r2);
+
+        r0.<com.mysql.cj.NativeSession: long lastQueryFinishedTime> = 0L;
+
+        r0.<com.mysql.cj.NativeSession: boolean needsPing> = 0;
+
+        r0.<com.mysql.cj.NativeSession: com.mysql.cj.protocol.a.NativeMessageBuilder commandBuilder> = null;
+
+        r0.<com.mysql.cj.NativeSession: boolean isClosed> = 1;
+
+        $r3 = new java.util.concurrent.CopyOnWriteArrayList;
+
+        specialinvoke $r3.<java.util.concurrent.CopyOnWriteArrayList: void <init>()>();
+
+        r0.<com.mysql.cj.NativeSession: java.util.concurrent.CopyOnWriteArrayList listeners> = $r3;
+
+        return;
+    }
+
+    public void connect(com.mysql.cj.conf.HostInfo, java.lang.String, java.lang.String, java.lang.String, int, com.mysql.cj.TransactionEventHandler) throws java.io.IOException
+    {
+        com.mysql.cj.TransactionEventHandler r10;
+        com.mysql.cj.protocol.Protocol $r9, $r12, $r16;
+        int i0, $i1, $i3;
+        java.lang.String $r8, r13, r14, r15;
+        boolean $z0;
+        com.mysql.cj.protocol.a.NativeProtocol $r21;
+        com.mysql.cj.conf.PropertySet $r5, $r11, $r20;
+        com.mysql.cj.protocol.ServerSession $r18;
+        com.mysql.cj.conf.HostInfo r1, $r3, $r4;
+        com.mysql.cj.log.Log $r6, $r19;
+        com.mysql.cj.protocol.a.NativeSocketConnection $r22;
+        com.mysql.cj.exceptions.ExceptionInterceptor $r7;
+        com.mysql.cj.NativeSession r0;
+        com.mysql.cj.protocol.a.NativeMessageBuilder $r23;
+
+        r0 := @this: com.mysql.cj.NativeSession;
+
+        r1 := @parameter0: com.mysql.cj.conf.HostInfo;
+
+        r13 := @parameter1: java.lang.String;
+
+        r14 := @parameter2: java.lang.String;
+
+        r15 := @parameter3: java.lang.String;
+
+        i0 := @parameter4: int;
+
+        r10 := @parameter5: com.mysql.cj.TransactionEventHandler;
+
+        r0.<com.mysql.cj.NativeSession: com.mysql.cj.conf.HostInfo hostInfo> = r1;
+
+        $i3 = (int) -1;
+
+        virtualinvoke r0.<com.mysql.cj.NativeSession: void setSessionMaxRows(int)>($i3);
+
+        $r22 = new com.mysql.cj.protocol.a.NativeSocketConnection;
+
+        specialinvoke $r22.<com.mysql.cj.protocol.a.NativeSocketConnection: void <init>()>();
+
+        $r3 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.conf.HostInfo hostInfo>;
+
+        $r8 = virtualinvoke $r3.<com.mysql.cj.conf.HostInfo: java.lang.String getHost()>();
+
+        $r4 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.conf.HostInfo hostInfo>;
+
+        $i1 = virtualinvoke $r4.<com.mysql.cj.conf.HostInfo: int getPort()>();
+
+        $r5 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.conf.PropertySet propertySet>;
+
+        $r7 = virtualinvoke r0.<com.mysql.cj.NativeSession: com.mysql.cj.exceptions.ExceptionInterceptor getExceptionInterceptor()>();
+
+        $r6 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.log.Log log>;
+
+        interfaceinvoke $r22.<com.mysql.cj.protocol.SocketConnection: void connect(java.lang.String,int,com.mysql.cj.conf.PropertySet,com.mysql.cj.exceptions.ExceptionInterceptor,com.mysql.cj.log.Log,int)>($r8, $i1, $r5, $r7, $r6, i0);
+
+        $r9 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.protocol.Protocol protocol>;
+
+        if $r9 != null goto label1;
+
+        $r20 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.conf.PropertySet propertySet>;
+
+        $r19 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.log.Log log>;
+
+        $r21 = staticinvoke <com.mysql.cj.protocol.a.NativeProtocol: com.mysql.cj.protocol.a.NativeProtocol getInstance(com.mysql.cj.Session,com.mysql.cj.protocol.SocketConnection,com.mysql.cj.conf.PropertySet,com.mysql.cj.log.Log,com.mysql.cj.TransactionEventHandler)>(r0, $r22, $r20, $r19, r10);
+
+        r0.<com.mysql.cj.NativeSession: com.mysql.cj.protocol.Protocol protocol> = $r21;
+
+        goto label2;
+
+     label1:
+        $r12 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.protocol.Protocol protocol>;
+
+        $r11 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.conf.PropertySet propertySet>;
+
+        interfaceinvoke $r12.<com.mysql.cj.protocol.Protocol: void init(com.mysql.cj.Session,com.mysql.cj.protocol.SocketConnection,com.mysql.cj.conf.PropertySet,com.mysql.cj.TransactionEventHandler)>(r0, $r22, $r11, r10);
+
+     label2:
+        $r16 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.protocol.Protocol protocol>;
+
+        interfaceinvoke $r16.<com.mysql.cj.protocol.Protocol: void connect(java.lang.String,java.lang.String,java.lang.String)>(r13, r14, r15);
+
+        r0.<com.mysql.cj.NativeSession: boolean isClosed> = 0;
+
+        $r23 = new com.mysql.cj.protocol.a.NativeMessageBuilder;
+
+        $r18 = virtualinvoke r0.<com.mysql.cj.NativeSession: com.mysql.cj.protocol.ServerSession getServerSession()>();
+
+        $z0 = interfaceinvoke $r18.<com.mysql.cj.protocol.ServerSession: boolean supportsQueryAttributes()>();
+
+        specialinvoke $r23.<com.mysql.cj.protocol.a.NativeMessageBuilder: void <init>(boolean)>($z0);
+
+        r0.<com.mysql.cj.NativeSession: com.mysql.cj.protocol.a.NativeMessageBuilder commandBuilder> = $r23;
+
+        return;
+    }
+
+    public com.mysql.cj.protocol.a.NativeProtocol getProtocol()
+    {
+        com.mysql.cj.protocol.a.NativeProtocol $r2;
+        com.mysql.cj.protocol.Protocol $r1;
+        com.mysql.cj.NativeSession r0;
+
+        r0 := @this: com.mysql.cj.NativeSession;
+
+        $r1 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.protocol.Protocol protocol>;
+
+        $r2 = (com.mysql.cj.protocol.a.NativeProtocol) $r1;
+
+        return $r2;
+    }
+
+    public void quit()
+    {
+        com.mysql.cj.protocol.a.NativeProtocol $r4;
+        java.lang.Throwable $r5;
+        java.util.Timer $r2, $r7;
+        java.lang.Exception $r6;
+        com.mysql.cj.protocol.Protocol $r1, $r3;
+        com.mysql.cj.NativeSession r0;
+
+        r0 := @this: com.mysql.cj.NativeSession;
+
+        $r1 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.protocol.Protocol protocol>;
+
+        if $r1 == null goto label04;
+
+     label01:
+        $r3 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.protocol.Protocol protocol>;
+
+        $r4 = (com.mysql.cj.protocol.a.NativeProtocol) $r3;
+
+        virtualinvoke $r4.<com.mysql.cj.protocol.a.NativeProtocol: void quit()>();
+
+     label02:
+        goto label04;
+
+     label03:
+        $r6 := @caughtexception;
+
+     label04:
+        entermonitor r0;
+
+     label05:
+        $r7 = r0.<com.mysql.cj.NativeSession: java.util.Timer cancelTimer>;
+
+        if $r7 == null goto label06;
+
+        $r2 = r0.<com.mysql.cj.NativeSession: java.util.Timer cancelTimer>;
+
+        virtualinvoke $r2.<java.util.Timer: void cancel()>();
+
+        r0.<com.mysql.cj.NativeSession: java.util.Timer cancelTimer> = null;
+
+     label06:
+        exitmonitor r0;
+
+     label07:
+        goto label10;
+
+     label08:
+        $r5 := @caughtexception;
+
+        exitmonitor r0;
+
+     label09:
+        throw $r5;
+
+     label10:
+        r0.<com.mysql.cj.NativeSession: boolean isClosed> = 1;
+
+        specialinvoke r0.<com.mysql.cj.CoreSession: void quit()>();
+
+        return;
+
+        catch java.lang.Exception from label01 to label02 with label03;
+        catch java.lang.Throwable from label05 to label07 with label08;
+        catch java.lang.Throwable from label08 to label09 with label08;
+    }
+
+    public void forceClose()
+    {
+        com.mysql.cj.protocol.a.NativeProtocol $r6;
+        java.lang.Throwable $r7, $r8;
+        java.util.Timer $r2, $r9;
+        com.mysql.cj.protocol.SocketConnection $r4;
+        com.mysql.cj.protocol.Protocol $r1, $r3, $r5;
+        com.mysql.cj.NativeSession r0;
+
+        r0 := @this: com.mysql.cj.NativeSession;
+
+        $r1 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.protocol.Protocol protocol>;
+
+        if $r1 == null goto label04;
+
+     label01:
+        $r3 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.protocol.Protocol protocol>;
+
+        $r4 = interfaceinvoke $r3.<com.mysql.cj.protocol.Protocol: com.mysql.cj.protocol.SocketConnection getSocketConnection()>();
+
+        interfaceinvoke $r4.<com.mysql.cj.protocol.SocketConnection: void forceClose()>();
+
+        $r5 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.protocol.Protocol protocol>;
+
+        $r6 = (com.mysql.cj.protocol.a.NativeProtocol) $r5;
+
+        virtualinvoke $r6.<com.mysql.cj.protocol.a.NativeProtocol: void releaseResources()>();
+
+     label02:
+        goto label04;
+
+     label03:
+        $r8 := @caughtexception;
+
+     label04:
+        entermonitor r0;
+
+     label05:
+        $r9 = r0.<com.mysql.cj.NativeSession: java.util.Timer cancelTimer>;
+
+        if $r9 == null goto label06;
+
+        $r2 = r0.<com.mysql.cj.NativeSession: java.util.Timer cancelTimer>;
+
+        virtualinvoke $r2.<java.util.Timer: void cancel()>();
+
+        r0.<com.mysql.cj.NativeSession: java.util.Timer cancelTimer> = null;
+
+     label06:
+        exitmonitor r0;
+
+     label07:
+        goto label10;
+
+     label08:
+        $r7 := @caughtexception;
+
+        exitmonitor r0;
+
+     label09:
+        throw $r7;
+
+     label10:
+        r0.<com.mysql.cj.NativeSession: boolean isClosed> = 1;
+
+        specialinvoke r0.<com.mysql.cj.CoreSession: void forceClose()>();
+
+        return;
+
+        catch java.lang.Throwable from label01 to label02 with label03;
+        catch java.lang.Throwable from label05 to label07 with label08;
+        catch java.lang.Throwable from label08 to label09 with label08;
+    }
+
+    public void enableMultiQueries()
+    {
+        com.mysql.cj.protocol.a.NativeProtocol $r2;
+        com.mysql.cj.protocol.ServerSession $r7;
+        com.mysql.cj.protocol.a.NativePacketPayload $r5, $r6;
+        com.mysql.cj.protocol.a.NativeServerSession $r8;
+        com.mysql.cj.protocol.Protocol $r1, $r3;
+        com.mysql.cj.NativeSession r0;
+        com.mysql.cj.protocol.a.NativeMessageBuilder $r4;
+
+        r0 := @this: com.mysql.cj.NativeSession;
+
+        $r3 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.protocol.Protocol protocol>;
+
+        $r4 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.protocol.a.NativeMessageBuilder commandBuilder>;
+
+        $r1 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.protocol.Protocol protocol>;
+
+        $r2 = (com.mysql.cj.protocol.a.NativeProtocol) $r1;
+
+        $r5 = virtualinvoke $r2.<com.mysql.cj.protocol.a.NativeProtocol: com.mysql.cj.protocol.a.NativePacketPayload getSharedSendPacket()>();
+
+        $r6 = virtualinvoke $r4.<com.mysql.cj.protocol.a.NativeMessageBuilder: com.mysql.cj.protocol.a.NativePacketPayload buildComSetOption(com.mysql.cj.protocol.a.NativePacketPayload,int)>($r5, 0);
+
+        interfaceinvoke $r3.<com.mysql.cj.protocol.Protocol: com.mysql.cj.protocol.Message sendCommand(com.mysql.cj.protocol.Message,boolean,int)>($r6, 0, 0);
+
+        $r7 = virtualinvoke r0.<com.mysql.cj.NativeSession: com.mysql.cj.protocol.ServerSession getServerSession()>();
+
+        $r8 = (com.mysql.cj.protocol.a.NativeServerSession) $r7;
+
+        virtualinvoke $r8.<com.mysql.cj.protocol.a.NativeServerSession: void preserveOldTransactionState()>();
+
+        return;
+    }
+
+    public void disableMultiQueries()
+    {
+        com.mysql.cj.protocol.a.NativeProtocol $r2;
+        com.mysql.cj.protocol.ServerSession $r7;
+        com.mysql.cj.protocol.a.NativePacketPayload $r5, $r6;
+        com.mysql.cj.protocol.a.NativeServerSession $r8;
+        com.mysql.cj.protocol.Protocol $r1, $r3;
+        com.mysql.cj.NativeSession r0;
+        com.mysql.cj.protocol.a.NativeMessageBuilder $r4;
+
+        r0 := @this: com.mysql.cj.NativeSession;
+
+        $r3 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.protocol.Protocol protocol>;
+
+        $r4 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.protocol.a.NativeMessageBuilder commandBuilder>;
+
+        $r1 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.protocol.Protocol protocol>;
+
+        $r2 = (com.mysql.cj.protocol.a.NativeProtocol) $r1;
+
+        $r5 = virtualinvoke $r2.<com.mysql.cj.protocol.a.NativeProtocol: com.mysql.cj.protocol.a.NativePacketPayload getSharedSendPacket()>();
+
+        $r6 = virtualinvoke $r4.<com.mysql.cj.protocol.a.NativeMessageBuilder: com.mysql.cj.protocol.a.NativePacketPayload buildComSetOption(com.mysql.cj.protocol.a.NativePacketPayload,int)>($r5, 1);
+
+        interfaceinvoke $r3.<com.mysql.cj.protocol.Protocol: com.mysql.cj.protocol.Message sendCommand(com.mysql.cj.protocol.Message,boolean,int)>($r6, 0, 0);
+
+        $r7 = virtualinvoke r0.<com.mysql.cj.NativeSession: com.mysql.cj.protocol.ServerSession getServerSession()>();
+
+        $r8 = (com.mysql.cj.protocol.a.NativeServerSession) $r7;
+
+        virtualinvoke $r8.<com.mysql.cj.protocol.a.NativeServerSession: void preserveOldTransactionState()>();
+
+        return;
+    }
+
+    public boolean isSetNeededForAutoCommitMode(boolean)
+    {
+        com.mysql.cj.protocol.Protocol $r1;
+        com.mysql.cj.protocol.ServerSession $r2;
+        com.mysql.cj.NativeSession r0;
+        com.mysql.cj.protocol.a.NativeServerSession $r3;
+        boolean z0, $z1;
+
+        r0 := @this: com.mysql.cj.NativeSession;
+
+        z0 := @parameter0: boolean;
+
+        $r1 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.protocol.Protocol protocol>;
+
+        $r2 = interfaceinvoke $r1.<com.mysql.cj.protocol.Protocol: com.mysql.cj.protocol.ServerSession getServerSession()>();
+
+        $r3 = (com.mysql.cj.protocol.a.NativeServerSession) $r2;
+
+        $z1 = virtualinvoke $r3.<com.mysql.cj.protocol.a.NativeServerSession: boolean isSetNeededForAutoCommitMode(boolean,boolean)>(z0, 0);
+
+        return $z1;
+    }
+
+    public int getSessionMaxRows()
+    {
+        int $i0;
+        com.mysql.cj.NativeSession r0;
+
+        r0 := @this: com.mysql.cj.NativeSession;
+
+        $i0 = r0.<com.mysql.cj.NativeSession: int sessionMaxRows>;
+
+        return $i0;
+    }
+
+    public void setSessionMaxRows(int)
+    {
+        int i0;
+        com.mysql.cj.NativeSession r0;
+
+        r0 := @this: com.mysql.cj.NativeSession;
+
+        i0 := @parameter0: int;
+
+        r0.<com.mysql.cj.NativeSession: int sessionMaxRows> = i0;
+
+        return;
+    }
+
+    public void setQueryInterceptors(java.util.List)
+    {
+        com.mysql.cj.protocol.a.NativeProtocol $r3;
+        com.mysql.cj.protocol.Protocol $r1;
+        java.util.List r2;
+        com.mysql.cj.NativeSession r0;
+
+        r0 := @this: com.mysql.cj.NativeSession;
+
+        r2 := @parameter0: java.util.List;
+
+        $r1 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.protocol.Protocol protocol>;
+
+        $r3 = (com.mysql.cj.protocol.a.NativeProtocol) $r1;
+
+        virtualinvoke $r3.<com.mysql.cj.protocol.a.NativeProtocol: void setQueryInterceptors(java.util.List)>(r2);
+
+        return;
+    }
+
+    public boolean isServerLocal(com.mysql.cj.Session)
+    {
+        com.mysql.cj.protocol.Protocol $r1;
+        com.mysql.cj.protocol.SocketFactory r3;
+        com.mysql.cj.protocol.SocketConnection $r2;
+        com.mysql.cj.NativeSession r0;
+        com.mysql.cj.Session r4;
+        boolean $z0;
+
+        r0 := @this: com.mysql.cj.NativeSession;
+
+        r4 := @parameter0: com.mysql.cj.Session;
+
+        $r1 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.protocol.Protocol protocol>;
+
+        $r2 = interfaceinvoke $r1.<com.mysql.cj.protocol.Protocol: com.mysql.cj.protocol.SocketConnection getSocketConnection()>();
+
+        r3 = interfaceinvoke $r2.<com.mysql.cj.protocol.SocketConnection: com.mysql.cj.protocol.SocketFactory getSocketFactory()>();
+
+        $z0 = interfaceinvoke r3.<com.mysql.cj.protocol.SocketFactory: boolean isLocallyConnected(com.mysql.cj.Session)>(r4);
+
+        return $z0;
+    }
+
+    public void shutdownServer()
+    {
+        com.mysql.cj.protocol.a.NativePacketPayload $r3, $r4, $r7, $r8;
+        com.mysql.cj.protocol.Protocol $r1, $r5;
+        com.mysql.cj.NativeSession r0;
+        com.mysql.cj.protocol.a.NativeMessageBuilder $r2, $r6;
+        boolean $z0;
+
+        r0 := @this: com.mysql.cj.NativeSession;
+
+        $z0 = virtualinvoke r0.<com.mysql.cj.NativeSession: boolean versionMeetsMinimum(int,int,int)>(5, 7, 9);
+
+        if $z0 == false goto label1;
+
+        $r5 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.protocol.Protocol protocol>;
+
+        $r6 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.protocol.a.NativeMessageBuilder commandBuilder>;
+
+        $r7 = virtualinvoke r0.<com.mysql.cj.NativeSession: com.mysql.cj.protocol.a.NativePacketPayload getSharedSendPacket()>();
+
+        $r8 = virtualinvoke $r6.<com.mysql.cj.protocol.a.NativeMessageBuilder: com.mysql.cj.protocol.a.NativePacketPayload buildComQuery(com.mysql.cj.protocol.a.NativePacketPayload,java.lang.String)>($r7, "SHUTDOWN");
+
+        interfaceinvoke $r5.<com.mysql.cj.protocol.Protocol: com.mysql.cj.protocol.Message sendCommand(com.mysql.cj.protocol.Message,boolean,int)>($r8, 0, 0);
+
+        goto label2;
+
+     label1:
+        $r1 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.protocol.Protocol protocol>;
+
+        $r2 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.protocol.a.NativeMessageBuilder commandBuilder>;
+
+        $r3 = virtualinvoke r0.<com.mysql.cj.NativeSession: com.mysql.cj.protocol.a.NativePacketPayload getSharedSendPacket()>();
+
+        $r4 = virtualinvoke $r2.<com.mysql.cj.protocol.a.NativeMessageBuilder: com.mysql.cj.protocol.a.NativePacketPayload buildComShutdown(com.mysql.cj.protocol.a.NativePacketPayload)>($r3);
+
+        interfaceinvoke $r1.<com.mysql.cj.protocol.Protocol: com.mysql.cj.protocol.Message sendCommand(com.mysql.cj.protocol.Message,boolean,int)>($r4, 0, 0);
+
+     label2:
+        return;
+    }
+
+    public void setSocketTimeout(int)
+    {
+        com.mysql.cj.protocol.a.NativeProtocol $r6;
+        com.mysql.cj.conf.PropertySet $r2;
+        java.lang.Integer $r3;
+        com.mysql.cj.protocol.Protocol $r5;
+        int i0;
+        com.mysql.cj.NativeSession r0;
+        com.mysql.cj.conf.RuntimeProperty $r4;
+        com.mysql.cj.conf.PropertyKey $r1;
+
+        r0 := @this: com.mysql.cj.NativeSession;
+
+        i0 := @parameter0: int;
+
+        $r2 = virtualinvoke r0.<com.mysql.cj.NativeSession: com.mysql.cj.conf.PropertySet getPropertySet()>();
+
+        $r1 = <com.mysql.cj.conf.PropertyKey: com.mysql.cj.conf.PropertyKey socketTimeout>;
+
+        $r4 = interfaceinvoke $r2.<com.mysql.cj.conf.PropertySet: com.mysql.cj.conf.RuntimeProperty getProperty(com.mysql.cj.conf.PropertyKey)>($r1);
+
+        $r3 = staticinvoke <java.lang.Integer: java.lang.Integer valueOf(int)>(i0);
+
+        interfaceinvoke $r4.<com.mysql.cj.conf.RuntimeProperty: void setValue(java.lang.Object)>($r3);
+
+        $r5 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.protocol.Protocol protocol>;
+
+        $r6 = (com.mysql.cj.protocol.a.NativeProtocol) $r5;
+
+        virtualinvoke $r6.<com.mysql.cj.protocol.a.NativeProtocol: void setSocketTimeout(int)>(i0);
+
+        return;
+    }
+
+    public int getSocketTimeout()
+    {
+        com.mysql.cj.conf.PropertySet $r2;
+        int $i0;
+        java.lang.Object $r4;
+        com.mysql.cj.NativeSession r0;
+        com.mysql.cj.conf.RuntimeProperty r3;
+        java.lang.Integer $r5;
+        com.mysql.cj.conf.PropertyKey $r1;
+
+        r0 := @this: com.mysql.cj.NativeSession;
+
+        $r2 = virtualinvoke r0.<com.mysql.cj.NativeSession: com.mysql.cj.conf.PropertySet getPropertySet()>();
+
+        $r1 = <com.mysql.cj.conf.PropertyKey: com.mysql.cj.conf.PropertyKey socketTimeout>;
+
+        r3 = interfaceinvoke $r2.<com.mysql.cj.conf.PropertySet: com.mysql.cj.conf.RuntimeProperty getProperty(com.mysql.cj.conf.PropertyKey)>($r1);
+
+        $r4 = interfaceinvoke r3.<com.mysql.cj.conf.RuntimeProperty: java.lang.Object getValue()>();
+
+        $r5 = (java.lang.Integer) $r4;
+
+        $i0 = virtualinvoke $r5.<java.lang.Integer: int intValue()>();
+
+        return $i0;
+    }
+
+    public com.mysql.cj.protocol.a.NativePacketPayload getSharedSendPacket()
+    {
+        com.mysql.cj.protocol.a.NativeProtocol $r2;
+        com.mysql.cj.protocol.Protocol $r1;
+        com.mysql.cj.protocol.a.NativePacketPayload $r3;
+        com.mysql.cj.NativeSession r0;
+
+        r0 := @this: com.mysql.cj.NativeSession;
+
+        $r1 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.protocol.Protocol protocol>;
+
+        $r2 = (com.mysql.cj.protocol.a.NativeProtocol) $r1;
+
+        $r3 = virtualinvoke $r2.<com.mysql.cj.protocol.a.NativeProtocol: com.mysql.cj.protocol.a.NativePacketPayload getSharedSendPacket()>();
+
+        return $r3;
+    }
+
+    public void dumpPacketRingBuffer()
+    {
+        com.mysql.cj.protocol.a.NativeProtocol $r2;
+        com.mysql.cj.protocol.Protocol $r1;
+        com.mysql.cj.NativeSession r0;
+
+        r0 := @this: com.mysql.cj.NativeSession;
+
+        $r1 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.protocol.Protocol protocol>;
+
+        $r2 = (com.mysql.cj.protocol.a.NativeProtocol) $r1;
+
+        virtualinvoke $r2.<com.mysql.cj.protocol.a.NativeProtocol: void dumpPacketRingBuffer()>();
+
+        return;
+    }
+
+    public com.mysql.cj.protocol.Resultset invokeQueryInterceptorsPre(java.util.function.Supplier, com.mysql.cj.Query, boolean)
+    {
+        com.mysql.cj.protocol.a.NativeProtocol $r4;
+        com.mysql.cj.protocol.Resultset $r5;
+        com.mysql.cj.protocol.Protocol $r1;
+        com.mysql.cj.Query r3;
+        com.mysql.cj.NativeSession r0;
+        java.util.function.Supplier r2;
+        boolean z0;
+
+        r0 := @this: com.mysql.cj.NativeSession;
+
+        r2 := @parameter0: java.util.function.Supplier;
+
+        r3 := @parameter1: com.mysql.cj.Query;
+
+        z0 := @parameter2: boolean;
+
+        $r1 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.protocol.Protocol protocol>;
+
+        $r4 = (com.mysql.cj.protocol.a.NativeProtocol) $r1;
+
+        $r5 = virtualinvoke $r4.<com.mysql.cj.protocol.a.NativeProtocol: com.mysql.cj.protocol.Resultset invokeQueryInterceptorsPre(java.util.function.Supplier,com.mysql.cj.Query,boolean)>(r2, r3, z0);
+
+        return $r5;
+    }
+
+    public com.mysql.cj.protocol.Resultset invokeQueryInterceptorsPost(java.util.function.Supplier, com.mysql.cj.Query, com.mysql.cj.protocol.Resultset, boolean)
+    {
+        com.mysql.cj.protocol.Resultset r4, $r6;
+        com.mysql.cj.protocol.a.NativeProtocol $r5;
+        com.mysql.cj.Query r3;
+        java.util.function.Supplier r2;
+        com.mysql.cj.protocol.Protocol $r1;
+        com.mysql.cj.NativeSession r0;
+        boolean z0;
+
+        r0 := @this: com.mysql.cj.NativeSession;
+
+        r2 := @parameter0: java.util.function.Supplier;
+
+        r3 := @parameter1: com.mysql.cj.Query;
+
+        r4 := @parameter2: com.mysql.cj.protocol.Resultset;
+
+        z0 := @parameter3: boolean;
+
+        $r1 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.protocol.Protocol protocol>;
+
+        $r5 = (com.mysql.cj.protocol.a.NativeProtocol) $r1;
+
+        $r6 = virtualinvoke $r5.<com.mysql.cj.protocol.a.NativeProtocol: com.mysql.cj.protocol.Resultset invokeQueryInterceptorsPost(java.util.function.Supplier,com.mysql.cj.Query,com.mysql.cj.protocol.Resultset,boolean)>(r2, r3, r4, z0);
+
+        return $r6;
+    }
+
+    public boolean shouldIntercept()
+    {
+        com.mysql.cj.protocol.a.NativeProtocol $r2;
+        com.mysql.cj.protocol.Protocol $r1;
+        java.util.List $r3;
+        com.mysql.cj.NativeSession r0;
+        boolean $z0;
+
+        r0 := @this: com.mysql.cj.NativeSession;
+
+        $r1 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.protocol.Protocol protocol>;
+
+        $r2 = (com.mysql.cj.protocol.a.NativeProtocol) $r1;
+
+        $r3 = virtualinvoke $r2.<com.mysql.cj.protocol.a.NativeProtocol: java.util.List getQueryInterceptors()>();
+
+        if $r3 == null goto label1;
+
+        $z0 = 1;
+
+        goto label2;
+
+     label1:
+        $z0 = 0;
+
+     label2:
+        return $z0;
+    }
+
+    public long getCurrentTimeNanosOrMillis()
+    {
+        com.mysql.cj.protocol.a.NativeProtocol $r2;
+        com.mysql.cj.protocol.Protocol $r1;
+        long $l0;
+        com.mysql.cj.NativeSession r0;
+
+        r0 := @this: com.mysql.cj.NativeSession;
+
+        $r1 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.protocol.Protocol protocol>;
+
+        $r2 = (com.mysql.cj.protocol.a.NativeProtocol) $r1;
+
+        $l0 = virtualinvoke $r2.<com.mysql.cj.protocol.a.NativeProtocol: long getCurrentTimeNanosOrMillis()>();
+
+        return $l0;
+    }
+
+    public long getSlowQueryThreshold()
+    {
+        com.mysql.cj.protocol.a.NativeProtocol $r2;
+        com.mysql.cj.protocol.Protocol $r1;
+        long $l0;
+        com.mysql.cj.NativeSession r0;
+
+        r0 := @this: com.mysql.cj.NativeSession;
+
+        $r1 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.protocol.Protocol protocol>;
+
+        $r2 = (com.mysql.cj.protocol.a.NativeProtocol) $r1;
+
+        $l0 = virtualinvoke $r2.<com.mysql.cj.protocol.a.NativeProtocol: long getSlowQueryThreshold()>();
+
+        return $l0;
+    }
+
+    public boolean hadWarnings()
+    {
+        com.mysql.cj.protocol.a.NativeProtocol $r2;
+        com.mysql.cj.protocol.Protocol $r1;
+        com.mysql.cj.NativeSession r0;
+        boolean $z0;
+
+        r0 := @this: com.mysql.cj.NativeSession;
+
+        $r1 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.protocol.Protocol protocol>;
+
+        $r2 = (com.mysql.cj.protocol.a.NativeProtocol) $r1;
+
+        $z0 = virtualinvoke $r2.<com.mysql.cj.protocol.a.NativeProtocol: boolean hadWarnings()>();
+
+        return $z0;
+    }
+
+    public void clearInputStream()
+    {
+        com.mysql.cj.protocol.a.NativeProtocol $r2;
+        com.mysql.cj.protocol.Protocol $r1;
+        com.mysql.cj.NativeSession r0;
+
+        r0 := @this: com.mysql.cj.NativeSession;
+
+        $r1 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.protocol.Protocol protocol>;
+
+        $r2 = (com.mysql.cj.protocol.a.NativeProtocol) $r1;
+
+        virtualinvoke $r2.<com.mysql.cj.protocol.a.NativeProtocol: void clearInputStream()>();
+
+        return;
+    }
+
+    public com.mysql.cj.protocol.NetworkResources getNetworkResources()
+    {
+        com.mysql.cj.protocol.Protocol $r1;
+        com.mysql.cj.protocol.NetworkResources $r3;
+        com.mysql.cj.protocol.SocketConnection $r2;
+        com.mysql.cj.NativeSession r0;
+
+        r0 := @this: com.mysql.cj.NativeSession;
+
+        $r1 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.protocol.Protocol protocol>;
+
+        $r2 = interfaceinvoke $r1.<com.mysql.cj.protocol.Protocol: com.mysql.cj.protocol.SocketConnection getSocketConnection()>();
+
+        $r3 = interfaceinvoke $r2.<com.mysql.cj.protocol.SocketConnection: com.mysql.cj.protocol.NetworkResources getNetworkResources()>();
+
+        return $r3;
+    }
+
+    public boolean isSSLEstablished()
+    {
+        com.mysql.cj.protocol.Protocol $r1;
+        com.mysql.cj.protocol.SocketConnection $r2;
+        com.mysql.cj.NativeSession r0;
+        boolean $z0;
+
+        r0 := @this: com.mysql.cj.NativeSession;
+
+        $r1 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.protocol.Protocol protocol>;
+
+        $r2 = interfaceinvoke $r1.<com.mysql.cj.protocol.Protocol: com.mysql.cj.protocol.SocketConnection getSocketConnection()>();
+
+        $z0 = interfaceinvoke $r2.<com.mysql.cj.protocol.SocketConnection: boolean isSSLEstablished()>();
+
+        return $z0;
+    }
+
+    public int getCommandCount()
+    {
+        com.mysql.cj.protocol.a.NativeProtocol $r2;
+        com.mysql.cj.protocol.Protocol $r1;
+        int $i0;
+        com.mysql.cj.NativeSession r0;
+
+        r0 := @this: com.mysql.cj.NativeSession;
+
+        $r1 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.protocol.Protocol protocol>;
+
+        $r2 = (com.mysql.cj.protocol.a.NativeProtocol) $r1;
+
+        $i0 = virtualinvoke $r2.<com.mysql.cj.protocol.a.NativeProtocol: int getCommandCount()>();
+
+        return $i0;
+    }
+
+    public java.net.SocketAddress getRemoteSocketAddress()
+    {
+        com.mysql.cj.protocol.Protocol $r1;
+        com.mysql.cj.exceptions.CJCommunicationsException $r6;
+        java.net.Socket $r3;
+        java.net.SocketAddress $r4;
+        com.mysql.cj.protocol.SocketConnection $r2;
+        java.io.IOException $r5;
+        com.mysql.cj.NativeSession r0;
+
+        r0 := @this: com.mysql.cj.NativeSession;
+
+     label1:
+        $r1 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.protocol.Protocol protocol>;
+
+        $r2 = interfaceinvoke $r1.<com.mysql.cj.protocol.Protocol: com.mysql.cj.protocol.SocketConnection getSocketConnection()>();
+
+        $r3 = interfaceinvoke $r2.<com.mysql.cj.protocol.SocketConnection: java.net.Socket getMysqlSocket()>();
+
+        $r4 = virtualinvoke $r3.<java.net.Socket: java.net.SocketAddress getRemoteSocketAddress()>();
+
+     label2:
+        return $r4;
+
+     label3:
+        $r5 := @caughtexception;
+
+        $r6 = new com.mysql.cj.exceptions.CJCommunicationsException;
+
+        specialinvoke $r6.<com.mysql.cj.exceptions.CJCommunicationsException: void <init>(java.lang.Throwable)>($r5);
+
+        throw $r6;
+
+        catch java.io.IOException from label1 to label2 with label3;
+    }
+
+    public java.io.InputStream getLocalInfileInputStream()
+    {
+        com.mysql.cj.protocol.Protocol $r1;
+        com.mysql.cj.NativeSession r0;
+        java.io.InputStream $r2;
+
+        r0 := @this: com.mysql.cj.NativeSession;
+
+        $r1 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.protocol.Protocol protocol>;
+
+        $r2 = interfaceinvoke $r1.<com.mysql.cj.protocol.Protocol: java.io.InputStream getLocalInfileInputStream()>();
+
+        return $r2;
+    }
+
+    public void setLocalInfileInputStream(java.io.InputStream)
+    {
+        com.mysql.cj.protocol.Protocol $r2;
+        com.mysql.cj.NativeSession r0;
+        java.io.InputStream r1;
+
+        r0 := @this: com.mysql.cj.NativeSession;
+
+        r1 := @parameter0: java.io.InputStream;
+
+        $r2 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.protocol.Protocol protocol>;
+
+        interfaceinvoke $r2.<com.mysql.cj.protocol.Protocol: void setLocalInfileInputStream(java.io.InputStream)>(r1);
+
+        return;
+    }
+
+    private void createConfigCacheIfNeeded(java.lang.Object)
+    {
+        com.mysql.cj.exceptions.CJException $r26, $r36;
+        com.mysql.cj.exceptions.ExceptionInterceptorChain $r15;
+        com.mysql.cj.CacheAdapterFactory r8;
+        com.mysql.cj.conf.RuntimeProperty $r5, $r21, $r31;
+        java.lang.Exception $r17;
+        com.mysql.cj.exceptions.ExceptionInterceptor $r13, $r14, $r24, $r34;
+        com.mysql.cj.NativeSession r1;
+        java.lang.Throwable $r16;
+        java.lang.Object[] $r18, $r28;
+        com.mysql.cj.CacheAdapter $r2, $r11;
+        com.mysql.cj.NativeSession$1 $r12;
+        java.lang.String $r6, $r10, $r25, $r35;
+        com.mysql.cj.conf.PropertySet $r4, $r20, $r30;
+        com.mysql.cj.conf.HostInfo $r9;
+        java.lang.Object r0, $r7, $r22, $r32;
+        java.lang.ClassNotFoundException $r27;
+        java.lang.Class r37;
+        com.mysql.cj.conf.PropertyKey $r3, $r19, $r23, $r29, $r33;
+
+        r1 := @this: com.mysql.cj.NativeSession;
+
+        r0 := @parameter0: java.lang.Object;
+
+        entermonitor r0;
+
+     label01:
+        $r2 = r1.<com.mysql.cj.NativeSession: com.mysql.cj.CacheAdapter serverConfigCache>;
+
+        if $r2 == null goto label03;
+
+        exitmonitor r0;
+
+     label02:
+        return;
+
+     label03:
+        $r4 = virtualinvoke r1.<com.mysql.cj.NativeSession: com.mysql.cj.conf.PropertySet getPropertySet()>();
+
+        $r3 = <com.mysql.cj.conf.PropertyKey: com.mysql.cj.conf.PropertyKey serverConfigCacheFactory>;
+
+        $r5 = interfaceinvoke $r4.<com.mysql.cj.conf.PropertySet: com.mysql.cj.conf.RuntimeProperty getStringProperty(com.mysql.cj.conf.PropertyKey)>($r3);
+
+        $r6 = interfaceinvoke $r5.<com.mysql.cj.conf.RuntimeProperty: java.lang.String getStringValue()>();
+
+        r37 = staticinvoke <java.lang.Class: java.lang.Class forName(java.lang.String)>($r6);
+
+        $r7 = virtualinvoke r37.<java.lang.Class: java.lang.Object newInstance()>();
+
+        r8 = (com.mysql.cj.CacheAdapterFactory) $r7;
+
+        $r9 = r1.<com.mysql.cj.NativeSession: com.mysql.cj.conf.HostInfo hostInfo>;
+
+        $r10 = virtualinvoke $r9.<com.mysql.cj.conf.HostInfo: java.lang.String getDatabaseUrl()>();
+
+        $r11 = interfaceinvoke r8.<com.mysql.cj.CacheAdapterFactory: com.mysql.cj.CacheAdapter getInstance(java.lang.Object,java.lang.String,int,int)>(r0, $r10, 2147483647, 2147483647);
+
+        r1.<com.mysql.cj.NativeSession: com.mysql.cj.CacheAdapter serverConfigCache> = $r11;
+
+        $r12 = new com.mysql.cj.NativeSession$1;
+
+        specialinvoke $r12.<com.mysql.cj.NativeSession$1: void <init>(com.mysql.cj.NativeSession)>(r1);
+
+        $r13 = r1.<com.mysql.cj.NativeSession: com.mysql.cj.exceptions.ExceptionInterceptor exceptionInterceptor>;
+
+        if $r13 != null goto label04;
+
+        r1.<com.mysql.cj.NativeSession: com.mysql.cj.exceptions.ExceptionInterceptor exceptionInterceptor> = $r12;
+
+        goto label05;
+
+     label04:
+        $r14 = r1.<com.mysql.cj.NativeSession: com.mysql.cj.exceptions.ExceptionInterceptor exceptionInterceptor>;
+
+        $r15 = (com.mysql.cj.exceptions.ExceptionInterceptorChain) $r14;
+
+        virtualinvoke $r15.<com.mysql.cj.exceptions.ExceptionInterceptorChain: void addRingZero(com.mysql.cj.exceptions.ExceptionInterceptor)>($r12);
+
+     label05:
+        goto label08;
+
+     label06:
+        $r27 := @caughtexception;
+
+        $r28 = newarray (java.lang.Object)[2];
+
+        $r30 = virtualinvoke r1.<com.mysql.cj.NativeSession: com.mysql.cj.conf.PropertySet getPropertySet()>();
+
+        $r29 = <com.mysql.cj.conf.PropertyKey: com.mysql.cj.conf.PropertyKey queryInfoCacheFactory>;
+
+        $r31 = interfaceinvoke $r30.<com.mysql.cj.conf.PropertySet: com.mysql.cj.conf.RuntimeProperty getStringProperty(com.mysql.cj.conf.PropertyKey)>($r29);
+
+        $r32 = interfaceinvoke $r31.<com.mysql.cj.conf.RuntimeProperty: java.lang.Object getValue()>();
+
+        $r28[0] = $r32;
+
+        $r33 = <com.mysql.cj.conf.PropertyKey: com.mysql.cj.conf.PropertyKey queryInfoCacheFactory>;
+
+        $r28[1] = $r33;
+
+        $r35 = staticinvoke <com.mysql.cj.Messages: java.lang.String getString(java.lang.String,java.lang.Object[])>("Connection.CantFindCacheFactory", $r28);
+
+        $r34 = virtualinvoke r1.<com.mysql.cj.NativeSession: com.mysql.cj.exceptions.ExceptionInterceptor getExceptionInterceptor()>();
+
+        $r36 = staticinvoke <com.mysql.cj.exceptions.ExceptionFactory: com.mysql.cj.exceptions.CJException createException(java.lang.String,java.lang.Throwable,com.mysql.cj.exceptions.ExceptionInterceptor)>($r35, $r27, $r34);
+
+        throw $r36;
+
+     label07:
+        $r17 := @caughtexception;
+
+        $r18 = newarray (java.lang.Object)[2];
+
+        $r20 = virtualinvoke r1.<com.mysql.cj.NativeSession: com.mysql.cj.conf.PropertySet getPropertySet()>();
+
+        $r19 = <com.mysql.cj.conf.PropertyKey: com.mysql.cj.conf.PropertyKey queryInfoCacheFactory>;
+
+        $r21 = interfaceinvoke $r20.<com.mysql.cj.conf.PropertySet: com.mysql.cj.conf.RuntimeProperty getStringProperty(com.mysql.cj.conf.PropertyKey)>($r19);
+
+        $r22 = interfaceinvoke $r21.<com.mysql.cj.conf.RuntimeProperty: java.lang.Object getValue()>();
+
+        $r18[0] = $r22;
+
+        $r23 = <com.mysql.cj.conf.PropertyKey: com.mysql.cj.conf.PropertyKey queryInfoCacheFactory>;
+
+        $r18[1] = $r23;
+
+        $r25 = staticinvoke <com.mysql.cj.Messages: java.lang.String getString(java.lang.String,java.lang.Object[])>("Connection.CantLoadCacheFactory", $r18);
+
+        $r24 = virtualinvoke r1.<com.mysql.cj.NativeSession: com.mysql.cj.exceptions.ExceptionInterceptor getExceptionInterceptor()>();
+
+        $r26 = staticinvoke <com.mysql.cj.exceptions.ExceptionFactory: com.mysql.cj.exceptions.CJException createException(java.lang.String,java.lang.Throwable,com.mysql.cj.exceptions.ExceptionInterceptor)>($r25, $r17, $r24);
+
+        throw $r26;
+
+     label08:
+        exitmonitor r0;
+
+     label09:
+        goto label12;
+
+     label10:
+        $r16 := @caughtexception;
+
+        exitmonitor r0;
+
+     label11:
+        throw $r16;
+
+     label12:
+        return;
+
+        catch java.lang.ClassNotFoundException from label03 to label05 with label06;
+        catch java.lang.InstantiationException from label03 to label05 with label07;
+        catch java.lang.IllegalAccessException from label03 to label05 with label07;
+        catch com.mysql.cj.exceptions.CJException from label03 to label05 with label07;
+        catch java.lang.Throwable from label01 to label02 with label10;
+        catch java.lang.Throwable from label03 to label09 with label10;
+        catch java.lang.Throwable from label10 to label11 with label10;
+    }
+
+    public void loadServerVariables(java.lang.Object, java.lang.String)
+    {
+        java.util.Map $r32, $r36, $r39, $r45, $r58, r84, r86;
+        com.mysql.cj.ServerVersion $r30, $r71, $r73;
+        java.io.Serializable $r90;
+        java.lang.StringBuilder $r10, $r11, $r60, $r61, $r62, r97, $r114, $r115, $r117, $r120;
+        com.mysql.cj.NativeSession r0;
+        com.mysql.cj.protocol.a.NativeMessageBuilder $r9, $r99;
+        com.mysql.cj.result.Field $r56;
+        java.io.IOException $r80;
+        com.mysql.cj.conf.RuntimeProperty $r1, $r24, $r93;
+        com.mysql.cj.protocol.a.NativeProtocol $r18, $r105;
+        com.mysql.cj.protocol.Resultset $r108, r112;
+        int $i0, $i1, $i2, $i3, $i4, i5, $i7, i8, $i10, $i11, $i13, $i15;
+        java.lang.Boolean $r3, $r26, $r95;
+        com.mysql.cj.result.StringValueFactory $r119, $r122;
+        com.mysql.cj.protocol.Resultset$Type $r17, $r107;
+        com.mysql.cj.protocol.a.NativePacketPayload $r13, $r101, $r103, r111;
+        com.mysql.cj.conf.HostInfo $r37, $r65, $r88;
+        java.lang.Object $r2, $r22, $r25, $r43, $r44, $r50, $r52, r64, $r68, $r69, $r94;
+        com.mysql.cj.protocol.ResultsetRows $r21, $r49;
+        com.mysql.cj.exceptions.CJException $r82;
+        com.mysql.cj.protocol.Protocol $r4, $r8, $r15, $r27, $r34, $r41, $r54, $r75, $r78, $r98, $r104;
+        com.mysql.cj.protocol.a.ResultsetFactory $r118, $r121;
+        com.mysql.cj.result.Row $r23, $r51;
+        com.mysql.cj.protocol.Message $r14, $r102;
+        com.mysql.cj.CacheAdapter $r38, $r66, $r87;
+        java.lang.String $r12, $r31, $r40, r53, $r57, $r67, $r74, $r81, r83, r85, $r89, $r96, $r100;
+        com.mysql.cj.protocol.ColumnDefinition $r109;
+        boolean $z0, $z1, $z2, $z3, $z4, $z5, $z6, $z7, $z8, $z9;
+        com.mysql.cj.protocol.ServerSession $r6, $r28, $r29, $r35, $r42, $r55, $r70, $r72, $r76, $r79;
+        java.util.HashMap $r113, $r116, $r123;
+        com.mysql.cj.conf.PropertySet $r20, $r48, $r91;
+        char c6;
+        com.mysql.cj.result.Field[] $r110;
+        com.mysql.cj.conf.PropertyKey $r92;
+
+        r0 := @this: com.mysql.cj.NativeSession;
+
+        r64 := @parameter0: java.lang.Object;
+
+        r83 := @parameter1: java.lang.String;
+
+        $r1 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.conf.RuntimeProperty cacheServerConfiguration>;
+
+        $r2 = interfaceinvoke $r1.<com.mysql.cj.conf.RuntimeProperty: java.lang.Object getValue()>();
+
+        $r3 = (java.lang.Boolean) $r2;
+
+        $z0 = virtualinvoke $r3.<java.lang.Boolean: boolean booleanValue()>();
+
+        if $z0 == false goto label02;
+
+        specialinvoke r0.<com.mysql.cj.NativeSession: void createConfigCacheIfNeeded(java.lang.Object)>(r64);
+
+        $r66 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.CacheAdapter serverConfigCache>;
+
+        $r65 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.conf.HostInfo hostInfo>;
+
+        $r67 = virtualinvoke $r65.<com.mysql.cj.conf.HostInfo: java.lang.String getDatabaseUrl()>();
+
+        $r68 = interfaceinvoke $r66.<com.mysql.cj.CacheAdapter: java.lang.Object get(java.lang.Object)>($r67);
+
+        r84 = (java.util.Map) $r68;
+
+        if r84 == null goto label02;
+
+        $r69 = interfaceinvoke r84.<java.util.Map: java.lang.Object get(java.lang.Object)>("server_version_string");
+
+        r85 = (java.lang.String) $r69;
+
+        if r85 == null goto label01;
+
+        $r70 = virtualinvoke r0.<com.mysql.cj.NativeSession: com.mysql.cj.protocol.ServerSession getServerSession()>();
+
+        $r71 = interfaceinvoke $r70.<com.mysql.cj.protocol.ServerSession: com.mysql.cj.ServerVersion getServerVersion()>();
+
+        if $r71 == null goto label01;
+
+        $r72 = virtualinvoke r0.<com.mysql.cj.NativeSession: com.mysql.cj.protocol.ServerSession getServerSession()>();
+
+        $r73 = interfaceinvoke $r72.<com.mysql.cj.protocol.ServerSession: com.mysql.cj.ServerVersion getServerVersion()>();
+
+        $r74 = virtualinvoke $r73.<com.mysql.cj.ServerVersion: java.lang.String toString()>();
+
+        $z8 = virtualinvoke r85.<java.lang.String: boolean equals(java.lang.Object)>($r74);
+
+        if $z8 == false goto label01;
+
+        $r75 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.protocol.Protocol protocol>;
+
+        $r76 = interfaceinvoke $r75.<com.mysql.cj.protocol.Protocol: com.mysql.cj.protocol.ServerSession getServerSession()>();
+
+        r86 = interfaceinvoke $r76.<com.mysql.cj.protocol.ServerSession: java.util.Map getServerVariables()>();
+
+        $r113 = new java.util.HashMap;
+
+        specialinvoke $r113.<java.util.HashMap: void <init>()>();
+
+        interfaceinvoke $r113.<java.util.Map: void putAll(java.util.Map)>(r84);
+
+        interfaceinvoke $r113.<java.util.Map: void putAll(java.util.Map)>(r86);
+
+        $r78 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.protocol.Protocol protocol>;
+
+        $r79 = interfaceinvoke $r78.<com.mysql.cj.protocol.Protocol: com.mysql.cj.protocol.ServerSession getServerSession()>();
+
+        interfaceinvoke $r79.<com.mysql.cj.protocol.ServerSession: void setServerVariables(java.util.Map)>($r113);
+
+        return;
+
+     label01:
+        $r87 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.CacheAdapter serverConfigCache>;
+
+        $r88 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.conf.HostInfo hostInfo>;
+
+        $r89 = virtualinvoke $r88.<com.mysql.cj.conf.HostInfo: java.lang.String getDatabaseUrl()>();
+
+        interfaceinvoke $r87.<com.mysql.cj.CacheAdapter: void invalidate(java.lang.Object)>($r89);
+
+     label02:
+        if r83 == null goto label07;
+
+        $i1 = virtualinvoke r83.<java.lang.String: int indexOf(int)>(42);
+
+        $i10 = (int) -1;
+
+        if $i1 == $i10 goto label07;
+
+        $r114 = new java.lang.StringBuilder;
+
+        $i2 = virtualinvoke r83.<java.lang.String: int length()>();
+
+        $i3 = $i2 + 10;
+
+        specialinvoke $r114.<java.lang.StringBuilder: void <init>(int)>($i3);
+
+        i5 = 0;
+
+     label03:
+        $i4 = virtualinvoke r83.<java.lang.String: int length()>();
+
+        if i5 >= $i4 goto label06;
+
+        c6 = virtualinvoke r83.<java.lang.String: char charAt(int)>(i5);
+
+        $i11 = (int) c6;
+
+        if $i11 != 42 goto label04;
+
+        $r90 = "[star]";
+
+        goto label05;
+
+     label04:
+        $r90 = staticinvoke <java.lang.Character: java.lang.Character valueOf(char)>(c6);
+
+     label05:
+        virtualinvoke $r114.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.Object)>($r90);
+
+        i5 = i5 + 1;
+
+        goto label03;
+
+     label06:
+        r83 = virtualinvoke $r114.<java.lang.StringBuilder: java.lang.String toString()>();
+
+     label07:
+        $r91 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.conf.PropertySet propertySet>;
+
+        $r92 = <com.mysql.cj.conf.PropertyKey: com.mysql.cj.conf.PropertyKey paranoid>;
+
+        $r93 = interfaceinvoke $r91.<com.mysql.cj.conf.PropertySet: com.mysql.cj.conf.RuntimeProperty getBooleanProperty(com.mysql.cj.conf.PropertyKey)>($r92);
+
+        $r94 = interfaceinvoke $r93.<com.mysql.cj.conf.RuntimeProperty: java.lang.Object getValue()>();
+
+        $r95 = (java.lang.Boolean) $r94;
+
+        $z9 = virtualinvoke $r95.<java.lang.Boolean: boolean booleanValue()>();
+
+        if $z9 != 0 goto label08;
+
+        if r83 != null goto label09;
+
+     label08:
+        $r96 = "";
+
+        goto label10;
+
+     label09:
+        $r115 = new java.lang.StringBuilder;
+
+        specialinvoke $r115.<java.lang.StringBuilder: void <init>()>();
+
+        $r60 = virtualinvoke $r115.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("/* ");
+
+        $r61 = virtualinvoke $r60.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r83);
+
+        $r62 = virtualinvoke $r61.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(" */");
+
+        $r96 = virtualinvoke $r62.<java.lang.StringBuilder: java.lang.String toString()>();
+
+     label10:
+        $r4 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.protocol.Protocol protocol>;
+
+        $r6 = interfaceinvoke $r4.<com.mysql.cj.protocol.Protocol: com.mysql.cj.protocol.ServerSession getServerSession()>();
+
+        $r116 = new java.util.HashMap;
+
+        specialinvoke $r116.<java.util.HashMap: void <init>()>();
+
+        interfaceinvoke $r6.<com.mysql.cj.protocol.ServerSession: void setServerVariables(java.util.Map)>($r116);
+
+        $z1 = virtualinvoke r0.<com.mysql.cj.NativeSession: boolean versionMeetsMinimum(int,int,int)>(5, 1, 0);
+
+        if $z1 == false goto label18;
+
+        $r117 = new java.lang.StringBuilder;
+
+        specialinvoke $r117.<java.lang.StringBuilder: void <init>(java.lang.String)>($r96);
+
+        r97 = virtualinvoke $r117.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("SELECT");
+
+        virtualinvoke r97.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("  @@session.auto_increment_increment AS auto_increment_increment");
+
+        virtualinvoke r97.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(", @@character_set_client AS character_set_client");
+
+        virtualinvoke r97.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(", @@character_set_connection AS character_set_connection");
+
+        virtualinvoke r97.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(", @@character_set_results AS character_set_results");
+
+        virtualinvoke r97.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(", @@character_set_server AS character_set_server");
+
+        virtualinvoke r97.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(", @@collation_server AS collation_server");
+
+        virtualinvoke r97.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(", @@collation_connection AS collation_connection");
+
+        virtualinvoke r97.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(", @@init_connect AS init_connect");
+
+        virtualinvoke r97.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(", @@interactive_timeout AS interactive_timeout");
+
+        $z3 = virtualinvoke r0.<com.mysql.cj.NativeSession: boolean versionMeetsMinimum(int,int,int)>(5, 5, 0);
+
+        if $z3 != 0 goto label11;
+
+        virtualinvoke r97.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(", @@language AS language");
+
+     label11:
+        virtualinvoke r97.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(", @@license AS license");
+
+        virtualinvoke r97.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(", @@lower_case_table_names AS lower_case_table_names");
+
+        virtualinvoke r97.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(", @@max_allowed_packet AS max_allowed_packet");
+
+        virtualinvoke r97.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(", @@net_write_timeout AS net_write_timeout");
+
+        virtualinvoke r97.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(", @@performance_schema AS performance_schema");
+
+        $z4 = virtualinvoke r0.<com.mysql.cj.NativeSession: boolean versionMeetsMinimum(int,int,int)>(8, 0, 3);
+
+        if $z4 != 0 goto label12;
+
+        virtualinvoke r97.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(", @@query_cache_size AS query_cache_size");
+
+        virtualinvoke r97.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(", @@query_cache_type AS query_cache_type");
+
+     label12:
+        virtualinvoke r97.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(", @@sql_mode AS sql_mode");
+
+        virtualinvoke r97.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(", @@system_time_zone AS system_time_zone");
+
+        virtualinvoke r97.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(", @@time_zone AS time_zone");
+
+        $z5 = virtualinvoke r0.<com.mysql.cj.NativeSession: boolean versionMeetsMinimum(int,int,int)>(8, 0, 3);
+
+        if $z5 != 0 goto label13;
+
+        $z6 = virtualinvoke r0.<com.mysql.cj.NativeSession: boolean versionMeetsMinimum(int,int,int)>(5, 7, 20);
+
+        if $z6 == false goto label14;
+
+        $z7 = virtualinvoke r0.<com.mysql.cj.NativeSession: boolean versionMeetsMinimum(int,int,int)>(8, 0, 0);
+
+        if $z7 != 0 goto label14;
+
+     label13:
+        virtualinvoke r97.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(", @@transaction_isolation AS transaction_isolation");
+
+        goto label15;
+
+     label14:
+        virtualinvoke r97.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(", @@tx_isolation AS transaction_isolation");
+
+     label15:
+        virtualinvoke r97.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(", @@wait_timeout AS wait_timeout");
+
+        $r98 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.protocol.Protocol protocol>;
+
+        $r99 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.protocol.a.NativeMessageBuilder commandBuilder>;
+
+        $r100 = virtualinvoke r97.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        $r101 = virtualinvoke $r99.<com.mysql.cj.protocol.a.NativeMessageBuilder: com.mysql.cj.protocol.a.NativePacketPayload buildComQuery(com.mysql.cj.protocol.a.NativePacketPayload,java.lang.String)>(null, $r100);
+
+        $r102 = interfaceinvoke $r98.<com.mysql.cj.protocol.Protocol: com.mysql.cj.protocol.Message sendCommand(com.mysql.cj.protocol.Message,boolean,int)>($r101, 0, 0);
+
+        $r103 = (com.mysql.cj.protocol.a.NativePacketPayload) $r102;
+
+        $r104 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.protocol.Protocol protocol>;
+
+        $r105 = (com.mysql.cj.protocol.a.NativeProtocol) $r104;
+
+        $r118 = new com.mysql.cj.protocol.a.ResultsetFactory;
+
+        $r107 = <com.mysql.cj.protocol.Resultset$Type: com.mysql.cj.protocol.Resultset$Type FORWARD_ONLY>;
+
+        specialinvoke $r118.<com.mysql.cj.protocol.a.ResultsetFactory: void <init>(com.mysql.cj.protocol.Resultset$Type,com.mysql.cj.protocol.Resultset$Concurrency)>($r107, null);
+
+        $i13 = (int) -1;
+
+        $r108 = virtualinvoke $r105.<com.mysql.cj.protocol.a.NativeProtocol: com.mysql.cj.protocol.Resultset readAllResults(int,boolean,com.mysql.cj.protocol.a.NativePacketPayload,boolean,com.mysql.cj.protocol.ColumnDefinition,com.mysql.cj.protocol.ProtocolEntityFactory)>($i13, 0, $r103, 0, null, $r118);
+
+        $r109 = interfaceinvoke $r108.<com.mysql.cj.protocol.Resultset: com.mysql.cj.protocol.ColumnDefinition getColumnDefinition()>();
+
+        $r110 = interfaceinvoke $r109.<com.mysql.cj.protocol.ColumnDefinition: com.mysql.cj.result.Field[] getFields()>();
+
+        $i7 = lengthof $r110;
+
+        if $i7 <= 0 goto label17;
+
+        $r119 = new com.mysql.cj.result.StringValueFactory;
+
+        $r48 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.conf.PropertySet propertySet>;
+
+        specialinvoke $r119.<com.mysql.cj.result.StringValueFactory: void <init>(com.mysql.cj.conf.PropertySet)>($r48);
+
+        $r49 = interfaceinvoke $r108.<com.mysql.cj.protocol.Resultset: com.mysql.cj.protocol.ResultsetRows getRows()>();
+
+        $r50 = interfaceinvoke $r49.<com.mysql.cj.protocol.ResultsetRows: java.lang.Object next()>();
+
+        $r51 = (com.mysql.cj.result.Row) $r50;
+
+        if $r51 == null goto label17;
+
+        i8 = 0;
+
+     label16:
+        $i0 = lengthof $r110;
+
+        if i8 >= $i0 goto label17;
+
+        $r52 = interfaceinvoke $r51.<com.mysql.cj.result.Row: java.lang.Object getValue(int,com.mysql.cj.result.ValueFactory)>(i8, $r119);
+
+        r53 = (java.lang.String) $r52;
+
+        $r54 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.protocol.Protocol protocol>;
+
+        $r55 = interfaceinvoke $r54.<com.mysql.cj.protocol.Protocol: com.mysql.cj.protocol.ServerSession getServerSession()>();
+
+        $r58 = interfaceinvoke $r55.<com.mysql.cj.protocol.ServerSession: java.util.Map getServerVariables()>();
+
+        $r56 = $r110[i8];
+
+        $r57 = virtualinvoke $r56.<com.mysql.cj.result.Field: java.lang.String getColumnLabel()>();
+
+        interfaceinvoke $r58.<java.util.Map: java.lang.Object put(java.lang.Object,java.lang.Object)>($r57, r53);
+
+        i8 = i8 + 1;
+
+        goto label16;
+
+     label17:
+        goto label20;
+
+     label18:
+        $r8 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.protocol.Protocol protocol>;
+
+        $r9 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.protocol.a.NativeMessageBuilder commandBuilder>;
+
+        $r120 = new java.lang.StringBuilder;
+
+        specialinvoke $r120.<java.lang.StringBuilder: void <init>()>();
+
+        $r10 = virtualinvoke $r120.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r96);
+
+        $r11 = virtualinvoke $r10.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("SHOW VARIABLES");
+
+        $r12 = virtualinvoke $r11.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        $r13 = virtualinvoke $r9.<com.mysql.cj.protocol.a.NativeMessageBuilder: com.mysql.cj.protocol.a.NativePacketPayload buildComQuery(com.mysql.cj.protocol.a.NativePacketPayload,java.lang.String)>(null, $r12);
+
+        $r14 = interfaceinvoke $r8.<com.mysql.cj.protocol.Protocol: com.mysql.cj.protocol.Message sendCommand(com.mysql.cj.protocol.Message,boolean,int)>($r13, 0, 0);
+
+        r111 = (com.mysql.cj.protocol.a.NativePacketPayload) $r14;
+
+        $r15 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.protocol.Protocol protocol>;
+
+        $r18 = (com.mysql.cj.protocol.a.NativeProtocol) $r15;
+
+        $r121 = new com.mysql.cj.protocol.a.ResultsetFactory;
+
+        $r17 = <com.mysql.cj.protocol.Resultset$Type: com.mysql.cj.protocol.Resultset$Type FORWARD_ONLY>;
+
+        specialinvoke $r121.<com.mysql.cj.protocol.a.ResultsetFactory: void <init>(com.mysql.cj.protocol.Resultset$Type,com.mysql.cj.protocol.Resultset$Concurrency)>($r17, null);
+
+        $i15 = (int) -1;
+
+        r112 = virtualinvoke $r18.<com.mysql.cj.protocol.a.NativeProtocol: com.mysql.cj.protocol.Resultset readAllResults(int,boolean,com.mysql.cj.protocol.a.NativePacketPayload,boolean,com.mysql.cj.protocol.ColumnDefinition,com.mysql.cj.protocol.ProtocolEntityFactory)>($i15, 0, r111, 0, null, $r121);
+
+        $r122 = new com.mysql.cj.result.StringValueFactory;
+
+        $r20 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.conf.PropertySet propertySet>;
+
+        specialinvoke $r122.<com.mysql.cj.result.StringValueFactory: void <init>(com.mysql.cj.conf.PropertySet)>($r20);
+
+     label19:
+        $r21 = interfaceinvoke r112.<com.mysql.cj.protocol.Resultset: com.mysql.cj.protocol.ResultsetRows getRows()>();
+
+        $r22 = interfaceinvoke $r21.<com.mysql.cj.protocol.ResultsetRows: java.lang.Object next()>();
+
+        $r23 = (com.mysql.cj.result.Row) $r22;
+
+        if $r23 == null goto label20;
+
+        $r41 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.protocol.Protocol protocol>;
+
+        $r42 = interfaceinvoke $r41.<com.mysql.cj.protocol.Protocol: com.mysql.cj.protocol.ServerSession getServerSession()>();
+
+        $r45 = interfaceinvoke $r42.<com.mysql.cj.protocol.ServerSession: java.util.Map getServerVariables()>();
+
+        $r44 = interfaceinvoke $r23.<com.mysql.cj.result.Row: java.lang.Object getValue(int,com.mysql.cj.result.ValueFactory)>(0, $r122);
+
+        $r43 = interfaceinvoke $r23.<com.mysql.cj.result.Row: java.lang.Object getValue(int,com.mysql.cj.result.ValueFactory)>(1, $r122);
+
+        interfaceinvoke $r45.<java.util.Map: java.lang.Object put(java.lang.Object,java.lang.Object)>($r44, $r43);
+
+        goto label19;
+
+     label20:
+        goto label22;
+
+     label21:
+        $r80 := @caughtexception;
+
+        $r81 = virtualinvoke $r80.<java.io.IOException: java.lang.String getMessage()>();
+
+        $r82 = staticinvoke <com.mysql.cj.exceptions.ExceptionFactory: com.mysql.cj.exceptions.CJException createException(java.lang.String,java.lang.Throwable)>($r81, $r80);
+
+        throw $r82;
+
+     label22:
+        $r24 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.conf.RuntimeProperty cacheServerConfiguration>;
+
+        $r25 = interfaceinvoke $r24.<com.mysql.cj.conf.RuntimeProperty: java.lang.Object getValue()>();
+
+        $r26 = (java.lang.Boolean) $r25;
+
+        $z2 = virtualinvoke $r26.<java.lang.Boolean: boolean booleanValue()>();
+
+        if $z2 == false goto label23;
+
+        $r27 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.protocol.Protocol protocol>;
+
+        $r28 = interfaceinvoke $r27.<com.mysql.cj.protocol.Protocol: com.mysql.cj.protocol.ServerSession getServerSession()>();
+
+        $r32 = interfaceinvoke $r28.<com.mysql.cj.protocol.ServerSession: java.util.Map getServerVariables()>();
+
+        $r29 = virtualinvoke r0.<com.mysql.cj.NativeSession: com.mysql.cj.protocol.ServerSession getServerSession()>();
+
+        $r30 = interfaceinvoke $r29.<com.mysql.cj.protocol.ServerSession: com.mysql.cj.ServerVersion getServerVersion()>();
+
+        $r31 = virtualinvoke $r30.<com.mysql.cj.ServerVersion: java.lang.String toString()>();
+
+        interfaceinvoke $r32.<java.util.Map: java.lang.Object put(java.lang.Object,java.lang.Object)>("server_version_string", $r31);
+
+        $r123 = new java.util.HashMap;
+
+        specialinvoke $r123.<java.util.HashMap: void <init>()>();
+
+        $r34 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.protocol.Protocol protocol>;
+
+        $r35 = interfaceinvoke $r34.<com.mysql.cj.protocol.Protocol: com.mysql.cj.protocol.ServerSession getServerSession()>();
+
+        $r36 = interfaceinvoke $r35.<com.mysql.cj.protocol.ServerSession: java.util.Map getServerVariables()>();
+
+        interfaceinvoke $r123.<java.util.Map: void putAll(java.util.Map)>($r36);
+
+        $r38 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.CacheAdapter serverConfigCache>;
+
+        $r37 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.conf.HostInfo hostInfo>;
+
+        $r40 = virtualinvoke $r37.<com.mysql.cj.conf.HostInfo: java.lang.String getDatabaseUrl()>();
+
+        $r39 = staticinvoke <java.util.Collections: java.util.Map unmodifiableMap(java.util.Map)>($r123);
+
+        interfaceinvoke $r38.<com.mysql.cj.CacheAdapter: void put(java.lang.Object,java.lang.Object)>($r40, $r39);
+
+     label23:
+        return;
+
+        catch java.io.IOException from label02 to label20 with label21;
+    }
+
+    public void setSessionVariables()
+    {
+        java.util.ArrayList $r6;
+        com.mysql.cj.protocol.Protocol $r10;
+        int $i0;
+        java.lang.String r5, $r12, r15, r19, r20;
+        com.mysql.cj.conf.RuntimeProperty $r3;
+        boolean $z0, $z1, $z2, $z3;
+        com.mysql.cj.conf.PropertySet $r2;
+        com.mysql.cj.protocol.a.NativePacketPayload $r13;
+        java.util.Iterator r9, r18;
+        java.util.List $r7, $r17;
+        java.lang.Object $r4, $r14, $r16;
+        java.lang.StringBuilder $r8;
+        com.mysql.cj.NativeSession r0;
+        com.mysql.cj.protocol.a.NativeMessageBuilder $r11;
+        com.mysql.cj.conf.PropertyKey $r1;
+
+        r0 := @this: com.mysql.cj.NativeSession;
+
+        $r2 = virtualinvoke r0.<com.mysql.cj.NativeSession: com.mysql.cj.conf.PropertySet getPropertySet()>();
+
+        $r1 = <com.mysql.cj.conf.PropertyKey: com.mysql.cj.conf.PropertyKey sessionVariables>;
+
+        $r3 = interfaceinvoke $r2.<com.mysql.cj.conf.PropertySet: com.mysql.cj.conf.RuntimeProperty getStringProperty(com.mysql.cj.conf.PropertyKey)>($r1);
+
+        $r4 = interfaceinvoke $r3.<com.mysql.cj.conf.RuntimeProperty: java.lang.Object getValue()>();
+
+        r5 = (java.lang.String) $r4;
+
+        if r5 == null goto label7;
+
+        $r6 = new java.util.ArrayList;
+
+        specialinvoke $r6.<java.util.ArrayList: void <init>()>();
+
+        $r7 = staticinvoke <com.mysql.cj.util.StringUtils: java.util.List split(java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,boolean)>(r5, ",", "\"\'(", "\"\')", "\"\'", 1);
+
+        r18 = interfaceinvoke $r7.<java.util.List: java.util.Iterator iterator()>();
+
+     label1:
+        $z0 = interfaceinvoke r18.<java.util.Iterator: boolean hasNext()>();
+
+        if $z0 == false goto label2;
+
+        $r16 = interfaceinvoke r18.<java.util.Iterator: java.lang.Object next()>();
+
+        r19 = (java.lang.String) $r16;
+
+        $r17 = staticinvoke <com.mysql.cj.util.StringUtils: java.util.List split(java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,boolean)>(r19, ";", "\"\'(", "\"\')", "\"\'", 1);
+
+        interfaceinvoke $r6.<java.util.List: boolean addAll(java.util.Collection)>($r17);
+
+        goto label1;
+
+     label2:
+        $z1 = interfaceinvoke $r6.<java.util.List: boolean isEmpty()>();
+
+        if $z1 != 0 goto label7;
+
+        $r8 = new java.lang.StringBuilder;
+
+        specialinvoke $r8.<java.lang.StringBuilder: void <init>(java.lang.String)>("SET ");
+
+        r20 = "";
+
+        r9 = interfaceinvoke $r6.<java.util.List: java.util.Iterator iterator()>();
+
+     label3:
+        $z2 = interfaceinvoke r9.<java.util.Iterator: boolean hasNext()>();
+
+        if $z2 == false goto label6;
+
+        $r14 = interfaceinvoke r9.<java.util.Iterator: java.lang.Object next()>();
+
+        r15 = (java.lang.String) $r14;
+
+        $i0 = virtualinvoke r15.<java.lang.String: int length()>();
+
+        if $i0 <= 0 goto label5;
+
+        virtualinvoke $r8.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r20);
+
+        $z3 = virtualinvoke r15.<java.lang.String: boolean startsWith(java.lang.String)>("@");
+
+        if $z3 != 0 goto label4;
+
+        virtualinvoke $r8.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("SESSION ");
+
+     label4:
+        virtualinvoke $r8.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r15);
+
+        r20 = ",";
+
+     label5:
+        goto label3;
+
+     label6:
+        $r10 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.protocol.Protocol protocol>;
+
+        $r11 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.protocol.a.NativeMessageBuilder commandBuilder>;
+
+        $r12 = virtualinvoke $r8.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        $r13 = virtualinvoke $r11.<com.mysql.cj.protocol.a.NativeMessageBuilder: com.mysql.cj.protocol.a.NativePacketPayload buildComQuery(com.mysql.cj.protocol.a.NativePacketPayload,java.lang.String)>(null, $r12);
+
+        interfaceinvoke $r10.<com.mysql.cj.protocol.Protocol: com.mysql.cj.protocol.Message sendCommand(com.mysql.cj.protocol.Message,boolean,int)>($r13, 0, 0);
+
+     label7:
+        return;
+    }
+
+    public java.lang.String getProcessHost()
+    {
+        com.mysql.cj.exceptions.CJException $r29;
+        com.mysql.cj.protocol.Protocol $r10, $r14;
+        java.lang.Long $r3, $r7, $r26;
+        com.mysql.cj.result.LongValueFactory $r32;
+        com.mysql.cj.protocol.a.NativeProtocol $r17;
+        com.mysql.cj.protocol.Resultset r18;
+        com.mysql.cj.protocol.a.ResultsetFactory $r31;
+        com.mysql.cj.result.Row $r23;
+        com.mysql.cj.NativeSession r0;
+        com.mysql.cj.protocol.a.NativeMessageBuilder $r9;
+        java.lang.Object[] $r1, $r5;
+        com.mysql.cj.protocol.Message $r12;
+        long l0;
+        int $i2;
+        java.lang.String $r4, $r8, $r28, r30;
+        com.mysql.cj.protocol.Resultset$Type $r16;
+        com.mysql.cj.conf.PropertySet $r20;
+        com.mysql.cj.protocol.a.NativePacketPayload $r11, r13;
+        com.mysql.cj.log.Log $r2, $r6, $r24;
+        java.io.IOException $r27;
+        java.lang.Object $r22, $r25;
+        com.mysql.cj.protocol.ResultsetRows $r21;
+
+        r0 := @this: com.mysql.cj.NativeSession;
+
+     label1:
+        l0 = virtualinvoke r0.<com.mysql.cj.NativeSession: long getThreadId()>();
+
+        r30 = specialinvoke r0.<com.mysql.cj.NativeSession: java.lang.String findProcessHost(long)>(l0);
+
+        if r30 != null goto label3;
+
+        $r6 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.log.Log log>;
+
+        $r5 = newarray (java.lang.Object)[1];
+
+        $r7 = staticinvoke <java.lang.Long: java.lang.Long valueOf(long)>(l0);
+
+        $r5[0] = $r7;
+
+        $r8 = staticinvoke <java.lang.String: java.lang.String format(java.lang.String,java.lang.Object[])>("Connection id %d not found in \"SHOW PROCESSLIST\", assuming 32-bit overflow, using SELECT CONNECTION_ID() instead", $r5);
+
+        interfaceinvoke $r6.<com.mysql.cj.log.Log: void logWarn(java.lang.Object)>($r8);
+
+        $r10 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.protocol.Protocol protocol>;
+
+        $r9 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.protocol.a.NativeMessageBuilder commandBuilder>;
+
+        $r11 = virtualinvoke $r9.<com.mysql.cj.protocol.a.NativeMessageBuilder: com.mysql.cj.protocol.a.NativePacketPayload buildComQuery(com.mysql.cj.protocol.a.NativePacketPayload,java.lang.String)>(null, "SELECT CONNECTION_ID()");
+
+        $r12 = interfaceinvoke $r10.<com.mysql.cj.protocol.Protocol: com.mysql.cj.protocol.Message sendCommand(com.mysql.cj.protocol.Message,boolean,int)>($r11, 0, 0);
+
+        r13 = (com.mysql.cj.protocol.a.NativePacketPayload) $r12;
+
+        $r14 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.protocol.Protocol protocol>;
+
+        $r17 = (com.mysql.cj.protocol.a.NativeProtocol) $r14;
+
+        $r31 = new com.mysql.cj.protocol.a.ResultsetFactory;
+
+        $r16 = <com.mysql.cj.protocol.Resultset$Type: com.mysql.cj.protocol.Resultset$Type FORWARD_ONLY>;
+
+        specialinvoke $r31.<com.mysql.cj.protocol.a.ResultsetFactory: void <init>(com.mysql.cj.protocol.Resultset$Type,com.mysql.cj.protocol.Resultset$Concurrency)>($r16, null);
+
+        $i2 = (int) -1;
+
+        r18 = virtualinvoke $r17.<com.mysql.cj.protocol.a.NativeProtocol: com.mysql.cj.protocol.Resultset readAllResults(int,boolean,com.mysql.cj.protocol.a.NativePacketPayload,boolean,com.mysql.cj.protocol.ColumnDefinition,com.mysql.cj.protocol.ProtocolEntityFactory)>($i2, 0, r13, 0, null, $r31);
+
+        $r32 = new com.mysql.cj.result.LongValueFactory;
+
+        $r20 = virtualinvoke r0.<com.mysql.cj.NativeSession: com.mysql.cj.conf.PropertySet getPropertySet()>();
+
+        specialinvoke $r32.<com.mysql.cj.result.LongValueFactory: void <init>(com.mysql.cj.conf.PropertySet)>($r20);
+
+        $r21 = interfaceinvoke r18.<com.mysql.cj.protocol.Resultset: com.mysql.cj.protocol.ResultsetRows getRows()>();
+
+        $r22 = interfaceinvoke $r21.<com.mysql.cj.protocol.ResultsetRows: java.lang.Object next()>();
+
+        $r23 = (com.mysql.cj.result.Row) $r22;
+
+        if $r23 == null goto label2;
+
+        $r25 = interfaceinvoke $r23.<com.mysql.cj.result.Row: java.lang.Object getValue(int,com.mysql.cj.result.ValueFactory)>(0, $r32);
+
+        $r26 = (java.lang.Long) $r25;
+
+        l0 = virtualinvoke $r26.<java.lang.Long: long longValue()>();
+
+        r30 = specialinvoke r0.<com.mysql.cj.NativeSession: java.lang.String findProcessHost(long)>(l0);
+
+        goto label3;
+
+     label2:
+        $r24 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.log.Log log>;
+
+        interfaceinvoke $r24.<com.mysql.cj.log.Log: void logError(java.lang.Object)>("No rows returned for statement \"SELECT CONNECTION_ID()\", local connection check will most likely be incorrect");
+
+     label3:
+        if r30 != null goto label4;
+
+        $r2 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.log.Log log>;
+
+        $r1 = newarray (java.lang.Object)[1];
+
+        $r3 = staticinvoke <java.lang.Long: java.lang.Long valueOf(long)>(l0);
+
+        $r1[0] = $r3;
+
+        $r4 = staticinvoke <java.lang.String: java.lang.String format(java.lang.String,java.lang.Object[])>("Cannot find process listing for connection %d in SHOW PROCESSLIST output, unable to determine if locally connected", $r1);
+
+        interfaceinvoke $r2.<com.mysql.cj.log.Log: void logWarn(java.lang.Object)>($r4);
+
+     label4:
+        return r30;
+
+     label5:
+        $r27 := @caughtexception;
+
+        $r28 = virtualinvoke $r27.<java.io.IOException: java.lang.String getMessage()>();
+
+        $r29 = staticinvoke <com.mysql.cj.exceptions.ExceptionFactory: com.mysql.cj.exceptions.CJException createException(java.lang.String,java.lang.Throwable)>($r28, $r27);
+
+        throw $r29;
+
+        catch java.io.IOException from label1 to label4 with label5;
+    }
+
+    private java.lang.String findProcessHost(long)
+    {
+        com.mysql.cj.exceptions.CJException $r19;
+        com.mysql.cj.protocol.Protocol $r1, $r9, $r22, $r26;
+        byte $b2;
+        java.lang.Long $r5;
+        com.mysql.cj.result.LongValueFactory $r40;
+        boolean $z0, $z1, $z2;
+        com.mysql.cj.protocol.a.NativeProtocol $r27;
+        com.mysql.cj.protocol.Resultset $r30;
+        com.mysql.cj.protocol.ServerSession $r2;
+        com.mysql.cj.protocol.a.ResultsetFactory $r39;
+        com.mysql.cj.result.Row $r37;
+        java.lang.StringBuilder $r11, $r12, $r38;
+        com.mysql.cj.NativeSession r0;
+        com.mysql.cj.protocol.a.NativeMessageBuilder $r10, $r23;
+        com.mysql.cj.protocol.Message $r15, $r25;
+        long l0, l1;
+        int $i4;
+        java.lang.String r3, $r7, $r13, $r16, $r18, r20;
+        com.mysql.cj.result.StringValueFactory $r41;
+        com.mysql.cj.protocol.Resultset$Type $r29;
+        com.mysql.cj.conf.PropertySet $r32, $r34;
+        com.mysql.cj.protocol.a.NativePacketPayload $r14, $r21, $r24;
+        java.io.IOException $r17;
+        java.lang.Object $r4, $r6, $r36;
+        com.mysql.cj.protocol.ResultsetRows $r35;
+
+        r0 := @this: com.mysql.cj.NativeSession;
+
+        l1 := @parameter0: long;
+
+     label1:
+        r20 = null;
+
+        $r1 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.protocol.Protocol protocol>;
+
+        $r2 = interfaceinvoke $r1.<com.mysql.cj.protocol.Protocol: com.mysql.cj.protocol.ServerSession getServerSession()>();
+
+        r3 = interfaceinvoke $r2.<com.mysql.cj.protocol.ServerSession: java.lang.String getServerVariable(java.lang.String)>("performance_schema");
+
+        $z0 = virtualinvoke r0.<com.mysql.cj.NativeSession: boolean versionMeetsMinimum(int,int,int)>(5, 6, 0);
+
+        if $z0 == false goto label3;
+
+        if r3 == null goto label3;
+
+        $r7 = "1";
+
+        $z1 = virtualinvoke $r7.<java.lang.String: boolean contentEquals(java.lang.CharSequence)>(r3);
+
+        if $z1 != 0 goto label2;
+
+        $r16 = "ON";
+
+        $z2 = virtualinvoke $r16.<java.lang.String: boolean contentEquals(java.lang.CharSequence)>(r3);
+
+        if $z2 == false goto label3;
+
+     label2:
+        $r9 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.protocol.Protocol protocol>;
+
+        $r10 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.protocol.a.NativeMessageBuilder commandBuilder>;
+
+        $r38 = new java.lang.StringBuilder;
+
+        specialinvoke $r38.<java.lang.StringBuilder: void <init>()>();
+
+        $r11 = virtualinvoke $r38.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("select PROCESSLIST_ID, PROCESSLIST_USER, PROCESSLIST_HOST from performance_schema.threads where PROCESSLIST_ID=");
+
+        $r12 = virtualinvoke $r11.<java.lang.StringBuilder: java.lang.StringBuilder append(long)>(l1);
+
+        $r13 = virtualinvoke $r12.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        $r14 = virtualinvoke $r10.<com.mysql.cj.protocol.a.NativeMessageBuilder: com.mysql.cj.protocol.a.NativePacketPayload buildComQuery(com.mysql.cj.protocol.a.NativePacketPayload,java.lang.String)>(null, $r13);
+
+        $r15 = interfaceinvoke $r9.<com.mysql.cj.protocol.Protocol: com.mysql.cj.protocol.Message sendCommand(com.mysql.cj.protocol.Message,boolean,int)>($r14, 0, 0);
+
+        $r21 = (com.mysql.cj.protocol.a.NativePacketPayload) $r15;
+
+        goto label4;
+
+     label3:
+        $r22 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.protocol.Protocol protocol>;
+
+        $r23 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.protocol.a.NativeMessageBuilder commandBuilder>;
+
+        $r24 = virtualinvoke $r23.<com.mysql.cj.protocol.a.NativeMessageBuilder: com.mysql.cj.protocol.a.NativePacketPayload buildComQuery(com.mysql.cj.protocol.a.NativePacketPayload,java.lang.String)>(null, "SHOW PROCESSLIST");
+
+        $r25 = interfaceinvoke $r22.<com.mysql.cj.protocol.Protocol: com.mysql.cj.protocol.Message sendCommand(com.mysql.cj.protocol.Message,boolean,int)>($r24, 0, 0);
+
+        $r21 = (com.mysql.cj.protocol.a.NativePacketPayload) $r25;
+
+     label4:
+        $r26 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.protocol.Protocol protocol>;
+
+        $r27 = (com.mysql.cj.protocol.a.NativeProtocol) $r26;
+
+        $r39 = new com.mysql.cj.protocol.a.ResultsetFactory;
+
+        $r29 = <com.mysql.cj.protocol.Resultset$Type: com.mysql.cj.protocol.Resultset$Type FORWARD_ONLY>;
+
+        specialinvoke $r39.<com.mysql.cj.protocol.a.ResultsetFactory: void <init>(com.mysql.cj.protocol.Resultset$Type,com.mysql.cj.protocol.Resultset$Concurrency)>($r29, null);
+
+        $i4 = (int) -1;
+
+        $r30 = virtualinvoke $r27.<com.mysql.cj.protocol.a.NativeProtocol: com.mysql.cj.protocol.Resultset readAllResults(int,boolean,com.mysql.cj.protocol.a.NativePacketPayload,boolean,com.mysql.cj.protocol.ColumnDefinition,com.mysql.cj.protocol.ProtocolEntityFactory)>($i4, 0, $r21, 0, null, $r39);
+
+        $r40 = new com.mysql.cj.result.LongValueFactory;
+
+        $r32 = virtualinvoke r0.<com.mysql.cj.NativeSession: com.mysql.cj.conf.PropertySet getPropertySet()>();
+
+        specialinvoke $r40.<com.mysql.cj.result.LongValueFactory: void <init>(com.mysql.cj.conf.PropertySet)>($r32);
+
+        $r41 = new com.mysql.cj.result.StringValueFactory;
+
+        $r34 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.conf.PropertySet propertySet>;
+
+        specialinvoke $r41.<com.mysql.cj.result.StringValueFactory: void <init>(com.mysql.cj.conf.PropertySet)>($r34);
+
+     label5:
+        $r35 = interfaceinvoke $r30.<com.mysql.cj.protocol.Resultset: com.mysql.cj.protocol.ResultsetRows getRows()>();
+
+        $r36 = interfaceinvoke $r35.<com.mysql.cj.protocol.ResultsetRows: java.lang.Object next()>();
+
+        $r37 = (com.mysql.cj.result.Row) $r36;
+
+        if $r37 == null goto label7;
+
+        $r4 = interfaceinvoke $r37.<com.mysql.cj.result.Row: java.lang.Object getValue(int,com.mysql.cj.result.ValueFactory)>(0, $r40);
+
+        $r5 = (java.lang.Long) $r4;
+
+        l0 = virtualinvoke $r5.<java.lang.Long: long longValue()>();
+
+        $b2 = l1 cmp l0;
+
+        if $b2 != 0 goto label6;
+
+        $r6 = interfaceinvoke $r37.<com.mysql.cj.result.Row: java.lang.Object getValue(int,com.mysql.cj.result.ValueFactory)>(2, $r41);
+
+        r20 = (java.lang.String) $r6;
+
+        goto label7;
+
+     label6:
+        goto label5;
+
+     label7:
+        return r20;
+
+     label8:
+        $r17 := @caughtexception;
+
+        $r18 = virtualinvoke $r17.<java.io.IOException: java.lang.String getMessage()>();
+
+        $r19 = staticinvoke <com.mysql.cj.exceptions.ExceptionFactory: com.mysql.cj.exceptions.CJException createException(java.lang.String,java.lang.Throwable)>($r18, $r17);
+
+        throw $r19;
+
+        catch java.io.IOException from label1 to label7 with label8;
+    }
+
+    public java.lang.String queryServerVariable(java.lang.String)
+    {
+        com.mysql.cj.exceptions.CJException $r24;
+        com.mysql.cj.protocol.Message $r9;
+        com.mysql.cj.protocol.Protocol $r2, $r10;
+        int $i1;
+        java.lang.String r4, $r7, r21, $r23;
+        com.mysql.cj.result.StringValueFactory $r28;
+        com.mysql.cj.protocol.Resultset$Type $r12;
+        com.mysql.cj.protocol.a.NativeProtocol $r13;
+        com.mysql.cj.protocol.Resultset r14;
+        com.mysql.cj.conf.PropertySet $r16;
+        com.mysql.cj.protocol.a.NativePacketPayload $r8, r25;
+        java.io.IOException $r22;
+        com.mysql.cj.protocol.a.ResultsetFactory $r27;
+        com.mysql.cj.result.Row $r19;
+        java.lang.StringBuilder $r5, $r6, $r26;
+        java.lang.Object $r18, $r20;
+        com.mysql.cj.NativeSession r0;
+        com.mysql.cj.protocol.a.NativeMessageBuilder $r3;
+        com.mysql.cj.protocol.ResultsetRows $r17;
+
+        r0 := @this: com.mysql.cj.NativeSession;
+
+        r4 := @parameter0: java.lang.String;
+
+     label1:
+        $r2 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.protocol.Protocol protocol>;
+
+        $r3 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.protocol.a.NativeMessageBuilder commandBuilder>;
+
+        $r26 = new java.lang.StringBuilder;
+
+        specialinvoke $r26.<java.lang.StringBuilder: void <init>()>();
+
+        $r5 = virtualinvoke $r26.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("SELECT ");
+
+        $r6 = virtualinvoke $r5.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r4);
+
+        $r7 = virtualinvoke $r6.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        $r8 = virtualinvoke $r3.<com.mysql.cj.protocol.a.NativeMessageBuilder: com.mysql.cj.protocol.a.NativePacketPayload buildComQuery(com.mysql.cj.protocol.a.NativePacketPayload,java.lang.String)>(null, $r7);
+
+        $r9 = interfaceinvoke $r2.<com.mysql.cj.protocol.Protocol: com.mysql.cj.protocol.Message sendCommand(com.mysql.cj.protocol.Message,boolean,int)>($r8, 0, 0);
+
+        r25 = (com.mysql.cj.protocol.a.NativePacketPayload) $r9;
+
+        $r10 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.protocol.Protocol protocol>;
+
+        $r13 = (com.mysql.cj.protocol.a.NativeProtocol) $r10;
+
+        $r27 = new com.mysql.cj.protocol.a.ResultsetFactory;
+
+        $r12 = <com.mysql.cj.protocol.Resultset$Type: com.mysql.cj.protocol.Resultset$Type FORWARD_ONLY>;
+
+        specialinvoke $r27.<com.mysql.cj.protocol.a.ResultsetFactory: void <init>(com.mysql.cj.protocol.Resultset$Type,com.mysql.cj.protocol.Resultset$Concurrency)>($r12, null);
+
+        $i1 = (int) -1;
+
+        r14 = virtualinvoke $r13.<com.mysql.cj.protocol.a.NativeProtocol: com.mysql.cj.protocol.Resultset readAllResults(int,boolean,com.mysql.cj.protocol.a.NativePacketPayload,boolean,com.mysql.cj.protocol.ColumnDefinition,com.mysql.cj.protocol.ProtocolEntityFactory)>($i1, 0, r25, 0, null, $r27);
+
+        $r28 = new com.mysql.cj.result.StringValueFactory;
+
+        $r16 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.conf.PropertySet propertySet>;
+
+        specialinvoke $r28.<com.mysql.cj.result.StringValueFactory: void <init>(com.mysql.cj.conf.PropertySet)>($r16);
+
+        $r17 = interfaceinvoke r14.<com.mysql.cj.protocol.Resultset: com.mysql.cj.protocol.ResultsetRows getRows()>();
+
+        $r18 = interfaceinvoke $r17.<com.mysql.cj.protocol.ResultsetRows: java.lang.Object next()>();
+
+        $r19 = (com.mysql.cj.result.Row) $r18;
+
+        if $r19 == null goto label3;
+
+        $r20 = interfaceinvoke $r19.<com.mysql.cj.result.Row: java.lang.Object getValue(int,com.mysql.cj.result.ValueFactory)>(0, $r28);
+
+        r21 = (java.lang.String) $r20;
+
+        if r21 == null goto label3;
+
+     label2:
+        return r21;
+
+     label3:
+        return null;
+
+     label4:
+        $r22 := @caughtexception;
+
+        $r23 = virtualinvoke $r22.<java.io.IOException: java.lang.String getMessage()>();
+
+        $r24 = staticinvoke <com.mysql.cj.exceptions.ExceptionFactory: com.mysql.cj.exceptions.CJException createException(java.lang.String,java.lang.Throwable)>($r23, $r22);
+
+        throw $r24;
+
+        catch java.io.IOException from label1 to label2 with label4;
+    }
+
+    public com.mysql.cj.protocol.Resultset execSQL(com.mysql.cj.Query, java.lang.String, int, com.mysql.cj.protocol.a.NativePacketPayload, boolean, com.mysql.cj.protocol.ProtocolEntityFactory, com.mysql.cj.protocol.ColumnDefinition, boolean)
+    {
+        com.mysql.cj.exceptions.CJException $r48, $r72;
+        java.lang.Integer $r63;
+        com.mysql.cj.protocol.Protocol $r8, $r19, $r22, $r39, $r46, $r57;
+        com.mysql.cj.protocol.ProtocolEntityFactory r11;
+        java.lang.Exception $r67;
+        java.lang.StringBuilder $r65;
+        com.mysql.cj.NativeSession r0;
+        java.lang.Throwable $r32, $r42;
+        long l0, $l3, $l4, $l5, $l6, $l7, $l8, $l12;
+        java.lang.String r23, $r26, r64, $r66, $r70;
+        com.mysql.cj.protocol.ColumnDefinition r10;
+        com.mysql.cj.log.BaseMetricsHolder $r21, $r41;
+        com.mysql.cj.conf.RuntimeProperty $r1, $r5, $r13, $r16, $r24, $r29, $r33, $r36, $r43, $r51, $r54, $r61;
+        boolean $z0, $z1, z2, $z3, $z4, $z5, $z6, z7, $z8, $z9, $z10, $z11, $z12, $z13, $z14, $z15, $z16, $z17;
+        com.mysql.cj.protocol.a.NativeProtocol $r12, $r20, $r27, $r40;
+        com.mysql.cj.protocol.Resultset $r68, r69;
+        com.mysql.cj.protocol.ServerSession $r28;
+        com.mysql.cj.Query r9;
+        com.mysql.cj.exceptions.ExceptionInterceptor $r71;
+        com.mysql.cj.protocol.SocketConnection $r47, $r58;
+        int i1, i2, $i9, $i10, $i11, $i13;
+        java.lang.Boolean $r3, $r7, $r15, $r18, $r31, $r35, $r38, $r45, $r53, $r56;
+        com.mysql.cj.conf.PropertySet $r50, $r60;
+        com.mysql.cj.protocol.a.NativePacketPayload r4;
+        java.lang.Object $r2, $r6, $r14, $r17, $r25, $r30, $r34, $r37, $r44, $r52, $r55, $r62;
+        com.mysql.cj.conf.PropertyKey $r49, $r59;
+
+        r0 := @this: com.mysql.cj.NativeSession;
+
+        r9 := @parameter0: com.mysql.cj.Query;
+
+        r23 := @parameter1: java.lang.String;
+
+        i2 := @parameter2: int;
+
+        r4 := @parameter3: com.mysql.cj.protocol.a.NativePacketPayload;
+
+        z2 := @parameter4: boolean;
+
+        r11 := @parameter5: com.mysql.cj.protocol.ProtocolEntityFactory;
+
+        r10 := @parameter6: com.mysql.cj.protocol.ColumnDefinition;
+
+        z7 := @parameter7: boolean;
+
+        $r1 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.conf.RuntimeProperty gatherPerfMetrics>;
+
+        $r2 = interfaceinvoke $r1.<com.mysql.cj.conf.RuntimeProperty: java.lang.Object getValue()>();
+
+        $r3 = (java.lang.Boolean) $r2;
+
+        $z0 = virtualinvoke $r3.<java.lang.Boolean: boolean booleanValue()>();
+
+        if $z0 == false goto label01;
+
+        $l12 = staticinvoke <java.lang.System: long currentTimeMillis()>();
+
+        goto label02;
+
+     label01:
+        $l12 = 0L;
+
+     label02:
+        l0 = $l12;
+
+        if r4 == null goto label03;
+
+        $i13 = virtualinvoke r4.<com.mysql.cj.protocol.a.NativePacketPayload: int getPosition()>();
+
+        goto label04;
+
+     label03:
+        $i13 = 0;
+
+     label04:
+        i1 = $i13;
+
+        r0.<com.mysql.cj.NativeSession: long lastQueryFinishedTime> = 0L;
+
+        $r5 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.conf.RuntimeProperty autoReconnect>;
+
+        $r6 = interfaceinvoke $r5.<com.mysql.cj.conf.RuntimeProperty: java.lang.Object getValue()>();
+
+        $r7 = (java.lang.Boolean) $r6;
+
+        $z1 = virtualinvoke $r7.<java.lang.Boolean: boolean booleanValue()>();
+
+        if $z1 == false goto label09;
+
+        $r28 = virtualinvoke r0.<com.mysql.cj.NativeSession: com.mysql.cj.protocol.ServerSession getServerSession()>();
+
+        $z5 = interfaceinvoke $r28.<com.mysql.cj.protocol.ServerSession: boolean isAutoCommit()>();
+
+        if $z5 != 0 goto label05;
+
+        $r29 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.conf.RuntimeProperty autoReconnectForPools>;
+
+        $r30 = interfaceinvoke $r29.<com.mysql.cj.conf.RuntimeProperty: java.lang.Object getValue()>();
+
+        $r31 = (java.lang.Boolean) $r30;
+
+        $z8 = virtualinvoke $r31.<java.lang.Boolean: boolean booleanValue()>();
+
+        if $z8 == false goto label09;
+
+     label05:
+        $z6 = r0.<com.mysql.cj.NativeSession: boolean needsPing>;
+
+        if $z6 == false goto label09;
+
+        if z7 != 0 goto label09;
+
+     label06:
+        virtualinvoke r0.<com.mysql.cj.NativeSession: void ping(boolean,int)>(0, 0);
+
+        r0.<com.mysql.cj.NativeSession: boolean needsPing> = 0;
+
+     label07:
+        goto label09;
+
+     label08:
+        $r67 := @caughtexception;
+
+        virtualinvoke r0.<com.mysql.cj.NativeSession: void invokeReconnectListeners()>();
+
+     label09:
+        if r4 != null goto label10;
+
+        $r22 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.protocol.Protocol protocol>;
+
+        $r27 = (com.mysql.cj.protocol.a.NativeProtocol) $r22;
+
+        $r24 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.conf.RuntimeProperty characterEncoding>;
+
+        $r25 = interfaceinvoke $r24.<com.mysql.cj.conf.RuntimeProperty: java.lang.Object getValue()>();
+
+        $r26 = (java.lang.String) $r25;
+
+        $r68 = virtualinvoke $r27.<com.mysql.cj.protocol.a.NativeProtocol: com.mysql.cj.protocol.Resultset sendQueryString(com.mysql.cj.Query,java.lang.String,java.lang.String,int,boolean,com.mysql.cj.protocol.ColumnDefinition,com.mysql.cj.protocol.ProtocolEntityFactory)>(r9, r23, $r26, i2, z2, r10, r11);
+
+        goto label11;
+
+     label10:
+        $r8 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.protocol.Protocol protocol>;
+
+        $r12 = (com.mysql.cj.protocol.a.NativeProtocol) $r8;
+
+        $r68 = virtualinvoke $r12.<com.mysql.cj.protocol.a.NativeProtocol: com.mysql.cj.protocol.Resultset sendQueryPacket(com.mysql.cj.Query,com.mysql.cj.protocol.a.NativePacketPayload,int,boolean,com.mysql.cj.protocol.ColumnDefinition,com.mysql.cj.protocol.ProtocolEntityFactory)>(r9, r4, i2, z2, r10, r11);
+
+     label11:
+        r69 = $r68;
+
+     label12:
+        $r13 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.conf.RuntimeProperty maintainTimeStats>;
+
+        $r14 = interfaceinvoke $r13.<com.mysql.cj.conf.RuntimeProperty: java.lang.Object getValue()>();
+
+        $r15 = (java.lang.Boolean) $r14;
+
+        $z3 = virtualinvoke $r15.<java.lang.Boolean: boolean booleanValue()>();
+
+        if $z3 == false goto label13;
+
+        $l5 = staticinvoke <java.lang.System: long currentTimeMillis()>();
+
+        r0.<com.mysql.cj.NativeSession: long lastQueryFinishedTime> = $l5;
+
+     label13:
+        $r16 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.conf.RuntimeProperty gatherPerfMetrics>;
+
+        $r17 = interfaceinvoke $r16.<com.mysql.cj.conf.RuntimeProperty: java.lang.Object getValue()>();
+
+        $r18 = (java.lang.Boolean) $r17;
+
+        $z4 = virtualinvoke $r18.<java.lang.Boolean: boolean booleanValue()>();
+
+        if $z4 == false goto label14;
+
+        $r19 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.protocol.Protocol protocol>;
+
+        $r20 = (com.mysql.cj.protocol.a.NativeProtocol) $r19;
+
+        $r21 = virtualinvoke $r20.<com.mysql.cj.protocol.a.NativeProtocol: com.mysql.cj.log.BaseMetricsHolder getMetricsHolder()>();
+
+        $l3 = staticinvoke <java.lang.System: long currentTimeMillis()>();
+
+        $l4 = $l3 - l0;
+
+        virtualinvoke $r21.<com.mysql.cj.log.BaseMetricsHolder: void registerQueryExecutionTime(long)>($l4);
+
+     label14:
+        return r69;
+
+     label15:
+        $r48 := @caughtexception;
+
+        $r50 = virtualinvoke r0.<com.mysql.cj.NativeSession: com.mysql.cj.conf.PropertySet getPropertySet()>();
+
+        $r49 = <com.mysql.cj.conf.PropertyKey: com.mysql.cj.conf.PropertyKey dumpQueriesOnException>;
+
+        $r51 = interfaceinvoke $r50.<com.mysql.cj.conf.PropertySet: com.mysql.cj.conf.RuntimeProperty getBooleanProperty(com.mysql.cj.conf.PropertyKey)>($r49);
+
+        $r52 = interfaceinvoke $r51.<com.mysql.cj.conf.RuntimeProperty: java.lang.Object getValue()>();
+
+        $r53 = (java.lang.Boolean) $r52;
+
+        $z14 = virtualinvoke $r53.<java.lang.Boolean: boolean booleanValue()>();
+
+        if $z14 == false goto label16;
+
+        $r60 = virtualinvoke r0.<com.mysql.cj.NativeSession: com.mysql.cj.conf.PropertySet getPropertySet()>();
+
+        $r59 = <com.mysql.cj.conf.PropertyKey: com.mysql.cj.conf.PropertyKey maxQuerySizeToLog>;
+
+        $r61 = interfaceinvoke $r60.<com.mysql.cj.conf.PropertySet: com.mysql.cj.conf.RuntimeProperty getIntegerProperty(com.mysql.cj.conf.PropertyKey)>($r59);
+
+        $r62 = interfaceinvoke $r61.<com.mysql.cj.conf.RuntimeProperty: java.lang.Object getValue()>();
+
+        $r63 = (java.lang.Integer) $r62;
+
+        $i9 = virtualinvoke $r63.<java.lang.Integer: int intValue()>();
+
+        r64 = staticinvoke <com.mysql.cj.protocol.a.NativePacketPayload: java.lang.String extractSqlFromPacket(java.lang.String,com.mysql.cj.protocol.a.NativePacketPayload,int,int)>(r23, r4, i1, $i9);
+
+        $r65 = new java.lang.StringBuilder;
+
+        $i10 = virtualinvoke r64.<java.lang.String: int length()>();
+
+        $i11 = $i10 + 32;
+
+        specialinvoke $r65.<java.lang.StringBuilder: void <init>(int)>($i11);
+
+        virtualinvoke $r65.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("\n\nQuery being executed when exception was thrown:\n");
+
+        virtualinvoke $r65.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r64);
+
+        virtualinvoke $r65.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("\n\n");
+
+        $r66 = virtualinvoke $r65.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        virtualinvoke $r48.<com.mysql.cj.exceptions.CJException: void appendMessage(java.lang.String)>($r66);
+
+     label16:
+        $r54 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.conf.RuntimeProperty autoReconnect>;
+
+        $r55 = interfaceinvoke $r54.<com.mysql.cj.conf.RuntimeProperty: java.lang.Object getValue()>();
+
+        $r56 = (java.lang.Boolean) $r55;
+
+        $z15 = virtualinvoke $r56.<java.lang.Boolean: boolean booleanValue()>();
+
+        if $z15 == false goto label18;
+
+        $z17 = $r48 instanceof com.mysql.cj.exceptions.CJCommunicationsException;
+
+        if $z17 == false goto label17;
+
+        $r57 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.protocol.Protocol protocol>;
+
+        $r58 = interfaceinvoke $r57.<com.mysql.cj.protocol.Protocol: com.mysql.cj.protocol.SocketConnection getSocketConnection()>();
+
+        interfaceinvoke $r58.<com.mysql.cj.protocol.SocketConnection: void forceClose()>();
+
+     label17:
+        r0.<com.mysql.cj.NativeSession: boolean needsPing> = 1;
+
+        goto label19;
+
+     label18:
+        $z16 = $r48 instanceof com.mysql.cj.exceptions.CJCommunicationsException;
+
+        if $z16 == false goto label19;
+
+        virtualinvoke r0.<com.mysql.cj.NativeSession: void invokeCleanupListeners(java.lang.Throwable)>($r48);
+
+     label19:
+        throw $r48;
+
+     label20:
+        $r42 := @caughtexception;
+
+        $r43 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.conf.RuntimeProperty autoReconnect>;
+
+        $r44 = interfaceinvoke $r43.<com.mysql.cj.conf.RuntimeProperty: java.lang.Object getValue()>();
+
+        $r45 = (java.lang.Boolean) $r44;
+
+        $z11 = virtualinvoke $r45.<java.lang.Boolean: boolean booleanValue()>();
+
+        if $z11 == false goto label23;
+
+        $z12 = $r42 instanceof java.io.IOException;
+
+        if $z12 == false goto label21;
+
+        $r46 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.protocol.Protocol protocol>;
+
+        $r47 = interfaceinvoke $r46.<com.mysql.cj.protocol.Protocol: com.mysql.cj.protocol.SocketConnection getSocketConnection()>();
+
+        interfaceinvoke $r47.<com.mysql.cj.protocol.SocketConnection: void forceClose()>();
+
+        goto label22;
+
+     label21:
+        $z13 = $r42 instanceof java.io.IOException;
+
+        if $z13 == false goto label22;
+
+        virtualinvoke r0.<com.mysql.cj.NativeSession: void invokeCleanupListeners(java.lang.Throwable)>($r42);
+
+     label22:
+        r0.<com.mysql.cj.NativeSession: boolean needsPing> = 1;
+
+     label23:
+        $r70 = virtualinvoke $r42.<java.lang.Throwable: java.lang.String getMessage()>();
+
+        $r71 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.exceptions.ExceptionInterceptor exceptionInterceptor>;
+
+        $r72 = staticinvoke <com.mysql.cj.exceptions.ExceptionFactory: com.mysql.cj.exceptions.CJException createException(java.lang.String,java.lang.Throwable,com.mysql.cj.exceptions.ExceptionInterceptor)>($r70, $r42, $r71);
+
+        throw $r72;
+
+     label24:
+        $r32 := @caughtexception;
+
+     label25:
+        $r33 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.conf.RuntimeProperty maintainTimeStats>;
+
+        $r34 = interfaceinvoke $r33.<com.mysql.cj.conf.RuntimeProperty: java.lang.Object getValue()>();
+
+        $r35 = (java.lang.Boolean) $r34;
+
+        $z9 = virtualinvoke $r35.<java.lang.Boolean: boolean booleanValue()>();
+
+        if $z9 == false goto label26;
+
+        $l8 = staticinvoke <java.lang.System: long currentTimeMillis()>();
+
+        r0.<com.mysql.cj.NativeSession: long lastQueryFinishedTime> = $l8;
+
+     label26:
+        $r36 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.conf.RuntimeProperty gatherPerfMetrics>;
+
+        $r37 = interfaceinvoke $r36.<com.mysql.cj.conf.RuntimeProperty: java.lang.Object getValue()>();
+
+        $r38 = (java.lang.Boolean) $r37;
+
+        $z10 = virtualinvoke $r38.<java.lang.Boolean: boolean booleanValue()>();
+
+        if $z10 == false goto label27;
+
+        $r39 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.protocol.Protocol protocol>;
+
+        $r40 = (com.mysql.cj.protocol.a.NativeProtocol) $r39;
+
+        $r41 = virtualinvoke $r40.<com.mysql.cj.protocol.a.NativeProtocol: com.mysql.cj.log.BaseMetricsHolder getMetricsHolder()>();
+
+        $l6 = staticinvoke <java.lang.System: long currentTimeMillis()>();
+
+        $l7 = $l6 - l0;
+
+        virtualinvoke $r41.<com.mysql.cj.log.BaseMetricsHolder: void registerQueryExecutionTime(long)>($l7);
+
+     label27:
+        throw $r32;
+
+        catch java.lang.Exception from label06 to label07 with label08;
+        catch com.mysql.cj.exceptions.CJException from label09 to label12 with label15;
+        catch java.lang.Throwable from label09 to label12 with label20;
+        catch java.lang.Throwable from label15 to label25 with label24;
+    }
+
+    public long getIdleFor()
+    {
+        byte $b1;
+        long $l0, $l2, $l3, $l4;
+        com.mysql.cj.NativeSession r0;
+
+        r0 := @this: com.mysql.cj.NativeSession;
+
+        $l0 = r0.<com.mysql.cj.NativeSession: long lastQueryFinishedTime>;
+
+        $b1 = $l0 cmp 0L;
+
+        if $b1 != 0 goto label1;
+
+        $l4 = 0L;
+
+        goto label2;
+
+     label1:
+        $l3 = staticinvoke <java.lang.System: long currentTimeMillis()>();
+
+        $l2 = r0.<com.mysql.cj.NativeSession: long lastQueryFinishedTime>;
+
+        $l4 = $l3 - $l2;
+
+     label2:
+        return $l4;
+    }
+
+    public boolean isNeedsPing()
+    {
+        com.mysql.cj.NativeSession r0;
+        boolean $z0;
+
+        r0 := @this: com.mysql.cj.NativeSession;
+
+        $z0 = r0.<com.mysql.cj.NativeSession: boolean needsPing>;
+
+        return $z0;
+    }
+
+    public void setNeedsPing(boolean)
+    {
+        com.mysql.cj.NativeSession r0;
+        boolean z0;
+
+        r0 := @this: com.mysql.cj.NativeSession;
+
+        z0 := @parameter0: boolean;
+
+        r0.<com.mysql.cj.NativeSession: boolean needsPing> = z0;
+
+        return;
+    }
+
+    public void ping(boolean, int)
+    {
+        com.mysql.cj.exceptions.CJException $r16;
+        long $l4, $l5, $l6, $l8;
+        java.lang.Integer $r5, $r10;
+        com.mysql.cj.protocol.Protocol $r12;
+        byte $b1, $b7;
+        int $i0, i2, $i3, $i9, $i10, $i11;
+        java.lang.String $r15;
+        com.mysql.cj.conf.RuntimeProperty $r3, $r8;
+        boolean z0;
+        com.mysql.cj.conf.PropertySet $r2, $r7;
+        com.mysql.cj.protocol.a.NativePacketPayload $r13;
+        com.mysql.cj.exceptions.ExceptionInterceptor $r14;
+        java.lang.Object $r4, $r9;
+        com.mysql.cj.NativeSession r0;
+        com.mysql.cj.protocol.a.NativeMessageBuilder $r11;
+        com.mysql.cj.conf.PropertyKey $r1, $r6;
+
+        r0 := @this: com.mysql.cj.NativeSession;
+
+        z0 := @parameter0: boolean;
+
+        i2 := @parameter1: int;
+
+        if z0 == false goto label1;
+
+        virtualinvoke r0.<com.mysql.cj.NativeSession: void checkClosed()>();
+
+     label1:
+        $r2 = virtualinvoke r0.<com.mysql.cj.NativeSession: com.mysql.cj.conf.PropertySet getPropertySet()>();
+
+        $r1 = <com.mysql.cj.conf.PropertyKey: com.mysql.cj.conf.PropertyKey selfDestructOnPingSecondsLifetime>;
+
+        $r3 = interfaceinvoke $r2.<com.mysql.cj.conf.PropertySet: com.mysql.cj.conf.RuntimeProperty getIntegerProperty(com.mysql.cj.conf.PropertyKey)>($r1);
+
+        $r4 = interfaceinvoke $r3.<com.mysql.cj.conf.RuntimeProperty: java.lang.Object getValue()>();
+
+        $r5 = (java.lang.Integer) $r4;
+
+        $i0 = virtualinvoke $r5.<java.lang.Integer: int intValue()>();
+
+        $l8 = (long) $i0;
+
+        $r7 = virtualinvoke r0.<com.mysql.cj.NativeSession: com.mysql.cj.conf.PropertySet getPropertySet()>();
+
+        $r6 = <com.mysql.cj.conf.PropertyKey: com.mysql.cj.conf.PropertyKey selfDestructOnPingMaxOperations>;
+
+        $r8 = interfaceinvoke $r7.<com.mysql.cj.conf.PropertySet: com.mysql.cj.conf.RuntimeProperty getIntegerProperty(com.mysql.cj.conf.PropertyKey)>($r6);
+
+        $r9 = interfaceinvoke $r8.<com.mysql.cj.conf.RuntimeProperty: java.lang.Object getValue()>();
+
+        $r10 = (java.lang.Integer) $r9;
+
+        $i9 = virtualinvoke $r10.<java.lang.Integer: int intValue()>();
+
+        $b1 = $l8 cmp 0L;
+
+        $i10 = (int) $b1;
+
+        if $i10 <= 0 goto label2;
+
+        $l5 = staticinvoke <java.lang.System: long currentTimeMillis()>();
+
+        $l4 = r0.<com.mysql.cj.NativeSession: long connectionCreationTimeMillis>;
+
+        $l6 = $l5 - $l4;
+
+        $b7 = $l6 cmp $l8;
+
+        $i11 = (int) $b7;
+
+        if $i11 > 0 goto label3;
+
+     label2:
+        if $i9 <= 0 goto label4;
+
+        $i3 = virtualinvoke r0.<com.mysql.cj.NativeSession: int getCommandCount()>();
+
+        if $i9 > $i3 goto label4;
+
+     label3:
+        virtualinvoke r0.<com.mysql.cj.NativeSession: void invokeNormalCloseListeners()>();
+
+        $r15 = staticinvoke <com.mysql.cj.Messages: java.lang.String getString(java.lang.String)>("Connection.exceededConnectionLifetime");
+
+        $r14 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.exceptions.ExceptionInterceptor exceptionInterceptor>;
+
+        $r16 = staticinvoke <com.mysql.cj.exceptions.ExceptionFactory: com.mysql.cj.exceptions.CJException createException(java.lang.String,java.lang.String,int,boolean,java.lang.Throwable,com.mysql.cj.exceptions.ExceptionInterceptor)>($r15, "08S01", 0, 0, null, $r14);
+
+        throw $r16;
+
+     label4:
+        $r12 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.protocol.Protocol protocol>;
+
+        $r11 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.protocol.a.NativeMessageBuilder commandBuilder>;
+
+        $r13 = virtualinvoke $r11.<com.mysql.cj.protocol.a.NativeMessageBuilder: com.mysql.cj.protocol.a.NativePacketPayload buildComPing(com.mysql.cj.protocol.a.NativePacketPayload)>(null);
+
+        interfaceinvoke $r12.<com.mysql.cj.protocol.Protocol: com.mysql.cj.protocol.Message sendCommand(com.mysql.cj.protocol.Message,boolean,int)>($r13, 0, i2);
+
+        return;
+    }
+
+    public long getConnectionCreationTimeMillis()
+    {
+        long $l0;
+        com.mysql.cj.NativeSession r0;
+
+        r0 := @this: com.mysql.cj.NativeSession;
+
+        $l0 = r0.<com.mysql.cj.NativeSession: long connectionCreationTimeMillis>;
+
+        return $l0;
+    }
+
+    public void setConnectionCreationTimeMillis(long)
+    {
+        long l0;
+        com.mysql.cj.NativeSession r0;
+
+        r0 := @this: com.mysql.cj.NativeSession;
+
+        l0 := @parameter0: long;
+
+        r0.<com.mysql.cj.NativeSession: long connectionCreationTimeMillis> = l0;
+
+        return;
+    }
+
+    public boolean isClosed()
+    {
+        com.mysql.cj.NativeSession r0;
+        boolean $z0;
+
+        r0 := @this: com.mysql.cj.NativeSession;
+
+        $z0 = r0.<com.mysql.cj.NativeSession: boolean isClosed>;
+
+        return $z0;
+    }
+
+    public void checkClosed()
+    {
+        java.lang.Throwable $r1, $r2, $r7, $r9;
+        com.mysql.cj.exceptions.CJException $r5;
+        com.mysql.cj.exceptions.OperationCancelledException $r10;
+        com.mysql.cj.exceptions.ExceptionInterceptor $r3;
+        java.lang.Class $r8;
+        com.mysql.cj.NativeSession r0;
+        java.lang.String $r4;
+        com.mysql.cj.exceptions.ConnectionIsClosedException $r6;
+        boolean $z0, $z1;
+
+        r0 := @this: com.mysql.cj.NativeSession;
+
+        $z0 = r0.<com.mysql.cj.NativeSession: boolean isClosed>;
+
+        if $z0 == false goto label2;
+
+        $r1 = r0.<com.mysql.cj.NativeSession: java.lang.Throwable forceClosedReason>;
+
+        if $r1 == null goto label1;
+
+        $r7 = r0.<com.mysql.cj.NativeSession: java.lang.Throwable forceClosedReason>;
+
+        $r8 = virtualinvoke $r7.<java.lang.Object: java.lang.Class getClass()>();
+
+        $z1 = virtualinvoke $r8.<java.lang.Object: boolean equals(java.lang.Object)>(class "Lcom/mysql/cj/exceptions/OperationCancelledException;");
+
+        if $z1 == false goto label1;
+
+        $r9 = r0.<com.mysql.cj.NativeSession: java.lang.Throwable forceClosedReason>;
+
+        $r10 = (com.mysql.cj.exceptions.OperationCancelledException) $r9;
+
+        throw $r10;
+
+     label1:
+        $r4 = staticinvoke <com.mysql.cj.Messages: java.lang.String getString(java.lang.String)>("Connection.2");
+
+        $r2 = r0.<com.mysql.cj.NativeSession: java.lang.Throwable forceClosedReason>;
+
+        $r3 = virtualinvoke r0.<com.mysql.cj.NativeSession: com.mysql.cj.exceptions.ExceptionInterceptor getExceptionInterceptor()>();
+
+        $r5 = staticinvoke <com.mysql.cj.exceptions.ExceptionFactory: com.mysql.cj.exceptions.CJException createException(java.lang.Class,java.lang.String,java.lang.Throwable,com.mysql.cj.exceptions.ExceptionInterceptor)>(class "Lcom/mysql/cj/exceptions/ConnectionIsClosedException;", $r4, $r2, $r3);
+
+        $r6 = (com.mysql.cj.exceptions.ConnectionIsClosedException) $r5;
+
+        throw $r6;
+
+     label2:
+        return;
+    }
+
+    public java.lang.Throwable getForceClosedReason()
+    {
+        java.lang.Throwable $r1;
+        com.mysql.cj.NativeSession r0;
+
+        r0 := @this: com.mysql.cj.NativeSession;
+
+        $r1 = r0.<com.mysql.cj.NativeSession: java.lang.Throwable forceClosedReason>;
+
+        return $r1;
+    }
+
+    public void setForceClosedReason(java.lang.Throwable)
+    {
+        java.lang.Throwable r1;
+        com.mysql.cj.NativeSession r0;
+
+        r0 := @this: com.mysql.cj.NativeSession;
+
+        r1 := @parameter0: java.lang.Throwable;
+
+        r0.<com.mysql.cj.NativeSession: java.lang.Throwable forceClosedReason> = r1;
+
+        return;
+    }
+
+    public void addListener(com.mysql.cj.Session$SessionEventListener)
+    {
+        com.mysql.cj.NativeSession r0;
+        java.lang.ref.WeakReference $r1;
+        com.mysql.cj.Session$SessionEventListener r2;
+        java.util.concurrent.CopyOnWriteArrayList $r3;
+
+        r0 := @this: com.mysql.cj.NativeSession;
+
+        r2 := @parameter0: com.mysql.cj.Session$SessionEventListener;
+
+        $r3 = r0.<com.mysql.cj.NativeSession: java.util.concurrent.CopyOnWriteArrayList listeners>;
+
+        $r1 = new java.lang.ref.WeakReference;
+
+        specialinvoke $r1.<java.lang.ref.WeakReference: void <init>(java.lang.Object)>(r2);
+
+        virtualinvoke $r3.<java.util.concurrent.CopyOnWriteArrayList: boolean addIfAbsent(java.lang.Object)>($r1);
+
+        return;
+    }
+
+    public void removeListener(com.mysql.cj.Session$SessionEventListener)
+    {
+        java.util.Iterator r2;
+        java.lang.Object $r3, $r5;
+        com.mysql.cj.NativeSession r0;
+        java.lang.ref.WeakReference r4;
+        com.mysql.cj.Session$SessionEventListener r6, r7;
+        java.util.concurrent.CopyOnWriteArrayList $r1, $r8;
+        boolean $z0;
+
+        r0 := @this: com.mysql.cj.NativeSession;
+
+        r7 := @parameter0: com.mysql.cj.Session$SessionEventListener;
+
+        $r1 = r0.<com.mysql.cj.NativeSession: java.util.concurrent.CopyOnWriteArrayList listeners>;
+
+        r2 = virtualinvoke $r1.<java.util.concurrent.CopyOnWriteArrayList: java.util.Iterator iterator()>();
+
+     label1:
+        $z0 = interfaceinvoke r2.<java.util.Iterator: boolean hasNext()>();
+
+        if $z0 == false goto label3;
+
+        $r3 = interfaceinvoke r2.<java.util.Iterator: java.lang.Object next()>();
+
+        r4 = (java.lang.ref.WeakReference) $r3;
+
+        $r5 = virtualinvoke r4.<java.lang.ref.WeakReference: java.lang.Object get()>();
+
+        r6 = (com.mysql.cj.Session$SessionEventListener) $r5;
+
+        if r6 != r7 goto label2;
+
+        $r8 = r0.<com.mysql.cj.NativeSession: java.util.concurrent.CopyOnWriteArrayList listeners>;
+
+        virtualinvoke $r8.<java.util.concurrent.CopyOnWriteArrayList: boolean remove(java.lang.Object)>(r4);
+
+        goto label3;
+
+     label2:
+        goto label1;
+
+     label3:
+        return;
+    }
+
+    protected void invokeNormalCloseListeners()
+    {
+        java.util.Iterator r2;
+        java.lang.Object $r3, $r5;
+        com.mysql.cj.NativeSession r0;
+        java.lang.ref.WeakReference r4;
+        com.mysql.cj.Session$SessionEventListener r6;
+        java.util.concurrent.CopyOnWriteArrayList $r1, $r7;
+        boolean $z0;
+
+        r0 := @this: com.mysql.cj.NativeSession;
+
+        $r1 = r0.<com.mysql.cj.NativeSession: java.util.concurrent.CopyOnWriteArrayList listeners>;
+
+        r2 = virtualinvoke $r1.<java.util.concurrent.CopyOnWriteArrayList: java.util.Iterator iterator()>();
+
+     label1:
+        $z0 = interfaceinvoke r2.<java.util.Iterator: boolean hasNext()>();
+
+        if $z0 == false goto label4;
+
+        $r3 = interfaceinvoke r2.<java.util.Iterator: java.lang.Object next()>();
+
+        r4 = (java.lang.ref.WeakReference) $r3;
+
+        $r5 = virtualinvoke r4.<java.lang.ref.WeakReference: java.lang.Object get()>();
+
+        r6 = (com.mysql.cj.Session$SessionEventListener) $r5;
+
+        if r6 == null goto label2;
+
+        interfaceinvoke r6.<com.mysql.cj.Session$SessionEventListener: void handleNormalClose()>();
+
+        goto label3;
+
+     label2:
+        $r7 = r0.<com.mysql.cj.NativeSession: java.util.concurrent.CopyOnWriteArrayList listeners>;
+
+        virtualinvoke $r7.<java.util.concurrent.CopyOnWriteArrayList: boolean remove(java.lang.Object)>(r4);
+
+     label3:
+        goto label1;
+
+     label4:
+        return;
+    }
+
+    protected void invokeReconnectListeners()
+    {
+        java.util.Iterator r2;
+        java.lang.Object $r3, $r5;
+        com.mysql.cj.NativeSession r0;
+        java.lang.ref.WeakReference r4;
+        com.mysql.cj.Session$SessionEventListener r6;
+        java.util.concurrent.CopyOnWriteArrayList $r1, $r7;
+        boolean $z0;
+
+        r0 := @this: com.mysql.cj.NativeSession;
+
+        $r1 = r0.<com.mysql.cj.NativeSession: java.util.concurrent.CopyOnWriteArrayList listeners>;
+
+        r2 = virtualinvoke $r1.<java.util.concurrent.CopyOnWriteArrayList: java.util.Iterator iterator()>();
+
+     label1:
+        $z0 = interfaceinvoke r2.<java.util.Iterator: boolean hasNext()>();
+
+        if $z0 == false goto label4;
+
+        $r3 = interfaceinvoke r2.<java.util.Iterator: java.lang.Object next()>();
+
+        r4 = (java.lang.ref.WeakReference) $r3;
+
+        $r5 = virtualinvoke r4.<java.lang.ref.WeakReference: java.lang.Object get()>();
+
+        r6 = (com.mysql.cj.Session$SessionEventListener) $r5;
+
+        if r6 == null goto label2;
+
+        interfaceinvoke r6.<com.mysql.cj.Session$SessionEventListener: void handleReconnect()>();
+
+        goto label3;
+
+     label2:
+        $r7 = r0.<com.mysql.cj.NativeSession: java.util.concurrent.CopyOnWriteArrayList listeners>;
+
+        virtualinvoke $r7.<java.util.concurrent.CopyOnWriteArrayList: boolean remove(java.lang.Object)>(r4);
+
+     label3:
+        goto label1;
+
+     label4:
+        return;
+    }
+
+    public void invokeCleanupListeners(java.lang.Throwable)
+    {
+        java.lang.Throwable r8;
+        java.util.Iterator r2;
+        java.lang.Object $r3, $r5;
+        com.mysql.cj.NativeSession r0;
+        java.lang.ref.WeakReference r4;
+        com.mysql.cj.Session$SessionEventListener r6;
+        java.util.concurrent.CopyOnWriteArrayList $r1, $r7;
+        boolean $z0;
+
+        r0 := @this: com.mysql.cj.NativeSession;
+
+        r8 := @parameter0: java.lang.Throwable;
+
+        $r1 = r0.<com.mysql.cj.NativeSession: java.util.concurrent.CopyOnWriteArrayList listeners>;
+
+        r2 = virtualinvoke $r1.<java.util.concurrent.CopyOnWriteArrayList: java.util.Iterator iterator()>();
+
+     label1:
+        $z0 = interfaceinvoke r2.<java.util.Iterator: boolean hasNext()>();
+
+        if $z0 == false goto label4;
+
+        $r3 = interfaceinvoke r2.<java.util.Iterator: java.lang.Object next()>();
+
+        r4 = (java.lang.ref.WeakReference) $r3;
+
+        $r5 = virtualinvoke r4.<java.lang.ref.WeakReference: java.lang.Object get()>();
+
+        r6 = (com.mysql.cj.Session$SessionEventListener) $r5;
+
+        if r6 == null goto label2;
+
+        interfaceinvoke r6.<com.mysql.cj.Session$SessionEventListener: void handleCleanup(java.lang.Throwable)>(r8);
+
+        goto label3;
+
+     label2:
+        $r7 = r0.<com.mysql.cj.NativeSession: java.util.concurrent.CopyOnWriteArrayList listeners>;
+
+        virtualinvoke $r7.<java.util.concurrent.CopyOnWriteArrayList: boolean remove(java.lang.Object)>(r4);
+
+     label3:
+        goto label1;
+
+     label4:
+        return;
+    }
+
+    public java.lang.String getIdentifierQuoteString()
+    {
+        com.mysql.cj.protocol.Protocol $r1, $r2;
+        com.mysql.cj.protocol.ServerSession $r3;
+        com.mysql.cj.NativeSession r0;
+        java.lang.String $r4;
+        boolean $z0;
+
+        r0 := @this: com.mysql.cj.NativeSession;
+
+        $r1 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.protocol.Protocol protocol>;
+
+        if $r1 == null goto label1;
+
+        $r2 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.protocol.Protocol protocol>;
+
+        $r3 = interfaceinvoke $r2.<com.mysql.cj.protocol.Protocol: com.mysql.cj.protocol.ServerSession getServerSession()>();
+
+        $z0 = interfaceinvoke $r3.<com.mysql.cj.protocol.ServerSession: boolean useAnsiQuotedIdentifiers()>();
+
+        if $z0 == false goto label1;
+
+        $r4 = "\"";
+
+        goto label2;
+
+     label1:
+        $r4 = "`";
+
+     label2:
+        return $r4;
+    }
+
+    public synchronized java.util.Timer getCancelTimer()
+    {
+        java.lang.Boolean $r4;
+        java.util.Timer $r1, $r2, $r3;
+        com.mysql.cj.NativeSession r0;
+        boolean $z0;
+
+        r0 := @this: com.mysql.cj.NativeSession;
+
+        $r1 = r0.<com.mysql.cj.NativeSession: java.util.Timer cancelTimer>;
+
+        if $r1 != null goto label1;
+
+        $r3 = new java.util.Timer;
+
+        $r4 = <java.lang.Boolean: java.lang.Boolean TRUE>;
+
+        $z0 = virtualinvoke $r4.<java.lang.Boolean: boolean booleanValue()>();
+
+        specialinvoke $r3.<java.util.Timer: void <init>(java.lang.String,boolean)>("MySQL Statement Cancellation Timer", $z0);
+
+        r0.<com.mysql.cj.NativeSession: java.util.Timer cancelTimer> = $r3;
+
+     label1:
+        $r2 = r0.<com.mysql.cj.NativeSession: java.util.Timer cancelTimer>;
+
+        return $r2;
+    }
+
+    static com.mysql.cj.CacheAdapter access$000(com.mysql.cj.NativeSession)
+    {
+        com.mysql.cj.NativeSession r0;
+        com.mysql.cj.CacheAdapter $r1;
+
+        r0 := @parameter0: com.mysql.cj.NativeSession;
+
+        $r1 = r0.<com.mysql.cj.NativeSession: com.mysql.cj.CacheAdapter serverConfigCache>;
+
+        return $r1;
+    }
+
+    public static void <clinit>()
+    {
+        <com.mysql.cj.NativeSession: java.lang.String SERVER_VERSION_STRING_VAR_NAME> = "server_version_string";
+
+        <com.mysql.cj.NativeSession: long serialVersionUID> = 5323638898749073419L;
+
+        return;
+    }
+}

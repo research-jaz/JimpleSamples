@@ -1,0 +1,1114 @@
+public final class org.h2.compress.CompressLZF extends java.lang.Object implements org.h2.compress.Compressor
+{
+    private static final int HASH_SIZE;
+    private static final int MAX_LITERAL;
+    private static final int MAX_OFF;
+    private static final int MAX_REF;
+    private int[] cachedHashTable;
+
+    public void <init>()
+    {
+        org.h2.compress.CompressLZF r0;
+
+        r0 := @this: org.h2.compress.CompressLZF;
+
+        specialinvoke r0.<java.lang.Object: void <init>()>();
+
+        return;
+    }
+
+    public void setOptions(java.lang.String)
+    {
+        java.lang.String r1;
+        org.h2.compress.CompressLZF r0;
+
+        r0 := @this: org.h2.compress.CompressLZF;
+
+        r1 := @parameter0: java.lang.String;
+
+        return;
+    }
+
+    private static int first(byte[], int)
+    {
+        byte[] r0;
+        short $s4, $s8;
+        byte $b1, $b3;
+        int i0, $i2, $i5, $i6, $i7, $i9;
+
+        r0 := @parameter0: byte[];
+
+        i0 := @parameter1: int;
+
+        $b1 = r0[i0];
+
+        $i7 = (int) $b1;
+
+        $i5 = $i7 << 8;
+
+        $i2 = i0 + 1;
+
+        $b3 = r0[$i2];
+
+        $s8 = (short) $b3;
+
+        $s4 = $s8 & 255;
+
+        $i9 = (int) $s4;
+
+        $i6 = $i5 | $i9;
+
+        return $i6;
+    }
+
+    private static int first(java.nio.ByteBuffer, int)
+    {
+        java.nio.ByteBuffer r0;
+        short $s4, $s8;
+        byte $b1, $b3;
+        int i0, $i2, $i5, $i6, $i7, $i9;
+
+        r0 := @parameter0: java.nio.ByteBuffer;
+
+        i0 := @parameter1: int;
+
+        $b1 = virtualinvoke r0.<java.nio.ByteBuffer: byte get(int)>(i0);
+
+        $i7 = (int) $b1;
+
+        $i5 = $i7 << 8;
+
+        $i2 = i0 + 1;
+
+        $b3 = virtualinvoke r0.<java.nio.ByteBuffer: byte get(int)>($i2);
+
+        $s8 = (short) $b3;
+
+        $s4 = $s8 & 255;
+
+        $i9 = (int) $s4;
+
+        $i6 = $i5 | $i9;
+
+        return $i6;
+    }
+
+    private static int next(int, byte[], int)
+    {
+        byte[] r0;
+        short $s4, $s7;
+        byte $b3;
+        int i0, i1, $i2, $i5, $i6, $i8;
+
+        i0 := @parameter0: int;
+
+        r0 := @parameter1: byte[];
+
+        i1 := @parameter2: int;
+
+        $i5 = i0 << 8;
+
+        $i2 = i1 + 2;
+
+        $b3 = r0[$i2];
+
+        $s7 = (short) $b3;
+
+        $s4 = $s7 & 255;
+
+        $i8 = (int) $s4;
+
+        $i6 = $i5 | $i8;
+
+        return $i6;
+    }
+
+    private static int next(int, java.nio.ByteBuffer, int)
+    {
+        java.nio.ByteBuffer r0;
+        short $s4, $s7;
+        byte $b3;
+        int i0, i1, $i2, $i5, $i6, $i8;
+
+        i0 := @parameter0: int;
+
+        r0 := @parameter1: java.nio.ByteBuffer;
+
+        i1 := @parameter2: int;
+
+        $i5 = i0 << 8;
+
+        $i2 = i1 + 2;
+
+        $b3 = virtualinvoke r0.<java.nio.ByteBuffer: byte get(int)>($i2);
+
+        $s7 = (short) $b3;
+
+        $s4 = $s7 & 255;
+
+        $i8 = (int) $s4;
+
+        $i6 = $i5 | $i8;
+
+        return $i6;
+    }
+
+    private static int hash(int)
+    {
+        int i0, $i1, $i2, $i3;
+
+        i0 := @parameter0: int;
+
+        $i1 = i0 * 2777;
+
+        $i2 = $i1 >> 9;
+
+        $i3 = $i2 & 16383;
+
+        return $i3;
+    }
+
+    public int compress(byte[], int, int, byte[], int)
+    {
+        byte[] r2, r3;
+        byte $b3, $b7, $b10, b13, $b19, $b24, $b27, $b28, $b30, $b31, $b35, $b39, $b41, $b42, $b48, $b55, $b56, $b75;
+        org.h2.compress.CompressLZF r0;
+        short $s14, $s76;
+        int[] $r1, $r4, $r5;
+        int i0, $i1, $i2, $i4, $i5, $i6, $i8, $i9, $i11, $i12, $i15, i16, $i17, $i18, $i20, $i21, $i22, $i23, $i25, $i26, $i29, $i32, $i33, $i34, $i36, $i37, $i38, $i40, $i43, $i44, $i45, $i46, $i47, $i49, $i50, $i51, $i52, $i53, $i54, i57, i58, i59, i60, i61, i62, i63, $i64, i65, i66, i67, i68, i69, i70, i71, i72, $i73, $i74, $i77, $i78, $i79, $i80, $i81, $i82, $i83, $i85, $i86, $i87, $i89, $i91;
+
+        r0 := @this: org.h2.compress.CompressLZF;
+
+        r2 := @parameter0: byte[];
+
+        i57 := @parameter1: int;
+
+        i58 := @parameter2: int;
+
+        r3 := @parameter3: byte[];
+
+        i59 := @parameter4: int;
+
+        i0 = i57;
+
+        i60 = i58 + i57;
+
+        $r1 = r0.<org.h2.compress.CompressLZF: int[] cachedHashTable>;
+
+        if $r1 != null goto label01;
+
+        $r4 = newarray (int)[16384];
+
+        r0.<org.h2.compress.CompressLZF: int[] cachedHashTable> = $r4;
+
+     label01:
+        $r5 = r0.<org.h2.compress.CompressLZF: int[] cachedHashTable>;
+
+        i61 = 0;
+
+        i62 = i59 + 1;
+
+        i63 = staticinvoke <org.h2.compress.CompressLZF: int first(byte[],int)>(r2, i57);
+
+     label02:
+        $i64 = i60 - 4;
+
+        if i57 >= $i64 goto label12;
+
+        $i12 = i57 + 2;
+
+        b13 = r2[$i12];
+
+        $i15 = i63 << 8;
+
+        $s76 = (short) b13;
+
+        $s14 = $s76 & 255;
+
+        $i77 = (int) $s14;
+
+        i63 = $i15 + $i77;
+
+        i65 = staticinvoke <org.h2.compress.CompressLZF: int hash(int)>(i63);
+
+        i16 = $r5[i65];
+
+        $r5[i65] = i57;
+
+        if i16 >= i57 goto label10;
+
+        if i16 <= i0 goto label10;
+
+        $i21 = i57 - i16;
+
+        $i22 = $i21 - 1;
+
+        if $i22 >= 8192 goto label10;
+
+        $i23 = i16 + 2;
+
+        $b24 = r2[$i23];
+
+        $i78 = (int) $b24;
+
+        $i79 = (int) b13;
+
+        if $i78 != $i79 goto label10;
+
+        $i25 = i16 + 1;
+
+        $b28 = r2[$i25];
+
+        $i26 = i63 >> 8;
+
+        $b27 = (byte) $i26;
+
+        $i80 = (int) $b28;
+
+        $i81 = (int) $b27;
+
+        if $i80 != $i81 goto label10;
+
+        $b31 = r2[i16];
+
+        $i29 = i63 >> 16;
+
+        $b30 = (byte) $i29;
+
+        $i82 = (int) $b31;
+
+        $i83 = (int) $b30;
+
+        if $i82 != $i83 goto label10;
+
+        $i32 = i60 - i57;
+
+        i66 = $i32 - 2;
+
+        if i66 <= 264 goto label03;
+
+        i66 = 264;
+
+     label03:
+        if i61 != 0 goto label04;
+
+        $i85 = (int) -1;
+
+        i62 = i62 + $i85;
+
+        goto label05;
+
+     label04:
+        $i33 = i62 - i61;
+
+        $i36 = $i33 - 1;
+
+        $i34 = i61 - 1;
+
+        $b35 = (byte) $i34;
+
+        r3[$i36] = $b35;
+
+        i61 = 0;
+
+     label05:
+        i67 = 3;
+
+     label06:
+        if i67 >= i66 goto label07;
+
+        $i53 = i16 + i67;
+
+        $b56 = r2[$i53];
+
+        $i54 = i57 + i67;
+
+        $b55 = r2[$i54];
+
+        $i86 = (int) $b56;
+
+        $i87 = (int) $b55;
+
+        if $i86 != $i87 goto label07;
+
+        i67 = i67 + 1;
+
+        goto label06;
+
+     label07:
+        $i89 = (int) -2;
+
+        i68 = i67 + $i89;
+
+        if i68 >= 7 goto label08;
+
+        i69 = i62 + 1;
+
+        $i46 = $i22 >> 8;
+
+        $i45 = i68 << 5;
+
+        $i47 = $i46 + $i45;
+
+        $b48 = (byte) $i47;
+
+        r3[i62] = $b48;
+
+        goto label09;
+
+     label08:
+        i70 = i62 + 1;
+
+        $i37 = $i22 >> 8;
+
+        $i38 = $i37 + 224;
+
+        $b39 = (byte) $i38;
+
+        r3[i62] = $b39;
+
+        i69 = i70 + 1;
+
+        $i40 = i68 - 7;
+
+        $b41 = (byte) $i40;
+
+        r3[i70] = $b41;
+
+     label09:
+        i71 = i69 + 1;
+
+        $b42 = (byte) $i22;
+
+        r3[i69] = $b42;
+
+        i62 = i71 + 1;
+
+        $i49 = i57 + i68;
+
+        $i50 = staticinvoke <org.h2.compress.CompressLZF: int first(byte[],int)>(r2, $i49);
+
+        $i51 = staticinvoke <org.h2.compress.CompressLZF: int next(int,byte[],int)>($i50, r2, $i49);
+
+        $i43 = staticinvoke <org.h2.compress.CompressLZF: int hash(int)>($i51);
+
+        i72 = $i49 + 1;
+
+        $r5[$i43] = $i49;
+
+        $i52 = staticinvoke <org.h2.compress.CompressLZF: int next(int,byte[],int)>($i51, r2, i72);
+
+        i63 = $i52;
+
+        $i44 = staticinvoke <org.h2.compress.CompressLZF: int hash(int)>($i52);
+
+        i57 = i72 + 1;
+
+        $r5[$i44] = i72;
+
+        goto label11;
+
+     label10:
+        $i73 = i62;
+
+        i62 = i62 + 1;
+
+        $i74 = i57;
+
+        i57 = i57 + 1;
+
+        $b75 = r2[$i74];
+
+        r3[$i73] = $b75;
+
+        i61 = i61 + 1;
+
+        if i61 != 32 goto label11;
+
+        $i17 = i62 - i61;
+
+        $i20 = $i17 - 1;
+
+        $i18 = i61 - 1;
+
+        $b19 = (byte) $i18;
+
+        r3[$i20] = $b19;
+
+        i61 = 0;
+
+        i62 = i62 + 1;
+
+     label11:
+        goto label02;
+
+     label12:
+        if i57 >= i60 goto label13;
+
+        $i5 = i62;
+
+        i62 = i62 + 1;
+
+        $i6 = i57;
+
+        i57 = i57 + 1;
+
+        $b7 = r2[$i6];
+
+        r3[$i5] = $b7;
+
+        i61 = i61 + 1;
+
+        if i61 != 32 goto label12;
+
+        $i8 = i62 - i61;
+
+        $i11 = $i8 - 1;
+
+        $i9 = i61 - 1;
+
+        $b10 = (byte) $i9;
+
+        r3[$i11] = $b10;
+
+        i61 = 0;
+
+        i62 = i62 + 1;
+
+        goto label12;
+
+     label13:
+        $i1 = i62 - i61;
+
+        $i4 = $i1 - 1;
+
+        $i2 = i61 - 1;
+
+        $b3 = (byte) $i2;
+
+        r3[$i4] = $b3;
+
+        if i61 != 0 goto label14;
+
+        $i91 = (int) -1;
+
+        i62 = i62 + $i91;
+
+     label14:
+        return i62;
+    }
+
+    public int compress(java.nio.ByteBuffer, int, byte[], int)
+    {
+        byte[] r3;
+        byte $b4, $b8, $b11, b14, $b20, $b25, $b28, $b29, $b31, $b32, $b36, $b40, $b42, $b43, $b49, $b56, $b57, $b74;
+        org.h2.compress.CompressLZF r1;
+        short $s15, $s75;
+        java.nio.ByteBuffer r0;
+        int[] $r2, $r4, $r5;
+        int i0, i1, $i2, $i3, $i5, $i6, $i7, $i9, $i10, $i12, $i13, $i16, i17, $i18, $i19, $i21, $i22, $i23, $i24, $i26, $i27, $i30, $i33, $i34, $i35, $i37, $i38, $i39, $i41, $i44, $i45, $i46, $i47, $i48, $i50, $i51, $i52, $i53, $i54, $i55, i58, i59, i60, i61, i62, $i63, i64, i65, i66, i67, i68, i69, i70, i71, $i72, $i73, $i76, $i77, $i78, $i79, $i80, $i81, $i82, $i84, $i85, $i86, $i88, $i90;
+
+        r1 := @this: org.h2.compress.CompressLZF;
+
+        r0 := @parameter0: java.nio.ByteBuffer;
+
+        i58 := @parameter1: int;
+
+        r3 := @parameter2: byte[];
+
+        i59 := @parameter3: int;
+
+        i0 = i58;
+
+        i1 = virtualinvoke r0.<java.nio.ByteBuffer: int capacity()>();
+
+        $r2 = r1.<org.h2.compress.CompressLZF: int[] cachedHashTable>;
+
+        if $r2 != null goto label01;
+
+        $r4 = newarray (int)[16384];
+
+        r1.<org.h2.compress.CompressLZF: int[] cachedHashTable> = $r4;
+
+     label01:
+        $r5 = r1.<org.h2.compress.CompressLZF: int[] cachedHashTable>;
+
+        i60 = 0;
+
+        i61 = i59 + 1;
+
+        i62 = staticinvoke <org.h2.compress.CompressLZF: int first(java.nio.ByteBuffer,int)>(r0, i58);
+
+     label02:
+        $i63 = i1 - 4;
+
+        if i58 >= $i63 goto label12;
+
+        $i13 = i58 + 2;
+
+        b14 = virtualinvoke r0.<java.nio.ByteBuffer: byte get(int)>($i13);
+
+        $i16 = i62 << 8;
+
+        $s75 = (short) b14;
+
+        $s15 = $s75 & 255;
+
+        $i76 = (int) $s15;
+
+        i62 = $i16 + $i76;
+
+        i64 = staticinvoke <org.h2.compress.CompressLZF: int hash(int)>(i62);
+
+        i17 = $r5[i64];
+
+        $r5[i64] = i58;
+
+        if i17 >= i58 goto label10;
+
+        if i17 <= i0 goto label10;
+
+        $i22 = i58 - i17;
+
+        $i23 = $i22 - 1;
+
+        if $i23 >= 8192 goto label10;
+
+        $i24 = i17 + 2;
+
+        $b25 = virtualinvoke r0.<java.nio.ByteBuffer: byte get(int)>($i24);
+
+        $i77 = (int) $b25;
+
+        $i78 = (int) b14;
+
+        if $i77 != $i78 goto label10;
+
+        $i26 = i17 + 1;
+
+        $b29 = virtualinvoke r0.<java.nio.ByteBuffer: byte get(int)>($i26);
+
+        $i27 = i62 >> 8;
+
+        $b28 = (byte) $i27;
+
+        $i79 = (int) $b29;
+
+        $i80 = (int) $b28;
+
+        if $i79 != $i80 goto label10;
+
+        $b32 = virtualinvoke r0.<java.nio.ByteBuffer: byte get(int)>(i17);
+
+        $i30 = i62 >> 16;
+
+        $b31 = (byte) $i30;
+
+        $i81 = (int) $b32;
+
+        $i82 = (int) $b31;
+
+        if $i81 != $i82 goto label10;
+
+        $i33 = i1 - i58;
+
+        i65 = $i33 - 2;
+
+        if i65 <= 264 goto label03;
+
+        i65 = 264;
+
+     label03:
+        if i60 != 0 goto label04;
+
+        $i84 = (int) -1;
+
+        i61 = i61 + $i84;
+
+        goto label05;
+
+     label04:
+        $i34 = i61 - i60;
+
+        $i37 = $i34 - 1;
+
+        $i35 = i60 - 1;
+
+        $b36 = (byte) $i35;
+
+        r3[$i37] = $b36;
+
+        i60 = 0;
+
+     label05:
+        i66 = 3;
+
+     label06:
+        if i66 >= i65 goto label07;
+
+        $i54 = i17 + i66;
+
+        $b57 = virtualinvoke r0.<java.nio.ByteBuffer: byte get(int)>($i54);
+
+        $i55 = i58 + i66;
+
+        $b56 = virtualinvoke r0.<java.nio.ByteBuffer: byte get(int)>($i55);
+
+        $i85 = (int) $b57;
+
+        $i86 = (int) $b56;
+
+        if $i85 != $i86 goto label07;
+
+        i66 = i66 + 1;
+
+        goto label06;
+
+     label07:
+        $i88 = (int) -2;
+
+        i67 = i66 + $i88;
+
+        if i67 >= 7 goto label08;
+
+        i68 = i61 + 1;
+
+        $i47 = $i23 >> 8;
+
+        $i46 = i67 << 5;
+
+        $i48 = $i47 + $i46;
+
+        $b49 = (byte) $i48;
+
+        r3[i61] = $b49;
+
+        goto label09;
+
+     label08:
+        i69 = i61 + 1;
+
+        $i38 = $i23 >> 8;
+
+        $i39 = $i38 + 224;
+
+        $b40 = (byte) $i39;
+
+        r3[i61] = $b40;
+
+        i68 = i69 + 1;
+
+        $i41 = i67 - 7;
+
+        $b42 = (byte) $i41;
+
+        r3[i69] = $b42;
+
+     label09:
+        i70 = i68 + 1;
+
+        $b43 = (byte) $i23;
+
+        r3[i68] = $b43;
+
+        i61 = i70 + 1;
+
+        $i50 = i58 + i67;
+
+        $i51 = staticinvoke <org.h2.compress.CompressLZF: int first(java.nio.ByteBuffer,int)>(r0, $i50);
+
+        $i52 = staticinvoke <org.h2.compress.CompressLZF: int next(int,java.nio.ByteBuffer,int)>($i51, r0, $i50);
+
+        $i44 = staticinvoke <org.h2.compress.CompressLZF: int hash(int)>($i52);
+
+        i71 = $i50 + 1;
+
+        $r5[$i44] = $i50;
+
+        $i53 = staticinvoke <org.h2.compress.CompressLZF: int next(int,java.nio.ByteBuffer,int)>($i52, r0, i71);
+
+        i62 = $i53;
+
+        $i45 = staticinvoke <org.h2.compress.CompressLZF: int hash(int)>($i53);
+
+        i58 = i71 + 1;
+
+        $r5[$i45] = i71;
+
+        goto label11;
+
+     label10:
+        $i72 = i61;
+
+        i61 = i61 + 1;
+
+        $i73 = i58;
+
+        i58 = i58 + 1;
+
+        $b74 = virtualinvoke r0.<java.nio.ByteBuffer: byte get(int)>($i73);
+
+        r3[$i72] = $b74;
+
+        i60 = i60 + 1;
+
+        if i60 != 32 goto label11;
+
+        $i18 = i61 - i60;
+
+        $i21 = $i18 - 1;
+
+        $i19 = i60 - 1;
+
+        $b20 = (byte) $i19;
+
+        r3[$i21] = $b20;
+
+        i60 = 0;
+
+        i61 = i61 + 1;
+
+     label11:
+        goto label02;
+
+     label12:
+        if i58 >= i1 goto label13;
+
+        $i6 = i61;
+
+        i61 = i61 + 1;
+
+        $i7 = i58;
+
+        i58 = i58 + 1;
+
+        $b8 = virtualinvoke r0.<java.nio.ByteBuffer: byte get(int)>($i7);
+
+        r3[$i6] = $b8;
+
+        i60 = i60 + 1;
+
+        if i60 != 32 goto label12;
+
+        $i9 = i61 - i60;
+
+        $i12 = $i9 - 1;
+
+        $i10 = i60 - 1;
+
+        $b11 = (byte) $i10;
+
+        r3[$i12] = $b11;
+
+        i60 = 0;
+
+        i61 = i61 + 1;
+
+        goto label12;
+
+     label13:
+        $i2 = i61 - i60;
+
+        $i5 = $i2 - 1;
+
+        $i3 = i60 - 1;
+
+        $b4 = (byte) $i3;
+
+        r3[$i5] = $b4;
+
+        if i60 != 0 goto label14;
+
+        $i90 = (int) -1;
+
+        i61 = i61 + $i90;
+
+     label14:
+        return i61;
+    }
+
+    public void expand(byte[], int, int, byte[], int, int)
+    {
+        byte[] r0, r1;
+        byte $b1, $b5, $b12, $b14;
+        org.h2.compress.CompressLZF r3;
+        short $s2, $s6, $s9, $s15, $s27, $s31, $s34;
+        int i0, $i3, $i4, $i7, $i8, $i10, $i11, $i13, $i16, $i17, i18, i19, i20, i21, i22, i23, i24, i25, i26, $i28, $i29, $i30, $i32, $i33, $i35;
+        java.lang.ArrayIndexOutOfBoundsException $r6;
+        java.lang.IllegalArgumentException $r5;
+
+        r3 := @this: org.h2.compress.CompressLZF;
+
+        r0 := @parameter0: byte[];
+
+        i19 := @parameter1: int;
+
+        i18 := @parameter2: int;
+
+        r1 := @parameter3: byte[];
+
+        i20 := @parameter4: int;
+
+        i0 := @parameter5: int;
+
+        if i19 < 0 goto label1;
+
+        if i20 < 0 goto label1;
+
+        if i0 >= 0 goto label2;
+
+     label1:
+        $r5 = new java.lang.IllegalArgumentException;
+
+        specialinvoke $r5.<java.lang.IllegalArgumentException: void <init>()>();
+
+        throw $r5;
+
+     label2:
+        i21 = i19 + 1;
+
+        $b1 = r0[i19];
+
+        $s27 = (short) $b1;
+
+        $s9 = $s27 & 255;
+
+        $i28 = (int) $s9;
+
+        if $i28 >= 32 goto label3;
+
+        $i29 = (int) $s9;
+
+        i22 = $i29 + 1;
+
+        staticinvoke <java.lang.System: void arraycopy(java.lang.Object,int,java.lang.Object,int,int)>(r0, i21, r1, i20, i22);
+
+        i20 = i20 + i22;
+
+        i19 = i21 + i22;
+
+        goto label7;
+
+     label3:
+        $i30 = (int) $s9;
+
+        i23 = $i30 >> 5;
+
+        if i23 != 7 goto label4;
+
+        $i13 = i21;
+
+        i21 = i21 + 1;
+
+        $b14 = r0[$i13];
+
+        $s31 = (short) $b14;
+
+        $s15 = $s31 & 255;
+
+        $i32 = (int) $s15;
+
+        i23 = i23 + $i32;
+
+     label4:
+        i24 = i23 + 2;
+
+        $s2 = $s9 & 31;
+
+        $i33 = (int) $s2;
+
+        $i3 = $i33 << 8;
+
+        $i4 = neg $i3;
+
+        $i16 = $i4 - 1;
+
+        i19 = i21 + 1;
+
+        $b5 = r0[i21];
+
+        $s34 = (short) $b5;
+
+        $s6 = $s34 & 255;
+
+        $i35 = (int) $s6;
+
+        $i17 = $i16 - $i35;
+
+        i25 = $i17 + i20;
+
+        $i8 = i20 + i24;
+
+        $i7 = lengthof r1;
+
+        if $i8 < $i7 goto label5;
+
+        $r6 = new java.lang.ArrayIndexOutOfBoundsException;
+
+        specialinvoke $r6.<java.lang.ArrayIndexOutOfBoundsException: void <init>()>();
+
+        throw $r6;
+
+     label5:
+        i26 = 0;
+
+     label6:
+        if i26 >= i24 goto label7;
+
+        $i10 = i20;
+
+        i20 = i20 + 1;
+
+        $i11 = i25;
+
+        i25 = i25 + 1;
+
+        $b12 = r1[$i11];
+
+        r1[$i10] = $b12;
+
+        i26 = i26 + 1;
+
+        goto label6;
+
+     label7:
+        if i20 < i0 goto label2;
+
+        return;
+    }
+
+    public static void expand(java.nio.ByteBuffer, java.nio.ByteBuffer)
+    {
+        java.nio.ByteBuffer r0, r1;
+        byte $b0, $b4, $b11, $b12, $b16;
+        short $s1, $s5, $s9, $s13, $s23, $s27, $s30;
+        int $i2, $i3, $i6, $i7, $i8, $i10, $i14, $i15, i17, i18, i19, i20, i21, i22, $i24, $i25, $i26, $i28, $i29, $i31;
+
+        r0 := @parameter0: java.nio.ByteBuffer;
+
+        r1 := @parameter1: java.nio.ByteBuffer;
+
+     label1:
+        $b0 = virtualinvoke r0.<java.nio.ByteBuffer: byte get()>();
+
+        $s23 = (short) $b0;
+
+        $s9 = $s23 & 255;
+
+        $i24 = (int) $s9;
+
+        if $i24 >= 32 goto label4;
+
+        $i25 = (int) $s9;
+
+        i17 = $i25 + 1;
+
+        i18 = 0;
+
+     label2:
+        if i18 >= i17 goto label3;
+
+        $b16 = virtualinvoke r0.<java.nio.ByteBuffer: byte get()>();
+
+        virtualinvoke r1.<java.nio.ByteBuffer: java.nio.ByteBuffer put(byte)>($b16);
+
+        i18 = i18 + 1;
+
+        goto label2;
+
+     label3:
+        goto label7;
+
+     label4:
+        $i26 = (int) $s9;
+
+        i19 = $i26 >> 5;
+
+        if i19 != 7 goto label5;
+
+        $b12 = virtualinvoke r0.<java.nio.ByteBuffer: byte get()>();
+
+        $s27 = (short) $b12;
+
+        $s13 = $s27 & 255;
+
+        $i28 = (int) $s13;
+
+        i19 = i19 + $i28;
+
+     label5:
+        i20 = i19 + 2;
+
+        $s1 = $s9 & 31;
+
+        $i29 = (int) $s1;
+
+        $i2 = $i29 << 8;
+
+        $i3 = neg $i2;
+
+        $i14 = $i3 - 1;
+
+        $b4 = virtualinvoke r0.<java.nio.ByteBuffer: byte get()>();
+
+        $s30 = (short) $b4;
+
+        $s5 = $s30 & 255;
+
+        $i31 = (int) $s5;
+
+        $i15 = $i14 - $i31;
+
+        $i6 = virtualinvoke r1.<java.nio.ByteBuffer: int position()>();
+
+        i21 = $i15 + $i6;
+
+        i22 = 0;
+
+     label6:
+        if i22 >= i20 goto label7;
+
+        $i10 = i21;
+
+        i21 = i21 + 1;
+
+        $b11 = virtualinvoke r1.<java.nio.ByteBuffer: byte get(int)>($i10);
+
+        virtualinvoke r1.<java.nio.ByteBuffer: java.nio.ByteBuffer put(byte)>($b11);
+
+        i22 = i22 + 1;
+
+        goto label6;
+
+     label7:
+        $i8 = virtualinvoke r1.<java.nio.ByteBuffer: int position()>();
+
+        $i7 = virtualinvoke r1.<java.nio.ByteBuffer: int capacity()>();
+
+        if $i8 < $i7 goto label1;
+
+        return;
+    }
+
+    public int getAlgorithm()
+    {
+        org.h2.compress.CompressLZF r0;
+
+        r0 := @this: org.h2.compress.CompressLZF;
+
+        return 1;
+    }
+
+    public static void <clinit>()
+    {
+        <org.h2.compress.CompressLZF: int MAX_REF> = 264;
+
+        <org.h2.compress.CompressLZF: int MAX_OFF> = 8192;
+
+        <org.h2.compress.CompressLZF: int MAX_LITERAL> = 32;
+
+        <org.h2.compress.CompressLZF: int HASH_SIZE> = 16384;
+
+        return;
+    }
+}

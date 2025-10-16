@@ -1,0 +1,228 @@
+public class org.postgresql.ssl.MakeSSL extends org.postgresql.util.ObjectFactory
+{
+    private static final java.util.logging.Logger LOGGER;
+
+    public void <init>()
+    {
+        org.postgresql.ssl.MakeSSL r0;
+
+        r0 := @this: org.postgresql.ssl.MakeSSL;
+
+        specialinvoke r0.<org.postgresql.util.ObjectFactory: void <init>()>();
+
+        return;
+    }
+
+    public static void convert(org.postgresql.core.PGStream, java.util.Properties) throws org.postgresql.util.PSQLException, java.io.IOException
+    {
+        java.net.Socket $r8, $r9;
+        java.lang.Object[] $r15;
+        org.postgresql.util.HostSpec $r5, $r6;
+        org.postgresql.jdbc.SslMode $r12;
+        javax.net.ssl.SSLSocket r10;
+        org.postgresql.util.PSQLException $r14;
+        java.util.logging.Level $r0;
+        int $i0;
+        java.lang.String $r7, $r16, $r18;
+        boolean $z0, $z1;
+        org.postgresql.ssl.LibPQFactory $r11;
+        java.util.Properties r2;
+        org.postgresql.core.PGStream r4;
+        java.io.IOException $r13;
+        org.postgresql.util.PSQLState $r17;
+        java.util.logging.Logger $r1;
+        javax.net.ssl.SSLSocketFactory r3;
+
+        r4 := @parameter0: org.postgresql.core.PGStream;
+
+        r2 := @parameter1: java.util.Properties;
+
+        $r1 = <org.postgresql.ssl.MakeSSL: java.util.logging.Logger LOGGER>;
+
+        $r0 = <java.util.logging.Level: java.util.logging.Level FINE>;
+
+        virtualinvoke $r1.<java.util.logging.Logger: void log(java.util.logging.Level,java.lang.String)>($r0, "converting regular socket connection to ssl");
+
+        r3 = staticinvoke <org.postgresql.core.SocketFactoryFactory: javax.net.ssl.SSLSocketFactory getSslSocketFactory(java.util.Properties)>(r2);
+
+     label1:
+        $r8 = virtualinvoke r4.<org.postgresql.core.PGStream: java.net.Socket getSocket()>();
+
+        $r5 = virtualinvoke r4.<org.postgresql.core.PGStream: org.postgresql.util.HostSpec getHostSpec()>();
+
+        $r7 = virtualinvoke $r5.<org.postgresql.util.HostSpec: java.lang.String getHost()>();
+
+        $r6 = virtualinvoke r4.<org.postgresql.core.PGStream: org.postgresql.util.HostSpec getHostSpec()>();
+
+        $i0 = virtualinvoke $r6.<org.postgresql.util.HostSpec: int getPort()>();
+
+        $r9 = virtualinvoke r3.<javax.net.ssl.SSLSocketFactory: java.net.Socket createSocket(java.net.Socket,java.lang.String,int,boolean)>($r8, $r7, $i0, 1);
+
+        r10 = (javax.net.ssl.SSLSocket) $r9;
+
+        virtualinvoke r10.<javax.net.ssl.SSLSocket: void setUseClientMode(boolean)>(1);
+
+        virtualinvoke r10.<javax.net.ssl.SSLSocket: void startHandshake()>();
+
+     label2:
+        goto label4;
+
+     label3:
+        $r13 := @caughtexception;
+
+        $r14 = new org.postgresql.util.PSQLException;
+
+        $r15 = newarray (java.lang.Object)[1];
+
+        $r16 = virtualinvoke $r13.<java.io.IOException: java.lang.String getMessage()>();
+
+        $r15[0] = $r16;
+
+        $r18 = staticinvoke <org.postgresql.util.GT: java.lang.String tr(java.lang.String,java.lang.Object[])>("SSL error: {0}", $r15);
+
+        $r17 = <org.postgresql.util.PSQLState: org.postgresql.util.PSQLState CONNECTION_FAILURE>;
+
+        specialinvoke $r14.<org.postgresql.util.PSQLException: void <init>(java.lang.String,org.postgresql.util.PSQLState,java.lang.Throwable)>($r18, $r17, $r13);
+
+        throw $r14;
+
+     label4:
+        $z0 = r3 instanceof org.postgresql.ssl.LibPQFactory;
+
+        if $z0 == false goto label5;
+
+        $r11 = (org.postgresql.ssl.LibPQFactory) r3;
+
+        virtualinvoke $r11.<org.postgresql.ssl.LibPQFactory: void throwKeyManagerException()>();
+
+     label5:
+        $r12 = staticinvoke <org.postgresql.jdbc.SslMode: org.postgresql.jdbc.SslMode of(java.util.Properties)>(r2);
+
+        $z1 = virtualinvoke $r12.<org.postgresql.jdbc.SslMode: boolean verifyPeerName()>();
+
+        if $z1 == false goto label6;
+
+        staticinvoke <org.postgresql.ssl.MakeSSL: void verifyPeerName(org.postgresql.core.PGStream,java.util.Properties,javax.net.ssl.SSLSocket)>(r4, r2, r10);
+
+     label6:
+        virtualinvoke r4.<org.postgresql.core.PGStream: void changeSocket(java.net.Socket)>(r10);
+
+        return;
+
+        catch java.io.IOException from label1 to label2 with label3;
+    }
+
+    private static void verifyPeerName(org.postgresql.core.PGStream, java.util.Properties, javax.net.ssl.SSLSocket) throws org.postgresql.util.PSQLException
+    {
+        java.lang.Object[] $r9, $r16;
+        org.postgresql.util.HostSpec $r4, $r10;
+        javax.net.ssl.SSLSocket r5;
+        org.postgresql.util.PSQLException $r8, $r15;
+        javax.net.ssl.SSLSession $r6;
+        java.lang.String $r7, $r11, $r13, $r18, r19;
+        javax.net.ssl.HostnameVerifier r20;
+        boolean $z0;
+        java.util.Properties r0;
+        org.postgresql.core.PGStream r3;
+        org.postgresql.util.PSQLState $r12, $r17;
+        org.postgresql.PGProperty $r1;
+        java.lang.Exception $r14;
+        java.lang.Object $r2;
+
+        r3 := @parameter0: org.postgresql.core.PGStream;
+
+        r0 := @parameter1: java.util.Properties;
+
+        r5 := @parameter2: javax.net.ssl.SSLSocket;
+
+        $r1 = <org.postgresql.PGProperty: org.postgresql.PGProperty SSL_HOSTNAME_VERIFIER>;
+
+        r19 = virtualinvoke $r1.<org.postgresql.PGProperty: java.lang.String get(java.util.Properties)>(r0);
+
+        if r19 != null goto label1;
+
+        r20 = <org.postgresql.ssl.PGjdbcHostnameVerifier: org.postgresql.ssl.PGjdbcHostnameVerifier INSTANCE>;
+
+        r19 = "PgjdbcHostnameVerifier";
+
+        goto label4;
+
+     label1:
+        $r2 = staticinvoke <org.postgresql.ssl.MakeSSL: java.lang.Object instantiate(java.lang.Class,java.lang.String,java.util.Properties,boolean,java.lang.String)>(class "Ljavax/net/ssl/HostnameVerifier;", r19, r0, 0, null);
+
+        r20 = (javax.net.ssl.HostnameVerifier) $r2;
+
+     label2:
+        goto label4;
+
+     label3:
+        $r14 := @caughtexception;
+
+        $r15 = new org.postgresql.util.PSQLException;
+
+        $r16 = newarray (java.lang.Object)[1];
+
+        $r16[0] = r19;
+
+        $r18 = staticinvoke <org.postgresql.util.GT: java.lang.String tr(java.lang.String,java.lang.Object[])>("The HostnameVerifier class provided {0} could not be instantiated.", $r16);
+
+        $r17 = <org.postgresql.util.PSQLState: org.postgresql.util.PSQLState CONNECTION_FAILURE>;
+
+        specialinvoke $r15.<org.postgresql.util.PSQLException: void <init>(java.lang.String,org.postgresql.util.PSQLState,java.lang.Throwable)>($r18, $r17, $r14);
+
+        throw $r15;
+
+     label4:
+        $r4 = virtualinvoke r3.<org.postgresql.core.PGStream: org.postgresql.util.HostSpec getHostSpec()>();
+
+        $r7 = virtualinvoke $r4.<org.postgresql.util.HostSpec: java.lang.String getHost()>();
+
+        $r6 = virtualinvoke r5.<javax.net.ssl.SSLSocket: javax.net.ssl.SSLSession getSession()>();
+
+        $z0 = interfaceinvoke r20.<javax.net.ssl.HostnameVerifier: boolean verify(java.lang.String,javax.net.ssl.SSLSession)>($r7, $r6);
+
+        if $z0 == false goto label5;
+
+        return;
+
+     label5:
+        $r8 = new org.postgresql.util.PSQLException;
+
+        $r9 = newarray (java.lang.Object)[2];
+
+        $r10 = virtualinvoke r3.<org.postgresql.core.PGStream: org.postgresql.util.HostSpec getHostSpec()>();
+
+        $r11 = virtualinvoke $r10.<org.postgresql.util.HostSpec: java.lang.String getHost()>();
+
+        $r9[0] = $r11;
+
+        $r9[1] = r19;
+
+        $r13 = staticinvoke <org.postgresql.util.GT: java.lang.String tr(java.lang.String,java.lang.Object[])>("The hostname {0} could not be verified by hostnameverifier {1}.", $r9);
+
+        $r12 = <org.postgresql.util.PSQLState: org.postgresql.util.PSQLState CONNECTION_FAILURE>;
+
+        specialinvoke $r8.<org.postgresql.util.PSQLException: void <init>(java.lang.String,org.postgresql.util.PSQLState)>($r13, $r12);
+
+        throw $r8;
+
+        catch java.lang.Exception from label1 to label2 with label3;
+    }
+
+    static void <clinit>()
+    {
+        java.lang.Class $r0;
+        java.lang.String $r1;
+        java.util.logging.Logger $r2;
+
+        $r0 = class "Lorg/postgresql/ssl/MakeSSL;";
+
+        $r1 = virtualinvoke $r0.<java.lang.Class: java.lang.String getName()>();
+
+        $r2 = staticinvoke <java.util.logging.Logger: java.util.logging.Logger getLogger(java.lang.String)>($r1);
+
+        <org.postgresql.ssl.MakeSSL: java.util.logging.Logger LOGGER> = $r2;
+
+        return;
+    }
+}

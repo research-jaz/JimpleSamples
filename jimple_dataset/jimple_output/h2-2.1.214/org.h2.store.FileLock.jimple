@@ -1,0 +1,1601 @@
+public class org.h2.store.FileLock extends java.lang.Object implements java.lang.Runnable
+{
+    private static final java.lang.String MAGIC;
+    private static final java.lang.String FILE;
+    private static final java.lang.String SOCKET;
+    private static final int RANDOM_BYTES;
+    private static final int SLEEP_GAP;
+    private static final int TIME_GRANULARITY;
+    private volatile java.lang.String fileName;
+    private volatile java.net.ServerSocket serverSocket;
+    private volatile boolean locked;
+    private final int sleep;
+    private final org.h2.message.Trace trace;
+    private long lastWrite;
+    private java.lang.String method;
+    private java.util.Properties properties;
+    private java.lang.String uniqueId;
+    private java.lang.Thread watchdog;
+
+    public void <init>(org.h2.message.TraceSystem, java.lang.String, int)
+    {
+        org.h2.message.TraceSystem r1;
+        org.h2.message.Trace $r3;
+        org.h2.store.FileLock r0;
+        int i0;
+        java.lang.String r2;
+
+        r0 := @this: org.h2.store.FileLock;
+
+        r1 := @parameter0: org.h2.message.TraceSystem;
+
+        r2 := @parameter1: java.lang.String;
+
+        i0 := @parameter2: int;
+
+        specialinvoke r0.<java.lang.Object: void <init>()>();
+
+        if r1 != null goto label1;
+
+        $r3 = null;
+
+        goto label2;
+
+     label1:
+        $r3 = virtualinvoke r1.<org.h2.message.TraceSystem: org.h2.message.Trace getTrace(int)>(4);
+
+     label2:
+        r0.<org.h2.store.FileLock: org.h2.message.Trace trace> = $r3;
+
+        r0.<org.h2.store.FileLock: java.lang.String fileName> = r2;
+
+        r0.<org.h2.store.FileLock: int sleep> = i0;
+
+        return;
+    }
+
+    public synchronized void lock(org.h2.store.FileLockMethod)
+    {
+        org.h2.store.FileLockMethod r1;
+        int[] $r2;
+        org.h2.store.FileLock r0;
+        int $i0, $i1;
+        java.lang.RuntimeException $r3;
+        boolean $z0;
+
+        r0 := @this: org.h2.store.FileLock;
+
+        r1 := @parameter0: org.h2.store.FileLockMethod;
+
+        specialinvoke r0.<org.h2.store.FileLock: void checkServer()>();
+
+        $z0 = r0.<org.h2.store.FileLock: boolean locked>;
+
+        if $z0 == false goto label1;
+
+        $r3 = staticinvoke <org.h2.message.DbException: java.lang.RuntimeException getInternalError(java.lang.String)>("already locked");
+
+        throw $r3;
+
+     label1:
+        $r2 = <org.h2.store.FileLock$1: int[] $SwitchMap$org$h2$store$FileLockMethod>;
+
+        $i0 = virtualinvoke r1.<org.h2.store.FileLockMethod: int ordinal()>();
+
+        $i1 = $r2[$i0];
+
+        tableswitch($i1)
+        {
+            case 1: goto label2;
+            case 2: goto label3;
+            case 3: goto label4;
+            case 4: goto label4;
+            default: goto label4;
+        };
+
+     label2:
+        specialinvoke r0.<org.h2.store.FileLock: void lockFile()>();
+
+        goto label4;
+
+     label3:
+        specialinvoke r0.<org.h2.store.FileLock: void lockSocket()>();
+
+        goto label4;
+
+     label4:
+        r0.<org.h2.store.FileLock: boolean locked> = 1;
+
+        return;
+    }
+
+    public synchronized void unlock()
+    {
+        java.lang.Throwable $r10, $r13;
+        java.net.ServerSocket $r5, $r18;
+        org.h2.store.FileLock r0;
+        java.lang.Thread $r1, $r3, $r4, $r9;
+        java.lang.String $r2, $r8;
+        boolean $z0, $z1;
+        org.h2.message.Trace $r12, $r15, $r17;
+        java.util.Properties $r6, $r7;
+        java.lang.Exception $r11, $r14, $r16;
+
+        r0 := @this: org.h2.store.FileLock;
+
+        $z0 = r0.<org.h2.store.FileLock: boolean locked>;
+
+        if $z0 != 0 goto label01;
+
+        return;
+
+     label01:
+        r0.<org.h2.store.FileLock: boolean locked> = 0;
+
+     label02:
+        $r1 = r0.<org.h2.store.FileLock: java.lang.Thread watchdog>;
+
+        if $r1 == null goto label03;
+
+        $r9 = r0.<org.h2.store.FileLock: java.lang.Thread watchdog>;
+
+        virtualinvoke $r9.<java.lang.Thread: void interrupt()>();
+
+     label03:
+        goto label05;
+
+     label04:
+        $r16 := @caughtexception;
+
+        $r17 = r0.<org.h2.store.FileLock: org.h2.message.Trace trace>;
+
+        virtualinvoke $r17.<org.h2.message.Trace: void debug(java.lang.Throwable,java.lang.String)>($r16, "unlock");
+
+     label05:
+        $r2 = r0.<org.h2.store.FileLock: java.lang.String fileName>;
+
+        if $r2 == null goto label06;
+
+        $r7 = virtualinvoke r0.<org.h2.store.FileLock: java.util.Properties load()>();
+
+        $r6 = r0.<org.h2.store.FileLock: java.util.Properties properties>;
+
+        $z1 = virtualinvoke $r7.<java.util.Properties: boolean equals(java.lang.Object)>($r6);
+
+        if $z1 == false goto label06;
+
+        $r8 = r0.<org.h2.store.FileLock: java.lang.String fileName>;
+
+        staticinvoke <org.h2.store.fs.FileUtils: void delete(java.lang.String)>($r8);
+
+     label06:
+        $r18 = r0.<org.h2.store.FileLock: java.net.ServerSocket serverSocket>;
+
+        if $r18 == null goto label07;
+
+        $r5 = r0.<org.h2.store.FileLock: java.net.ServerSocket serverSocket>;
+
+        virtualinvoke $r5.<java.net.ServerSocket: void close()>();
+
+     label07:
+        r0.<org.h2.store.FileLock: java.lang.String fileName> = null;
+
+        r0.<org.h2.store.FileLock: java.net.ServerSocket serverSocket> = null;
+
+        goto label11;
+
+     label08:
+        $r14 := @caughtexception;
+
+        $r15 = r0.<org.h2.store.FileLock: org.h2.message.Trace trace>;
+
+        virtualinvoke $r15.<org.h2.message.Trace: void debug(java.lang.Throwable,java.lang.String)>($r14, "unlock");
+
+     label09:
+        r0.<org.h2.store.FileLock: java.lang.String fileName> = null;
+
+        r0.<org.h2.store.FileLock: java.net.ServerSocket serverSocket> = null;
+
+        goto label11;
+
+     label10:
+        $r13 := @caughtexception;
+
+        r0.<org.h2.store.FileLock: java.lang.String fileName> = null;
+
+        r0.<org.h2.store.FileLock: java.net.ServerSocket serverSocket> = null;
+
+        throw $r13;
+
+     label11:
+        $r3 = r0.<org.h2.store.FileLock: java.lang.Thread watchdog>;
+
+        if $r3 == null goto label12;
+
+        $r4 = r0.<org.h2.store.FileLock: java.lang.Thread watchdog>;
+
+        virtualinvoke $r4.<java.lang.Thread: void join()>();
+
+     label12:
+        r0.<org.h2.store.FileLock: java.lang.Thread watchdog> = null;
+
+        goto label16;
+
+     label13:
+        $r11 := @caughtexception;
+
+        $r12 = r0.<org.h2.store.FileLock: org.h2.message.Trace trace>;
+
+        virtualinvoke $r12.<org.h2.message.Trace: void debug(java.lang.Throwable,java.lang.String)>($r11, "unlock");
+
+     label14:
+        r0.<org.h2.store.FileLock: java.lang.Thread watchdog> = null;
+
+        goto label16;
+
+     label15:
+        $r10 := @caughtexception;
+
+        r0.<org.h2.store.FileLock: java.lang.Thread watchdog> = null;
+
+        throw $r10;
+
+     label16:
+        return;
+
+        catch java.lang.Exception from label02 to label03 with label04;
+        catch java.lang.Exception from label05 to label07 with label08;
+        catch java.lang.Throwable from label05 to label07 with label10;
+        catch java.lang.Throwable from label08 to label09 with label10;
+        catch java.lang.Exception from label11 to label12 with label13;
+        catch java.lang.Throwable from label11 to label12 with label15;
+        catch java.lang.Throwable from label13 to label14 with label15;
+    }
+
+    public void setProperty(java.lang.String, java.lang.String)
+    {
+        java.util.Properties $r3, $r4;
+        org.h2.store.FileLock r1;
+        java.lang.String r0, r2;
+
+        r1 := @this: org.h2.store.FileLock;
+
+        r2 := @parameter0: java.lang.String;
+
+        r0 := @parameter1: java.lang.String;
+
+        if r0 != null goto label1;
+
+        $r4 = r1.<org.h2.store.FileLock: java.util.Properties properties>;
+
+        virtualinvoke $r4.<java.util.Properties: java.lang.Object remove(java.lang.Object)>(r2);
+
+        goto label2;
+
+     label1:
+        $r3 = r1.<org.h2.store.FileLock: java.util.Properties properties>;
+
+        virtualinvoke $r3.<java.util.Properties: java.lang.Object put(java.lang.Object,java.lang.Object)>(r2, r0);
+
+     label2:
+        return;
+    }
+
+    public java.util.Properties save()
+    {
+        java.lang.Throwable $r17, $r18, $r19, r22;
+        org.h2.message.DbException $r16;
+        long $l0;
+        org.h2.store.FileLock r0;
+        java.lang.String $r1, $r9, $r12, $r15, $r23;
+        boolean $z0;
+        java.io.OutputStream r21;
+        org.h2.message.Trace $r5, $r24;
+        java.util.Properties $r2, $r3, $r6;
+        java.io.IOException $r10;
+        java.lang.StringBuilder $r4, $r7, $r8, $r11, $r13, $r14;
+
+        r0 := @this: org.h2.store.FileLock;
+
+     label01:
+        $r1 = r0.<org.h2.store.FileLock: java.lang.String fileName>;
+
+        r21 = staticinvoke <org.h2.store.fs.FileUtils: java.io.OutputStream newOutputStream(java.lang.String,boolean)>($r1, 0);
+
+        r22 = null;
+
+     label02:
+        $r2 = r0.<org.h2.store.FileLock: java.util.Properties properties>;
+
+        virtualinvoke $r2.<java.util.Properties: void store(java.io.OutputStream,java.lang.String)>(r21, "FileLock");
+
+     label03:
+        if r21 == null goto label13;
+
+        goto label04;
+
+     label04:
+        virtualinvoke r21.<java.io.OutputStream: void close()>();
+
+        goto label13;
+
+     label05:
+        $r19 := @caughtexception;
+
+        r22 = $r19;
+
+        throw $r19;
+
+     label06:
+        $r18 := @caughtexception;
+
+     label07:
+        if r21 == null goto label12;
+
+        if r22 == null goto label11;
+
+     label08:
+        virtualinvoke r21.<java.io.OutputStream: void close()>();
+
+     label09:
+        goto label12;
+
+     label10:
+        $r17 := @caughtexception;
+
+        virtualinvoke r22.<java.lang.Throwable: void addSuppressed(java.lang.Throwable)>($r17);
+
+        goto label12;
+
+     label11:
+        virtualinvoke r21.<java.io.OutputStream: void close()>();
+
+     label12:
+        throw $r18;
+
+     label13:
+        $r23 = r0.<org.h2.store.FileLock: java.lang.String fileName>;
+
+        $l0 = staticinvoke <org.h2.store.FileLock: long aggressiveLastModified(java.lang.String)>($r23);
+
+        r0.<org.h2.store.FileLock: long lastWrite> = $l0;
+
+        $r24 = r0.<org.h2.store.FileLock: org.h2.message.Trace trace>;
+
+        $z0 = virtualinvoke $r24.<org.h2.message.Trace: boolean isDebugEnabled()>();
+
+        if $z0 == false goto label14;
+
+        $r5 = r0.<org.h2.store.FileLock: org.h2.message.Trace trace>;
+
+        $r4 = new java.lang.StringBuilder;
+
+        specialinvoke $r4.<java.lang.StringBuilder: void <init>()>();
+
+        $r7 = virtualinvoke $r4.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("save ");
+
+        $r6 = r0.<org.h2.store.FileLock: java.util.Properties properties>;
+
+        $r8 = virtualinvoke $r7.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.Object)>($r6);
+
+        $r9 = virtualinvoke $r8.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        virtualinvoke $r5.<org.h2.message.Trace: void debug(java.lang.String)>($r9);
+
+     label14:
+        $r3 = r0.<org.h2.store.FileLock: java.util.Properties properties>;
+
+     label15:
+        return $r3;
+
+     label16:
+        $r10 := @caughtexception;
+
+        $r11 = new java.lang.StringBuilder;
+
+        specialinvoke $r11.<java.lang.StringBuilder: void <init>()>();
+
+        $r13 = virtualinvoke $r11.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("Could not save properties ");
+
+        $r12 = r0.<org.h2.store.FileLock: java.lang.String fileName>;
+
+        $r14 = virtualinvoke $r13.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r12);
+
+        $r15 = virtualinvoke $r14.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        $r16 = staticinvoke <org.h2.store.FileLock: org.h2.message.DbException getExceptionFatal(java.lang.String,java.lang.Throwable)>($r15, $r10);
+
+        throw $r16;
+
+        catch java.lang.Throwable from label02 to label03 with label05;
+        catch java.lang.Throwable from label08 to label09 with label10;
+        catch java.lang.Throwable from label05 to label07 with label06;
+        catch java.io.IOException from label01 to label15 with label16;
+    }
+
+    private static long aggressiveLastModified(java.lang.String)
+    {
+        java.lang.Throwable $r7, $r8, $r9, r12;
+        byte[] $r5;
+        java.util.Set $r3;
+        java.lang.String[] $r1;
+        long $l0;
+        java.io.IOException $r6;
+        java.nio.ByteBuffer r13;
+        java.nio.file.attribute.FileAttribute[] $r2;
+        java.lang.String r0;
+        java.nio.file.Path $r4;
+        java.nio.channels.FileChannel r11;
+
+        r0 := @parameter0: java.lang.String;
+
+     label01:
+        $r1 = newarray (java.lang.String)[0];
+
+        $r4 = staticinvoke <java.nio.file.Paths: java.nio.file.Path get(java.lang.String,java.lang.String[])>(r0, $r1);
+
+        $r3 = <org.h2.store.fs.FileUtils: java.util.Set RWS>;
+
+        $r2 = <org.h2.store.fs.FileUtils: java.nio.file.attribute.FileAttribute[] NO_ATTRIBUTES>;
+
+        r11 = staticinvoke <java.nio.channels.FileChannel: java.nio.channels.FileChannel open(java.nio.file.Path,java.util.Set,java.nio.file.attribute.FileAttribute[])>($r4, $r3, $r2);
+
+        r12 = null;
+
+     label02:
+        $r5 = newarray (byte)[1];
+
+        r13 = staticinvoke <java.nio.ByteBuffer: java.nio.ByteBuffer wrap(byte[])>($r5);
+
+        virtualinvoke r11.<java.nio.channels.FileChannel: int read(java.nio.ByteBuffer)>(r13);
+
+     label03:
+        if r11 == null goto label13;
+
+        goto label04;
+
+     label04:
+        virtualinvoke r11.<java.nio.channels.FileChannel: void close()>();
+
+        goto label13;
+
+     label05:
+        $r9 := @caughtexception;
+
+        r12 = $r9;
+
+        throw $r9;
+
+     label06:
+        $r8 := @caughtexception;
+
+     label07:
+        if r11 == null goto label12;
+
+        if r12 == null goto label11;
+
+     label08:
+        virtualinvoke r11.<java.nio.channels.FileChannel: void close()>();
+
+     label09:
+        goto label12;
+
+     label10:
+        $r7 := @caughtexception;
+
+        virtualinvoke r12.<java.lang.Throwable: void addSuppressed(java.lang.Throwable)>($r7);
+
+        goto label12;
+
+     label11:
+        virtualinvoke r11.<java.nio.channels.FileChannel: void close()>();
+
+     label12:
+        throw $r8;
+
+     label13:
+        goto label15;
+
+     label14:
+        $r6 := @caughtexception;
+
+     label15:
+        $l0 = staticinvoke <org.h2.store.fs.FileUtils: long lastModified(java.lang.String)>(r0);
+
+        return $l0;
+
+        catch java.lang.Throwable from label02 to label03 with label05;
+        catch java.lang.Throwable from label08 to label09 with label10;
+        catch java.lang.Throwable from label05 to label07 with label06;
+        catch java.io.IOException from label01 to label13 with label14;
+    }
+
+    private void checkServer()
+    {
+        java.net.Socket r12;
+        org.h2.message.DbException $r10, r13;
+        org.h2.store.FileLock r0;
+        int i0;
+        java.lang.String r2, r3, $r9;
+        boolean z0;
+        java.util.Properties r1;
+        org.h2.value.Transfer $r4;
+        java.io.IOException $r11;
+        java.lang.StringBuilder $r5, $r6, $r7, $r8;
+
+        r0 := @this: org.h2.store.FileLock;
+
+        r1 = virtualinvoke r0.<org.h2.store.FileLock: java.util.Properties load()>();
+
+        r2 = virtualinvoke r1.<java.util.Properties: java.lang.String getProperty(java.lang.String)>("server");
+
+        if r2 != null goto label1;
+
+        return;
+
+     label1:
+        z0 = 0;
+
+        r3 = virtualinvoke r1.<java.util.Properties: java.lang.String getProperty(java.lang.String)>("id");
+
+     label2:
+        r12 = staticinvoke <org.h2.util.NetUtils: java.net.Socket createSocket(java.lang.String,int,boolean)>(r2, 9092, 0);
+
+        $r4 = new org.h2.value.Transfer;
+
+        specialinvoke $r4.<org.h2.value.Transfer: void <init>(org.h2.engine.Session,java.net.Socket)>(null, r12);
+
+        virtualinvoke $r4.<org.h2.value.Transfer: void init()>();
+
+        virtualinvoke $r4.<org.h2.value.Transfer: org.h2.value.Transfer writeInt(int)>(17);
+
+        virtualinvoke $r4.<org.h2.value.Transfer: org.h2.value.Transfer writeInt(int)>(20);
+
+        virtualinvoke $r4.<org.h2.value.Transfer: org.h2.value.Transfer writeString(java.lang.String)>(null);
+
+        virtualinvoke $r4.<org.h2.value.Transfer: org.h2.value.Transfer writeString(java.lang.String)>(null);
+
+        virtualinvoke $r4.<org.h2.value.Transfer: org.h2.value.Transfer writeString(java.lang.String)>(r3);
+
+        virtualinvoke $r4.<org.h2.value.Transfer: org.h2.value.Transfer writeInt(int)>(14);
+
+        virtualinvoke $r4.<org.h2.value.Transfer: void flush()>();
+
+        i0 = virtualinvoke $r4.<org.h2.value.Transfer: int readInt()>();
+
+        if i0 != 1 goto label3;
+
+        z0 = 1;
+
+     label3:
+        virtualinvoke $r4.<org.h2.value.Transfer: void close()>();
+
+        virtualinvoke r12.<java.net.Socket: void close()>();
+
+     label4:
+        goto label6;
+
+     label5:
+        $r11 := @caughtexception;
+
+        return;
+
+     label6:
+        if z0 == false goto label7;
+
+        r13 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException get(int,java.lang.String)>(90020, "Server is running");
+
+        $r5 = new java.lang.StringBuilder;
+
+        specialinvoke $r5.<java.lang.StringBuilder: void <init>()>();
+
+        $r6 = virtualinvoke $r5.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r2);
+
+        $r7 = virtualinvoke $r6.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("/");
+
+        $r8 = virtualinvoke $r7.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r3);
+
+        $r9 = virtualinvoke $r8.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        $r10 = virtualinvoke r13.<org.h2.message.DbException: org.h2.message.DbException addSQL(java.lang.String)>($r9);
+
+        throw $r10;
+
+     label7:
+        return;
+
+        catch java.io.IOException from label2 to label4 with label5;
+    }
+
+    public java.util.Properties load()
+    {
+        org.h2.util.SortedProperties r16;
+        org.h2.message.DbException $r6;
+        org.h2.store.FileLock r1;
+        int i0;
+        java.lang.String $r2, $r5, $r7, $r13;
+        boolean $z0;
+        org.h2.message.Trace $r8, $r10;
+        java.io.IOException $r14, r15;
+        java.lang.StringBuilder $r0, $r3, $r4, $r9, $r11, $r12;
+
+        r1 := @this: org.h2.store.FileLock;
+
+        r15 = null;
+
+        i0 = 0;
+
+     label1:
+        if i0 >= 5 goto label5;
+
+     label2:
+        $r7 = r1.<org.h2.store.FileLock: java.lang.String fileName>;
+
+        r16 = staticinvoke <org.h2.util.SortedProperties: org.h2.util.SortedProperties loadProperties(java.lang.String)>($r7);
+
+        $r8 = r1.<org.h2.store.FileLock: org.h2.message.Trace trace>;
+
+        $z0 = virtualinvoke $r8.<org.h2.message.Trace: boolean isDebugEnabled()>();
+
+        if $z0 == false goto label3;
+
+        $r10 = r1.<org.h2.store.FileLock: org.h2.message.Trace trace>;
+
+        $r9 = new java.lang.StringBuilder;
+
+        specialinvoke $r9.<java.lang.StringBuilder: void <init>()>();
+
+        $r11 = virtualinvoke $r9.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("load ");
+
+        $r12 = virtualinvoke $r11.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.Object)>(r16);
+
+        $r13 = virtualinvoke $r12.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        virtualinvoke $r10.<org.h2.message.Trace: void debug(java.lang.String)>($r13);
+
+     label3:
+        return r16;
+
+     label4:
+        $r14 := @caughtexception;
+
+        r15 = $r14;
+
+        i0 = i0 + 1;
+
+        goto label1;
+
+     label5:
+        $r0 = new java.lang.StringBuilder;
+
+        specialinvoke $r0.<java.lang.StringBuilder: void <init>()>();
+
+        $r3 = virtualinvoke $r0.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("Could not load properties ");
+
+        $r2 = r1.<org.h2.store.FileLock: java.lang.String fileName>;
+
+        $r4 = virtualinvoke $r3.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r2);
+
+        $r5 = virtualinvoke $r4.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        $r6 = staticinvoke <org.h2.store.FileLock: org.h2.message.DbException getExceptionFatal(java.lang.String,java.lang.Throwable)>($r5, r15);
+
+        throw $r6;
+
+        catch java.io.IOException from label2 to label3 with label4;
+    }
+
+    private void waitUntilOld()
+    {
+        org.h2.message.DbException $r0;
+        long l0, $l1, l2, $l6, $l7;
+        byte $b3, $b4;
+        org.h2.store.FileLock r1;
+        int $i5, i8, $i9, $i10;
+        java.lang.String $r2;
+        org.h2.message.Trace $r4, $r6;
+        java.lang.Exception $r3, $r5;
+
+        r1 := @this: org.h2.store.FileLock;
+
+        i8 = 0;
+
+     label01:
+        if i8 >= 160 goto label11;
+
+        $r2 = r1.<org.h2.store.FileLock: java.lang.String fileName>;
+
+        l0 = staticinvoke <org.h2.store.FileLock: long aggressiveLastModified(java.lang.String)>($r2);
+
+        $l1 = staticinvoke <java.lang.System: long currentTimeMillis()>();
+
+        l2 = $l1 - l0;
+
+        $b3 = l2 cmp -2000L;
+
+        $i9 = (int) $b3;
+
+        if $i9 >= 0 goto label06;
+
+     label02:
+        $i5 = r1.<org.h2.store.FileLock: int sleep>;
+
+        $l6 = (long) $i5;
+
+        $l7 = 2L * $l6;
+
+        staticinvoke <java.lang.Thread: void sleep(long)>($l7);
+
+     label03:
+        goto label05;
+
+     label04:
+        $r5 := @caughtexception;
+
+        $r6 = r1.<org.h2.store.FileLock: org.h2.message.Trace trace>;
+
+        virtualinvoke $r6.<org.h2.message.Trace: void debug(java.lang.Throwable,java.lang.String)>($r5, "sleep");
+
+     label05:
+        return;
+
+     label06:
+        $b4 = l2 cmp 2000L;
+
+        $i10 = (int) $b4;
+
+        if $i10 <= 0 goto label07;
+
+        return;
+
+     label07:
+        staticinvoke <java.lang.Thread: void sleep(long)>(25L);
+
+     label08:
+        goto label10;
+
+     label09:
+        $r3 := @caughtexception;
+
+        $r4 = r1.<org.h2.store.FileLock: org.h2.message.Trace trace>;
+
+        virtualinvoke $r4.<org.h2.message.Trace: void debug(java.lang.Throwable,java.lang.String)>($r3, "sleep");
+
+     label10:
+        i8 = i8 + 1;
+
+        goto label01;
+
+     label11:
+        $r0 = staticinvoke <org.h2.store.FileLock: org.h2.message.DbException getExceptionFatal(java.lang.String,java.lang.Throwable)>("Lock file recently modified", null);
+
+        throw $r0;
+
+        catch java.lang.Exception from label02 to label03 with label04;
+        catch java.lang.Exception from label07 to label08 with label09;
+    }
+
+    private void setUniqueId()
+    {
+        byte[] r0;
+        java.util.Properties $r9;
+        long $l0;
+        org.h2.store.FileLock r2;
+        java.lang.StringBuilder $r3, $r5, $r6;
+        java.lang.String r1, $r4, $r7, $r8;
+
+        r2 := @this: org.h2.store.FileLock;
+
+        r0 = staticinvoke <org.h2.util.MathUtils: byte[] secureRandomBytes(int)>(16);
+
+        r1 = staticinvoke <org.h2.util.StringUtils: java.lang.String convertBytesToHex(byte[])>(r0);
+
+        $r3 = new java.lang.StringBuilder;
+
+        specialinvoke $r3.<java.lang.StringBuilder: void <init>()>();
+
+        $l0 = staticinvoke <java.lang.System: long currentTimeMillis()>();
+
+        $r4 = staticinvoke <java.lang.Long: java.lang.String toHexString(long)>($l0);
+
+        $r5 = virtualinvoke $r3.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r4);
+
+        $r6 = virtualinvoke $r5.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r1);
+
+        $r7 = virtualinvoke $r6.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        r2.<org.h2.store.FileLock: java.lang.String uniqueId> = $r7;
+
+        $r9 = r2.<org.h2.store.FileLock: java.util.Properties properties>;
+
+        $r8 = r2.<org.h2.store.FileLock: java.lang.String uniqueId>;
+
+        virtualinvoke $r9.<java.util.Properties: java.lang.Object setProperty(java.lang.String,java.lang.String)>("id", $r8);
+
+        return;
+    }
+
+    private void lockFile()
+    {
+        org.h2.util.SortedProperties $r1;
+        org.h2.message.DbException $r20, $r27, $r33, $r38;
+        java.lang.Thread $r10, $r16, $r17, $r18, $r19;
+        boolean $z0, $z1, $z2, $z3, $z4;
+        java.lang.StringBuilder $r11, $r13, $r14, $r28, $r30, $r31, $r34, $r35, $r36;
+        org.h2.store.FileLock r0;
+        int $i0, $i1;
+        java.lang.String $r2, $r4, $r5, $r6, $r7, $r12, $r15, r22, $r25, $r26, $r29, $r32, $r37;
+        java.util.Properties $r3, $r8, $r9, $r21, $r23, $r24;
+
+        r0 := @this: org.h2.store.FileLock;
+
+        r0.<org.h2.store.FileLock: java.lang.String method> = "file";
+
+        $r1 = new org.h2.util.SortedProperties;
+
+        specialinvoke $r1.<org.h2.util.SortedProperties: void <init>()>();
+
+        r0.<org.h2.store.FileLock: java.util.Properties properties> = $r1;
+
+        $r3 = r0.<org.h2.store.FileLock: java.util.Properties properties>;
+
+        $r2 = r0.<org.h2.store.FileLock: java.lang.String method>;
+
+        $r4 = staticinvoke <java.lang.String: java.lang.String valueOf(java.lang.Object)>($r2);
+
+        virtualinvoke $r3.<java.util.Properties: java.lang.Object setProperty(java.lang.String,java.lang.String)>("method", $r4);
+
+        specialinvoke r0.<org.h2.store.FileLock: void setUniqueId()>();
+
+        $r5 = r0.<org.h2.store.FileLock: java.lang.String fileName>;
+
+        $r6 = staticinvoke <org.h2.store.fs.FileUtils: java.lang.String getParent(java.lang.String)>($r5);
+
+        staticinvoke <org.h2.store.fs.FileUtils: void createDirectories(java.lang.String)>($r6);
+
+        $r7 = r0.<org.h2.store.FileLock: java.lang.String fileName>;
+
+        $z0 = staticinvoke <org.h2.store.fs.FileUtils: boolean createFile(java.lang.String)>($r7);
+
+        if $z0 != 0 goto label3;
+
+        specialinvoke r0.<org.h2.store.FileLock: void waitUntilOld()>();
+
+        $r21 = virtualinvoke r0.<org.h2.store.FileLock: java.util.Properties load()>();
+
+        r22 = virtualinvoke $r21.<java.util.Properties: java.lang.String getProperty(java.lang.String,java.lang.String)>("method", "file");
+
+        $z2 = virtualinvoke r22.<java.lang.String: boolean equals(java.lang.Object)>("file");
+
+        if $z2 != 0 goto label1;
+
+        $r34 = new java.lang.StringBuilder;
+
+        specialinvoke $r34.<java.lang.StringBuilder: void <init>()>();
+
+        $r35 = virtualinvoke $r34.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("Unsupported lock method ");
+
+        $r36 = virtualinvoke $r35.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r22);
+
+        $r37 = virtualinvoke $r36.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        $r38 = staticinvoke <org.h2.store.FileLock: org.h2.message.DbException getExceptionFatal(java.lang.String,java.lang.Throwable)>($r37, null);
+
+        throw $r38;
+
+     label1:
+        virtualinvoke r0.<org.h2.store.FileLock: java.util.Properties save()>();
+
+        $i0 = r0.<org.h2.store.FileLock: int sleep>;
+
+        $i1 = 2 * $i0;
+
+        staticinvoke <org.h2.store.FileLock: void sleep(int)>($i1);
+
+        $r24 = virtualinvoke r0.<org.h2.store.FileLock: java.util.Properties load()>();
+
+        $r23 = r0.<org.h2.store.FileLock: java.util.Properties properties>;
+
+        $z3 = virtualinvoke $r24.<java.util.Properties: boolean equals(java.lang.Object)>($r23);
+
+        if $z3 != 0 goto label2;
+
+        $r28 = new java.lang.StringBuilder;
+
+        specialinvoke $r28.<java.lang.StringBuilder: void <init>()>();
+
+        $r30 = virtualinvoke $r28.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("Locked by another process: ");
+
+        $r29 = r0.<org.h2.store.FileLock: java.lang.String fileName>;
+
+        $r31 = virtualinvoke $r30.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r29);
+
+        $r32 = virtualinvoke $r31.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        $r33 = specialinvoke r0.<org.h2.store.FileLock: org.h2.message.DbException getExceptionAlreadyInUse(java.lang.String)>($r32);
+
+        throw $r33;
+
+     label2:
+        $r25 = r0.<org.h2.store.FileLock: java.lang.String fileName>;
+
+        staticinvoke <org.h2.store.fs.FileUtils: void delete(java.lang.String)>($r25);
+
+        $r26 = r0.<org.h2.store.FileLock: java.lang.String fileName>;
+
+        $z4 = staticinvoke <org.h2.store.fs.FileUtils: boolean createFile(java.lang.String)>($r26);
+
+        if $z4 != 0 goto label3;
+
+        $r27 = staticinvoke <org.h2.store.FileLock: org.h2.message.DbException getExceptionFatal(java.lang.String,java.lang.Throwable)>("Another process was faster", null);
+
+        throw $r27;
+
+     label3:
+        virtualinvoke r0.<org.h2.store.FileLock: java.util.Properties save()>();
+
+        staticinvoke <org.h2.store.FileLock: void sleep(int)>(25);
+
+        $r9 = virtualinvoke r0.<org.h2.store.FileLock: java.util.Properties load()>();
+
+        $r8 = r0.<org.h2.store.FileLock: java.util.Properties properties>;
+
+        $z1 = virtualinvoke $r9.<java.util.Properties: boolean equals(java.lang.Object)>($r8);
+
+        if $z1 != 0 goto label4;
+
+        r0.<org.h2.store.FileLock: java.lang.String fileName> = null;
+
+        $r20 = staticinvoke <org.h2.store.FileLock: org.h2.message.DbException getExceptionFatal(java.lang.String,java.lang.Throwable)>("Concurrent update", null);
+
+        throw $r20;
+
+     label4:
+        r0.<org.h2.store.FileLock: boolean locked> = 1;
+
+        $r10 = new java.lang.Thread;
+
+        $r11 = new java.lang.StringBuilder;
+
+        specialinvoke $r11.<java.lang.StringBuilder: void <init>()>();
+
+        $r13 = virtualinvoke $r11.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("H2 File Lock Watchdog ");
+
+        $r12 = r0.<org.h2.store.FileLock: java.lang.String fileName>;
+
+        $r14 = virtualinvoke $r13.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r12);
+
+        $r15 = virtualinvoke $r14.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        specialinvoke $r10.<java.lang.Thread: void <init>(java.lang.Runnable,java.lang.String)>(r0, $r15);
+
+        r0.<org.h2.store.FileLock: java.lang.Thread watchdog> = $r10;
+
+        $r16 = r0.<org.h2.store.FileLock: java.lang.Thread watchdog>;
+
+        staticinvoke <org.h2.Driver: void setThreadContextClassLoader(java.lang.Thread)>($r16);
+
+        $r17 = r0.<org.h2.store.FileLock: java.lang.Thread watchdog>;
+
+        virtualinvoke $r17.<java.lang.Thread: void setDaemon(boolean)>(1);
+
+        $r18 = r0.<org.h2.store.FileLock: java.lang.Thread watchdog>;
+
+        virtualinvoke $r18.<java.lang.Thread: void setPriority(int)>(9);
+
+        $r19 = r0.<org.h2.store.FileLock: java.lang.Thread watchdog>;
+
+        virtualinvoke $r19.<java.lang.Thread: void start()>();
+
+        return;
+    }
+
+    private void lockSocket()
+    {
+        org.h2.util.SortedProperties $r1;
+        org.h2.message.DbException $r31, $r32, $r34, $r39, $r44, $r48, $r56, $r62;
+        java.net.ServerSocket $r9, $r10;
+        java.net.InetAddress r27;
+        byte $b2;
+        java.lang.Thread $r14, $r20, $r21;
+        java.lang.Exception $r45;
+        java.lang.StringBuilder $r15, $r17, $r18, $r35, $r36, $r37, $r40, $r41, $r42, $r50, $r52, $r53, $r58, $r59, $r60;
+        long $l1, l4;
+        org.h2.store.FileLock r0;
+        java.net.ConnectException $r49;
+        java.lang.String $r2, $r4, r5, $r6, $r7, $r8, $r13, $r16, $r19, $r22, r24, r25, r26, $r28, $r29, $r30, $r38, $r43, $r54, $r61;
+        java.util.Properties $r3, $r11, $r12, r23;
+        java.io.IOException $r47;
+        java.net.UnknownHostException $r57;
+        boolean $z0, $z1, $z2, $z3, $z4;
+        org.h2.message.Trace $r46, $r51;
+        java.net.Socket $r33;
+        java.net.BindException $r55;
+        int i0, $i3, i5;
+
+        r0 := @this: org.h2.store.FileLock;
+
+        r0.<org.h2.store.FileLock: java.lang.String method> = "socket";
+
+        $r1 = new org.h2.util.SortedProperties;
+
+        specialinvoke $r1.<org.h2.util.SortedProperties: void <init>()>();
+
+        r0.<org.h2.store.FileLock: java.util.Properties properties> = $r1;
+
+        $r3 = r0.<org.h2.store.FileLock: java.util.Properties properties>;
+
+        $r2 = r0.<org.h2.store.FileLock: java.lang.String method>;
+
+        $r4 = staticinvoke <java.lang.String: java.lang.String valueOf(java.lang.Object)>($r2);
+
+        virtualinvoke $r3.<java.util.Properties: java.lang.Object setProperty(java.lang.String,java.lang.String)>("method", $r4);
+
+        specialinvoke r0.<org.h2.store.FileLock: void setUniqueId()>();
+
+        r5 = staticinvoke <org.h2.util.NetUtils: java.lang.String getLocalAddress()>();
+
+        $r6 = r0.<org.h2.store.FileLock: java.lang.String fileName>;
+
+        $r7 = staticinvoke <org.h2.store.fs.FileUtils: java.lang.String getParent(java.lang.String)>($r6);
+
+        staticinvoke <org.h2.store.fs.FileUtils: void createDirectories(java.lang.String)>($r7);
+
+        $r8 = r0.<org.h2.store.FileLock: java.lang.String fileName>;
+
+        $z0 = staticinvoke <org.h2.store.fs.FileUtils: boolean createFile(java.lang.String)>($r8);
+
+        if $z0 != 0 goto label16;
+
+        specialinvoke r0.<org.h2.store.FileLock: void waitUntilOld()>();
+
+        $r22 = r0.<org.h2.store.FileLock: java.lang.String fileName>;
+
+        l4 = staticinvoke <org.h2.store.FileLock: long aggressiveLastModified(java.lang.String)>($r22);
+
+        r23 = virtualinvoke r0.<org.h2.store.FileLock: java.util.Properties load()>();
+
+        r24 = virtualinvoke r23.<java.util.Properties: java.lang.String getProperty(java.lang.String,java.lang.String)>("method", "socket");
+
+        $z1 = virtualinvoke r24.<java.lang.String: boolean equals(java.lang.Object)>("file");
+
+        if $z1 == false goto label01;
+
+        specialinvoke r0.<org.h2.store.FileLock: void lockFile()>();
+
+        return;
+
+     label01:
+        $z2 = virtualinvoke r24.<java.lang.String: boolean equals(java.lang.Object)>("socket");
+
+        if $z2 != 0 goto label02;
+
+        $r40 = new java.lang.StringBuilder;
+
+        specialinvoke $r40.<java.lang.StringBuilder: void <init>()>();
+
+        $r41 = virtualinvoke $r40.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("Unsupported lock method ");
+
+        $r42 = virtualinvoke $r41.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r24);
+
+        $r43 = virtualinvoke $r42.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        $r44 = staticinvoke <org.h2.store.FileLock: org.h2.message.DbException getExceptionFatal(java.lang.String,java.lang.Throwable)>($r43, null);
+
+        throw $r44;
+
+     label02:
+        r25 = virtualinvoke r23.<java.util.Properties: java.lang.String getProperty(java.lang.String,java.lang.String)>("ipAddress", r5);
+
+        $z3 = virtualinvoke r5.<java.lang.String: boolean equals(java.lang.Object)>(r25);
+
+        if $z3 != 0 goto label03;
+
+        $r35 = new java.lang.StringBuilder;
+
+        specialinvoke $r35.<java.lang.StringBuilder: void <init>()>();
+
+        $r36 = virtualinvoke $r35.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("Locked by another computer: ");
+
+        $r37 = virtualinvoke $r36.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r25);
+
+        $r38 = virtualinvoke $r37.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        $r39 = specialinvoke r0.<org.h2.store.FileLock: org.h2.message.DbException getExceptionAlreadyInUse(java.lang.String)>($r38);
+
+        throw $r39;
+
+     label03:
+        r26 = virtualinvoke r23.<java.util.Properties: java.lang.String getProperty(java.lang.String,java.lang.String)>("port", "0");
+
+        i0 = staticinvoke <java.lang.Integer: int parseInt(java.lang.String)>(r26);
+
+     label04:
+        r27 = staticinvoke <java.net.InetAddress: java.net.InetAddress getByName(java.lang.String)>(r25);
+
+     label05:
+        goto label07;
+
+     label06:
+        $r57 := @caughtexception;
+
+        $r58 = new java.lang.StringBuilder;
+
+        specialinvoke $r58.<java.lang.StringBuilder: void <init>()>();
+
+        $r59 = virtualinvoke $r58.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("Unknown host ");
+
+        $r60 = virtualinvoke $r59.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r25);
+
+        $r61 = virtualinvoke $r60.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        $r62 = staticinvoke <org.h2.store.FileLock: org.h2.message.DbException getExceptionFatal(java.lang.String,java.lang.Throwable)>($r61, $r57);
+
+        throw $r62;
+
+     label07:
+        i5 = 0;
+
+     label08:
+        if i5 >= 3 goto label14;
+
+     label09:
+        $r33 = new java.net.Socket;
+
+        specialinvoke $r33.<java.net.Socket: void <init>(java.net.InetAddress,int)>(r27, i0);
+
+        virtualinvoke $r33.<java.net.Socket: void close()>();
+
+        $r34 = specialinvoke r0.<org.h2.store.FileLock: org.h2.message.DbException getExceptionAlreadyInUse(java.lang.String)>("Locked by another process");
+
+        throw $r34;
+
+     label10:
+        $r55 := @caughtexception;
+
+        $r56 = staticinvoke <org.h2.store.FileLock: org.h2.message.DbException getExceptionFatal(java.lang.String,java.lang.Throwable)>("Bind Exception", null);
+
+        throw $r56;
+
+     label11:
+        $r49 := @caughtexception;
+
+        $r51 = r0.<org.h2.store.FileLock: org.h2.message.Trace trace>;
+
+        $r50 = new java.lang.StringBuilder;
+
+        specialinvoke $r50.<java.lang.StringBuilder: void <init>()>();
+
+        $r52 = virtualinvoke $r50.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("socket not connected to port ");
+
+        $r53 = virtualinvoke $r52.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r26);
+
+        $r54 = virtualinvoke $r53.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        virtualinvoke $r51.<org.h2.message.Trace: void debug(java.lang.Throwable,java.lang.String)>($r49, $r54);
+
+        goto label13;
+
+     label12:
+        $r47 := @caughtexception;
+
+        $r48 = staticinvoke <org.h2.store.FileLock: org.h2.message.DbException getExceptionFatal(java.lang.String,java.lang.Throwable)>("IOException", null);
+
+        throw $r48;
+
+     label13:
+        i5 = i5 + 1;
+
+        goto label08;
+
+     label14:
+        $r28 = r0.<org.h2.store.FileLock: java.lang.String fileName>;
+
+        $l1 = staticinvoke <org.h2.store.FileLock: long aggressiveLastModified(java.lang.String)>($r28);
+
+        $b2 = l4 cmp $l1;
+
+        if $b2 == false goto label15;
+
+        $r32 = staticinvoke <org.h2.store.FileLock: org.h2.message.DbException getExceptionFatal(java.lang.String,java.lang.Throwable)>("Concurrent update", null);
+
+        throw $r32;
+
+     label15:
+        $r29 = r0.<org.h2.store.FileLock: java.lang.String fileName>;
+
+        staticinvoke <org.h2.store.fs.FileUtils: void delete(java.lang.String)>($r29);
+
+        $r30 = r0.<org.h2.store.FileLock: java.lang.String fileName>;
+
+        $z4 = staticinvoke <org.h2.store.fs.FileUtils: boolean createFile(java.lang.String)>($r30);
+
+        if $z4 != 0 goto label16;
+
+        $r31 = staticinvoke <org.h2.store.FileLock: org.h2.message.DbException getExceptionFatal(java.lang.String,java.lang.Throwable)>("Another process was faster", null);
+
+        throw $r31;
+
+     label16:
+        $r9 = staticinvoke <org.h2.util.NetUtils: java.net.ServerSocket createServerSocket(int,boolean)>(0, 0);
+
+        r0.<org.h2.store.FileLock: java.net.ServerSocket serverSocket> = $r9;
+
+        $r10 = r0.<org.h2.store.FileLock: java.net.ServerSocket serverSocket>;
+
+        $i3 = virtualinvoke $r10.<java.net.ServerSocket: int getLocalPort()>();
+
+        $r11 = r0.<org.h2.store.FileLock: java.util.Properties properties>;
+
+        virtualinvoke $r11.<java.util.Properties: java.lang.Object setProperty(java.lang.String,java.lang.String)>("ipAddress", r5);
+
+        $r12 = r0.<org.h2.store.FileLock: java.util.Properties properties>;
+
+        $r13 = staticinvoke <java.lang.Integer: java.lang.String toString(int)>($i3);
+
+        virtualinvoke $r12.<java.util.Properties: java.lang.Object setProperty(java.lang.String,java.lang.String)>("port", $r13);
+
+     label17:
+        goto label19;
+
+     label18:
+        $r45 := @caughtexception;
+
+        $r46 = r0.<org.h2.store.FileLock: org.h2.message.Trace trace>;
+
+        virtualinvoke $r46.<org.h2.message.Trace: void debug(java.lang.Throwable,java.lang.String)>($r45, "lock");
+
+        r0.<org.h2.store.FileLock: java.net.ServerSocket serverSocket> = null;
+
+        specialinvoke r0.<org.h2.store.FileLock: void lockFile()>();
+
+        return;
+
+     label19:
+        virtualinvoke r0.<org.h2.store.FileLock: java.util.Properties save()>();
+
+        r0.<org.h2.store.FileLock: boolean locked> = 1;
+
+        $r14 = new java.lang.Thread;
+
+        $r15 = new java.lang.StringBuilder;
+
+        specialinvoke $r15.<java.lang.StringBuilder: void <init>()>();
+
+        $r17 = virtualinvoke $r15.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("H2 File Lock Watchdog (Socket) ");
+
+        $r16 = r0.<org.h2.store.FileLock: java.lang.String fileName>;
+
+        $r18 = virtualinvoke $r17.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r16);
+
+        $r19 = virtualinvoke $r18.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        specialinvoke $r14.<java.lang.Thread: void <init>(java.lang.Runnable,java.lang.String)>(r0, $r19);
+
+        r0.<org.h2.store.FileLock: java.lang.Thread watchdog> = $r14;
+
+        $r20 = r0.<org.h2.store.FileLock: java.lang.Thread watchdog>;
+
+        virtualinvoke $r20.<java.lang.Thread: void setDaemon(boolean)>(1);
+
+        $r21 = r0.<org.h2.store.FileLock: java.lang.Thread watchdog>;
+
+        virtualinvoke $r21.<java.lang.Thread: void start()>();
+
+        return;
+
+        catch java.net.UnknownHostException from label04 to label05 with label06;
+        catch java.net.BindException from label09 to label10 with label10;
+        catch java.net.ConnectException from label09 to label10 with label11;
+        catch java.io.IOException from label09 to label10 with label12;
+        catch java.lang.Exception from label16 to label17 with label18;
+    }
+
+    private static void sleep(int)
+    {
+        java.lang.InterruptedException $r0;
+        int i0;
+        long $l1;
+        org.h2.message.DbException $r1;
+
+        i0 := @parameter0: int;
+
+     label1:
+        $l1 = (long) i0;
+
+        staticinvoke <java.lang.Thread: void sleep(long)>($l1);
+
+     label2:
+        goto label4;
+
+     label3:
+        $r0 := @caughtexception;
+
+        $r1 = staticinvoke <org.h2.store.FileLock: org.h2.message.DbException getExceptionFatal(java.lang.String,java.lang.Throwable)>("Sleep interrupted", $r0);
+
+        throw $r1;
+
+     label4:
+        return;
+
+        catch java.lang.InterruptedException from label1 to label2 with label3;
+    }
+
+    private static org.h2.message.DbException getExceptionFatal(java.lang.String, java.lang.Throwable)
+    {
+        java.lang.Throwable r0;
+        java.lang.String[] $r1;
+        org.h2.message.DbException $r3;
+        java.lang.String r2;
+
+        r2 := @parameter0: java.lang.String;
+
+        r0 := @parameter1: java.lang.Throwable;
+
+        $r1 = newarray (java.lang.String)[1];
+
+        $r1[0] = r2;
+
+        $r3 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException get(int,java.lang.Throwable,java.lang.String[])>(8000, r0, $r1);
+
+        return $r3;
+    }
+
+    private org.h2.message.DbException getExceptionAlreadyInUse(java.lang.String)
+    {
+        java.util.Properties r12;
+        org.h2.message.DbException $r10, r11;
+        org.h2.store.FileLock r1;
+        java.lang.StringBuilder $r4, $r5, $r7, $r8;
+        java.lang.String r0, $r2, r3, $r6, r9;
+
+        r1 := @this: org.h2.store.FileLock;
+
+        r0 := @parameter0: java.lang.String;
+
+        r11 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException get(int,java.lang.String)>(90020, r0);
+
+        $r2 = r1.<org.h2.store.FileLock: java.lang.String fileName>;
+
+        if $r2 == null goto label4;
+
+     label1:
+        r12 = virtualinvoke r1.<org.h2.store.FileLock: java.util.Properties load()>();
+
+        r3 = virtualinvoke r12.<java.util.Properties: java.lang.String getProperty(java.lang.String)>("server");
+
+        if r3 == null goto label2;
+
+        $r4 = new java.lang.StringBuilder;
+
+        specialinvoke $r4.<java.lang.StringBuilder: void <init>()>();
+
+        $r5 = virtualinvoke $r4.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r3);
+
+        $r7 = virtualinvoke $r5.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("/");
+
+        $r6 = virtualinvoke r12.<java.util.Properties: java.lang.String getProperty(java.lang.String)>("id");
+
+        $r8 = virtualinvoke $r7.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r6);
+
+        r9 = virtualinvoke $r8.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        r11 = virtualinvoke r11.<org.h2.message.DbException: org.h2.message.DbException addSQL(java.lang.String)>(r9);
+
+     label2:
+        goto label4;
+
+     label3:
+        $r10 := @caughtexception;
+
+     label4:
+        return r11;
+
+        catch org.h2.message.DbException from label1 to label2 with label3;
+    }
+
+    public static org.h2.store.FileLockMethod getFileLockMethod(java.lang.String)
+    {
+        org.h2.store.FileLockMethod $r1, $r3, $r4, $r5;
+        org.h2.message.DbException $r2;
+        java.lang.String r0;
+        boolean $z0, $z1, $z2, $z3;
+
+        r0 := @parameter0: java.lang.String;
+
+        if r0 == null goto label1;
+
+        $z0 = virtualinvoke r0.<java.lang.String: boolean equalsIgnoreCase(java.lang.String)>("FILE");
+
+        if $z0 == false goto label2;
+
+     label1:
+        $r1 = <org.h2.store.FileLockMethod: org.h2.store.FileLockMethod FILE>;
+
+        return $r1;
+
+     label2:
+        $z1 = virtualinvoke r0.<java.lang.String: boolean equalsIgnoreCase(java.lang.String)>("NO");
+
+        if $z1 == false goto label3;
+
+        $r5 = <org.h2.store.FileLockMethod: org.h2.store.FileLockMethod NO>;
+
+        return $r5;
+
+     label3:
+        $z2 = virtualinvoke r0.<java.lang.String: boolean equalsIgnoreCase(java.lang.String)>("SOCKET");
+
+        if $z2 == false goto label4;
+
+        $r4 = <org.h2.store.FileLockMethod: org.h2.store.FileLockMethod SOCKET>;
+
+        return $r4;
+
+     label4:
+        $z3 = virtualinvoke r0.<java.lang.String: boolean equalsIgnoreCase(java.lang.String)>("FS");
+
+        if $z3 == false goto label5;
+
+        $r3 = <org.h2.store.FileLockMethod: org.h2.store.FileLockMethod FS>;
+
+        return $r3;
+
+     label5:
+        $r2 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException get(int,java.lang.String)>(90060, r0);
+
+        throw $r2;
+    }
+
+    public java.lang.String getUniqueId()
+    {
+        java.lang.String $r1;
+        org.h2.store.FileLock r0;
+
+        r0 := @this: org.h2.store.FileLock;
+
+        $r1 = r0.<org.h2.store.FileLock: java.lang.String uniqueId>;
+
+        return $r1;
+    }
+
+    public void run()
+    {
+        java.lang.Throwable $r12;
+        java.net.Socket r14;
+        long $l0, $l1, $l4;
+        java.net.ServerSocket $r13;
+        byte $b2;
+        org.h2.store.FileLock r0;
+        int $i3;
+        java.lang.String $r3, $r4, $r5;
+        boolean $z0, $z1;
+        org.h2.message.Trace $r1, $r2, $r7, $r9, $r11;
+        java.lang.Exception $r6, $r8, $r10;
+
+        r0 := @this: org.h2.store.FileLock;
+
+     label01:
+        $z1 = r0.<org.h2.store.FileLock: boolean locked>;
+
+        if $z1 == false goto label08;
+
+        $r3 = r0.<org.h2.store.FileLock: java.lang.String fileName>;
+
+        if $r3 == null goto label08;
+
+     label02:
+        $r4 = r0.<org.h2.store.FileLock: java.lang.String fileName>;
+
+        $z0 = staticinvoke <org.h2.store.fs.FileUtils: boolean exists(java.lang.String)>($r4);
+
+        if $z0 == false goto label03;
+
+        $r5 = r0.<org.h2.store.FileLock: java.lang.String fileName>;
+
+        $l1 = staticinvoke <org.h2.store.FileLock: long aggressiveLastModified(java.lang.String)>($r5);
+
+        $l0 = r0.<org.h2.store.FileLock: long lastWrite>;
+
+        $b2 = $l1 cmp $l0;
+
+        if $b2 == false goto label04;
+
+     label03:
+        virtualinvoke r0.<org.h2.store.FileLock: java.util.Properties save()>();
+
+     label04:
+        $i3 = r0.<org.h2.store.FileLock: int sleep>;
+
+        $l4 = (long) $i3;
+
+        staticinvoke <java.lang.Thread: void sleep(long)>($l4);
+
+     label05:
+        goto label01;
+
+     label06:
+        $r12 := @caughtexception;
+
+        goto label01;
+
+     label07:
+        $r10 := @caughtexception;
+
+        $r11 = r0.<org.h2.store.FileLock: org.h2.message.Trace trace>;
+
+        virtualinvoke $r11.<org.h2.message.Trace: void debug(java.lang.Throwable,java.lang.String)>($r10, "watchdog");
+
+        goto label01;
+
+     label08:
+        $r13 = r0.<org.h2.store.FileLock: java.net.ServerSocket serverSocket>;
+
+        if $r13 != null goto label09;
+
+        goto label13;
+
+     label09:
+        $r1 = r0.<org.h2.store.FileLock: org.h2.message.Trace trace>;
+
+        virtualinvoke $r1.<org.h2.message.Trace: void debug(java.lang.String)>("watchdog accept");
+
+        r14 = virtualinvoke $r13.<java.net.ServerSocket: java.net.Socket accept()>();
+
+        virtualinvoke r14.<java.net.Socket: void close()>();
+
+     label10:
+        goto label12;
+
+     label11:
+        $r8 := @caughtexception;
+
+        $r9 = r0.<org.h2.store.FileLock: org.h2.message.Trace trace>;
+
+        virtualinvoke $r9.<org.h2.message.Trace: void debug(java.lang.Throwable,java.lang.String)>($r8, "watchdog");
+
+     label12:
+        goto label08;
+
+     label13:
+        goto label15;
+
+     label14:
+        $r6 := @caughtexception;
+
+        $r7 = r0.<org.h2.store.FileLock: org.h2.message.Trace trace>;
+
+        virtualinvoke $r7.<org.h2.message.Trace: void debug(java.lang.Throwable,java.lang.String)>($r6, "watchdog");
+
+     label15:
+        $r2 = r0.<org.h2.store.FileLock: org.h2.message.Trace trace>;
+
+        virtualinvoke $r2.<org.h2.message.Trace: void debug(java.lang.String)>("watchdog end");
+
+        return;
+
+        catch java.lang.OutOfMemoryError from label02 to label05 with label06;
+        catch java.lang.NullPointerException from label02 to label05 with label06;
+        catch java.lang.InterruptedException from label02 to label05 with label06;
+        catch java.lang.Exception from label02 to label05 with label07;
+        catch java.lang.Exception from label09 to label10 with label11;
+        catch java.lang.Exception from label01 to label13 with label14;
+    }
+
+    public static void <clinit>()
+    {
+        <org.h2.store.FileLock: int TIME_GRANULARITY> = 2000;
+
+        <org.h2.store.FileLock: int SLEEP_GAP> = 25;
+
+        <org.h2.store.FileLock: int RANDOM_BYTES> = 16;
+
+        <org.h2.store.FileLock: java.lang.String SOCKET> = "socket";
+
+        <org.h2.store.FileLock: java.lang.String FILE> = "file";
+
+        <org.h2.store.FileLock: java.lang.String MAGIC> = "FileLock";
+
+        return;
+    }
+}

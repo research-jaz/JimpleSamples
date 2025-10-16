@@ -1,0 +1,202 @@
+public class org.postgresql.util.SharedTimer extends java.lang.Object
+{
+    private static final java.util.concurrent.atomic.AtomicInteger timerCount;
+    private static final java.util.logging.Logger LOGGER;
+    private volatile java.util.Timer timer;
+    private final java.util.concurrent.atomic.AtomicInteger refCount;
+
+    public void <init>()
+    {
+        org.postgresql.util.SharedTimer r0;
+        java.util.concurrent.atomic.AtomicInteger $r1;
+
+        r0 := @this: org.postgresql.util.SharedTimer;
+
+        specialinvoke r0.<java.lang.Object: void <init>()>();
+
+        $r1 = new java.util.concurrent.atomic.AtomicInteger;
+
+        specialinvoke $r1.<java.util.concurrent.atomic.AtomicInteger: void <init>(int)>(0);
+
+        r0.<org.postgresql.util.SharedTimer: java.util.concurrent.atomic.AtomicInteger refCount> = $r1;
+
+        return;
+    }
+
+    public int getRefCount()
+    {
+        int $i0;
+        org.postgresql.util.SharedTimer r0;
+        java.util.concurrent.atomic.AtomicInteger $r1;
+
+        r0 := @this: org.postgresql.util.SharedTimer;
+
+        $r1 = r0.<org.postgresql.util.SharedTimer: java.util.concurrent.atomic.AtomicInteger refCount>;
+
+        $i0 = virtualinvoke $r1.<java.util.concurrent.atomic.AtomicInteger: int get()>();
+
+        return $i0;
+    }
+
+    public synchronized java.util.Timer getTimer()
+    {
+        java.lang.Throwable $r12;
+        java.util.Timer $r6, r14;
+        org.postgresql.util.SharedTimer r0;
+        java.util.concurrent.atomic.AtomicInteger $r1, $r2;
+        java.lang.Thread $r3, $r5, $r11, $r13;
+        int i0;
+        java.lang.String $r10;
+        java.lang.StringBuilder $r7, $r8, $r9;
+        java.lang.ClassLoader r4;
+
+        r0 := @this: org.postgresql.util.SharedTimer;
+
+        r14 = r0.<org.postgresql.util.SharedTimer: java.util.Timer timer>;
+
+        if r14 != null goto label5;
+
+        $r2 = <org.postgresql.util.SharedTimer: java.util.concurrent.atomic.AtomicInteger timerCount>;
+
+        i0 = virtualinvoke $r2.<java.util.concurrent.atomic.AtomicInteger: int incrementAndGet()>();
+
+        $r3 = staticinvoke <java.lang.Thread: java.lang.Thread currentThread()>();
+
+        r4 = virtualinvoke $r3.<java.lang.Thread: java.lang.ClassLoader getContextClassLoader()>();
+
+     label1:
+        $r5 = staticinvoke <java.lang.Thread: java.lang.Thread currentThread()>();
+
+        virtualinvoke $r5.<java.lang.Thread: void setContextClassLoader(java.lang.ClassLoader)>(null);
+
+        $r6 = new java.util.Timer;
+
+        $r7 = new java.lang.StringBuilder;
+
+        specialinvoke $r7.<java.lang.StringBuilder: void <init>()>();
+
+        $r8 = virtualinvoke $r7.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("PostgreSQL-JDBC-SharedTimer-");
+
+        $r9 = virtualinvoke $r8.<java.lang.StringBuilder: java.lang.StringBuilder append(int)>(i0);
+
+        $r10 = virtualinvoke $r9.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        specialinvoke $r6.<java.util.Timer: void <init>(java.lang.String,boolean)>($r10, 1);
+
+        r14 = $r6;
+
+        r0.<org.postgresql.util.SharedTimer: java.util.Timer timer> = $r6;
+
+     label2:
+        $r11 = staticinvoke <java.lang.Thread: java.lang.Thread currentThread()>();
+
+        virtualinvoke $r11.<java.lang.Thread: void setContextClassLoader(java.lang.ClassLoader)>(r4);
+
+        goto label5;
+
+     label3:
+        $r12 := @caughtexception;
+
+     label4:
+        $r13 = staticinvoke <java.lang.Thread: java.lang.Thread currentThread()>();
+
+        virtualinvoke $r13.<java.lang.Thread: void setContextClassLoader(java.lang.ClassLoader)>(r4);
+
+        throw $r12;
+
+     label5:
+        $r1 = r0.<org.postgresql.util.SharedTimer: java.util.concurrent.atomic.AtomicInteger refCount>;
+
+        virtualinvoke $r1.<java.util.concurrent.atomic.AtomicInteger: int incrementAndGet()>();
+
+        return r14;
+
+        catch java.lang.Throwable from label1 to label2 with label3;
+        catch java.lang.Throwable from label3 to label4 with label3;
+    }
+
+    public synchronized void releaseTimer()
+    {
+        java.util.Timer $r7, $r8;
+        java.util.logging.Logger $r3, $r6, $r10;
+        java.util.logging.Level $r2, $r5, $r9;
+        org.postgresql.util.SharedTimer r0;
+        java.util.concurrent.atomic.AtomicInteger $r1, $r4;
+        int i0;
+
+        r0 := @this: org.postgresql.util.SharedTimer;
+
+        $r1 = r0.<org.postgresql.util.SharedTimer: java.util.concurrent.atomic.AtomicInteger refCount>;
+
+        i0 = virtualinvoke $r1.<java.util.concurrent.atomic.AtomicInteger: int decrementAndGet()>();
+
+        if i0 <= 0 goto label1;
+
+        $r10 = <org.postgresql.util.SharedTimer: java.util.logging.Logger LOGGER>;
+
+        $r9 = <java.util.logging.Level: java.util.logging.Level FINEST>;
+
+        virtualinvoke $r10.<java.util.logging.Logger: void log(java.util.logging.Level,java.lang.String)>($r9, "Outstanding references still exist so not closing shared Timer");
+
+        goto label3;
+
+     label1:
+        if i0 != 0 goto label2;
+
+        $r6 = <org.postgresql.util.SharedTimer: java.util.logging.Logger LOGGER>;
+
+        $r5 = <java.util.logging.Level: java.util.logging.Level FINEST>;
+
+        virtualinvoke $r6.<java.util.logging.Logger: void log(java.util.logging.Level,java.lang.String)>($r5, "No outstanding references to shared Timer, will cancel and close it");
+
+        $r7 = r0.<org.postgresql.util.SharedTimer: java.util.Timer timer>;
+
+        if $r7 == null goto label3;
+
+        $r8 = r0.<org.postgresql.util.SharedTimer: java.util.Timer timer>;
+
+        virtualinvoke $r8.<java.util.Timer: void cancel()>();
+
+        r0.<org.postgresql.util.SharedTimer: java.util.Timer timer> = null;
+
+        goto label3;
+
+     label2:
+        $r3 = <org.postgresql.util.SharedTimer: java.util.logging.Logger LOGGER>;
+
+        $r2 = <java.util.logging.Level: java.util.logging.Level WARNING>;
+
+        virtualinvoke $r3.<java.util.logging.Logger: void log(java.util.logging.Level,java.lang.String)>($r2, "releaseTimer() called too many times; there is probably a bug in the calling code");
+
+        $r4 = r0.<org.postgresql.util.SharedTimer: java.util.concurrent.atomic.AtomicInteger refCount>;
+
+        virtualinvoke $r4.<java.util.concurrent.atomic.AtomicInteger: void set(int)>(0);
+
+     label3:
+        return;
+    }
+
+    static void <clinit>()
+    {
+        java.util.concurrent.atomic.AtomicInteger $r0;
+        java.lang.Class $r1;
+        java.lang.String $r2;
+        java.util.logging.Logger $r3;
+
+        $r0 = new java.util.concurrent.atomic.AtomicInteger;
+
+        specialinvoke $r0.<java.util.concurrent.atomic.AtomicInteger: void <init>(int)>(0);
+
+        <org.postgresql.util.SharedTimer: java.util.concurrent.atomic.AtomicInteger timerCount> = $r0;
+
+        $r1 = class "Lorg/postgresql/util/SharedTimer;";
+
+        $r2 = virtualinvoke $r1.<java.lang.Class: java.lang.String getName()>();
+
+        $r3 = staticinvoke <java.util.logging.Logger: java.util.logging.Logger getLogger(java.lang.String)>($r2);
+
+        <org.postgresql.util.SharedTimer: java.util.logging.Logger LOGGER> = $r3;
+
+        return;
+    }
+}

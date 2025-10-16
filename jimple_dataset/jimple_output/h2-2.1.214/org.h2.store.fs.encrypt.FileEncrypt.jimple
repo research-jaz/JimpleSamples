@@ -1,0 +1,949 @@
+public class org.h2.store.fs.encrypt.FileEncrypt extends org.h2.store.fs.FileBaseDefault
+{
+    public static final int BLOCK_SIZE;
+    static final int BLOCK_SIZE_MASK;
+    static final int HEADER_LENGTH;
+    private static final byte[] HEADER;
+    private static final int SALT_POS;
+    private static final int SALT_LENGTH;
+    private static final int HASH_ITERATIONS;
+    private final java.nio.channels.FileChannel base;
+    private volatile long size;
+    private final java.lang.String name;
+    private volatile org.h2.store.fs.encrypt.XTS xts;
+    private byte[] encryptionKey;
+    private org.h2.store.fs.encrypt.FileEncrypt source;
+    static final boolean $assertionsDisabled;
+
+    public void <init>(java.lang.String, byte[], java.nio.channels.FileChannel)
+    {
+        org.h2.store.fs.encrypt.FileEncrypt r0;
+        byte[] r3;
+        java.lang.String r1;
+        java.nio.channels.FileChannel r2;
+
+        r0 := @this: org.h2.store.fs.encrypt.FileEncrypt;
+
+        r1 := @parameter0: java.lang.String;
+
+        r3 := @parameter1: byte[];
+
+        r2 := @parameter2: java.nio.channels.FileChannel;
+
+        specialinvoke r0.<org.h2.store.fs.FileBaseDefault: void <init>()>();
+
+        r0.<org.h2.store.fs.encrypt.FileEncrypt: java.lang.String name> = r1;
+
+        r0.<org.h2.store.fs.encrypt.FileEncrypt: java.nio.channels.FileChannel base> = r2;
+
+        r0.<org.h2.store.fs.encrypt.FileEncrypt: byte[] encryptionKey> = r3;
+
+        return;
+    }
+
+    public void <init>(java.lang.String, org.h2.store.fs.encrypt.FileEncrypt, java.nio.channels.FileChannel)
+    {
+        java.lang.Object[] $r5;
+        java.io.IOException $r4;
+        org.h2.store.fs.encrypt.FileEncrypt r0, r3;
+        org.h2.mvstore.MVStoreException $r7;
+        java.lang.String r1, $r6;
+        java.nio.channels.FileChannel r2;
+
+        r0 := @this: org.h2.store.fs.encrypt.FileEncrypt;
+
+        r1 := @parameter0: java.lang.String;
+
+        r3 := @parameter1: org.h2.store.fs.encrypt.FileEncrypt;
+
+        r2 := @parameter2: java.nio.channels.FileChannel;
+
+        specialinvoke r0.<org.h2.store.fs.FileBaseDefault: void <init>()>();
+
+        r0.<org.h2.store.fs.encrypt.FileEncrypt: java.lang.String name> = r1;
+
+        r0.<org.h2.store.fs.encrypt.FileEncrypt: java.nio.channels.FileChannel base> = r2;
+
+        r0.<org.h2.store.fs.encrypt.FileEncrypt: org.h2.store.fs.encrypt.FileEncrypt source> = r3;
+
+     label1:
+        specialinvoke r3.<org.h2.store.fs.encrypt.FileEncrypt: org.h2.store.fs.encrypt.XTS init()>();
+
+     label2:
+        goto label4;
+
+     label3:
+        $r4 := @caughtexception;
+
+        $r5 = newarray (java.lang.Object)[2];
+
+        $r5[0] = r1;
+
+        $r6 = r3.<org.h2.store.fs.encrypt.FileEncrypt: java.lang.String name>;
+
+        $r5[1] = $r6;
+
+        $r7 = staticinvoke <org.h2.mvstore.DataUtils: org.h2.mvstore.MVStoreException newMVStoreException(int,java.lang.String,java.lang.Object[])>(3, "Can not open {0} using encryption of {1}", $r5);
+
+        throw $r7;
+
+     label4:
+        return;
+
+        catch java.io.IOException from label1 to label2 with label3;
+    }
+
+    private org.h2.store.fs.encrypt.XTS init() throws java.io.IOException
+    {
+        org.h2.store.fs.encrypt.FileEncrypt r0;
+        org.h2.store.fs.encrypt.XTS r1;
+
+        r0 := @this: org.h2.store.fs.encrypt.FileEncrypt;
+
+        r1 = r0.<org.h2.store.fs.encrypt.FileEncrypt: org.h2.store.fs.encrypt.XTS xts>;
+
+        if r1 != null goto label1;
+
+        r1 = specialinvoke r0.<org.h2.store.fs.encrypt.FileEncrypt: org.h2.store.fs.encrypt.XTS createXTS()>();
+
+     label1:
+        return r1;
+    }
+
+    private synchronized org.h2.store.fs.encrypt.XTS createXTS() throws java.io.IOException
+    {
+        byte[] $r2, $r7, $r11, $r12, r18, r19;
+        java.nio.ByteBuffer $r9, $r15, r21;
+        byte $b1, $b3, $b9;
+        boolean $z0, z1, $z3, $z4, $z5;
+        org.h2.store.fs.encrypt.XTS r17, r20, $r24;
+        long $l0, $l2, $l7, $l8, $l10, l11;
+        java.lang.AssertionError $r22;
+        org.h2.store.fs.encrypt.FileEncrypt r0, $r3, $r4;
+        int $i4, $i5, $i6, $i12;
+        org.h2.security.AES $r23;
+        java.nio.channels.FileChannel $r1, $r5, $r6, $r8, $r14;
+
+        r0 := @this: org.h2.store.fs.encrypt.FileEncrypt;
+
+        r17 = r0.<org.h2.store.fs.encrypt.FileEncrypt: org.h2.store.fs.encrypt.XTS xts>;
+
+        if r17 == null goto label01;
+
+        return r17;
+
+     label01:
+        $z0 = <org.h2.store.fs.encrypt.FileEncrypt: boolean $assertionsDisabled>;
+
+        if $z0 != 0 goto label02;
+
+        $l8 = r0.<org.h2.store.fs.encrypt.FileEncrypt: long size>;
+
+        $b9 = $l8 cmp 0L;
+
+        if $b9 == false goto label02;
+
+        $r22 = new java.lang.AssertionError;
+
+        specialinvoke $r22.<java.lang.AssertionError: void <init>()>();
+
+        throw $r22;
+
+     label02:
+        $r1 = r0.<org.h2.store.fs.encrypt.FileEncrypt: java.nio.channels.FileChannel base>;
+
+        $l0 = virtualinvoke $r1.<java.nio.channels.FileChannel: long size()>();
+
+        $l10 = $l0 - 4096L;
+
+        l11 = $l10;
+
+        $b1 = $l10 cmp 0L;
+
+        $i12 = (int) $b1;
+
+        if $i12 < 0 goto label03;
+
+        $z5 = 1;
+
+        $z4 = 1;
+
+        $z3 = 1;
+
+        goto label04;
+
+     label03:
+        $z5 = 0;
+
+        $z4 = 0;
+
+        $z3 = 0;
+
+     label04:
+        z1 = $z3;
+
+        $r2 = r0.<org.h2.store.fs.encrypt.FileEncrypt: byte[] encryptionKey>;
+
+        if $r2 == null goto label07;
+
+        if $z5 == false goto label05;
+
+        r18 = newarray (byte)[8];
+
+        $r14 = r0.<org.h2.store.fs.encrypt.FileEncrypt: java.nio.channels.FileChannel base>;
+
+        $i6 = <org.h2.store.fs.encrypt.FileEncrypt: int SALT_POS>;
+
+        $l7 = (long) $i6;
+
+        $r15 = staticinvoke <java.nio.ByteBuffer: java.nio.ByteBuffer wrap(byte[])>(r18);
+
+        staticinvoke <org.h2.store.fs.encrypt.FileEncrypt: void readFully(java.nio.channels.FileChannel,long,java.nio.ByteBuffer)>($r14, $l7, $r15);
+
+        goto label06;
+
+     label05:
+        $r7 = <org.h2.store.fs.encrypt.FileEncrypt: byte[] HEADER>;
+
+        r19 = staticinvoke <java.util.Arrays: byte[] copyOf(byte[],int)>($r7, 4096);
+
+        r18 = staticinvoke <org.h2.util.MathUtils: byte[] secureRandomBytes(int)>(8);
+
+        $i5 = <org.h2.store.fs.encrypt.FileEncrypt: int SALT_POS>;
+
+        $i4 = lengthof r18;
+
+        staticinvoke <java.lang.System: void arraycopy(java.lang.Object,int,java.lang.Object,int,int)>(r18, 0, r19, $i5, $i4);
+
+        $r8 = r0.<org.h2.store.fs.encrypt.FileEncrypt: java.nio.channels.FileChannel base>;
+
+        $r9 = staticinvoke <java.nio.ByteBuffer: java.nio.ByteBuffer wrap(byte[])>(r19);
+
+        staticinvoke <org.h2.store.fs.encrypt.FileEncrypt: void writeFully(java.nio.channels.FileChannel,long,java.nio.ByteBuffer)>($r8, 0L, $r9);
+
+     label06:
+        $r23 = new org.h2.security.AES;
+
+        specialinvoke $r23.<org.h2.security.AES: void <init>()>();
+
+        $r11 = r0.<org.h2.store.fs.encrypt.FileEncrypt: byte[] encryptionKey>;
+
+        $r12 = staticinvoke <org.h2.security.SHA256: byte[] getPBKDF2(byte[],byte[],int,int)>($r11, r18, 10, 16);
+
+        virtualinvoke $r23.<org.h2.security.AES: void setKey(byte[])>($r12);
+
+        r0.<org.h2.store.fs.encrypt.FileEncrypt: byte[] encryptionKey> = null;
+
+        $r24 = new org.h2.store.fs.encrypt.XTS;
+
+        specialinvoke $r24.<org.h2.store.fs.encrypt.XTS: void <init>(org.h2.security.BlockCipher)>($r23);
+
+        r20 = $r24;
+
+        goto label09;
+
+     label07:
+        if $z4 != 0 goto label08;
+
+        r21 = staticinvoke <java.nio.ByteBuffer: java.nio.ByteBuffer allocateDirect(int)>(4096);
+
+        $r4 = r0.<org.h2.store.fs.encrypt.FileEncrypt: org.h2.store.fs.encrypt.FileEncrypt source>;
+
+        $r5 = $r4.<org.h2.store.fs.encrypt.FileEncrypt: java.nio.channels.FileChannel base>;
+
+        staticinvoke <org.h2.store.fs.encrypt.FileEncrypt: void readFully(java.nio.channels.FileChannel,long,java.nio.ByteBuffer)>($r5, 0L, r21);
+
+        virtualinvoke r21.<java.nio.ByteBuffer: java.nio.Buffer flip()>();
+
+        $r6 = r0.<org.h2.store.fs.encrypt.FileEncrypt: java.nio.channels.FileChannel base>;
+
+        staticinvoke <org.h2.store.fs.encrypt.FileEncrypt: void writeFully(java.nio.channels.FileChannel,long,java.nio.ByteBuffer)>($r6, 0L, r21);
+
+     label08:
+        $r3 = r0.<org.h2.store.fs.encrypt.FileEncrypt: org.h2.store.fs.encrypt.FileEncrypt source>;
+
+        r20 = $r3.<org.h2.store.fs.encrypt.FileEncrypt: org.h2.store.fs.encrypt.XTS xts>;
+
+        r0.<org.h2.store.fs.encrypt.FileEncrypt: org.h2.store.fs.encrypt.FileEncrypt source> = null;
+
+     label09:
+        if z1 == false goto label11;
+
+        $l2 = $l10 & 4095L;
+
+        $b3 = $l2 cmp 0L;
+
+        if $b3 == false goto label10;
+
+        l11 = $l10 - 4096L;
+
+     label10:
+        r0.<org.h2.store.fs.encrypt.FileEncrypt: long size> = l11;
+
+     label11:
+        r0.<org.h2.store.fs.encrypt.FileEncrypt: org.h2.store.fs.encrypt.XTS xts> = r20;
+
+        return r20;
+    }
+
+    protected void implCloseChannel() throws java.io.IOException
+    {
+        org.h2.store.fs.encrypt.FileEncrypt r0;
+        java.nio.channels.FileChannel $r1;
+
+        r0 := @this: org.h2.store.fs.encrypt.FileEncrypt;
+
+        $r1 = r0.<org.h2.store.fs.encrypt.FileEncrypt: java.nio.channels.FileChannel base>;
+
+        virtualinvoke $r1.<java.nio.channels.FileChannel: void close()>();
+
+        return;
+    }
+
+    public int read(java.nio.ByteBuffer, long) throws java.io.IOException
+    {
+        java.nio.ByteBuffer r0, $r5;
+        byte $b6, $b7, $b9;
+        org.h2.store.fs.encrypt.XTS r2;
+        java.lang.StringBuilder $r8, $r9, $r11;
+        long l0, $l1, $l2, $l3, $l4, $l5, $l8, $l10, $l11, $l18;
+        org.h2.store.fs.encrypt.FileEncrypt r1;
+        java.nio.Buffer $r3, $r4;
+        int $i12, $i13, $i14, $i15, $i16, $i17, $i19, $i20, i21, i22, $i23, $i25, $i26;
+        java.lang.String $r10;
+        java.lang.IllegalArgumentException $r12;
+
+        r1 := @this: org.h2.store.fs.encrypt.FileEncrypt;
+
+        r0 := @parameter0: java.nio.ByteBuffer;
+
+        l0 := @parameter1: long;
+
+        i21 = virtualinvoke r0.<java.nio.ByteBuffer: int remaining()>();
+
+        if i21 != 0 goto label1;
+
+        return 0;
+
+     label1:
+        r2 = specialinvoke r1.<org.h2.store.fs.encrypt.FileEncrypt: org.h2.store.fs.encrypt.XTS init()>();
+
+        $l3 = (long) i21;
+
+        $l1 = r1.<org.h2.store.fs.encrypt.FileEncrypt: long size>;
+
+        $l2 = $l1 - l0;
+
+        $l4 = staticinvoke <java.lang.Math: long min(long,long)>($l3, $l2);
+
+        i22 = (int) $l4;
+
+        $l5 = r1.<org.h2.store.fs.encrypt.FileEncrypt: long size>;
+
+        $b6 = l0 cmp $l5;
+
+        $i23 = (int) $b6;
+
+        if $i23 < 0 goto label2;
+
+        $i25 = (int) -1;
+
+        return $i25;
+
+     label2:
+        $b7 = l0 cmp 0L;
+
+        $i26 = (int) $b7;
+
+        if $i26 >= 0 goto label3;
+
+        $r12 = new java.lang.IllegalArgumentException;
+
+        $r11 = new java.lang.StringBuilder;
+
+        specialinvoke $r11.<java.lang.StringBuilder: void <init>()>();
+
+        $r8 = virtualinvoke $r11.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("pos: ");
+
+        $r9 = virtualinvoke $r8.<java.lang.StringBuilder: java.lang.StringBuilder append(long)>(l0);
+
+        $r10 = virtualinvoke $r9.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        specialinvoke $r12.<java.lang.IllegalArgumentException: void <init>(java.lang.String)>($r10);
+
+        throw $r12;
+
+     label3:
+        $l8 = l0 & 4095L;
+
+        $b9 = $l8 cmp 0L;
+
+        if $b9 != 0 goto label4;
+
+        $i17 = i22 & 4095;
+
+        if $i17 == false goto label5;
+
+     label4:
+        $l10 = l0 / 4096L;
+
+        $l18 = $l10 * 4096L;
+
+        $l11 = l0 - $l18;
+
+        $i19 = (int) $l11;
+
+        $i12 = i22 + $i19;
+
+        $i13 = $i12 + 4096;
+
+        $i14 = $i13 - 1;
+
+        $i15 = $i14 / 4096;
+
+        $i20 = $i15 * 4096;
+
+        $r5 = staticinvoke <java.nio.ByteBuffer: java.nio.ByteBuffer allocate(int)>($i20);
+
+        specialinvoke r1.<org.h2.store.fs.encrypt.FileEncrypt: void readInternal(java.nio.ByteBuffer,long,int,org.h2.store.fs.encrypt.XTS)>($r5, $l18, $i20, r2);
+
+        $r3 = virtualinvoke $r5.<java.nio.ByteBuffer: java.nio.Buffer flip()>();
+
+        $i16 = $i19 + i22;
+
+        $r4 = virtualinvoke $r3.<java.nio.Buffer: java.nio.Buffer limit(int)>($i16);
+
+        virtualinvoke $r4.<java.nio.Buffer: java.nio.Buffer position(int)>($i19);
+
+        virtualinvoke r0.<java.nio.ByteBuffer: java.nio.ByteBuffer put(java.nio.ByteBuffer)>($r5);
+
+        return i22;
+
+     label5:
+        specialinvoke r1.<org.h2.store.fs.encrypt.FileEncrypt: void readInternal(java.nio.ByteBuffer,long,int,org.h2.store.fs.encrypt.XTS)>(r0, l0, i22, r2);
+
+        return i22;
+    }
+
+    private void readInternal(java.nio.ByteBuffer, long, int, org.h2.store.fs.encrypt.XTS) throws java.io.IOException
+    {
+        byte[] $r4;
+        long l0, $l1, $l2, l7;
+        java.nio.ByteBuffer r0;
+        org.h2.store.fs.encrypt.FileEncrypt r1;
+        org.h2.store.fs.encrypt.XTS r3;
+        int $i3, $i4, i5, i6, $i9;
+        java.nio.channels.FileChannel $r2;
+
+        r1 := @this: org.h2.store.fs.encrypt.FileEncrypt;
+
+        r0 := @parameter0: java.nio.ByteBuffer;
+
+        l0 := @parameter1: long;
+
+        i5 := @parameter2: int;
+
+        r3 := @parameter3: org.h2.store.fs.encrypt.XTS;
+
+        i6 = virtualinvoke r0.<java.nio.ByteBuffer: int position()>();
+
+        $r2 = r1.<org.h2.store.fs.encrypt.FileEncrypt: java.nio.channels.FileChannel base>;
+
+        $l1 = l0 + 4096L;
+
+        staticinvoke <org.h2.store.fs.encrypt.FileEncrypt: void readFully(java.nio.channels.FileChannel,long,java.nio.ByteBuffer)>($r2, $l1, r0);
+
+        l7 = l0 / 4096L;
+
+     label1:
+        if i5 <= 0 goto label2;
+
+        $l2 = l7;
+
+        l7 = l7 + 1L;
+
+        $r4 = virtualinvoke r0.<java.nio.ByteBuffer: byte[] array()>();
+
+        $i3 = virtualinvoke r0.<java.nio.ByteBuffer: int arrayOffset()>();
+
+        $i4 = $i3 + i6;
+
+        virtualinvoke r3.<org.h2.store.fs.encrypt.XTS: void decrypt(long,int,byte[],int)>($l2, 4096, $r4, $i4);
+
+        i6 = i6 + 4096;
+
+        $i9 = (int) -4096;
+
+        i5 = i5 + $i9;
+
+        goto label1;
+
+     label2:
+        return;
+    }
+
+    private static void readFully(java.nio.channels.FileChannel, long, java.nio.ByteBuffer) throws java.io.IOException
+    {
+        int $i1, $i2;
+        long $l0, l3;
+        java.nio.channels.FileChannel r0;
+        java.io.EOFException $r2;
+        java.nio.ByteBuffer r1;
+
+        r0 := @parameter0: java.nio.channels.FileChannel;
+
+        l3 := @parameter1: long;
+
+        r1 := @parameter2: java.nio.ByteBuffer;
+
+     label1:
+        $i2 = virtualinvoke r0.<java.nio.channels.FileChannel: int read(java.nio.ByteBuffer,long)>(r1, l3);
+
+        if $i2 >= 0 goto label2;
+
+        $r2 = new java.io.EOFException;
+
+        specialinvoke $r2.<java.io.EOFException: void <init>()>();
+
+        throw $r2;
+
+     label2:
+        $l0 = (long) $i2;
+
+        l3 = l3 + $l0;
+
+        $i1 = virtualinvoke r1.<java.nio.ByteBuffer: int remaining()>();
+
+        if $i1 > 0 goto label1;
+
+        return;
+    }
+
+    public int write(java.nio.ByteBuffer, long) throws java.io.IOException
+    {
+        java.nio.ByteBuffer r2, $r4, $r7, r8;
+        byte $b3;
+        org.h2.store.fs.encrypt.XTS r1;
+        long l1, $l2, $l4, $l5, $l10, $l11, $l12, $l13, $l17, $l18, $l19, $l20, $l21, $l22, $l23, $l24, $l25, $l28, $l29, $l30, $l31, l36;
+        org.h2.store.fs.encrypt.FileEncrypt r0;
+        java.nio.Buffer $r3, $r5;
+        int i0, $i6, $i7, $i8, $i9, $i14, $i15, $i16, $i26, $i27, $i32, $i33, $i34, $i35;
+        java.nio.channels.FileChannel $r6;
+
+        r0 := @this: org.h2.store.fs.encrypt.FileEncrypt;
+
+        r2 := @parameter0: java.nio.ByteBuffer;
+
+        l1 := @parameter1: long;
+
+        r1 = specialinvoke r0.<org.h2.store.fs.encrypt.FileEncrypt: org.h2.store.fs.encrypt.XTS init()>();
+
+        i0 = virtualinvoke r2.<java.nio.ByteBuffer: int remaining()>();
+
+        $l2 = l1 & 4095L;
+
+        $b3 = $l2 cmp 0L;
+
+        if $b3 != 0 goto label1;
+
+        $i27 = i0 & 4095;
+
+        if $i27 == false goto label4;
+
+     label1:
+        $l4 = l1 / 4096L;
+
+        $l31 = $l4 * 4096L;
+
+        $l5 = l1 - $l31;
+
+        $i32 = (int) $l5;
+
+        $i6 = i0 + $i32;
+
+        $i7 = $i6 + 4096;
+
+        $i8 = $i7 - 1;
+
+        $i9 = $i8 / 4096;
+
+        $i33 = $i9 * 4096;
+
+        $r7 = staticinvoke <java.nio.ByteBuffer: java.nio.ByteBuffer allocate(int)>($i33);
+
+        $l10 = r0.<org.h2.store.fs.encrypt.FileEncrypt: long size>;
+
+        $l11 = $l10 - $l31;
+
+        $l12 = $l11 + 4096L;
+
+        $l13 = $l12 - 1L;
+
+        $i14 = (int) $l13;
+
+        $i15 = $i14 / 4096;
+
+        $i34 = $i15 * 4096;
+
+        $i35 = staticinvoke <java.lang.Math: int min(int,int)>($i33, $i34);
+
+        if $i35 <= 0 goto label2;
+
+        specialinvoke r0.<org.h2.store.fs.encrypt.FileEncrypt: void readInternal(java.nio.ByteBuffer,long,int,org.h2.store.fs.encrypt.XTS)>($r7, $l31, $i35, r1);
+
+        virtualinvoke $r7.<java.nio.ByteBuffer: java.nio.Buffer rewind()>();
+
+     label2:
+        $i16 = $i32 + i0;
+
+        $r3 = virtualinvoke $r7.<java.nio.ByteBuffer: java.nio.Buffer limit(int)>($i16);
+
+        virtualinvoke $r3.<java.nio.Buffer: java.nio.Buffer position(int)>($i32);
+
+        $r4 = virtualinvoke $r7.<java.nio.ByteBuffer: java.nio.ByteBuffer put(java.nio.ByteBuffer)>(r2);
+
+        $r5 = virtualinvoke $r4.<java.nio.ByteBuffer: java.nio.Buffer limit(int)>($i33);
+
+        virtualinvoke $r5.<java.nio.Buffer: java.nio.Buffer rewind()>();
+
+        specialinvoke r0.<org.h2.store.fs.encrypt.FileEncrypt: void writeInternal(java.nio.ByteBuffer,long,int,org.h2.store.fs.encrypt.XTS)>($r7, $l31, $i33, r1);
+
+        $l17 = (long) i0;
+
+        $l25 = l1 + $l17;
+
+        $l18 = r0.<org.h2.store.fs.encrypt.FileEncrypt: long size>;
+
+        $l19 = staticinvoke <java.lang.Math: long max(long,long)>($l18, $l25);
+
+        r0.<org.h2.store.fs.encrypt.FileEncrypt: long size> = $l19;
+
+        $l20 = r0.<org.h2.store.fs.encrypt.FileEncrypt: long size>;
+
+        $l21 = $l20 & 4095L;
+
+        $i26 = (int) $l21;
+
+        if $i26 <= 0 goto label3;
+
+        r8 = staticinvoke <java.nio.ByteBuffer: java.nio.ByteBuffer allocate(int)>($i26);
+
+        $r6 = r0.<org.h2.store.fs.encrypt.FileEncrypt: java.nio.channels.FileChannel base>;
+
+        $l23 = $l31 + 4096L;
+
+        $l22 = (long) $i33;
+
+        $l24 = $l23 + $l22;
+
+        staticinvoke <org.h2.store.fs.encrypt.FileEncrypt: void writeFully(java.nio.channels.FileChannel,long,java.nio.ByteBuffer)>($r6, $l24, r8);
+
+     label3:
+        return i0;
+
+     label4:
+        specialinvoke r0.<org.h2.store.fs.encrypt.FileEncrypt: void writeInternal(java.nio.ByteBuffer,long,int,org.h2.store.fs.encrypt.XTS)>(r2, l1, i0, r1);
+
+        $l28 = (long) i0;
+
+        l36 = l1 + $l28;
+
+        $l29 = r0.<org.h2.store.fs.encrypt.FileEncrypt: long size>;
+
+        $l30 = staticinvoke <java.lang.Math: long max(long,long)>($l29, l36);
+
+        r0.<org.h2.store.fs.encrypt.FileEncrypt: long size> = $l30;
+
+        return i0;
+    }
+
+    private void writeInternal(java.nio.ByteBuffer, long, int, org.h2.store.fs.encrypt.XTS) throws java.io.IOException
+    {
+        byte[] $r6;
+        long l1, $l2, $l3, l6;
+        java.nio.ByteBuffer r0, $r1, r2;
+        org.h2.store.fs.encrypt.FileEncrypt r3;
+        int i0, $i4, $i5, i7, i8, $i10;
+        org.h2.store.fs.encrypt.XTS r5;
+        java.nio.channels.FileChannel $r4;
+
+        r3 := @this: org.h2.store.fs.encrypt.FileEncrypt;
+
+        r0 := @parameter0: java.nio.ByteBuffer;
+
+        l1 := @parameter1: long;
+
+        i0 := @parameter2: int;
+
+        r5 := @parameter3: org.h2.store.fs.encrypt.XTS;
+
+        $r1 = staticinvoke <java.nio.ByteBuffer: java.nio.ByteBuffer allocate(int)>(i0);
+
+        r2 = virtualinvoke $r1.<java.nio.ByteBuffer: java.nio.ByteBuffer put(java.nio.ByteBuffer)>(r0);
+
+        virtualinvoke r2.<java.nio.ByteBuffer: java.nio.Buffer flip()>();
+
+        l6 = l1 / 4096L;
+
+        i7 = 0;
+
+        i8 = i0;
+
+     label1:
+        if i8 <= 0 goto label2;
+
+        $l3 = l6;
+
+        l6 = l6 + 1L;
+
+        $r6 = virtualinvoke r2.<java.nio.ByteBuffer: byte[] array()>();
+
+        $i4 = virtualinvoke r2.<java.nio.ByteBuffer: int arrayOffset()>();
+
+        $i5 = $i4 + i7;
+
+        virtualinvoke r5.<org.h2.store.fs.encrypt.XTS: void encrypt(long,int,byte[],int)>($l3, 4096, $r6, $i5);
+
+        i7 = i7 + 4096;
+
+        $i10 = (int) -4096;
+
+        i8 = i8 + $i10;
+
+        goto label1;
+
+     label2:
+        $r4 = r3.<org.h2.store.fs.encrypt.FileEncrypt: java.nio.channels.FileChannel base>;
+
+        $l2 = l1 + 4096L;
+
+        staticinvoke <org.h2.store.fs.encrypt.FileEncrypt: void writeFully(java.nio.channels.FileChannel,long,java.nio.ByteBuffer)>($r4, $l2, r2);
+
+        return;
+    }
+
+    private static void writeFully(java.nio.channels.FileChannel, long, java.nio.ByteBuffer) throws java.io.IOException
+    {
+        int $i0, $i2;
+        long $l1, l3;
+        java.nio.channels.FileChannel r0;
+        java.nio.ByteBuffer r1;
+
+        r0 := @parameter0: java.nio.channels.FileChannel;
+
+        l3 := @parameter1: long;
+
+        r1 := @parameter2: java.nio.ByteBuffer;
+
+     label1:
+        $i0 = virtualinvoke r0.<java.nio.channels.FileChannel: int write(java.nio.ByteBuffer,long)>(r1, l3);
+
+        $l1 = (long) $i0;
+
+        l3 = l3 + $l1;
+
+        $i2 = virtualinvoke r1.<java.nio.ByteBuffer: int remaining()>();
+
+        if $i2 > 0 goto label1;
+
+        return;
+    }
+
+    public long size() throws java.io.IOException
+    {
+        org.h2.store.fs.encrypt.FileEncrypt r0;
+        long $l0;
+
+        r0 := @this: org.h2.store.fs.encrypt.FileEncrypt;
+
+        specialinvoke r0.<org.h2.store.fs.encrypt.FileEncrypt: org.h2.store.fs.encrypt.XTS init()>();
+
+        $l0 = r0.<org.h2.store.fs.encrypt.FileEncrypt: long size>;
+
+        return $l0;
+    }
+
+    protected void implTruncate(long) throws java.io.IOException
+    {
+        long l0, $l1, $l4, $l6, $l7, $l8;
+        org.h2.store.fs.encrypt.FileEncrypt r0;
+        byte $b2, $b3;
+        int i5, $i9, $i10;
+        java.lang.String $r7;
+        java.lang.IllegalArgumentException $r9;
+        java.lang.StringBuilder $r5, $r6, $r8;
+        java.nio.channels.FileChannel $r1, $r2;
+
+        r0 := @this: org.h2.store.fs.encrypt.FileEncrypt;
+
+        l0 := @parameter0: long;
+
+        specialinvoke r0.<org.h2.store.fs.encrypt.FileEncrypt: org.h2.store.fs.encrypt.XTS init()>();
+
+        $l1 = r0.<org.h2.store.fs.encrypt.FileEncrypt: long size>;
+
+        $b2 = l0 cmp $l1;
+
+        $i9 = (int) $b2;
+
+        if $i9 <= 0 goto label1;
+
+        return;
+
+     label1:
+        $b3 = l0 cmp 0L;
+
+        $i10 = (int) $b3;
+
+        if $i10 >= 0 goto label2;
+
+        $r9 = new java.lang.IllegalArgumentException;
+
+        $r8 = new java.lang.StringBuilder;
+
+        specialinvoke $r8.<java.lang.StringBuilder: void <init>()>();
+
+        $r5 = virtualinvoke $r8.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("newSize: ");
+
+        $r6 = virtualinvoke $r5.<java.lang.StringBuilder: java.lang.StringBuilder append(long)>(l0);
+
+        $r7 = virtualinvoke $r6.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        specialinvoke $r9.<java.lang.IllegalArgumentException: void <init>(java.lang.String)>($r7);
+
+        throw $r9;
+
+     label2:
+        $l4 = l0 & 4095L;
+
+        i5 = (int) $l4;
+
+        if i5 <= 0 goto label3;
+
+        $r2 = r0.<org.h2.store.fs.encrypt.FileEncrypt: java.nio.channels.FileChannel base>;
+
+        $l7 = l0 + 4096L;
+
+        $l8 = $l7 + 4096L;
+
+        virtualinvoke $r2.<java.nio.channels.FileChannel: java.nio.channels.FileChannel truncate(long)>($l8);
+
+        goto label4;
+
+     label3:
+        $r1 = r0.<org.h2.store.fs.encrypt.FileEncrypt: java.nio.channels.FileChannel base>;
+
+        $l6 = l0 + 4096L;
+
+        virtualinvoke $r1.<java.nio.channels.FileChannel: java.nio.channels.FileChannel truncate(long)>($l6);
+
+     label4:
+        r0.<org.h2.store.fs.encrypt.FileEncrypt: long size> = l0;
+
+        return;
+    }
+
+    public void force(boolean) throws java.io.IOException
+    {
+        org.h2.store.fs.encrypt.FileEncrypt r0;
+        java.nio.channels.FileChannel $r1;
+        boolean z0;
+
+        r0 := @this: org.h2.store.fs.encrypt.FileEncrypt;
+
+        z0 := @parameter0: boolean;
+
+        $r1 = r0.<org.h2.store.fs.encrypt.FileEncrypt: java.nio.channels.FileChannel base>;
+
+        virtualinvoke $r1.<java.nio.channels.FileChannel: void force(boolean)>(z0);
+
+        return;
+    }
+
+    public java.nio.channels.FileLock tryLock(long, long, boolean) throws java.io.IOException
+    {
+        org.h2.store.fs.encrypt.FileEncrypt r0;
+        long l0, l1;
+        java.nio.channels.FileChannel $r1;
+        boolean z0;
+        java.nio.channels.FileLock $r2;
+
+        r0 := @this: org.h2.store.fs.encrypt.FileEncrypt;
+
+        l0 := @parameter0: long;
+
+        l1 := @parameter1: long;
+
+        z0 := @parameter2: boolean;
+
+        $r1 = r0.<org.h2.store.fs.encrypt.FileEncrypt: java.nio.channels.FileChannel base>;
+
+        $r2 = virtualinvoke $r1.<java.nio.channels.FileChannel: java.nio.channels.FileLock tryLock(long,long,boolean)>(l0, l1, z0);
+
+        return $r2;
+    }
+
+    public java.lang.String toString()
+    {
+        org.h2.store.fs.encrypt.FileEncrypt r0;
+        java.lang.String $r1;
+
+        r0 := @this: org.h2.store.fs.encrypt.FileEncrypt;
+
+        $r1 = r0.<org.h2.store.fs.encrypt.FileEncrypt: java.lang.String name>;
+
+        return $r1;
+    }
+
+    static void <clinit>()
+    {
+        byte[] $r3, $r4;
+        java.nio.charset.Charset $r1;
+        int $i0;
+        java.lang.Class $r0;
+        java.lang.String $r2;
+        boolean $z0, $z1;
+
+        <org.h2.store.fs.encrypt.FileEncrypt: int HASH_ITERATIONS> = 10;
+
+        <org.h2.store.fs.encrypt.FileEncrypt: int SALT_LENGTH> = 8;
+
+        <org.h2.store.fs.encrypt.FileEncrypt: int HEADER_LENGTH> = 4096;
+
+        <org.h2.store.fs.encrypt.FileEncrypt: int BLOCK_SIZE_MASK> = 4095;
+
+        <org.h2.store.fs.encrypt.FileEncrypt: int BLOCK_SIZE> = 4096;
+
+        $r0 = class "Lorg/h2/store/fs/encrypt/FileEncrypt;";
+
+        $z0 = virtualinvoke $r0.<java.lang.Class: boolean desiredAssertionStatus()>();
+
+        if $z0 != 0 goto label1;
+
+        $z1 = 1;
+
+        goto label2;
+
+     label1:
+        $z1 = 0;
+
+     label2:
+        <org.h2.store.fs.encrypt.FileEncrypt: boolean $assertionsDisabled> = $z1;
+
+        $r2 = "H2encrypt\n";
+
+        $r1 = <java.nio.charset.StandardCharsets: java.nio.charset.Charset ISO_8859_1>;
+
+        $r3 = virtualinvoke $r2.<java.lang.String: byte[] getBytes(java.nio.charset.Charset)>($r1);
+
+        <org.h2.store.fs.encrypt.FileEncrypt: byte[] HEADER> = $r3;
+
+        $r4 = <org.h2.store.fs.encrypt.FileEncrypt: byte[] HEADER>;
+
+        $i0 = lengthof $r4;
+
+        <org.h2.store.fs.encrypt.FileEncrypt: int SALT_POS> = $i0;
+
+        return;
+    }
+}

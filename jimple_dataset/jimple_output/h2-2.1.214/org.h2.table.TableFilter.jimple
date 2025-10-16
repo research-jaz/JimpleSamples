@@ -1,0 +1,3128 @@
+public class org.h2.table.TableFilter extends java.lang.Object implements org.h2.table.ColumnResolver
+{
+    private static final int BEFORE_FIRST;
+    private static final int FOUND;
+    private static final int AFTER_LAST;
+    private static final int NULL_ROW;
+    public static final java.util.Comparator ORDER_IN_FROM_COMPARATOR;
+    private static final org.h2.table.TableFilter$TableFilterVisitor JOI_VISITOR;
+    protected boolean joinOuterIndirect;
+    private org.h2.engine.SessionLocal session;
+    private final org.h2.table.Table table;
+    private final org.h2.command.query.Select select;
+    private java.lang.String alias;
+    private org.h2.index.Index index;
+    private final org.h2.table.IndexHints indexHints;
+    private int[] masks;
+    private int scanCount;
+    private boolean evaluatable;
+    private boolean used;
+    private final org.h2.index.IndexCursor cursor;
+    private final java.util.ArrayList indexConditions;
+    private org.h2.expression.Expression filterCondition;
+    private org.h2.expression.Expression joinCondition;
+    private org.h2.result.SearchRow currentSearchRow;
+    private org.h2.result.Row current;
+    private int state;
+    private org.h2.table.TableFilter join;
+    private boolean joinOuter;
+    private org.h2.table.TableFilter nestedJoin;
+    private java.util.LinkedHashMap commonJoinColumns;
+    private org.h2.table.TableFilter commonJoinColumnsFilter;
+    private java.util.ArrayList commonJoinColumnsToExclude;
+    private boolean foundOne;
+    private org.h2.expression.Expression fullCondition;
+    private final int hashCode;
+    private final int orderInFrom;
+    private java.util.LinkedHashMap derivedColumnMap;
+    static final boolean $assertionsDisabled;
+
+    public void <init>(org.h2.engine.SessionLocal, org.h2.table.Table, java.lang.String, boolean, org.h2.command.query.Select, int, org.h2.table.IndexHints)
+    {
+        org.h2.command.query.Select r5;
+        org.h2.table.IndexHints r7;
+        org.h2.table.TableFilter r0;
+        org.h2.engine.SessionLocal r2;
+        java.util.ArrayList $r1;
+        int $i0, i1;
+        org.h2.engine.User $r8;
+        java.lang.String r4;
+        org.h2.table.Table r3;
+        org.h2.index.IndexCursor $r6;
+        boolean z0;
+
+        r0 := @this: org.h2.table.TableFilter;
+
+        r2 := @parameter0: org.h2.engine.SessionLocal;
+
+        r3 := @parameter1: org.h2.table.Table;
+
+        r4 := @parameter2: java.lang.String;
+
+        z0 := @parameter3: boolean;
+
+        r5 := @parameter4: org.h2.command.query.Select;
+
+        i1 := @parameter5: int;
+
+        r7 := @parameter6: org.h2.table.IndexHints;
+
+        specialinvoke r0.<java.lang.Object: void <init>()>();
+
+        $r1 = staticinvoke <org.h2.util.Utils: java.util.ArrayList newSmallArrayList()>();
+
+        r0.<org.h2.table.TableFilter: java.util.ArrayList indexConditions> = $r1;
+
+        r0.<org.h2.table.TableFilter: org.h2.engine.SessionLocal session> = r2;
+
+        r0.<org.h2.table.TableFilter: org.h2.table.Table table> = r3;
+
+        r0.<org.h2.table.TableFilter: java.lang.String alias> = r4;
+
+        r0.<org.h2.table.TableFilter: org.h2.command.query.Select select> = r5;
+
+        $r6 = new org.h2.index.IndexCursor;
+
+        specialinvoke $r6.<org.h2.index.IndexCursor: void <init>()>();
+
+        r0.<org.h2.table.TableFilter: org.h2.index.IndexCursor cursor> = $r6;
+
+        if z0 != 0 goto label1;
+
+        $r8 = virtualinvoke r2.<org.h2.engine.SessionLocal: org.h2.engine.User getUser()>();
+
+        virtualinvoke $r8.<org.h2.engine.User: void checkTableRight(org.h2.table.Table,int)>(r3, 1);
+
+     label1:
+        $i0 = virtualinvoke r2.<org.h2.engine.SessionLocal: int nextObjectId()>();
+
+        r0.<org.h2.table.TableFilter: int hashCode> = $i0;
+
+        r0.<org.h2.table.TableFilter: int orderInFrom> = i1;
+
+        r0.<org.h2.table.TableFilter: org.h2.table.IndexHints indexHints> = r7;
+
+        return;
+    }
+
+    public int getOrderInFrom()
+    {
+        int $i0;
+        org.h2.table.TableFilter r0;
+
+        r0 := @this: org.h2.table.TableFilter;
+
+        $i0 = r0.<org.h2.table.TableFilter: int orderInFrom>;
+
+        return $i0;
+    }
+
+    public org.h2.index.IndexCursor getIndexCursor()
+    {
+        org.h2.table.TableFilter r0;
+        org.h2.index.IndexCursor $r1;
+
+        r0 := @this: org.h2.table.TableFilter;
+
+        $r1 = r0.<org.h2.table.TableFilter: org.h2.index.IndexCursor cursor>;
+
+        return $r1;
+    }
+
+    public org.h2.command.query.Select getSelect()
+    {
+        org.h2.table.TableFilter r0;
+        org.h2.command.query.Select $r1;
+
+        r0 := @this: org.h2.table.TableFilter;
+
+        $r1 = r0.<org.h2.table.TableFilter: org.h2.command.query.Select select>;
+
+        return $r1;
+    }
+
+    public org.h2.table.Table getTable()
+    {
+        org.h2.table.TableFilter r0;
+        org.h2.table.Table $r1;
+
+        r0 := @this: org.h2.table.TableFilter;
+
+        $r1 = r0.<org.h2.table.TableFilter: org.h2.table.Table table>;
+
+        return $r1;
+    }
+
+    public void lock(org.h2.engine.SessionLocal)
+    {
+        org.h2.table.TableFilter r0, $r3, $r4;
+        org.h2.engine.SessionLocal r1;
+        org.h2.table.Table $r2;
+
+        r0 := @this: org.h2.table.TableFilter;
+
+        r1 := @parameter0: org.h2.engine.SessionLocal;
+
+        $r2 = r0.<org.h2.table.TableFilter: org.h2.table.Table table>;
+
+        virtualinvoke $r2.<org.h2.table.Table: boolean lock(org.h2.engine.SessionLocal,int)>(r1, 0);
+
+        $r3 = r0.<org.h2.table.TableFilter: org.h2.table.TableFilter join>;
+
+        if $r3 == null goto label1;
+
+        $r4 = r0.<org.h2.table.TableFilter: org.h2.table.TableFilter join>;
+
+        virtualinvoke $r4.<org.h2.table.TableFilter: void lock(org.h2.engine.SessionLocal)>(r1);
+
+     label1:
+        return;
+    }
+
+    public org.h2.table.PlanItem getBestPlanItem(org.h2.engine.SessionLocal, org.h2.table.TableFilter[], int, org.h2.command.query.AllColumnsForPlan)
+    {
+        org.h2.table.PlanItem $r15, $r16, $r18, $r19, $r24, r32, r35, $r37;
+        byte $b2;
+        org.h2.engine.SessionLocal r6;
+        org.h2.table.TableFilter r0, $r11, $r12, $r13, $r14, $r17, $r36;
+        java.util.ArrayList $r2, $r5, $r10, $r23;
+        org.h2.table.Column $r22;
+        org.h2.index.Index $r27, $r28;
+        org.h2.command.query.AllColumnsForPlan r8;
+        int[] $r29, r34;
+        boolean $z0, $z1, $z2, $z3;
+        org.h2.result.SortOrder r33;
+        org.h2.table.TableFilter[] r7;
+        org.h2.index.IndexCondition r21;
+        org.h2.command.query.Select $r1, $r31;
+        int $i0, $i1, i3, $i4, $i5, $i6, $i7, i8, $i9;
+        org.h2.table.Table $r3, $r9, $r26;
+        double $d0, $d1, $d2, $d3, $d4, $d5, $d6, $d7, $d8, $d9, $d10, $d11, $d12, $d13, $d14, $d15, $d16, $d17, $d18, $d19, $d20;
+        java.util.Iterator $r30;
+        java.lang.Object $r20;
+        org.h2.table.Column[] $r4;
+
+        r0 := @this: org.h2.table.TableFilter;
+
+        r6 := @parameter0: org.h2.engine.SessionLocal;
+
+        r7 := @parameter1: org.h2.table.TableFilter[];
+
+        i8 := @parameter2: int;
+
+        r8 := @parameter3: org.h2.command.query.AllColumnsForPlan;
+
+        r32 = null;
+
+        r33 = null;
+
+        $r1 = r0.<org.h2.table.TableFilter: org.h2.command.query.Select select>;
+
+        if $r1 == null goto label01;
+
+        $r31 = r0.<org.h2.table.TableFilter: org.h2.command.query.Select select>;
+
+        r33 = virtualinvoke $r31.<org.h2.command.query.Select: org.h2.result.SortOrder getSortOrder()>();
+
+     label01:
+        $r2 = r0.<org.h2.table.TableFilter: java.util.ArrayList indexConditions>;
+
+        $z0 = virtualinvoke $r2.<java.util.ArrayList: boolean isEmpty()>();
+
+        if $z0 == false goto label02;
+
+        $r37 = new org.h2.table.PlanItem;
+
+        specialinvoke $r37.<org.h2.table.PlanItem: void <init>()>();
+
+        r32 = $r37;
+
+        $r26 = r0.<org.h2.table.TableFilter: org.h2.table.Table table>;
+
+        $r27 = virtualinvoke $r26.<org.h2.table.Table: org.h2.index.Index getScanIndex(org.h2.engine.SessionLocal,int[],org.h2.table.TableFilter[],int,org.h2.result.SortOrder,org.h2.command.query.AllColumnsForPlan)>(r6, null, r7, i8, r33, r8);
+
+        virtualinvoke $r37.<org.h2.table.PlanItem: void setIndex(org.h2.index.Index)>($r27);
+
+        $r28 = virtualinvoke $r37.<org.h2.table.PlanItem: org.h2.index.Index getIndex()>();
+
+        $d20 = virtualinvoke $r28.<org.h2.index.Index: double getCost(org.h2.engine.SessionLocal,int[],org.h2.table.TableFilter[],int,org.h2.result.SortOrder,org.h2.command.query.AllColumnsForPlan)>(r6, null, r7, i8, r33, r8);
+
+        $r37.<org.h2.table.PlanItem: double cost> = $d20;
+
+     label02:
+        $r3 = r0.<org.h2.table.TableFilter: org.h2.table.Table table>;
+
+        $r4 = virtualinvoke $r3.<org.h2.table.Table: org.h2.table.Column[] getColumns()>();
+
+        $i7 = lengthof $r4;
+
+        $r29 = newarray (int)[$i7];
+
+        r34 = $r29;
+
+        $r5 = r0.<org.h2.table.TableFilter: java.util.ArrayList indexConditions>;
+
+        $r30 = virtualinvoke $r5.<java.util.ArrayList: java.util.Iterator iterator()>();
+
+     label03:
+        $z3 = interfaceinvoke $r30.<java.util.Iterator: boolean hasNext()>();
+
+        if $z3 == false goto label06;
+
+        $r20 = interfaceinvoke $r30.<java.util.Iterator: java.lang.Object next()>();
+
+        r21 = (org.h2.index.IndexCondition) $r20;
+
+        $z1 = virtualinvoke r21.<org.h2.index.IndexCondition: boolean isEvaluatable()>();
+
+        if $z1 == false goto label05;
+
+        $z2 = virtualinvoke r21.<org.h2.index.IndexCondition: boolean isAlwaysFalse()>();
+
+        if $z2 == false goto label04;
+
+        r34 = null;
+
+        goto label06;
+
+     label04:
+        $r22 = virtualinvoke r21.<org.h2.index.IndexCondition: org.h2.table.Column getColumn()>();
+
+        i3 = virtualinvoke $r22.<org.h2.table.Column: int getColumnId()>();
+
+        if i3 < 0 goto label05;
+
+        $i4 = $r29[i3];
+
+        $r23 = r0.<org.h2.table.TableFilter: java.util.ArrayList indexConditions>;
+
+        $i5 = virtualinvoke r21.<org.h2.index.IndexCondition: int getMask(java.util.ArrayList)>($r23);
+
+        $i6 = $i4 | $i5;
+
+        $r29[i3] = $i6;
+
+     label05:
+        goto label03;
+
+     label06:
+        $r9 = r0.<org.h2.table.TableFilter: org.h2.table.Table table>;
+
+        $r24 = virtualinvoke $r9.<org.h2.table.Table: org.h2.table.PlanItem getBestPlanItem(org.h2.engine.SessionLocal,int[],org.h2.table.TableFilter[],int,org.h2.result.SortOrder,org.h2.command.query.AllColumnsForPlan)>(r6, r34, r7, i8, r33, r8);
+
+        r35 = $r24;
+
+        virtualinvoke $r24.<org.h2.table.PlanItem: void setMasks(int[])>(r34);
+
+        $d0 = $r24.<org.h2.table.PlanItem: double cost>;
+
+        $d1 = $r24.<org.h2.table.PlanItem: double cost>;
+
+        $r10 = r0.<org.h2.table.TableFilter: java.util.ArrayList indexConditions>;
+
+        $i0 = virtualinvoke $r10.<java.util.ArrayList: int size()>();
+
+        $d2 = (double) $i0;
+
+        $d3 = $d1 * $d2;
+
+        $d5 = $d3 / 100.0;
+
+        $i1 = i8 + 1;
+
+        $d4 = (double) $i1;
+
+        $d6 = $d5 / $d4;
+
+        $d7 = $d0 - $d6;
+
+        $r24.<org.h2.table.PlanItem: double cost> = $d7;
+
+        if r32 == null goto label07;
+
+        $d19 = r32.<org.h2.table.PlanItem: double cost>;
+
+        $d18 = $r24.<org.h2.table.PlanItem: double cost>;
+
+        $b2 = $d19 cmpg $d18;
+
+        $i9 = (int) $b2;
+
+        if $i9 >= 0 goto label07;
+
+        r35 = r32;
+
+     label07:
+        $r36 = r0.<org.h2.table.TableFilter: org.h2.table.TableFilter nestedJoin>;
+
+        if $r36 == null goto label08;
+
+        virtualinvoke r0.<org.h2.table.TableFilter: void setEvaluatable(boolean)>(1);
+
+        $r17 = r0.<org.h2.table.TableFilter: org.h2.table.TableFilter nestedJoin>;
+
+        $r18 = virtualinvoke $r17.<org.h2.table.TableFilter: org.h2.table.PlanItem getBestPlanItem(org.h2.engine.SessionLocal,org.h2.table.TableFilter[],int,org.h2.command.query.AllColumnsForPlan)>(r6, r7, i8, r8);
+
+        virtualinvoke r35.<org.h2.table.PlanItem: void setNestedJoinPlan(org.h2.table.PlanItem)>($r18);
+
+        $d13 = r35.<org.h2.table.PlanItem: double cost>;
+
+        $d14 = r35.<org.h2.table.PlanItem: double cost>;
+
+        $r19 = virtualinvoke r35.<org.h2.table.PlanItem: org.h2.table.PlanItem getNestedJoinPlan()>();
+
+        $d15 = $r19.<org.h2.table.PlanItem: double cost>;
+
+        $d16 = $d14 * $d15;
+
+        $d17 = $d13 + $d16;
+
+        r35.<org.h2.table.PlanItem: double cost> = $d17;
+
+     label08:
+        $r11 = r0.<org.h2.table.TableFilter: org.h2.table.TableFilter join>;
+
+        if $r11 == null goto label10;
+
+        virtualinvoke r0.<org.h2.table.TableFilter: void setEvaluatable(boolean)>(1);
+
+     label09:
+        i8 = i8 + 1;
+
+        $r13 = r7[i8];
+
+        $r12 = r0.<org.h2.table.TableFilter: org.h2.table.TableFilter join>;
+
+        if $r13 != $r12 goto label09;
+
+        $r14 = r0.<org.h2.table.TableFilter: org.h2.table.TableFilter join>;
+
+        $r15 = virtualinvoke $r14.<org.h2.table.TableFilter: org.h2.table.PlanItem getBestPlanItem(org.h2.engine.SessionLocal,org.h2.table.TableFilter[],int,org.h2.command.query.AllColumnsForPlan)>(r6, r7, i8, r8);
+
+        virtualinvoke r35.<org.h2.table.PlanItem: void setJoinPlan(org.h2.table.PlanItem)>($r15);
+
+        $d8 = r35.<org.h2.table.PlanItem: double cost>;
+
+        $d9 = r35.<org.h2.table.PlanItem: double cost>;
+
+        $r16 = virtualinvoke r35.<org.h2.table.PlanItem: org.h2.table.PlanItem getJoinPlan()>();
+
+        $d10 = $r16.<org.h2.table.PlanItem: double cost>;
+
+        $d11 = $d9 * $d10;
+
+        $d12 = $d8 + $d11;
+
+        r35.<org.h2.table.PlanItem: double cost> = $d12;
+
+     label10:
+        return r35;
+    }
+
+    public void setPlanItem(org.h2.table.PlanItem)
+    {
+        org.h2.table.PlanItem r0, $r5, $r8, $r9, $r12;
+        org.h2.table.TableFilter r1, $r4, $r6, $r7, $r10, $r11, $r13;
+        org.h2.index.Index $r2;
+        int[] $r3;
+
+        r1 := @this: org.h2.table.TableFilter;
+
+        r0 := @parameter0: org.h2.table.PlanItem;
+
+        if r0 != null goto label1;
+
+        return;
+
+     label1:
+        $r2 = virtualinvoke r0.<org.h2.table.PlanItem: org.h2.index.Index getIndex()>();
+
+        virtualinvoke r1.<org.h2.table.TableFilter: void setIndex(org.h2.index.Index)>($r2);
+
+        $r3 = virtualinvoke r0.<org.h2.table.PlanItem: int[] getMasks()>();
+
+        r1.<org.h2.table.TableFilter: int[] masks> = $r3;
+
+        $r4 = r1.<org.h2.table.TableFilter: org.h2.table.TableFilter nestedJoin>;
+
+        if $r4 == null goto label3;
+
+        $r9 = virtualinvoke r0.<org.h2.table.PlanItem: org.h2.table.PlanItem getNestedJoinPlan()>();
+
+        if $r9 == null goto label2;
+
+        $r11 = r1.<org.h2.table.TableFilter: org.h2.table.TableFilter nestedJoin>;
+
+        $r12 = virtualinvoke r0.<org.h2.table.PlanItem: org.h2.table.PlanItem getNestedJoinPlan()>();
+
+        virtualinvoke $r11.<org.h2.table.TableFilter: void setPlanItem(org.h2.table.PlanItem)>($r12);
+
+        goto label3;
+
+     label2:
+        $r10 = r1.<org.h2.table.TableFilter: org.h2.table.TableFilter nestedJoin>;
+
+        specialinvoke $r10.<org.h2.table.TableFilter: void setScanIndexes()>();
+
+     label3:
+        $r13 = r1.<org.h2.table.TableFilter: org.h2.table.TableFilter join>;
+
+        if $r13 == null goto label5;
+
+        $r5 = virtualinvoke r0.<org.h2.table.PlanItem: org.h2.table.PlanItem getJoinPlan()>();
+
+        if $r5 == null goto label4;
+
+        $r7 = r1.<org.h2.table.TableFilter: org.h2.table.TableFilter join>;
+
+        $r8 = virtualinvoke r0.<org.h2.table.PlanItem: org.h2.table.PlanItem getJoinPlan()>();
+
+        virtualinvoke $r7.<org.h2.table.TableFilter: void setPlanItem(org.h2.table.PlanItem)>($r8);
+
+        goto label5;
+
+     label4:
+        $r6 = r1.<org.h2.table.TableFilter: org.h2.table.TableFilter join>;
+
+        specialinvoke $r6.<org.h2.table.TableFilter: void setScanIndexes()>();
+
+     label5:
+        return;
+    }
+
+    private void setScanIndexes()
+    {
+        org.h2.table.TableFilter r0, $r2, $r3, $r4, $r5;
+        org.h2.engine.SessionLocal $r6;
+        org.h2.index.Index $r1, $r8;
+        org.h2.table.Table $r7;
+
+        r0 := @this: org.h2.table.TableFilter;
+
+        $r1 = r0.<org.h2.table.TableFilter: org.h2.index.Index index>;
+
+        if $r1 != null goto label1;
+
+        $r7 = r0.<org.h2.table.TableFilter: org.h2.table.Table table>;
+
+        $r6 = r0.<org.h2.table.TableFilter: org.h2.engine.SessionLocal session>;
+
+        $r8 = virtualinvoke $r7.<org.h2.table.Table: org.h2.index.Index getScanIndex(org.h2.engine.SessionLocal)>($r6);
+
+        virtualinvoke r0.<org.h2.table.TableFilter: void setIndex(org.h2.index.Index)>($r8);
+
+     label1:
+        $r2 = r0.<org.h2.table.TableFilter: org.h2.table.TableFilter join>;
+
+        if $r2 == null goto label2;
+
+        $r5 = r0.<org.h2.table.TableFilter: org.h2.table.TableFilter join>;
+
+        specialinvoke $r5.<org.h2.table.TableFilter: void setScanIndexes()>();
+
+     label2:
+        $r3 = r0.<org.h2.table.TableFilter: org.h2.table.TableFilter nestedJoin>;
+
+        if $r3 == null goto label3;
+
+        $r4 = r0.<org.h2.table.TableFilter: org.h2.table.TableFilter nestedJoin>;
+
+        specialinvoke $r4.<org.h2.table.TableFilter: void setScanIndexes()>();
+
+     label3:
+        return;
+    }
+
+    public void prepare()
+    {
+        org.h2.index.IndexCondition r20;
+        org.h2.table.TableFilter r0, $r2, $r3, $r12, $r13, $r15, $r16;
+        org.h2.index.Index $r22;
+        java.util.ArrayList $r1, $r18, $r23;
+        org.h2.table.Column r21;
+        int $i0, $i1, $i2, i3, $i5;
+        boolean $z0;
+        org.h2.engine.SessionLocal $r6, $r9;
+        java.lang.RuntimeException $r14, $r17;
+        java.lang.Object $r19;
+        org.h2.expression.Expression $r4, $r5, $r7, $r8, $r10, $r11;
+
+        r0 := @this: org.h2.table.TableFilter;
+
+        i3 = 0;
+
+     label1:
+        $r1 = r0.<org.h2.table.TableFilter: java.util.ArrayList indexConditions>;
+
+        $i0 = virtualinvoke $r1.<java.util.ArrayList: int size()>();
+
+        if i3 >= $i0 goto label3;
+
+        $r18 = r0.<org.h2.table.TableFilter: java.util.ArrayList indexConditions>;
+
+        $r19 = virtualinvoke $r18.<java.util.ArrayList: java.lang.Object get(int)>(i3);
+
+        r20 = (org.h2.index.IndexCondition) $r19;
+
+        $z0 = virtualinvoke r20.<org.h2.index.IndexCondition: boolean isAlwaysFalse()>();
+
+        if $z0 != 0 goto label2;
+
+        r21 = virtualinvoke r20.<org.h2.index.IndexCondition: org.h2.table.Column getColumn()>();
+
+        $i1 = virtualinvoke r21.<org.h2.table.Column: int getColumnId()>();
+
+        if $i1 < 0 goto label2;
+
+        $r22 = r0.<org.h2.table.TableFilter: org.h2.index.Index index>;
+
+        $i2 = virtualinvoke $r22.<org.h2.index.Index: int getColumnIndex(org.h2.table.Column)>(r21);
+
+        if $i2 >= 0 goto label2;
+
+        $r23 = r0.<org.h2.table.TableFilter: java.util.ArrayList indexConditions>;
+
+        virtualinvoke $r23.<java.util.ArrayList: java.lang.Object remove(int)>(i3);
+
+        $i5 = (int) -1;
+
+        i3 = i3 + $i5;
+
+     label2:
+        i3 = i3 + 1;
+
+        goto label1;
+
+     label3:
+        $r2 = r0.<org.h2.table.TableFilter: org.h2.table.TableFilter nestedJoin>;
+
+        if $r2 == null goto label5;
+
+        $r15 = r0.<org.h2.table.TableFilter: org.h2.table.TableFilter nestedJoin>;
+
+        if $r15 != r0 goto label4;
+
+        $r17 = staticinvoke <org.h2.message.DbException: java.lang.RuntimeException getInternalError(java.lang.String)>("self join");
+
+        throw $r17;
+
+     label4:
+        $r16 = r0.<org.h2.table.TableFilter: org.h2.table.TableFilter nestedJoin>;
+
+        virtualinvoke $r16.<org.h2.table.TableFilter: void prepare()>();
+
+     label5:
+        $r3 = r0.<org.h2.table.TableFilter: org.h2.table.TableFilter join>;
+
+        if $r3 == null goto label7;
+
+        $r12 = r0.<org.h2.table.TableFilter: org.h2.table.TableFilter join>;
+
+        if $r12 != r0 goto label6;
+
+        $r14 = staticinvoke <org.h2.message.DbException: java.lang.RuntimeException getInternalError(java.lang.String)>("self join");
+
+        throw $r14;
+
+     label6:
+        $r13 = r0.<org.h2.table.TableFilter: org.h2.table.TableFilter join>;
+
+        virtualinvoke $r13.<org.h2.table.TableFilter: void prepare()>();
+
+     label7:
+        $r4 = r0.<org.h2.table.TableFilter: org.h2.expression.Expression filterCondition>;
+
+        if $r4 == null goto label8;
+
+        $r10 = r0.<org.h2.table.TableFilter: org.h2.expression.Expression filterCondition>;
+
+        $r9 = r0.<org.h2.table.TableFilter: org.h2.engine.SessionLocal session>;
+
+        $r11 = virtualinvoke $r10.<org.h2.expression.Expression: org.h2.expression.Expression optimizeCondition(org.h2.engine.SessionLocal)>($r9);
+
+        r0.<org.h2.table.TableFilter: org.h2.expression.Expression filterCondition> = $r11;
+
+     label8:
+        $r5 = r0.<org.h2.table.TableFilter: org.h2.expression.Expression joinCondition>;
+
+        if $r5 == null goto label9;
+
+        $r7 = r0.<org.h2.table.TableFilter: org.h2.expression.Expression joinCondition>;
+
+        $r6 = r0.<org.h2.table.TableFilter: org.h2.engine.SessionLocal session>;
+
+        $r8 = virtualinvoke $r7.<org.h2.expression.Expression: org.h2.expression.Expression optimizeCondition(org.h2.engine.SessionLocal)>($r6);
+
+        r0.<org.h2.table.TableFilter: org.h2.expression.Expression joinCondition> = $r8;
+
+     label9:
+        return;
+    }
+
+    public void startQuery(org.h2.engine.SessionLocal)
+    {
+        org.h2.table.TableFilter r0, $r2, $r3, $r4, $r5;
+        org.h2.engine.SessionLocal r1;
+
+        r0 := @this: org.h2.table.TableFilter;
+
+        r1 := @parameter0: org.h2.engine.SessionLocal;
+
+        r0.<org.h2.table.TableFilter: org.h2.engine.SessionLocal session> = r1;
+
+        r0.<org.h2.table.TableFilter: int scanCount> = 0;
+
+        $r2 = r0.<org.h2.table.TableFilter: org.h2.table.TableFilter nestedJoin>;
+
+        if $r2 == null goto label1;
+
+        $r5 = r0.<org.h2.table.TableFilter: org.h2.table.TableFilter nestedJoin>;
+
+        virtualinvoke $r5.<org.h2.table.TableFilter: void startQuery(org.h2.engine.SessionLocal)>(r1);
+
+     label1:
+        $r3 = r0.<org.h2.table.TableFilter: org.h2.table.TableFilter join>;
+
+        if $r3 == null goto label2;
+
+        $r4 = r0.<org.h2.table.TableFilter: org.h2.table.TableFilter join>;
+
+        virtualinvoke $r4.<org.h2.table.TableFilter: void startQuery(org.h2.engine.SessionLocal)>(r1);
+
+     label2:
+        return;
+    }
+
+    public void reset()
+    {
+        org.h2.table.TableFilter r0, $r1, $r2, $r3, $r4;
+
+        r0 := @this: org.h2.table.TableFilter;
+
+        $r1 = r0.<org.h2.table.TableFilter: org.h2.table.TableFilter nestedJoin>;
+
+        if $r1 == null goto label1;
+
+        $r4 = r0.<org.h2.table.TableFilter: org.h2.table.TableFilter nestedJoin>;
+
+        virtualinvoke $r4.<org.h2.table.TableFilter: void reset()>();
+
+     label1:
+        $r2 = r0.<org.h2.table.TableFilter: org.h2.table.TableFilter join>;
+
+        if $r2 == null goto label2;
+
+        $r3 = r0.<org.h2.table.TableFilter: org.h2.table.TableFilter join>;
+
+        virtualinvoke $r3.<org.h2.table.TableFilter: void reset()>();
+
+     label2:
+        r0.<org.h2.table.TableFilter: int state> = 0;
+
+        r0.<org.h2.table.TableFilter: boolean foundOne> = 0;
+
+        return;
+    }
+
+    public boolean next()
+    {
+        boolean $z0, $z1, $z2, z3, $z4, $z5, $z6, $z7, $z8, $z9, $z10, $z11;
+        org.h2.engine.SessionLocal $r15;
+        org.h2.table.TableFilter r0, $r1, $r3, $r7, $r8, $r9, $r10, $r13, $r18, $r19, $r20, $r21, $r22;
+        java.util.ArrayList $r14;
+        int $i0, $i1, $i2, $i3, $i4, $i5, $i6, $i7, $i8, $i9, $i10;
+        org.h2.index.IndexCursor $r2, $r4, $r11, $r16, $r17;
+        org.h2.result.SearchRow $r12;
+        org.h2.expression.Expression $r5, $r6;
+
+        r0 := @this: org.h2.table.TableFilter;
+
+        $i0 = r0.<org.h2.table.TableFilter: int state>;
+
+        if $i0 != 2 goto label01;
+
+        return 0;
+
+     label01:
+        $i1 = r0.<org.h2.table.TableFilter: int state>;
+
+        if $i1 != 0 goto label03;
+
+        $r16 = r0.<org.h2.table.TableFilter: org.h2.index.IndexCursor cursor>;
+
+        $r15 = r0.<org.h2.table.TableFilter: org.h2.engine.SessionLocal session>;
+
+        $r14 = r0.<org.h2.table.TableFilter: java.util.ArrayList indexConditions>;
+
+        virtualinvoke $r16.<org.h2.index.IndexCursor: void find(org.h2.engine.SessionLocal,java.util.ArrayList)>($r15, $r14);
+
+        $r17 = r0.<org.h2.table.TableFilter: org.h2.index.IndexCursor cursor>;
+
+        $z11 = virtualinvoke $r17.<org.h2.index.IndexCursor: boolean isAlwaysFalse()>();
+
+        if $z11 != 0 goto label04;
+
+        $r18 = r0.<org.h2.table.TableFilter: org.h2.table.TableFilter nestedJoin>;
+
+        if $r18 == null goto label02;
+
+        $r21 = r0.<org.h2.table.TableFilter: org.h2.table.TableFilter nestedJoin>;
+
+        virtualinvoke $r21.<org.h2.table.TableFilter: void reset()>();
+
+     label02:
+        $r19 = r0.<org.h2.table.TableFilter: org.h2.table.TableFilter join>;
+
+        if $r19 == null goto label04;
+
+        $r20 = r0.<org.h2.table.TableFilter: org.h2.table.TableFilter join>;
+
+        virtualinvoke $r20.<org.h2.table.TableFilter: void reset()>();
+
+        goto label04;
+
+     label03:
+        $r1 = r0.<org.h2.table.TableFilter: org.h2.table.TableFilter join>;
+
+        if $r1 == null goto label04;
+
+        $r13 = r0.<org.h2.table.TableFilter: org.h2.table.TableFilter join>;
+
+        $z10 = virtualinvoke $r13.<org.h2.table.TableFilter: boolean next()>();
+
+        if $z10 == false goto label04;
+
+        return 1;
+
+     label04:
+        $i9 = r0.<org.h2.table.TableFilter: int state>;
+
+        if $i9 != 3 goto label05;
+
+        goto label18;
+
+     label05:
+        $r2 = r0.<org.h2.table.TableFilter: org.h2.index.IndexCursor cursor>;
+
+        $z0 = virtualinvoke $r2.<org.h2.index.IndexCursor: boolean isAlwaysFalse()>();
+
+        if $z0 == false goto label06;
+
+        r0.<org.h2.table.TableFilter: int state> = 2;
+
+        goto label10;
+
+     label06:
+        $r3 = r0.<org.h2.table.TableFilter: org.h2.table.TableFilter nestedJoin>;
+
+        if $r3 == null goto label07;
+
+        $i8 = r0.<org.h2.table.TableFilter: int state>;
+
+        if $i8 != 0 goto label10;
+
+        r0.<org.h2.table.TableFilter: int state> = 1;
+
+        goto label10;
+
+     label07:
+        $i2 = r0.<org.h2.table.TableFilter: int scanCount>;
+
+        $i3 = $i2 + 1;
+
+        r0.<org.h2.table.TableFilter: int scanCount> = $i3;
+
+        $i4 = $i3 & 4095;
+
+        if $i4 != 0 goto label08;
+
+        specialinvoke r0.<org.h2.table.TableFilter: void checkTimeout()>();
+
+     label08:
+        $r4 = r0.<org.h2.table.TableFilter: org.h2.index.IndexCursor cursor>;
+
+        $z1 = virtualinvoke $r4.<org.h2.index.IndexCursor: boolean next()>();
+
+        if $z1 == false goto label09;
+
+        $r11 = r0.<org.h2.table.TableFilter: org.h2.index.IndexCursor cursor>;
+
+        $r12 = virtualinvoke $r11.<org.h2.index.IndexCursor: org.h2.result.SearchRow getSearchRow()>();
+
+        r0.<org.h2.table.TableFilter: org.h2.result.SearchRow currentSearchRow> = $r12;
+
+        r0.<org.h2.table.TableFilter: org.h2.result.Row current> = null;
+
+        r0.<org.h2.table.TableFilter: int state> = 1;
+
+        goto label10;
+
+     label09:
+        r0.<org.h2.table.TableFilter: int state> = 2;
+
+     label10:
+        $r22 = r0.<org.h2.table.TableFilter: org.h2.table.TableFilter nestedJoin>;
+
+        if $r22 == null goto label11;
+
+        $i7 = r0.<org.h2.table.TableFilter: int state>;
+
+        if $i7 != 1 goto label11;
+
+        $r10 = r0.<org.h2.table.TableFilter: org.h2.table.TableFilter nestedJoin>;
+
+        $z7 = virtualinvoke $r10.<org.h2.table.TableFilter: boolean next()>();
+
+        if $z7 != 0 goto label11;
+
+        r0.<org.h2.table.TableFilter: int state> = 2;
+
+        $z8 = r0.<org.h2.table.TableFilter: boolean joinOuter>;
+
+        if $z8 == false goto label04;
+
+        $z9 = r0.<org.h2.table.TableFilter: boolean foundOne>;
+
+        if $z9 != 0 goto label04;
+
+     label11:
+        $i10 = r0.<org.h2.table.TableFilter: int state>;
+
+        if $i10 != 2 goto label12;
+
+        $z5 = r0.<org.h2.table.TableFilter: boolean joinOuter>;
+
+        if $z5 == false goto label18;
+
+        $z6 = r0.<org.h2.table.TableFilter: boolean foundOne>;
+
+        if $z6 != 0 goto label18;
+
+        virtualinvoke r0.<org.h2.table.TableFilter: void setNullRow()>();
+
+     label12:
+        $r5 = r0.<org.h2.table.TableFilter: org.h2.expression.Expression filterCondition>;
+
+        $z2 = virtualinvoke r0.<org.h2.table.TableFilter: boolean isOk(org.h2.expression.Expression)>($r5);
+
+        if $z2 != 0 goto label13;
+
+        goto label04;
+
+     label13:
+        $r6 = r0.<org.h2.table.TableFilter: org.h2.expression.Expression joinCondition>;
+
+        z3 = virtualinvoke r0.<org.h2.table.TableFilter: boolean isOk(org.h2.expression.Expression)>($r6);
+
+        $i5 = r0.<org.h2.table.TableFilter: int state>;
+
+        if $i5 != 1 goto label14;
+
+        if z3 == false goto label04;
+
+        r0.<org.h2.table.TableFilter: boolean foundOne> = 1;
+
+     label14:
+        $r7 = r0.<org.h2.table.TableFilter: org.h2.table.TableFilter join>;
+
+        if $r7 == null goto label15;
+
+        $r8 = r0.<org.h2.table.TableFilter: org.h2.table.TableFilter join>;
+
+        virtualinvoke $r8.<org.h2.table.TableFilter: void reset()>();
+
+        $r9 = r0.<org.h2.table.TableFilter: org.h2.table.TableFilter join>;
+
+        $z4 = virtualinvoke $r9.<org.h2.table.TableFilter: boolean next()>();
+
+        if $z4 != 0 goto label15;
+
+        goto label04;
+
+     label15:
+        $i6 = r0.<org.h2.table.TableFilter: int state>;
+
+        if $i6 == 3 goto label16;
+
+        if z3 == false goto label17;
+
+     label16:
+        return 1;
+
+     label17:
+        goto label04;
+
+     label18:
+        r0.<org.h2.table.TableFilter: int state> = 2;
+
+        return 0;
+    }
+
+    public boolean isNullRow()
+    {
+        int $i0;
+        org.h2.table.TableFilter r0;
+        boolean $z0;
+
+        r0 := @this: org.h2.table.TableFilter;
+
+        $i0 = r0.<org.h2.table.TableFilter: int state>;
+
+        if $i0 != 3 goto label1;
+
+        $z0 = 1;
+
+        goto label2;
+
+     label1:
+        $z0 = 0;
+
+     label2:
+        return $z0;
+    }
+
+    protected void setNullRow()
+    {
+        org.h2.result.Row $r2, $r3;
+        org.h2.table.TableFilter r0, $r4, $r5;
+        org.h2.table.TableFilter$TableFilterVisitor $r6;
+        org.h2.table.Table $r1;
+
+        r0 := @this: org.h2.table.TableFilter;
+
+        r0.<org.h2.table.TableFilter: int state> = 3;
+
+        $r1 = r0.<org.h2.table.TableFilter: org.h2.table.Table table>;
+
+        $r2 = virtualinvoke $r1.<org.h2.table.Table: org.h2.result.Row getNullRow()>();
+
+        r0.<org.h2.table.TableFilter: org.h2.result.Row current> = $r2;
+
+        $r3 = r0.<org.h2.table.TableFilter: org.h2.result.Row current>;
+
+        r0.<org.h2.table.TableFilter: org.h2.result.SearchRow currentSearchRow> = $r3;
+
+        $r4 = r0.<org.h2.table.TableFilter: org.h2.table.TableFilter nestedJoin>;
+
+        if $r4 == null goto label1;
+
+        $r5 = r0.<org.h2.table.TableFilter: org.h2.table.TableFilter nestedJoin>;
+
+        $r6 = staticinvoke <org.h2.table.TableFilter$setNullRow__54: org.h2.table.TableFilter$TableFilterVisitor bootstrap$()>();
+
+        virtualinvoke $r5.<org.h2.table.TableFilter: void visit(org.h2.table.TableFilter$TableFilterVisitor)>($r6);
+
+     label1:
+        return;
+    }
+
+    private void checkTimeout()
+    {
+        org.h2.table.TableFilter r0;
+        org.h2.engine.SessionLocal $r1;
+
+        r0 := @this: org.h2.table.TableFilter;
+
+        $r1 = r0.<org.h2.table.TableFilter: org.h2.engine.SessionLocal session>;
+
+        virtualinvoke $r1.<org.h2.engine.SessionLocal: void checkCanceled()>();
+
+        return;
+    }
+
+    boolean isOk(org.h2.expression.Expression)
+    {
+        org.h2.table.TableFilter r1;
+        org.h2.engine.SessionLocal $r2;
+        org.h2.expression.Expression r0;
+        boolean $z0, $z1;
+
+        r1 := @this: org.h2.table.TableFilter;
+
+        r0 := @parameter0: org.h2.expression.Expression;
+
+        if r0 == null goto label1;
+
+        $r2 = r1.<org.h2.table.TableFilter: org.h2.engine.SessionLocal session>;
+
+        $z0 = virtualinvoke r0.<org.h2.expression.Expression: boolean getBooleanValue(org.h2.engine.SessionLocal)>($r2);
+
+        if $z0 == false goto label2;
+
+     label1:
+        $z1 = 1;
+
+        goto label3;
+
+     label2:
+        $z1 = 0;
+
+     label3:
+        return $z1;
+    }
+
+    public org.h2.result.Row get()
+    {
+        org.h2.result.Row $r1, $r4, $r5;
+        org.h2.table.TableFilter r0;
+        org.h2.result.SearchRow $r2;
+        org.h2.index.IndexCursor $r3;
+
+        r0 := @this: org.h2.table.TableFilter;
+
+        $r1 = r0.<org.h2.table.TableFilter: org.h2.result.Row current>;
+
+        if $r1 != null goto label1;
+
+        $r2 = r0.<org.h2.table.TableFilter: org.h2.result.SearchRow currentSearchRow>;
+
+        if $r2 == null goto label1;
+
+        $r3 = r0.<org.h2.table.TableFilter: org.h2.index.IndexCursor cursor>;
+
+        $r4 = virtualinvoke $r3.<org.h2.index.IndexCursor: org.h2.result.Row get()>();
+
+        r0.<org.h2.table.TableFilter: org.h2.result.Row current> = $r4;
+
+     label1:
+        $r5 = r0.<org.h2.table.TableFilter: org.h2.result.Row current>;
+
+        return $r5;
+    }
+
+    public void set(org.h2.result.Row)
+    {
+        org.h2.result.Row r1;
+        org.h2.table.TableFilter r0;
+
+        r0 := @this: org.h2.table.TableFilter;
+
+        r1 := @parameter0: org.h2.result.Row;
+
+        r0.<org.h2.table.TableFilter: org.h2.result.Row current> = r1;
+
+        r0.<org.h2.table.TableFilter: org.h2.result.SearchRow currentSearchRow> = r1;
+
+        return;
+    }
+
+    public java.lang.String getTableAlias()
+    {
+        org.h2.table.TableFilter r0;
+        java.lang.String $r1, $r3, $r4;
+        org.h2.table.Table $r2;
+
+        r0 := @this: org.h2.table.TableFilter;
+
+        $r1 = r0.<org.h2.table.TableFilter: java.lang.String alias>;
+
+        if $r1 == null goto label1;
+
+        $r4 = r0.<org.h2.table.TableFilter: java.lang.String alias>;
+
+        return $r4;
+
+     label1:
+        $r2 = r0.<org.h2.table.TableFilter: org.h2.table.Table table>;
+
+        $r3 = virtualinvoke $r2.<org.h2.table.Table: java.lang.String getName()>();
+
+        return $r3;
+    }
+
+    public void addIndexCondition(org.h2.index.IndexCondition)
+    {
+        org.h2.table.TableFilter r0;
+        org.h2.index.IndexCondition r1;
+        java.util.ArrayList $r2;
+
+        r0 := @this: org.h2.table.TableFilter;
+
+        r1 := @parameter0: org.h2.index.IndexCondition;
+
+        $r2 = r0.<org.h2.table.TableFilter: java.util.ArrayList indexConditions>;
+
+        virtualinvoke $r2.<java.util.ArrayList: boolean add(java.lang.Object)>(r1);
+
+        return;
+    }
+
+    public void addFilterCondition(org.h2.expression.Expression, boolean)
+    {
+        org.h2.table.TableFilter r0;
+        org.h2.expression.condition.ConditionAndOr $r2, $r6;
+        org.h2.expression.Expression $r1, r3, $r4, $r5, $r7;
+        boolean z0;
+
+        r0 := @this: org.h2.table.TableFilter;
+
+        r3 := @parameter0: org.h2.expression.Expression;
+
+        z0 := @parameter1: boolean;
+
+        if z0 == false goto label2;
+
+        $r5 = r0.<org.h2.table.TableFilter: org.h2.expression.Expression joinCondition>;
+
+        if $r5 != null goto label1;
+
+        r0.<org.h2.table.TableFilter: org.h2.expression.Expression joinCondition> = r3;
+
+        goto label4;
+
+     label1:
+        $r6 = new org.h2.expression.condition.ConditionAndOr;
+
+        $r7 = r0.<org.h2.table.TableFilter: org.h2.expression.Expression joinCondition>;
+
+        specialinvoke $r6.<org.h2.expression.condition.ConditionAndOr: void <init>(int,org.h2.expression.Expression,org.h2.expression.Expression)>(0, $r7, r3);
+
+        r0.<org.h2.table.TableFilter: org.h2.expression.Expression joinCondition> = $r6;
+
+        goto label4;
+
+     label2:
+        $r1 = r0.<org.h2.table.TableFilter: org.h2.expression.Expression filterCondition>;
+
+        if $r1 != null goto label3;
+
+        r0.<org.h2.table.TableFilter: org.h2.expression.Expression filterCondition> = r3;
+
+        goto label4;
+
+     label3:
+        $r2 = new org.h2.expression.condition.ConditionAndOr;
+
+        $r4 = r0.<org.h2.table.TableFilter: org.h2.expression.Expression filterCondition>;
+
+        specialinvoke $r2.<org.h2.expression.condition.ConditionAndOr: void <init>(int,org.h2.expression.Expression,org.h2.expression.Expression)>(0, $r4, r3);
+
+        r0.<org.h2.table.TableFilter: org.h2.expression.Expression filterCondition> = $r2;
+
+     label4:
+        return;
+    }
+
+    public void addJoin(org.h2.table.TableFilter, boolean, org.h2.expression.Expression)
+    {
+        org.h2.table.TableFilter r1, $r2, r3, $r4;
+        org.h2.table.TableFilter$TableFilterVisitor $r5;
+        org.h2.expression.Expression r0;
+        org.h2.table.TableFilter$MapColumnsVisitor $r6;
+        boolean z0;
+
+        r1 := @this: org.h2.table.TableFilter;
+
+        r3 := @parameter0: org.h2.table.TableFilter;
+
+        z0 := @parameter1: boolean;
+
+        r0 := @parameter2: org.h2.expression.Expression;
+
+        if r0 == null goto label1;
+
+        virtualinvoke r0.<org.h2.expression.Expression: void mapColumns(org.h2.table.ColumnResolver,int,int)>(r1, 0, 0);
+
+        $r6 = new org.h2.table.TableFilter$MapColumnsVisitor;
+
+        specialinvoke $r6.<org.h2.table.TableFilter$MapColumnsVisitor: void <init>(org.h2.expression.Expression)>(r0);
+
+        virtualinvoke r1.<org.h2.table.TableFilter: void visit(org.h2.table.TableFilter$TableFilterVisitor)>($r6);
+
+        virtualinvoke r3.<org.h2.table.TableFilter: void visit(org.h2.table.TableFilter$TableFilterVisitor)>($r6);
+
+     label1:
+        $r2 = r1.<org.h2.table.TableFilter: org.h2.table.TableFilter join>;
+
+        if $r2 != null goto label3;
+
+        r1.<org.h2.table.TableFilter: org.h2.table.TableFilter join> = r3;
+
+        r3.<org.h2.table.TableFilter: boolean joinOuter> = z0;
+
+        if z0 == false goto label2;
+
+        $r5 = <org.h2.table.TableFilter: org.h2.table.TableFilter$TableFilterVisitor JOI_VISITOR>;
+
+        virtualinvoke r3.<org.h2.table.TableFilter: void visit(org.h2.table.TableFilter$TableFilterVisitor)>($r5);
+
+     label2:
+        if r0 == null goto label4;
+
+        virtualinvoke r3.<org.h2.table.TableFilter: void mapAndAddFilter(org.h2.expression.Expression)>(r0);
+
+        goto label4;
+
+     label3:
+        $r4 = r1.<org.h2.table.TableFilter: org.h2.table.TableFilter join>;
+
+        virtualinvoke $r4.<org.h2.table.TableFilter: void addJoin(org.h2.table.TableFilter,boolean,org.h2.expression.Expression)>(r3, z0, r0);
+
+     label4:
+        return;
+    }
+
+    public void setNestedJoin(org.h2.table.TableFilter)
+    {
+        org.h2.table.TableFilter r0, r1;
+
+        r0 := @this: org.h2.table.TableFilter;
+
+        r1 := @parameter0: org.h2.table.TableFilter;
+
+        r0.<org.h2.table.TableFilter: org.h2.table.TableFilter nestedJoin> = r1;
+
+        return;
+    }
+
+    public void mapAndAddFilter(org.h2.expression.Expression)
+    {
+        org.h2.table.TableFilter r1, $r2, $r3, $r4, $r5;
+        org.h2.expression.Expression r0;
+
+        r1 := @this: org.h2.table.TableFilter;
+
+        r0 := @parameter0: org.h2.expression.Expression;
+
+        virtualinvoke r0.<org.h2.expression.Expression: void mapColumns(org.h2.table.ColumnResolver,int,int)>(r1, 0, 0);
+
+        virtualinvoke r1.<org.h2.table.TableFilter: void addFilterCondition(org.h2.expression.Expression,boolean)>(r0, 1);
+
+        $r2 = r1.<org.h2.table.TableFilter: org.h2.table.TableFilter nestedJoin>;
+
+        if $r2 == null goto label1;
+
+        $r5 = r1.<org.h2.table.TableFilter: org.h2.table.TableFilter nestedJoin>;
+
+        virtualinvoke r0.<org.h2.expression.Expression: void mapColumns(org.h2.table.ColumnResolver,int,int)>($r5, 0, 0);
+
+     label1:
+        $r3 = r1.<org.h2.table.TableFilter: org.h2.table.TableFilter join>;
+
+        if $r3 == null goto label2;
+
+        $r4 = r1.<org.h2.table.TableFilter: org.h2.table.TableFilter join>;
+
+        virtualinvoke $r4.<org.h2.table.TableFilter: void mapAndAddFilter(org.h2.expression.Expression)>(r0);
+
+     label2:
+        return;
+    }
+
+    public void createIndexConditions()
+    {
+        org.h2.table.TableFilter r0, $r2, $r3, $r4, $r11, $r12, $r15;
+        org.h2.engine.SessionLocal $r5, $r9, $r13;
+        org.h2.expression.Expression $r1, $r6, $r7, $r8, $r10, $r14;
+
+        r0 := @this: org.h2.table.TableFilter;
+
+        $r1 = r0.<org.h2.table.TableFilter: org.h2.expression.Expression joinCondition>;
+
+        if $r1 == null goto label1;
+
+        $r6 = r0.<org.h2.table.TableFilter: org.h2.expression.Expression joinCondition>;
+
+        $r5 = r0.<org.h2.table.TableFilter: org.h2.engine.SessionLocal session>;
+
+        $r7 = virtualinvoke $r6.<org.h2.expression.Expression: org.h2.expression.Expression optimizeCondition(org.h2.engine.SessionLocal)>($r5);
+
+        r0.<org.h2.table.TableFilter: org.h2.expression.Expression joinCondition> = $r7;
+
+        $r8 = r0.<org.h2.table.TableFilter: org.h2.expression.Expression joinCondition>;
+
+        if $r8 == null goto label1;
+
+        $r10 = r0.<org.h2.table.TableFilter: org.h2.expression.Expression joinCondition>;
+
+        $r9 = r0.<org.h2.table.TableFilter: org.h2.engine.SessionLocal session>;
+
+        virtualinvoke $r10.<org.h2.expression.Expression: void createIndexConditions(org.h2.engine.SessionLocal,org.h2.table.TableFilter)>($r9, r0);
+
+        $r11 = r0.<org.h2.table.TableFilter: org.h2.table.TableFilter nestedJoin>;
+
+        if $r11 == null goto label1;
+
+        $r14 = r0.<org.h2.table.TableFilter: org.h2.expression.Expression joinCondition>;
+
+        $r13 = r0.<org.h2.table.TableFilter: org.h2.engine.SessionLocal session>;
+
+        $r12 = r0.<org.h2.table.TableFilter: org.h2.table.TableFilter nestedJoin>;
+
+        virtualinvoke $r14.<org.h2.expression.Expression: void createIndexConditions(org.h2.engine.SessionLocal,org.h2.table.TableFilter)>($r13, $r12);
+
+     label1:
+        $r15 = r0.<org.h2.table.TableFilter: org.h2.table.TableFilter join>;
+
+        if $r15 == null goto label2;
+
+        $r4 = r0.<org.h2.table.TableFilter: org.h2.table.TableFilter join>;
+
+        virtualinvoke $r4.<org.h2.table.TableFilter: void createIndexConditions()>();
+
+     label2:
+        $r2 = r0.<org.h2.table.TableFilter: org.h2.table.TableFilter nestedJoin>;
+
+        if $r2 == null goto label3;
+
+        $r3 = r0.<org.h2.table.TableFilter: org.h2.table.TableFilter nestedJoin>;
+
+        virtualinvoke $r3.<org.h2.table.TableFilter: void createIndexConditions()>();
+
+     label3:
+        return;
+    }
+
+    public org.h2.table.TableFilter getJoin()
+    {
+        org.h2.table.TableFilter r0, $r1;
+
+        r0 := @this: org.h2.table.TableFilter;
+
+        $r1 = r0.<org.h2.table.TableFilter: org.h2.table.TableFilter join>;
+
+        return $r1;
+    }
+
+    public boolean isJoinOuter()
+    {
+        org.h2.table.TableFilter r0;
+        boolean $z0;
+
+        r0 := @this: org.h2.table.TableFilter;
+
+        $z0 = r0.<org.h2.table.TableFilter: boolean joinOuter>;
+
+        return $z0;
+    }
+
+    public boolean isJoinOuterIndirect()
+    {
+        org.h2.table.TableFilter r0;
+        boolean $z0;
+
+        r0 := @this: org.h2.table.TableFilter;
+
+        $z0 = r0.<org.h2.table.TableFilter: boolean joinOuterIndirect>;
+
+        return $z0;
+    }
+
+    public java.lang.StringBuilder getPlanSQL(java.lang.StringBuilder, boolean, int)
+    {
+        org.h2.message.DbException $r41;
+        org.h2.table.TableView $r37, $r43;
+        java.util.Set $r29;
+        java.lang.StringBuilder r2, $r7, $r8, $r10, $r11, $r12, $r13, $r16, $r19, $r21, $r46, $r49, $r51, r65;
+        org.h2.table.TableFilter r0, $r50, $r54, $r55, $r56, r57;
+        java.util.ArrayList $r20, $r23, $r24;
+        java.util.LinkedHashMap $r32, $r33;
+        java.lang.String $r4, $r18, $r22, $r27, $r31, $r40, $r48, r58, r61, r64, r66, r67;
+        org.h2.table.IndexHints $r28, $r62;
+        org.h2.expression.Expression $r6, $r9, $r14, $r15, $r52, $r53;
+        org.h2.index.Index $r5, $r17;
+        org.h2.schema.Schema $r45;
+        boolean z0, $z1, $z2, $z3, $z4, $z5, $z6, $z7, z8, $z9, $z10, $z12, z13, z14, $z15, $z16;
+        java.util.Collection $r34;
+        org.h2.index.IndexCondition $r26;
+        java.lang.String[] $r38;
+        int i0, $i1, $i2, $i3, $i4, i5, i6, $i7;
+        org.h2.table.Table $r1, $r3, $r36, $r39, $r42, $r44, $r47, $r59;
+        java.util.Iterator r60, r63;
+        java.lang.Object $r25, $r30, $r35;
+
+        r0 := @this: org.h2.table.TableFilter;
+
+        r2 := @parameter0: java.lang.StringBuilder;
+
+        z0 := @parameter1: boolean;
+
+        i0 := @parameter2: int;
+
+        if z0 == false goto label02;
+
+        $z9 = r0.<org.h2.table.TableFilter: boolean joinOuter>;
+
+        if $z9 == false goto label01;
+
+        virtualinvoke r2.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("LEFT OUTER JOIN ");
+
+        goto label02;
+
+     label01:
+        virtualinvoke r2.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("INNER JOIN ");
+
+     label02:
+        $r56 = r0.<org.h2.table.TableFilter: org.h2.table.TableFilter nestedJoin>;
+
+        if $r56 == null goto label12;
+
+        $r49 = new java.lang.StringBuilder;
+
+        specialinvoke $r49.<java.lang.StringBuilder: void <init>()>();
+
+        r57 = r0.<org.h2.table.TableFilter: org.h2.table.TableFilter nestedJoin>;
+
+     label03:
+        $r54 = r57;
+
+        $r50 = r0.<org.h2.table.TableFilter: org.h2.table.TableFilter nestedJoin>;
+
+        if r57 == $r50 goto label04;
+
+        $z10 = 1;
+
+        goto label05;
+
+     label04:
+        $z10 = 0;
+
+     label05:
+        $r51 = virtualinvoke $r54.<org.h2.table.TableFilter: java.lang.StringBuilder getPlanSQL(java.lang.StringBuilder,boolean,int)>($r49, $z10, i0);
+
+        virtualinvoke $r51.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(10);
+
+        $r55 = virtualinvoke r57.<org.h2.table.TableFilter: org.h2.table.TableFilter getJoin()>();
+
+        r57 = $r55;
+
+        if $r55 != null goto label03;
+
+        r58 = virtualinvoke $r49.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        $z7 = virtualinvoke r58.<java.lang.String: boolean startsWith(java.lang.String)>("(");
+
+        if $z7 != 0 goto label06;
+
+        $z16 = 1;
+
+        $z15 = 1;
+
+        goto label07;
+
+     label06:
+        $z16 = 0;
+
+        $z15 = 0;
+
+     label07:
+        z8 = $z15;
+
+        if $z16 == false goto label08;
+
+        virtualinvoke r2.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("(\n");
+
+     label08:
+        staticinvoke <org.h2.util.StringUtils: java.lang.StringBuilder indent(java.lang.StringBuilder,java.lang.String,int,boolean)>(r2, r58, 4, 0);
+
+        if z8 == false goto label09;
+
+        virtualinvoke r2.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(41);
+
+     label09:
+        if z0 == false goto label11;
+
+        virtualinvoke r2.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(" ON ");
+
+        $r52 = r0.<org.h2.table.TableFilter: org.h2.expression.Expression joinCondition>;
+
+        if $r52 != null goto label10;
+
+        virtualinvoke r2.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("1=1");
+
+        goto label11;
+
+     label10:
+        $r53 = r0.<org.h2.table.TableFilter: org.h2.expression.Expression joinCondition>;
+
+        virtualinvoke $r53.<org.h2.expression.Expression: java.lang.StringBuilder getUnenclosedSQL(java.lang.StringBuilder,int)>(r2, i0);
+
+     label11:
+        return r2;
+
+     label12:
+        $r1 = r0.<org.h2.table.TableFilter: org.h2.table.Table table>;
+
+        $z1 = $r1 instanceof org.h2.table.TableView;
+
+        if $z1 == false goto label13;
+
+        $r42 = r0.<org.h2.table.TableFilter: org.h2.table.Table table>;
+
+        $r43 = (org.h2.table.TableView) $r42;
+
+        $z6 = virtualinvoke $r43.<org.h2.table.TableView: boolean isRecursive()>();
+
+        if $z6 == false goto label13;
+
+        $r44 = r0.<org.h2.table.TableFilter: org.h2.table.Table table>;
+
+        $r45 = virtualinvoke $r44.<org.h2.table.Table: org.h2.schema.Schema getSchema()>();
+
+        $r46 = virtualinvoke $r45.<org.h2.schema.Schema: java.lang.StringBuilder getSQL(java.lang.StringBuilder,int)>(r2, i0);
+
+        virtualinvoke $r46.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(46);
+
+        $r47 = r0.<org.h2.table.TableFilter: org.h2.table.Table table>;
+
+        $r48 = virtualinvoke $r47.<org.h2.table.Table: java.lang.String getName()>();
+
+        staticinvoke <org.h2.util.ParserUtil: java.lang.StringBuilder quoteIdentifier(java.lang.StringBuilder,java.lang.String,int)>(r2, $r48, i0);
+
+        goto label14;
+
+     label13:
+        $r3 = r0.<org.h2.table.TableFilter: org.h2.table.Table table>;
+
+        virtualinvoke $r3.<org.h2.table.Table: java.lang.StringBuilder getSQL(java.lang.StringBuilder,int)>(r2, i0);
+
+     label14:
+        $r59 = r0.<org.h2.table.TableFilter: org.h2.table.Table table>;
+
+        $z12 = $r59 instanceof org.h2.table.TableView;
+
+        if $z12 == false goto label15;
+
+        $r36 = r0.<org.h2.table.TableFilter: org.h2.table.Table table>;
+
+        $r37 = (org.h2.table.TableView) $r36;
+
+        $z5 = virtualinvoke $r37.<org.h2.table.TableView: boolean isInvalid()>();
+
+        if $z5 == false goto label15;
+
+        $r38 = newarray (java.lang.String)[2];
+
+        $r39 = r0.<org.h2.table.TableFilter: org.h2.table.Table table>;
+
+        $r40 = virtualinvoke $r39.<org.h2.table.Table: java.lang.String getName()>();
+
+        $r38[0] = $r40;
+
+        $r38[1] = "not compiled";
+
+        $r41 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException get(int,java.lang.String[])>(90109, $r38);
+
+        throw $r41;
+
+     label15:
+        $r4 = r0.<org.h2.table.TableFilter: java.lang.String alias>;
+
+        if $r4 == null goto label19;
+
+        virtualinvoke r2.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(32);
+
+        $r31 = r0.<org.h2.table.TableFilter: java.lang.String alias>;
+
+        staticinvoke <org.h2.util.ParserUtil: java.lang.StringBuilder quoteIdentifier(java.lang.StringBuilder,java.lang.String,int)>(r2, $r31, i0);
+
+        $r32 = r0.<org.h2.table.TableFilter: java.util.LinkedHashMap derivedColumnMap>;
+
+        if $r32 == null goto label19;
+
+        virtualinvoke r2.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(40);
+
+        z13 = 0;
+
+        $r33 = r0.<org.h2.table.TableFilter: java.util.LinkedHashMap derivedColumnMap>;
+
+        $r34 = virtualinvoke $r33.<java.util.LinkedHashMap: java.util.Collection values()>();
+
+        r60 = interfaceinvoke $r34.<java.util.Collection: java.util.Iterator iterator()>();
+
+     label16:
+        $z4 = interfaceinvoke r60.<java.util.Iterator: boolean hasNext()>();
+
+        if $z4 == false goto label18;
+
+        $r35 = interfaceinvoke r60.<java.util.Iterator: java.lang.Object next()>();
+
+        r61 = (java.lang.String) $r35;
+
+        if z13 == false goto label17;
+
+        virtualinvoke r2.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(", ");
+
+     label17:
+        z13 = 1;
+
+        staticinvoke <org.h2.util.ParserUtil: java.lang.StringBuilder quoteIdentifier(java.lang.StringBuilder,java.lang.String,int)>(r2, r61, i0);
+
+        goto label16;
+
+     label18:
+        virtualinvoke r2.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(41);
+
+     label19:
+        $r62 = r0.<org.h2.table.TableFilter: org.h2.table.IndexHints indexHints>;
+
+        if $r62 == null goto label24;
+
+        virtualinvoke r2.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(" USE INDEX (");
+
+        z14 = 1;
+
+        $r28 = r0.<org.h2.table.TableFilter: org.h2.table.IndexHints indexHints>;
+
+        $r29 = virtualinvoke $r28.<org.h2.table.IndexHints: java.util.Set getAllowedIndexes()>();
+
+        r63 = interfaceinvoke $r29.<java.util.Set: java.util.Iterator iterator()>();
+
+     label20:
+        $z3 = interfaceinvoke r63.<java.util.Iterator: boolean hasNext()>();
+
+        if $z3 == false goto label23;
+
+        $r30 = interfaceinvoke r63.<java.util.Iterator: java.lang.Object next()>();
+
+        r64 = (java.lang.String) $r30;
+
+        if z14 != 0 goto label21;
+
+        virtualinvoke r2.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(", ");
+
+        goto label22;
+
+     label21:
+        z14 = 0;
+
+     label22:
+        staticinvoke <org.h2.util.ParserUtil: java.lang.StringBuilder quoteIdentifier(java.lang.StringBuilder,java.lang.String,int)>(r2, r64, i0);
+
+        goto label20;
+
+     label23:
+        virtualinvoke r2.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(")");
+
+     label24:
+        $r5 = r0.<org.h2.table.TableFilter: org.h2.index.Index index>;
+
+        if $r5 == null goto label29;
+
+        $i3 = i0 & 8;
+
+        if $i3 == false goto label29;
+
+        virtualinvoke r2.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(10);
+
+        $r16 = new java.lang.StringBuilder;
+
+        specialinvoke $r16.<java.lang.StringBuilder: void <init>()>();
+
+        $r19 = virtualinvoke $r16.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("/* ");
+
+        $r17 = r0.<org.h2.table.TableFilter: org.h2.index.Index index>;
+
+        $r18 = virtualinvoke $r17.<org.h2.index.Index: java.lang.String getPlanSQL()>();
+
+        r65 = virtualinvoke $r19.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r18);
+
+        $r20 = r0.<org.h2.table.TableFilter: java.util.ArrayList indexConditions>;
+
+        $z2 = virtualinvoke $r20.<java.util.ArrayList: boolean isEmpty()>();
+
+        if $z2 != 0 goto label27;
+
+        virtualinvoke r65.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(": ");
+
+        i5 = 0;
+
+        $r23 = r0.<org.h2.table.TableFilter: java.util.ArrayList indexConditions>;
+
+        i6 = virtualinvoke $r23.<java.util.ArrayList: int size()>();
+
+     label25:
+        if i5 >= i6 goto label27;
+
+        if i5 <= 0 goto label26;
+
+        virtualinvoke r65.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("\n    AND ");
+
+     label26:
+        $r24 = r0.<org.h2.table.TableFilter: java.util.ArrayList indexConditions>;
+
+        $r25 = virtualinvoke $r24.<java.util.ArrayList: java.lang.Object get(int)>(i5);
+
+        $r26 = (org.h2.index.IndexCondition) $r25;
+
+        $r27 = virtualinvoke $r26.<org.h2.index.IndexCondition: java.lang.String getSQL(int)>(11);
+
+        virtualinvoke r65.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r27);
+
+        i5 = i5 + 1;
+
+        goto label25;
+
+     label27:
+        $i4 = virtualinvoke r65.<java.lang.StringBuilder: int indexOf(java.lang.String,int)>("\n", 3);
+
+        if $i4 < 0 goto label28;
+
+        virtualinvoke r65.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(10);
+
+     label28:
+        $r21 = virtualinvoke r65.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(" */");
+
+        $r22 = virtualinvoke $r21.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        staticinvoke <org.h2.util.StringUtils: java.lang.StringBuilder indent(java.lang.StringBuilder,java.lang.String,int,boolean)>(r2, $r22, 4, 0);
+
+     label29:
+        if z0 == false goto label31;
+
+        virtualinvoke r2.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("\n    ON ");
+
+        $r14 = r0.<org.h2.table.TableFilter: org.h2.expression.Expression joinCondition>;
+
+        if $r14 != null goto label30;
+
+        virtualinvoke r2.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("1=1");
+
+        goto label31;
+
+     label30:
+        $r15 = r0.<org.h2.table.TableFilter: org.h2.expression.Expression joinCondition>;
+
+        virtualinvoke $r15.<org.h2.expression.Expression: java.lang.StringBuilder getUnenclosedSQL(java.lang.StringBuilder,int)>(r2, i0);
+
+     label31:
+        $i7 = i0 & 8;
+
+        if $i7 == false goto label33;
+
+        $r6 = r0.<org.h2.table.TableFilter: org.h2.expression.Expression filterCondition>;
+
+        if $r6 == null goto label32;
+
+        virtualinvoke r2.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(10);
+
+        $r9 = r0.<org.h2.table.TableFilter: org.h2.expression.Expression filterCondition>;
+
+        r66 = virtualinvoke $r9.<org.h2.expression.Expression: java.lang.String getSQL(int,int)>(11, 2);
+
+        $r10 = new java.lang.StringBuilder;
+
+        specialinvoke $r10.<java.lang.StringBuilder: void <init>()>();
+
+        $r11 = virtualinvoke $r10.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("/* WHERE ");
+
+        $r12 = virtualinvoke $r11.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r66);
+
+        $r13 = virtualinvoke $r12.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("\n*/");
+
+        r67 = virtualinvoke $r13.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        staticinvoke <org.h2.util.StringUtils: java.lang.StringBuilder indent(java.lang.StringBuilder,java.lang.String,int,boolean)>(r2, r67, 4, 0);
+
+     label32:
+        $i1 = r0.<org.h2.table.TableFilter: int scanCount>;
+
+        if $i1 <= 0 goto label33;
+
+        $r7 = virtualinvoke r2.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("\n    /* scanCount: ");
+
+        $i2 = r0.<org.h2.table.TableFilter: int scanCount>;
+
+        $r8 = virtualinvoke $r7.<java.lang.StringBuilder: java.lang.StringBuilder append(int)>($i2);
+
+        virtualinvoke $r8.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(" */");
+
+     label33:
+        return r2;
+    }
+
+    void removeUnusableIndexConditions()
+    {
+        org.h2.index.IndexCondition r4;
+        org.h2.table.TableFilter r0;
+        java.util.ArrayList $r1, $r2, $r5, $r6;
+        int $i0, $i1, $i2, i3, $i5;
+        java.lang.Object $r3;
+        boolean $z0;
+
+        r0 := @this: org.h2.table.TableFilter;
+
+        i3 = 0;
+
+     label1:
+        $r1 = r0.<org.h2.table.TableFilter: java.util.ArrayList indexConditions>;
+
+        $i0 = virtualinvoke $r1.<java.util.ArrayList: int size()>();
+
+        if i3 >= $i0 goto label4;
+
+        $r2 = r0.<org.h2.table.TableFilter: java.util.ArrayList indexConditions>;
+
+        $r3 = virtualinvoke $r2.<java.util.ArrayList: java.lang.Object get(int)>(i3);
+
+        r4 = (org.h2.index.IndexCondition) $r3;
+
+        $r5 = r0.<org.h2.table.TableFilter: java.util.ArrayList indexConditions>;
+
+        $i1 = virtualinvoke r4.<org.h2.index.IndexCondition: int getMask(java.util.ArrayList)>($r5);
+
+        if $i1 == false goto label2;
+
+        $z0 = virtualinvoke r4.<org.h2.index.IndexCondition: boolean isEvaluatable()>();
+
+        if $z0 != 0 goto label3;
+
+     label2:
+        $r6 = r0.<org.h2.table.TableFilter: java.util.ArrayList indexConditions>;
+
+        $i2 = i3;
+
+        $i5 = (int) -1;
+
+        i3 = i3 + $i5;
+
+        virtualinvoke $r6.<java.util.ArrayList: java.lang.Object remove(int)>($i2);
+
+     label3:
+        i3 = i3 + 1;
+
+        goto label1;
+
+     label4:
+        return;
+    }
+
+    public int[] getMasks()
+    {
+        org.h2.table.TableFilter r0;
+        int[] $r1;
+
+        r0 := @this: org.h2.table.TableFilter;
+
+        $r1 = r0.<org.h2.table.TableFilter: int[] masks>;
+
+        return $r1;
+    }
+
+    public java.util.ArrayList getIndexConditions()
+    {
+        org.h2.table.TableFilter r0;
+        java.util.ArrayList $r1;
+
+        r0 := @this: org.h2.table.TableFilter;
+
+        $r1 = r0.<org.h2.table.TableFilter: java.util.ArrayList indexConditions>;
+
+        return $r1;
+    }
+
+    public org.h2.index.Index getIndex()
+    {
+        org.h2.table.TableFilter r0;
+        org.h2.index.Index $r1;
+
+        r0 := @this: org.h2.table.TableFilter;
+
+        $r1 = r0.<org.h2.table.TableFilter: org.h2.index.Index index>;
+
+        return $r1;
+    }
+
+    public void setIndex(org.h2.index.Index)
+    {
+        org.h2.table.TableFilter r0;
+        org.h2.index.IndexCursor $r2;
+        org.h2.index.Index r1;
+
+        r0 := @this: org.h2.table.TableFilter;
+
+        r1 := @parameter0: org.h2.index.Index;
+
+        r0.<org.h2.table.TableFilter: org.h2.index.Index index> = r1;
+
+        $r2 = r0.<org.h2.table.TableFilter: org.h2.index.IndexCursor cursor>;
+
+        virtualinvoke $r2.<org.h2.index.IndexCursor: void setIndex(org.h2.index.Index)>(r1);
+
+        return;
+    }
+
+    public void setUsed(boolean)
+    {
+        org.h2.table.TableFilter r0;
+        boolean z0;
+
+        r0 := @this: org.h2.table.TableFilter;
+
+        z0 := @parameter0: boolean;
+
+        r0.<org.h2.table.TableFilter: boolean used> = z0;
+
+        return;
+    }
+
+    public boolean isUsed()
+    {
+        org.h2.table.TableFilter r0;
+        boolean $z0;
+
+        r0 := @this: org.h2.table.TableFilter;
+
+        $z0 = r0.<org.h2.table.TableFilter: boolean used>;
+
+        return $z0;
+    }
+
+    public void removeJoin()
+    {
+        org.h2.table.TableFilter r0;
+
+        r0 := @this: org.h2.table.TableFilter;
+
+        r0.<org.h2.table.TableFilter: org.h2.table.TableFilter join> = null;
+
+        return;
+    }
+
+    public org.h2.expression.Expression getJoinCondition()
+    {
+        org.h2.table.TableFilter r0;
+        org.h2.expression.Expression $r1;
+
+        r0 := @this: org.h2.table.TableFilter;
+
+        $r1 = r0.<org.h2.table.TableFilter: org.h2.expression.Expression joinCondition>;
+
+        return $r1;
+    }
+
+    public void removeJoinCondition()
+    {
+        org.h2.table.TableFilter r0;
+
+        r0 := @this: org.h2.table.TableFilter;
+
+        r0.<org.h2.table.TableFilter: org.h2.expression.Expression joinCondition> = null;
+
+        return;
+    }
+
+    public org.h2.expression.Expression getFilterCondition()
+    {
+        org.h2.table.TableFilter r0;
+        org.h2.expression.Expression $r1;
+
+        r0 := @this: org.h2.table.TableFilter;
+
+        $r1 = r0.<org.h2.table.TableFilter: org.h2.expression.Expression filterCondition>;
+
+        return $r1;
+    }
+
+    public void removeFilterCondition()
+    {
+        org.h2.table.TableFilter r0;
+
+        r0 := @this: org.h2.table.TableFilter;
+
+        r0.<org.h2.table.TableFilter: org.h2.expression.Expression filterCondition> = null;
+
+        return;
+    }
+
+    public void setFullCondition(org.h2.expression.Expression)
+    {
+        org.h2.table.TableFilter r0, $r2, $r3;
+        org.h2.expression.Expression r1;
+
+        r0 := @this: org.h2.table.TableFilter;
+
+        r1 := @parameter0: org.h2.expression.Expression;
+
+        r0.<org.h2.table.TableFilter: org.h2.expression.Expression fullCondition> = r1;
+
+        $r2 = r0.<org.h2.table.TableFilter: org.h2.table.TableFilter join>;
+
+        if $r2 == null goto label1;
+
+        $r3 = r0.<org.h2.table.TableFilter: org.h2.table.TableFilter join>;
+
+        virtualinvoke $r3.<org.h2.table.TableFilter: void setFullCondition(org.h2.expression.Expression)>(r1);
+
+     label1:
+        return;
+    }
+
+    void optimizeFullCondition()
+    {
+        org.h2.table.TableFilter r0, $r3, $r4, $r5, $r6;
+        org.h2.expression.Expression $r1, $r2;
+        boolean $z0;
+
+        r0 := @this: org.h2.table.TableFilter;
+
+        $z0 = r0.<org.h2.table.TableFilter: boolean joinOuter>;
+
+        if $z0 != 0 goto label2;
+
+        $r1 = r0.<org.h2.table.TableFilter: org.h2.expression.Expression fullCondition>;
+
+        if $r1 == null goto label2;
+
+        $r2 = r0.<org.h2.table.TableFilter: org.h2.expression.Expression fullCondition>;
+
+        virtualinvoke $r2.<org.h2.expression.Expression: void addFilterConditions(org.h2.table.TableFilter)>(r0);
+
+        $r3 = r0.<org.h2.table.TableFilter: org.h2.table.TableFilter nestedJoin>;
+
+        if $r3 == null goto label1;
+
+        $r6 = r0.<org.h2.table.TableFilter: org.h2.table.TableFilter nestedJoin>;
+
+        virtualinvoke $r6.<org.h2.table.TableFilter: void optimizeFullCondition()>();
+
+     label1:
+        $r4 = r0.<org.h2.table.TableFilter: org.h2.table.TableFilter join>;
+
+        if $r4 == null goto label2;
+
+        $r5 = r0.<org.h2.table.TableFilter: org.h2.table.TableFilter join>;
+
+        virtualinvoke $r5.<org.h2.table.TableFilter: void optimizeFullCondition()>();
+
+     label2:
+        return;
+    }
+
+    public void setEvaluatable(org.h2.table.TableFilter, boolean)
+    {
+        org.h2.table.TableFilter r0, r1, $r4, $r5, $r6, $r7, $r10;
+        org.h2.expression.Expression $r2, $r3, $r8, $r9;
+        boolean z0;
+
+        r1 := @this: org.h2.table.TableFilter;
+
+        r0 := @parameter0: org.h2.table.TableFilter;
+
+        z0 := @parameter1: boolean;
+
+        virtualinvoke r0.<org.h2.table.TableFilter: void setEvaluatable(boolean)>(z0);
+
+        $r2 = r1.<org.h2.table.TableFilter: org.h2.expression.Expression filterCondition>;
+
+        if $r2 == null goto label1;
+
+        $r9 = r1.<org.h2.table.TableFilter: org.h2.expression.Expression filterCondition>;
+
+        virtualinvoke $r9.<org.h2.expression.Expression: void setEvaluatable(org.h2.table.TableFilter,boolean)>(r0, z0);
+
+     label1:
+        $r3 = r1.<org.h2.table.TableFilter: org.h2.expression.Expression joinCondition>;
+
+        if $r3 == null goto label2;
+
+        $r8 = r1.<org.h2.table.TableFilter: org.h2.expression.Expression joinCondition>;
+
+        virtualinvoke $r8.<org.h2.expression.Expression: void setEvaluatable(org.h2.table.TableFilter,boolean)>(r0, z0);
+
+     label2:
+        $r4 = r1.<org.h2.table.TableFilter: org.h2.table.TableFilter nestedJoin>;
+
+        if $r4 == null goto label3;
+
+        if r1 != r0 goto label3;
+
+        $r7 = r1.<org.h2.table.TableFilter: org.h2.table.TableFilter nestedJoin>;
+
+        $r6 = r1.<org.h2.table.TableFilter: org.h2.table.TableFilter nestedJoin>;
+
+        virtualinvoke $r7.<org.h2.table.TableFilter: void setEvaluatable(org.h2.table.TableFilter,boolean)>($r6, z0);
+
+     label3:
+        $r10 = r1.<org.h2.table.TableFilter: org.h2.table.TableFilter join>;
+
+        if $r10 == null goto label4;
+
+        $r5 = r1.<org.h2.table.TableFilter: org.h2.table.TableFilter join>;
+
+        virtualinvoke $r5.<org.h2.table.TableFilter: void setEvaluatable(org.h2.table.TableFilter,boolean)>(r0, z0);
+
+     label4:
+        return;
+    }
+
+    public void setEvaluatable(boolean)
+    {
+        org.h2.table.TableFilter r0;
+        boolean z0;
+
+        r0 := @this: org.h2.table.TableFilter;
+
+        z0 := @parameter0: boolean;
+
+        r0.<org.h2.table.TableFilter: boolean evaluatable> = z0;
+
+        return;
+    }
+
+    public java.lang.String getSchemaName()
+    {
+        org.h2.schema.Schema $r4;
+        org.h2.table.TableFilter r0;
+        java.lang.String $r1, $r5;
+        org.h2.table.Table $r2, $r3;
+        boolean $z0;
+
+        r0 := @this: org.h2.table.TableFilter;
+
+        $r1 = r0.<org.h2.table.TableFilter: java.lang.String alias>;
+
+        if $r1 != null goto label1;
+
+        $r2 = r0.<org.h2.table.TableFilter: org.h2.table.Table table>;
+
+        $z0 = $r2 instanceof org.h2.table.VirtualTable;
+
+        if $z0 != 0 goto label1;
+
+        $r3 = r0.<org.h2.table.TableFilter: org.h2.table.Table table>;
+
+        $r4 = virtualinvoke $r3.<org.h2.table.Table: org.h2.schema.Schema getSchema()>();
+
+        $r5 = virtualinvoke $r4.<org.h2.schema.Schema: java.lang.String getName()>();
+
+        return $r5;
+
+     label1:
+        return null;
+    }
+
+    public org.h2.table.Column[] getColumns()
+    {
+        org.h2.table.TableFilter r0;
+        org.h2.table.Table $r1;
+        org.h2.table.Column[] $r2;
+
+        r0 := @this: org.h2.table.TableFilter;
+
+        $r1 = r0.<org.h2.table.TableFilter: org.h2.table.Table table>;
+
+        $r2 = virtualinvoke $r1.<org.h2.table.Table: org.h2.table.Column[] getColumns()>();
+
+        return $r2;
+    }
+
+    public org.h2.table.Column findColumn(java.lang.String)
+    {
+        org.h2.table.TableFilter r0;
+        java.util.LinkedHashMap r1, $r7;
+        org.h2.table.Column $r4, $r15;
+        org.h2.engine.Database r6;
+        java.lang.String r2, $r13;
+        org.h2.table.Table $r3;
+        boolean $z0, $z1;
+        java.util.Map$Entry r11;
+        java.util.Iterator r9;
+        java.util.Set $r8;
+        org.h2.engine.SessionLocal $r5;
+        java.lang.Object $r10, $r12, $r14;
+
+        r0 := @this: org.h2.table.TableFilter;
+
+        r2 := @parameter0: java.lang.String;
+
+        r1 = r0.<org.h2.table.TableFilter: java.util.LinkedHashMap derivedColumnMap>;
+
+        if r1 == null goto label4;
+
+        $r5 = r0.<org.h2.table.TableFilter: org.h2.engine.SessionLocal session>;
+
+        r6 = virtualinvoke $r5.<org.h2.engine.SessionLocal: org.h2.engine.Database getDatabase()>();
+
+        $r7 = r0.<org.h2.table.TableFilter: java.util.LinkedHashMap derivedColumnMap>;
+
+        $r8 = virtualinvoke $r7.<java.util.LinkedHashMap: java.util.Set entrySet()>();
+
+        r9 = interfaceinvoke $r8.<java.util.Set: java.util.Iterator iterator()>();
+
+     label1:
+        $z0 = interfaceinvoke r9.<java.util.Iterator: boolean hasNext()>();
+
+        if $z0 == false goto label3;
+
+        $r10 = interfaceinvoke r9.<java.util.Iterator: java.lang.Object next()>();
+
+        r11 = (java.util.Map$Entry) $r10;
+
+        $r12 = interfaceinvoke r11.<java.util.Map$Entry: java.lang.Object getValue()>();
+
+        $r13 = (java.lang.String) $r12;
+
+        $z1 = virtualinvoke r6.<org.h2.engine.Database: boolean equalsIdentifiers(java.lang.String,java.lang.String)>($r13, r2);
+
+        if $z1 == false goto label2;
+
+        $r14 = interfaceinvoke r11.<java.util.Map$Entry: java.lang.Object getKey()>();
+
+        $r15 = (org.h2.table.Column) $r14;
+
+        return $r15;
+
+     label2:
+        goto label1;
+
+     label3:
+        return null;
+
+     label4:
+        $r3 = r0.<org.h2.table.TableFilter: org.h2.table.Table table>;
+
+        $r4 = virtualinvoke $r3.<org.h2.table.Table: org.h2.table.Column findColumn(java.lang.String)>(r2);
+
+        return $r4;
+    }
+
+    public java.lang.String getColumnName(org.h2.table.Column)
+    {
+        java.util.LinkedHashMap r1;
+        org.h2.table.Column r2;
+        java.lang.Object $r3;
+        org.h2.table.TableFilter r0;
+        java.lang.String $r4;
+
+        r0 := @this: org.h2.table.TableFilter;
+
+        r2 := @parameter0: org.h2.table.Column;
+
+        r1 = r0.<org.h2.table.TableFilter: java.util.LinkedHashMap derivedColumnMap>;
+
+        if r1 == null goto label1;
+
+        $r3 = virtualinvoke r1.<java.util.HashMap: java.lang.Object get(java.lang.Object)>(r2);
+
+        $r4 = (java.lang.String) $r3;
+
+        goto label2;
+
+     label1:
+        $r4 = virtualinvoke r2.<org.h2.table.Column: java.lang.String getName()>();
+
+     label2:
+        return $r4;
+    }
+
+    public boolean hasDerivedColumnList()
+    {
+        java.util.LinkedHashMap $r1;
+        org.h2.table.TableFilter r0;
+        boolean $z0;
+
+        r0 := @this: org.h2.table.TableFilter;
+
+        $r1 = r0.<org.h2.table.TableFilter: java.util.LinkedHashMap derivedColumnMap>;
+
+        if $r1 == null goto label1;
+
+        $z0 = 1;
+
+        goto label2;
+
+     label1:
+        $z0 = 0;
+
+     label2:
+        return $z0;
+    }
+
+    public org.h2.table.Column getColumn(java.lang.String, boolean)
+    {
+        org.h2.message.DbException $r9;
+        org.h2.table.TableFilter r0;
+        java.util.LinkedHashMap r1;
+        org.h2.table.Column $r4, $r15;
+        org.h2.engine.Database r6;
+        int $i1;
+        java.lang.String r2, $r13;
+        org.h2.table.Table $r3;
+        boolean z0, $z1, $z2;
+        java.util.Map$Entry r11;
+        java.util.Iterator r8;
+        java.util.Set $r7;
+        org.h2.engine.SessionLocal $r5;
+        java.lang.Object $r10, $r12, $r14;
+
+        r0 := @this: org.h2.table.TableFilter;
+
+        r2 := @parameter0: java.lang.String;
+
+        z0 := @parameter1: boolean;
+
+        r1 = r0.<org.h2.table.TableFilter: java.util.LinkedHashMap derivedColumnMap>;
+
+        if r1 == null goto label5;
+
+        $r5 = r0.<org.h2.table.TableFilter: org.h2.engine.SessionLocal session>;
+
+        r6 = virtualinvoke $r5.<org.h2.engine.SessionLocal: org.h2.engine.Database getDatabase()>();
+
+        $r7 = virtualinvoke r1.<java.util.HashMap: java.util.Set entrySet()>();
+
+        r8 = interfaceinvoke $r7.<java.util.Set: java.util.Iterator iterator()>();
+
+     label1:
+        $z1 = interfaceinvoke r8.<java.util.Iterator: boolean hasNext()>();
+
+        if $z1 == false goto label3;
+
+        $r10 = interfaceinvoke r8.<java.util.Iterator: java.lang.Object next()>();
+
+        r11 = (java.util.Map$Entry) $r10;
+
+        $r12 = interfaceinvoke r11.<java.util.Map$Entry: java.lang.Object getValue()>();
+
+        $r13 = (java.lang.String) $r12;
+
+        $z2 = virtualinvoke r6.<org.h2.engine.Database: boolean equalsIdentifiers(java.lang.String,java.lang.String)>(r2, $r13);
+
+        if $z2 == false goto label2;
+
+        $r14 = interfaceinvoke r11.<java.util.Map$Entry: java.lang.Object getKey()>();
+
+        $r15 = (org.h2.table.Column) $r14;
+
+        return $r15;
+
+     label2:
+        goto label1;
+
+     label3:
+        if z0 == false goto label4;
+
+        return null;
+
+     label4:
+        $i1 = (int) 42122;
+
+        $r9 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException get(int,java.lang.String)>($i1, r2);
+
+        throw $r9;
+
+     label5:
+        $r3 = r0.<org.h2.table.TableFilter: org.h2.table.Table table>;
+
+        $r4 = virtualinvoke $r3.<org.h2.table.Table: org.h2.table.Column getColumn(java.lang.String,boolean)>(r2, z0);
+
+        return $r4;
+    }
+
+    public org.h2.table.Column[] getSystemColumns()
+    {
+        org.h2.value.TypeInfo $r7, $r10;
+        org.h2.table.TableFilter r0;
+        org.h2.engine.SessionLocal $r1;
+        org.h2.table.Column $r5, $r8;
+        org.h2.engine.Mode $r3;
+        org.h2.engine.Database $r2;
+        org.h2.table.Table $r6, $r9;
+        boolean $z0;
+        org.h2.table.Column[] $r4;
+
+        r0 := @this: org.h2.table.TableFilter;
+
+        $r1 = r0.<org.h2.table.TableFilter: org.h2.engine.SessionLocal session>;
+
+        $r2 = virtualinvoke $r1.<org.h2.engine.SessionLocal: org.h2.engine.Database getDatabase()>();
+
+        $r3 = virtualinvoke $r2.<org.h2.engine.Database: org.h2.engine.Mode getMode()>();
+
+        $z0 = $r3.<org.h2.engine.Mode: boolean systemColumns>;
+
+        if $z0 != 0 goto label1;
+
+        return null;
+
+     label1:
+        $r4 = newarray (org.h2.table.Column)[2];
+
+        $r5 = new org.h2.table.Column;
+
+        $r7 = <org.h2.value.TypeInfo: org.h2.value.TypeInfo TYPE_INTEGER>;
+
+        $r6 = r0.<org.h2.table.TableFilter: org.h2.table.Table table>;
+
+        specialinvoke $r5.<org.h2.table.Column: void <init>(java.lang.String,org.h2.value.TypeInfo,org.h2.table.Table,int)>("oid", $r7, $r6, 0);
+
+        $r4[0] = $r5;
+
+        $r8 = new org.h2.table.Column;
+
+        $r10 = <org.h2.value.TypeInfo: org.h2.value.TypeInfo TYPE_VARCHAR>;
+
+        $r9 = r0.<org.h2.table.TableFilter: org.h2.table.Table table>;
+
+        specialinvoke $r8.<org.h2.table.Column: void <init>(java.lang.String,org.h2.value.TypeInfo,org.h2.table.Table,int)>("ctid", $r10, $r9, 0);
+
+        $r4[1] = $r8;
+
+        return $r4;
+    }
+
+    public org.h2.table.Column getRowIdColumn()
+    {
+        org.h2.table.Column $r2;
+        org.h2.table.TableFilter r0;
+        org.h2.table.Table $r1;
+
+        r0 := @this: org.h2.table.TableFilter;
+
+        $r1 = r0.<org.h2.table.TableFilter: org.h2.table.Table table>;
+
+        $r2 = virtualinvoke $r1.<org.h2.table.Table: org.h2.table.Column getRowIdColumn()>();
+
+        return $r2;
+    }
+
+    public org.h2.value.Value getValue(org.h2.table.Column)
+    {
+        long $l2;
+        org.h2.table.TableFilter r0;
+        org.h2.value.ValueBigint $r15;
+        org.h2.table.Column r2;
+        int i0, $i1, $i4;
+        org.h2.result.Row $r3, $r4, $r10, $r11;
+        org.h2.result.SearchRow $r1, $r6, $r14;
+        org.h2.table.Table $r8;
+        org.h2.index.IndexCursor $r9;
+        org.h2.value.Value $r5, r7, $r13;
+        org.h2.value.ValueNull $r12;
+
+        r0 := @this: org.h2.table.TableFilter;
+
+        r2 := @parameter0: org.h2.table.Column;
+
+        $r1 = r0.<org.h2.table.TableFilter: org.h2.result.SearchRow currentSearchRow>;
+
+        if $r1 != null goto label1;
+
+        return null;
+
+     label1:
+        i0 = virtualinvoke r2.<org.h2.table.Column: int getColumnId()>();
+
+        $i4 = (int) -1;
+
+        if i0 != $i4 goto label2;
+
+        $r14 = r0.<org.h2.table.TableFilter: org.h2.result.SearchRow currentSearchRow>;
+
+        $l2 = virtualinvoke $r14.<org.h2.result.SearchRow: long getKey()>();
+
+        $r15 = staticinvoke <org.h2.value.ValueBigint: org.h2.value.ValueBigint get(long)>($l2);
+
+        return $r15;
+
+     label2:
+        $r3 = r0.<org.h2.table.TableFilter: org.h2.result.Row current>;
+
+        if $r3 != null goto label5;
+
+        $r6 = r0.<org.h2.table.TableFilter: org.h2.result.SearchRow currentSearchRow>;
+
+        r7 = virtualinvoke $r6.<org.h2.result.SearchRow: org.h2.value.Value getValue(int)>(i0);
+
+        if r7 == null goto label3;
+
+        return r7;
+
+     label3:
+        $r8 = virtualinvoke r2.<org.h2.table.Column: org.h2.table.Table getTable()>();
+
+        $i1 = virtualinvoke $r8.<org.h2.table.Table: int getMainIndexColumn()>();
+
+        if i0 != $i1 goto label4;
+
+        $r13 = specialinvoke r0.<org.h2.table.TableFilter: org.h2.value.Value getDelegatedValue(org.h2.table.Column)>(r2);
+
+        return $r13;
+
+     label4:
+        $r9 = r0.<org.h2.table.TableFilter: org.h2.index.IndexCursor cursor>;
+
+        $r10 = virtualinvoke $r9.<org.h2.index.IndexCursor: org.h2.result.Row get()>();
+
+        r0.<org.h2.table.TableFilter: org.h2.result.Row current> = $r10;
+
+        $r11 = r0.<org.h2.table.TableFilter: org.h2.result.Row current>;
+
+        if $r11 != null goto label5;
+
+        $r12 = <org.h2.value.ValueNull: org.h2.value.ValueNull INSTANCE>;
+
+        return $r12;
+
+     label5:
+        $r4 = r0.<org.h2.table.TableFilter: org.h2.result.Row current>;
+
+        $r5 = virtualinvoke $r4.<org.h2.result.Row: org.h2.value.Value getValue(int)>(i0);
+
+        return $r5;
+    }
+
+    private org.h2.value.Value getDelegatedValue(org.h2.table.Column)
+    {
+        long l0;
+        org.h2.table.TableFilter r0;
+        org.h2.value.ValueBigint $r4;
+        org.h2.table.Column r2;
+        short $s4;
+        org.h2.value.ValueSmallint $r6;
+        byte $b6;
+        int $i1, $i2, $i3, $i5;
+        org.h2.result.SearchRow $r1;
+        org.h2.value.TypeInfo $r3;
+        java.lang.RuntimeException $r8;
+        org.h2.value.ValueInteger $r5;
+        org.h2.value.ValueTinyint $r7;
+
+        r0 := @this: org.h2.table.TableFilter;
+
+        r2 := @parameter0: org.h2.table.Column;
+
+        $r1 = r0.<org.h2.table.TableFilter: org.h2.result.SearchRow currentSearchRow>;
+
+        l0 = virtualinvoke $r1.<org.h2.result.SearchRow: long getKey()>();
+
+        $r3 = virtualinvoke r2.<org.h2.table.Column: org.h2.value.TypeInfo getType()>();
+
+        $i1 = virtualinvoke $r3.<org.h2.value.TypeInfo: int getValueType()>();
+
+        tableswitch($i1)
+        {
+            case 9: goto label1;
+            case 10: goto label2;
+            case 11: goto label3;
+            case 12: goto label4;
+            default: goto label5;
+        };
+
+     label1:
+        $i5 = (int) l0;
+
+        $b6 = (byte) $i5;
+
+        $r7 = staticinvoke <org.h2.value.ValueTinyint: org.h2.value.ValueTinyint get(byte)>($b6);
+
+        return $r7;
+
+     label2:
+        $i3 = (int) l0;
+
+        $s4 = (short) $i3;
+
+        $r6 = staticinvoke <org.h2.value.ValueSmallint: org.h2.value.ValueSmallint get(short)>($s4);
+
+        return $r6;
+
+     label3:
+        $i2 = (int) l0;
+
+        $r5 = staticinvoke <org.h2.value.ValueInteger: org.h2.value.ValueInteger get(int)>($i2);
+
+        return $r5;
+
+     label4:
+        $r4 = staticinvoke <org.h2.value.ValueBigint: org.h2.value.ValueBigint get(long)>(l0);
+
+        return $r4;
+
+     label5:
+        $r8 = staticinvoke <org.h2.message.DbException: java.lang.RuntimeException getInternalError()>();
+
+        throw $r8;
+    }
+
+    public org.h2.table.TableFilter getTableFilter()
+    {
+        org.h2.table.TableFilter r0;
+
+        r0 := @this: org.h2.table.TableFilter;
+
+        return r0;
+    }
+
+    public void setAlias(java.lang.String)
+    {
+        org.h2.table.TableFilter r0;
+        java.lang.String r1;
+
+        r0 := @this: org.h2.table.TableFilter;
+
+        r1 := @parameter0: java.lang.String;
+
+        r0.<org.h2.table.TableFilter: java.lang.String alias> = r1;
+
+        return;
+    }
+
+    public void setDerivedColumns(java.util.ArrayList)
+    {
+        org.h2.message.DbException $r8, $r9;
+        org.h2.table.TableFilter r0;
+        java.util.ArrayList r2;
+        org.h2.table.Column $r6;
+        java.util.LinkedHashMap $r10;
+        int i0, $i1, i2, i3, $i5;
+        java.lang.String r5;
+        boolean $z0;
+        java.lang.Object $r4, $r7;
+        org.h2.table.Column[] r1;
+
+        r0 := @this: org.h2.table.TableFilter;
+
+        r2 := @parameter0: java.util.ArrayList;
+
+        r1 = virtualinvoke r0.<org.h2.table.TableFilter: org.h2.table.Column[] getColumns()>();
+
+        i0 = lengthof r1;
+
+        $i1 = virtualinvoke r2.<java.util.ArrayList: int size()>();
+
+        if i0 == $i1 goto label1;
+
+        $r9 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException get(int)>(21002);
+
+        throw $r9;
+
+     label1:
+        $r10 = new java.util.LinkedHashMap;
+
+        specialinvoke $r10.<java.util.LinkedHashMap: void <init>()>();
+
+        i2 = 0;
+
+     label2:
+        if i2 >= i0 goto label6;
+
+        $r4 = virtualinvoke r2.<java.util.ArrayList: java.lang.Object get(int)>(i2);
+
+        r5 = (java.lang.String) $r4;
+
+        i3 = 0;
+
+     label3:
+        if i3 >= i2 goto label5;
+
+        $r7 = virtualinvoke r2.<java.util.ArrayList: java.lang.Object get(int)>(i3);
+
+        $z0 = virtualinvoke r5.<java.lang.String: boolean equals(java.lang.Object)>($r7);
+
+        if $z0 == false goto label4;
+
+        $i5 = (int) 42121;
+
+        $r8 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException get(int,java.lang.String)>($i5, r5);
+
+        throw $r8;
+
+     label4:
+        i3 = i3 + 1;
+
+        goto label3;
+
+     label5:
+        $r6 = r1[i2];
+
+        virtualinvoke $r10.<java.util.LinkedHashMap: java.lang.Object put(java.lang.Object,java.lang.Object)>($r6, r5);
+
+        i2 = i2 + 1;
+
+        goto label2;
+
+     label6:
+        r0.<org.h2.table.TableFilter: java.util.LinkedHashMap derivedColumnMap> = $r10;
+
+        return;
+    }
+
+    public java.lang.String toString()
+    {
+        org.h2.table.TableFilter r0;
+        java.lang.String $r1, $r3;
+        org.h2.table.Table $r2;
+
+        r0 := @this: org.h2.table.TableFilter;
+
+        $r1 = r0.<org.h2.table.TableFilter: java.lang.String alias>;
+
+        if $r1 == null goto label1;
+
+        $r3 = r0.<org.h2.table.TableFilter: java.lang.String alias>;
+
+        goto label2;
+
+     label1:
+        $r2 = r0.<org.h2.table.TableFilter: org.h2.table.Table table>;
+
+        $r3 = virtualinvoke $r2.<org.h2.table.Table: java.lang.String toString()>();
+
+     label2:
+        return $r3;
+    }
+
+    public void addCommonJoinColumns(org.h2.table.Column, org.h2.table.Column, org.h2.table.TableFilter)
+    {
+        org.h2.table.TableFilter r0, r4, $r5;
+        java.lang.AssertionError $r6;
+        java.util.LinkedHashMap $r1, $r7, $r8;
+        org.h2.table.Column r2, r3;
+        boolean $z0;
+
+        r0 := @this: org.h2.table.TableFilter;
+
+        r2 := @parameter0: org.h2.table.Column;
+
+        r3 := @parameter1: org.h2.table.Column;
+
+        r4 := @parameter2: org.h2.table.TableFilter;
+
+        $r1 = r0.<org.h2.table.TableFilter: java.util.LinkedHashMap commonJoinColumns>;
+
+        if $r1 != null goto label1;
+
+        $r7 = new java.util.LinkedHashMap;
+
+        specialinvoke $r7.<java.util.LinkedHashMap: void <init>()>();
+
+        r0.<org.h2.table.TableFilter: java.util.LinkedHashMap commonJoinColumns> = $r7;
+
+        r0.<org.h2.table.TableFilter: org.h2.table.TableFilter commonJoinColumnsFilter> = r4;
+
+        goto label2;
+
+     label1:
+        $z0 = <org.h2.table.TableFilter: boolean $assertionsDisabled>;
+
+        if $z0 != 0 goto label2;
+
+        $r5 = r0.<org.h2.table.TableFilter: org.h2.table.TableFilter commonJoinColumnsFilter>;
+
+        if $r5 == r4 goto label2;
+
+        $r6 = new java.lang.AssertionError;
+
+        specialinvoke $r6.<java.lang.AssertionError: void <init>()>();
+
+        throw $r6;
+
+     label2:
+        $r8 = r0.<org.h2.table.TableFilter: java.util.LinkedHashMap commonJoinColumns>;
+
+        virtualinvoke $r8.<java.util.LinkedHashMap: java.lang.Object put(java.lang.Object,java.lang.Object)>(r2, r3);
+
+        return;
+    }
+
+    public void addCommonJoinColumnToExclude(org.h2.table.Column)
+    {
+        org.h2.table.Column r2;
+        org.h2.table.TableFilter r0;
+        java.util.ArrayList $r1, $r3, $r4;
+
+        r0 := @this: org.h2.table.TableFilter;
+
+        r2 := @parameter0: org.h2.table.Column;
+
+        $r1 = r0.<org.h2.table.TableFilter: java.util.ArrayList commonJoinColumnsToExclude>;
+
+        if $r1 != null goto label1;
+
+        $r4 = staticinvoke <org.h2.util.Utils: java.util.ArrayList newSmallArrayList()>();
+
+        r0.<org.h2.table.TableFilter: java.util.ArrayList commonJoinColumnsToExclude> = $r4;
+
+     label1:
+        $r3 = r0.<org.h2.table.TableFilter: java.util.ArrayList commonJoinColumnsToExclude>;
+
+        virtualinvoke $r3.<java.util.ArrayList: boolean add(java.lang.Object)>(r2);
+
+        return;
+    }
+
+    public java.util.LinkedHashMap getCommonJoinColumns()
+    {
+        java.util.LinkedHashMap $r1;
+        org.h2.table.TableFilter r0;
+
+        r0 := @this: org.h2.table.TableFilter;
+
+        $r1 = r0.<org.h2.table.TableFilter: java.util.LinkedHashMap commonJoinColumns>;
+
+        return $r1;
+    }
+
+    public org.h2.table.TableFilter getCommonJoinColumnsFilter()
+    {
+        org.h2.table.TableFilter r0, $r1;
+
+        r0 := @this: org.h2.table.TableFilter;
+
+        $r1 = r0.<org.h2.table.TableFilter: org.h2.table.TableFilter commonJoinColumnsFilter>;
+
+        return $r1;
+    }
+
+    public boolean isCommonJoinColumnToExclude(org.h2.table.Column)
+    {
+        org.h2.table.Column r2;
+        org.h2.table.TableFilter r0;
+        java.util.ArrayList $r1, $r3;
+        boolean $z0, $z1;
+
+        r0 := @this: org.h2.table.TableFilter;
+
+        r2 := @parameter0: org.h2.table.Column;
+
+        $r1 = r0.<org.h2.table.TableFilter: java.util.ArrayList commonJoinColumnsToExclude>;
+
+        if $r1 == null goto label1;
+
+        $r3 = r0.<org.h2.table.TableFilter: java.util.ArrayList commonJoinColumnsToExclude>;
+
+        $z0 = virtualinvoke $r3.<java.util.ArrayList: boolean contains(java.lang.Object)>(r2);
+
+        if $z0 == false goto label1;
+
+        $z1 = 1;
+
+        goto label2;
+
+     label1:
+        $z1 = 0;
+
+     label2:
+        return $z1;
+    }
+
+    public int hashCode()
+    {
+        int $i0;
+        org.h2.table.TableFilter r0;
+
+        r0 := @this: org.h2.table.TableFilter;
+
+        $i0 = r0.<org.h2.table.TableFilter: int hashCode>;
+
+        return $i0;
+    }
+
+    public boolean hasInComparisons()
+    {
+        org.h2.index.IndexCondition r4;
+        java.util.Iterator r2;
+        int i0;
+        java.lang.Object $r3;
+        org.h2.table.TableFilter r0;
+        java.util.ArrayList $r1;
+        boolean $z0;
+
+        r0 := @this: org.h2.table.TableFilter;
+
+        $r1 = r0.<org.h2.table.TableFilter: java.util.ArrayList indexConditions>;
+
+        r2 = virtualinvoke $r1.<java.util.ArrayList: java.util.Iterator iterator()>();
+
+     label1:
+        $z0 = interfaceinvoke r2.<java.util.Iterator: boolean hasNext()>();
+
+        if $z0 == false goto label4;
+
+        $r3 = interfaceinvoke r2.<java.util.Iterator: java.lang.Object next()>();
+
+        r4 = (org.h2.index.IndexCondition) $r3;
+
+        i0 = virtualinvoke r4.<org.h2.index.IndexCondition: int getCompareType()>();
+
+        if i0 == 11 goto label2;
+
+        if i0 != 10 goto label3;
+
+     label2:
+        return 1;
+
+     label3:
+        goto label1;
+
+     label4:
+        return 0;
+    }
+
+    public org.h2.table.TableFilter getNestedJoin()
+    {
+        org.h2.table.TableFilter r0, $r1;
+
+        r0 := @this: org.h2.table.TableFilter;
+
+        $r1 = r0.<org.h2.table.TableFilter: org.h2.table.TableFilter nestedJoin>;
+
+        return $r1;
+    }
+
+    public void visit(org.h2.table.TableFilter$TableFilterVisitor)
+    {
+        org.h2.table.TableFilter r0, $r2, $r3, r4;
+        org.h2.table.TableFilter$TableFilterVisitor r1;
+
+        r0 := @this: org.h2.table.TableFilter;
+
+        r1 := @parameter0: org.h2.table.TableFilter$TableFilterVisitor;
+
+        r4 = r0;
+
+     label1:
+        interfaceinvoke r1.<org.h2.table.TableFilter$TableFilterVisitor: void accept(org.h2.table.TableFilter)>(r4);
+
+        $r2 = r4.<org.h2.table.TableFilter: org.h2.table.TableFilter nestedJoin>;
+
+        if $r2 == null goto label2;
+
+        virtualinvoke $r2.<org.h2.table.TableFilter: void visit(org.h2.table.TableFilter$TableFilterVisitor)>(r1);
+
+     label2:
+        $r3 = r4.<org.h2.table.TableFilter: org.h2.table.TableFilter join>;
+
+        r4 = $r3;
+
+        if $r3 != null goto label1;
+
+        return;
+    }
+
+    public boolean isEvaluatable()
+    {
+        org.h2.table.TableFilter r0;
+        boolean $z0;
+
+        r0 := @this: org.h2.table.TableFilter;
+
+        $z0 = r0.<org.h2.table.TableFilter: boolean evaluatable>;
+
+        return $z0;
+    }
+
+    public org.h2.engine.SessionLocal getSession()
+    {
+        org.h2.table.TableFilter r0;
+        org.h2.engine.SessionLocal $r1;
+
+        r0 := @this: org.h2.table.TableFilter;
+
+        $r1 = r0.<org.h2.table.TableFilter: org.h2.engine.SessionLocal session>;
+
+        return $r1;
+    }
+
+    public org.h2.table.IndexHints getIndexHints()
+    {
+        org.h2.table.TableFilter r0;
+        org.h2.table.IndexHints $r1;
+
+        r0 := @this: org.h2.table.TableFilter;
+
+        $r1 = r0.<org.h2.table.TableFilter: org.h2.table.IndexHints indexHints>;
+
+        return $r1;
+    }
+
+    public boolean isNoFromClauseFilter()
+    {
+        org.h2.table.TableFilter r0, $r2, $r3;
+        org.h2.table.Table $r1;
+        org.h2.expression.Expression $r4, $r5;
+        boolean $z0, $z1;
+
+        r0 := @this: org.h2.table.TableFilter;
+
+        $r1 = r0.<org.h2.table.TableFilter: org.h2.table.Table table>;
+
+        $z0 = $r1 instanceof org.h2.table.DualTable;
+
+        if $z0 == false goto label1;
+
+        $r2 = r0.<org.h2.table.TableFilter: org.h2.table.TableFilter join>;
+
+        if $r2 != null goto label1;
+
+        $r3 = r0.<org.h2.table.TableFilter: org.h2.table.TableFilter nestedJoin>;
+
+        if $r3 != null goto label1;
+
+        $r4 = r0.<org.h2.table.TableFilter: org.h2.expression.Expression joinCondition>;
+
+        if $r4 != null goto label1;
+
+        $r5 = r0.<org.h2.table.TableFilter: org.h2.expression.Expression filterCondition>;
+
+        if $r5 != null goto label1;
+
+        $z1 = 1;
+
+        goto label2;
+
+     label1:
+        $z1 = 0;
+
+     label2:
+        return $z1;
+    }
+
+    public static void lambda$static$0(org.h2.table.TableFilter)
+    {
+        org.h2.table.TableFilter r0;
+
+        r0 := @parameter0: org.h2.table.TableFilter;
+
+        r0.<org.h2.table.TableFilter: boolean joinOuterIndirect> = 1;
+
+        return;
+    }
+
+    static void <clinit>()
+    {
+        java.lang.Class $r0;
+        org.h2.table.TableFilter$TableFilterVisitor $r3;
+        java.util.Comparator $r2;
+        java.util.function.Function $r1;
+        boolean $z0, $z1;
+
+        <org.h2.table.TableFilter: int NULL_ROW> = 3;
+
+        <org.h2.table.TableFilter: int AFTER_LAST> = 2;
+
+        <org.h2.table.TableFilter: int FOUND> = 1;
+
+        <org.h2.table.TableFilter: int BEFORE_FIRST> = 0;
+
+        $r0 = class "Lorg/h2/table/TableFilter;";
+
+        $z0 = virtualinvoke $r0.<java.lang.Class: boolean desiredAssertionStatus()>();
+
+        if $z0 != 0 goto label1;
+
+        $z1 = 1;
+
+        goto label2;
+
+     label1:
+        $z1 = 0;
+
+     label2:
+        <org.h2.table.TableFilter: boolean $assertionsDisabled> = $z1;
+
+        $r1 = staticinvoke <org.h2.table.TableFilter$getOrderInFrom__55: java.util.function.Function bootstrap$()>();
+
+        $r2 = staticinvoke <java.util.Comparator: java.util.Comparator comparing(java.util.function.Function)>($r1);
+
+        <org.h2.table.TableFilter: java.util.Comparator ORDER_IN_FROM_COMPARATOR> = $r2;
+
+        $r3 = staticinvoke <org.h2.table.TableFilter$lambda_static_0__56: org.h2.table.TableFilter$TableFilterVisitor bootstrap$()>();
+
+        <org.h2.table.TableFilter: org.h2.table.TableFilter$TableFilterVisitor JOI_VISITOR> = $r3;
+
+        return;
+    }
+}

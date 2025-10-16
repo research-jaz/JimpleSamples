@@ -1,0 +1,945 @@
+public final class okhttp3.internal.connection.ExchangeFinder extends java.lang.Object
+{
+    private okhttp3.internal.connection.RouteSelector$Selection routeSelection;
+    private okhttp3.internal.connection.RouteSelector routeSelector;
+    private int refusedStreamCount;
+    private int connectionShutdownCount;
+    private int otherFailureCount;
+    private okhttp3.Route nextRouteToTry;
+    private final okhttp3.internal.connection.RealConnectionPool connectionPool;
+    private final okhttp3.Address address;
+    private final okhttp3.internal.connection.RealCall call;
+    private final okhttp3.EventListener eventListener;
+
+    public final okhttp3.internal.http.ExchangeCodec find(okhttp3.OkHttpClient, okhttp3.internal.http.RealInterceptorChain)
+    {
+        java.lang.Throwable $r8, $r11;
+        okhttp3.internal.connection.ExchangeFinder r2;
+        int $i0, $i1, $i2, $i3;
+        java.lang.String $r4;
+        boolean $z0, $z1, $z2;
+        okhttp3.Request $r3;
+        okhttp3.internal.http.RealInterceptorChain r1;
+        java.io.IOException $r6, $r10;
+        okhttp3.OkHttpClient r0;
+        okhttp3.internal.connection.RouteException $r7, $r9;
+        okhttp3.internal.http.ExchangeCodec $r5;
+        okhttp3.internal.connection.RealConnection r12;
+
+        r2 := @this: okhttp3.internal.connection.ExchangeFinder;
+
+        r0 := @parameter0: okhttp3.OkHttpClient;
+
+        r1 := @parameter1: okhttp3.internal.http.RealInterceptorChain;
+
+        staticinvoke <kotlin.jvm.internal.Intrinsics: void checkNotNullParameter(java.lang.Object,java.lang.String)>(r0, "client");
+
+        staticinvoke <kotlin.jvm.internal.Intrinsics: void checkNotNullParameter(java.lang.Object,java.lang.String)>(r1, "chain");
+
+     label1:
+        $i3 = virtualinvoke r1.<okhttp3.internal.http.RealInterceptorChain: int getConnectTimeoutMillis$okhttp()>();
+
+        $i2 = virtualinvoke r1.<okhttp3.internal.http.RealInterceptorChain: int getReadTimeoutMillis$okhttp()>();
+
+        $i1 = virtualinvoke r1.<okhttp3.internal.http.RealInterceptorChain: int getWriteTimeoutMillis$okhttp()>();
+
+        $i0 = virtualinvoke r0.<okhttp3.OkHttpClient: int pingIntervalMillis()>();
+
+        $z2 = virtualinvoke r0.<okhttp3.OkHttpClient: boolean retryOnConnectionFailure()>();
+
+        $r3 = virtualinvoke r1.<okhttp3.internal.http.RealInterceptorChain: okhttp3.Request getRequest$okhttp()>();
+
+        $r4 = virtualinvoke $r3.<okhttp3.Request: java.lang.String method()>();
+
+        $z0 = staticinvoke <kotlin.jvm.internal.Intrinsics: boolean areEqual(java.lang.Object,java.lang.Object)>($r4, "GET");
+
+        $z1 = $z0 ^ 1;
+
+        r12 = specialinvoke r2.<okhttp3.internal.connection.ExchangeFinder: okhttp3.internal.connection.RealConnection findHealthyConnection(int,int,int,int,boolean,boolean)>($i3, $i2, $i1, $i0, $z2, $z1);
+
+        $r5 = virtualinvoke r12.<okhttp3.internal.connection.RealConnection: okhttp3.internal.http.ExchangeCodec newCodec$okhttp(okhttp3.OkHttpClient,okhttp3.internal.http.RealInterceptorChain)>(r0, r1);
+
+        return $r5;
+
+     label2:
+        $r9 := @caughtexception;
+
+        $r10 = virtualinvoke $r9.<okhttp3.internal.connection.RouteException: java.io.IOException getLastConnectException()>();
+
+        virtualinvoke r2.<okhttp3.internal.connection.ExchangeFinder: void trackFailure(java.io.IOException)>($r10);
+
+        $r11 = (java.lang.Throwable) $r9;
+
+        throw $r11;
+
+     label3:
+        $r6 := @caughtexception;
+
+        virtualinvoke r2.<okhttp3.internal.connection.ExchangeFinder: void trackFailure(java.io.IOException)>($r6);
+
+        $r7 = new okhttp3.internal.connection.RouteException;
+
+        specialinvoke $r7.<okhttp3.internal.connection.RouteException: void <init>(java.io.IOException)>($r6);
+
+        $r8 = (java.lang.Throwable) $r7;
+
+        throw $r8;
+
+        catch okhttp3.internal.connection.RouteException from label1 to label2 with label2;
+        catch java.io.IOException from label1 to label2 with label3;
+    }
+
+    private final okhttp3.internal.connection.RealConnection findHealthyConnection(int, int, int, int, boolean, boolean) throws java.io.IOException
+    {
+        java.lang.Throwable $r5;
+        okhttp3.internal.connection.RouteSelector $r3;
+        okhttp3.Route $r1;
+        okhttp3.internal.connection.ExchangeFinder r0;
+        int i0, i1, i2, i3;
+        okhttp3.internal.connection.RouteSelector$Selection $r2;
+        boolean z0, z1, $z2, $z3, $z4;
+        java.io.IOException $r4;
+        okhttp3.internal.connection.RealConnection $r6;
+
+        r0 := @this: okhttp3.internal.connection.ExchangeFinder;
+
+        i0 := @parameter0: int;
+
+        i1 := @parameter1: int;
+
+        i2 := @parameter2: int;
+
+        i3 := @parameter3: int;
+
+        z0 := @parameter4: boolean;
+
+        z1 := @parameter5: boolean;
+
+     label1:
+        $r6 = specialinvoke r0.<okhttp3.internal.connection.ExchangeFinder: okhttp3.internal.connection.RealConnection findConnection(int,int,int,int,boolean)>(i0, i1, i2, i3, z0);
+
+        $z2 = virtualinvoke $r6.<okhttp3.internal.connection.RealConnection: boolean isHealthy(boolean)>(z1);
+
+        if $z2 == false goto label2;
+
+        return $r6;
+
+     label2:
+        virtualinvoke $r6.<okhttp3.internal.connection.RealConnection: void noNewExchanges$okhttp()>();
+
+        $r1 = r0.<okhttp3.internal.connection.ExchangeFinder: okhttp3.Route nextRouteToTry>;
+
+        if $r1 == null goto label3;
+
+        goto label1;
+
+     label3:
+        $r2 = r0.<okhttp3.internal.connection.ExchangeFinder: okhttp3.internal.connection.RouteSelector$Selection routeSelection>;
+
+        if $r2 == null goto label4;
+
+        $z3 = virtualinvoke $r2.<okhttp3.internal.connection.RouteSelector$Selection: boolean hasNext()>();
+
+        goto label5;
+
+     label4:
+        $z3 = 1;
+
+     label5:
+        if $z3 == false goto label6;
+
+        goto label1;
+
+     label6:
+        $r3 = r0.<okhttp3.internal.connection.ExchangeFinder: okhttp3.internal.connection.RouteSelector routeSelector>;
+
+        if $r3 == null goto label7;
+
+        $z4 = virtualinvoke $r3.<okhttp3.internal.connection.RouteSelector: boolean hasNext()>();
+
+        goto label8;
+
+     label7:
+        $z4 = 1;
+
+     label8:
+        if $z4 == false goto label9;
+
+        goto label1;
+
+     label9:
+        $r4 = new java.io.IOException;
+
+        specialinvoke $r4.<java.io.IOException: void <init>(java.lang.String)>("exhausted all routes");
+
+        $r5 = (java.lang.Throwable) $r4;
+
+        throw $r5;
+    }
+
+    private final okhttp3.internal.connection.RealConnection findConnection(int, int, int, int, boolean) throws java.io.IOException
+    {
+        okhttp3.Address $r8, $r15, $r40, $r69, $r81;
+        okhttp3.Route $r4, $r12, $r51, $r68, r84;
+        okhttp3.Connection $r20, $r27, $r33, $r55, $r62;
+        kotlin.Unit $r78, r93;
+        java.lang.Throwable $r37, $r67, $r72, $r73, $r74, $r76;
+        okhttp3.EventListener $r22, $r29, $r35, $r43, $r57, $r64, $r91;
+        okhttp3.Call $r21, $r28, $r34, $r44, $r56, $r63, $r90;
+        java.lang.String $r66, r79;
+        java.io.IOException $r36, $r71;
+        okhttp3.OkHttpClient $r11, $r41;
+        java.lang.IllegalStateException $r65;
+        okhttp3.internal.connection.RealConnectionPool $r9, $r16, $r17, $r80, $r87;
+        okhttp3.internal.connection.RouteSelector$Selection $r5, $r46, $r48, $r50;
+        boolean $z0, $z1, $z2, z3, $z4, $z5, $z6, $z7, $z8, $z9;
+        okhttp3.internal.connection.RealCall $r1, $r2, $r6, $r7, $r10, $r14, $r18, $r19, $r23, $r26, $r30, $r32, $r39, $r42, $r52, $r54, $r58, $r59, $r61, $r75, $r82, $r88, $r89, $r92;
+        java.util.List $r47, r83;
+        okhttp3.HttpUrl $r70;
+        okhttp3.internal.connection.RealConnection r3, $r24, $r31, $r53, $r60, $r86;
+        java.net.Socket $r25, r77;
+        okhttp3.internal.connection.RouteSelector $r38, $r49, r85;
+        okhttp3.internal.connection.RouteDatabase $r13, $r45;
+        okhttp3.internal.connection.ExchangeFinder r0;
+        int i0, i1, i2, i3;
+
+        r0 := @this: okhttp3.internal.connection.ExchangeFinder;
+
+        i0 := @parameter0: int;
+
+        i1 := @parameter1: int;
+
+        i2 := @parameter2: int;
+
+        i3 := @parameter3: int;
+
+        z3 := @parameter4: boolean;
+
+        $r1 = r0.<okhttp3.internal.connection.ExchangeFinder: okhttp3.internal.connection.RealCall call>;
+
+        $z0 = virtualinvoke $r1.<okhttp3.internal.connection.RealCall: boolean isCanceled()>();
+
+        if $z0 == false goto label01;
+
+        $r71 = new java.io.IOException;
+
+        specialinvoke $r71.<java.io.IOException: void <init>(java.lang.String)>("Canceled");
+
+        $r72 = (java.lang.Throwable) $r71;
+
+        throw $r72;
+
+     label01:
+        $r2 = r0.<okhttp3.internal.connection.ExchangeFinder: okhttp3.internal.connection.RealCall call>;
+
+        r3 = virtualinvoke $r2.<okhttp3.internal.connection.RealCall: okhttp3.internal.connection.RealConnection getConnection()>();
+
+        if r3 == null goto label14;
+
+        r77 = (java.net.Socket) null;
+
+        entermonitor r3;
+
+     label02:
+        $z6 = virtualinvoke r3.<okhttp3.internal.connection.RealConnection: boolean getNoNewExchanges()>();
+
+        if $z6 != 0 goto label03;
+
+        $r68 = virtualinvoke r3.<okhttp3.internal.connection.RealConnection: okhttp3.Route route()>();
+
+        $r69 = virtualinvoke $r68.<okhttp3.Route: okhttp3.Address address()>();
+
+        $r70 = virtualinvoke $r69.<okhttp3.Address: okhttp3.HttpUrl url()>();
+
+        $z7 = virtualinvoke r0.<okhttp3.internal.connection.ExchangeFinder: boolean sameHostAndPort(okhttp3.HttpUrl)>($r70);
+
+        if $z7 != 0 goto label04;
+
+     label03:
+        $r58 = r0.<okhttp3.internal.connection.ExchangeFinder: okhttp3.internal.connection.RealCall call>;
+
+        r77 = virtualinvoke $r58.<okhttp3.internal.connection.RealCall: java.net.Socket releaseConnectionNoEvents$okhttp()>();
+
+     label04:
+        $r78 = <kotlin.Unit: kotlin.Unit INSTANCE>;
+
+     label05:
+        exitmonitor r3;
+
+        goto label08;
+
+     label06:
+        $r76 := @caughtexception;
+
+     label07:
+        exitmonitor r3;
+
+        throw $r76;
+
+     label08:
+        $r59 = r0.<okhttp3.internal.connection.ExchangeFinder: okhttp3.internal.connection.RealCall call>;
+
+        $r60 = virtualinvoke $r59.<okhttp3.internal.connection.RealCall: okhttp3.internal.connection.RealConnection getConnection()>();
+
+        if $r60 == null goto label12;
+
+        if r77 != null goto label09;
+
+        $z8 = 1;
+
+        goto label10;
+
+     label09:
+        $z8 = 0;
+
+     label10:
+        if $z8 != 0 goto label11;
+
+        r79 = "Check failed.";
+
+        $r65 = new java.lang.IllegalStateException;
+
+        $r66 = virtualinvoke r79.<java.lang.Object: java.lang.String toString()>();
+
+        specialinvoke $r65.<java.lang.IllegalStateException: void <init>(java.lang.String)>($r66);
+
+        $r67 = (java.lang.Throwable) $r65;
+
+        throw $r67;
+
+     label11:
+        return r3;
+
+     label12:
+        if r77 == null goto label13;
+
+        staticinvoke <okhttp3.internal.Util: void closeQuietly(java.net.Socket)>(r77);
+
+        goto label13;
+
+     label13:
+        $r64 = r0.<okhttp3.internal.connection.ExchangeFinder: okhttp3.EventListener eventListener>;
+
+        $r61 = r0.<okhttp3.internal.connection.ExchangeFinder: okhttp3.internal.connection.RealCall call>;
+
+        $r63 = (okhttp3.Call) $r61;
+
+        $r62 = (okhttp3.Connection) r3;
+
+        virtualinvoke $r64.<okhttp3.EventListener: void connectionReleased(okhttp3.Call,okhttp3.Connection)>($r63, $r62);
+
+     label14:
+        r0.<okhttp3.internal.connection.ExchangeFinder: int refusedStreamCount> = 0;
+
+        r0.<okhttp3.internal.connection.ExchangeFinder: int connectionShutdownCount> = 0;
+
+        r0.<okhttp3.internal.connection.ExchangeFinder: int otherFailureCount> = 0;
+
+        $r80 = r0.<okhttp3.internal.connection.ExchangeFinder: okhttp3.internal.connection.RealConnectionPool connectionPool>;
+
+        $r81 = r0.<okhttp3.internal.connection.ExchangeFinder: okhttp3.Address address>;
+
+        $r82 = r0.<okhttp3.internal.connection.ExchangeFinder: okhttp3.internal.connection.RealCall call>;
+
+        $z9 = virtualinvoke $r80.<okhttp3.internal.connection.RealConnectionPool: boolean callAcquirePooledConnection(okhttp3.Address,okhttp3.internal.connection.RealCall,java.util.List,boolean)>($r81, $r82, null, 0);
+
+        if $z9 == false goto label15;
+
+        $r52 = r0.<okhttp3.internal.connection.ExchangeFinder: okhttp3.internal.connection.RealCall call>;
+
+        $r53 = virtualinvoke $r52.<okhttp3.internal.connection.RealCall: okhttp3.internal.connection.RealConnection getConnection()>();
+
+        staticinvoke <kotlin.jvm.internal.Intrinsics: void checkNotNull(java.lang.Object)>($r53);
+
+        $r57 = r0.<okhttp3.internal.connection.ExchangeFinder: okhttp3.EventListener eventListener>;
+
+        $r54 = r0.<okhttp3.internal.connection.ExchangeFinder: okhttp3.internal.connection.RealCall call>;
+
+        $r56 = (okhttp3.Call) $r54;
+
+        $r55 = (okhttp3.Connection) $r53;
+
+        virtualinvoke $r57.<okhttp3.EventListener: void connectionAcquired(okhttp3.Call,okhttp3.Connection)>($r56, $r55);
+
+        return $r53;
+
+     label15:
+        $r4 = r0.<okhttp3.internal.connection.ExchangeFinder: okhttp3.Route nextRouteToTry>;
+
+        if $r4 == null goto label16;
+
+        r83 = (java.util.List) null;
+
+        $r51 = r0.<okhttp3.internal.connection.ExchangeFinder: okhttp3.Route nextRouteToTry>;
+
+        staticinvoke <kotlin.jvm.internal.Intrinsics: void checkNotNull(java.lang.Object)>($r51);
+
+        r84 = $r51;
+
+        r0.<okhttp3.internal.connection.ExchangeFinder: okhttp3.Route nextRouteToTry> = null;
+
+        goto label21;
+
+     label16:
+        $r5 = r0.<okhttp3.internal.connection.ExchangeFinder: okhttp3.internal.connection.RouteSelector$Selection routeSelection>;
+
+        if $r5 == null goto label17;
+
+        $r48 = r0.<okhttp3.internal.connection.ExchangeFinder: okhttp3.internal.connection.RouteSelector$Selection routeSelection>;
+
+        staticinvoke <kotlin.jvm.internal.Intrinsics: void checkNotNull(java.lang.Object)>($r48);
+
+        $z5 = virtualinvoke $r48.<okhttp3.internal.connection.RouteSelector$Selection: boolean hasNext()>();
+
+        if $z5 == false goto label17;
+
+        r83 = (java.util.List) null;
+
+        $r50 = r0.<okhttp3.internal.connection.ExchangeFinder: okhttp3.internal.connection.RouteSelector$Selection routeSelection>;
+
+        staticinvoke <kotlin.jvm.internal.Intrinsics: void checkNotNull(java.lang.Object)>($r50);
+
+        r84 = virtualinvoke $r50.<okhttp3.internal.connection.RouteSelector$Selection: okhttp3.Route next()>();
+
+        goto label21;
+
+     label17:
+        $r49 = r0.<okhttp3.internal.connection.ExchangeFinder: okhttp3.internal.connection.RouteSelector routeSelector>;
+
+        r85 = $r49;
+
+        if $r49 != null goto label18;
+
+        $r38 = new okhttp3.internal.connection.RouteSelector;
+
+        $r40 = r0.<okhttp3.internal.connection.ExchangeFinder: okhttp3.Address address>;
+
+        $r39 = r0.<okhttp3.internal.connection.ExchangeFinder: okhttp3.internal.connection.RealCall call>;
+
+        $r41 = virtualinvoke $r39.<okhttp3.internal.connection.RealCall: okhttp3.OkHttpClient getClient()>();
+
+        $r45 = virtualinvoke $r41.<okhttp3.OkHttpClient: okhttp3.internal.connection.RouteDatabase getRouteDatabase()>();
+
+        $r42 = r0.<okhttp3.internal.connection.ExchangeFinder: okhttp3.internal.connection.RealCall call>;
+
+        $r44 = (okhttp3.Call) $r42;
+
+        $r43 = r0.<okhttp3.internal.connection.ExchangeFinder: okhttp3.EventListener eventListener>;
+
+        specialinvoke $r38.<okhttp3.internal.connection.RouteSelector: void <init>(okhttp3.Address,okhttp3.internal.connection.RouteDatabase,okhttp3.Call,okhttp3.EventListener)>($r40, $r45, $r44, $r43);
+
+        r85 = $r38;
+
+        r0.<okhttp3.internal.connection.ExchangeFinder: okhttp3.internal.connection.RouteSelector routeSelector> = $r38;
+
+     label18:
+        $r46 = virtualinvoke r85.<okhttp3.internal.connection.RouteSelector: okhttp3.internal.connection.RouteSelector$Selection next()>();
+
+        r0.<okhttp3.internal.connection.ExchangeFinder: okhttp3.internal.connection.RouteSelector$Selection routeSelection> = $r46;
+
+        $r47 = virtualinvoke $r46.<okhttp3.internal.connection.RouteSelector$Selection: java.util.List getRoutes()>();
+
+        r83 = $r47;
+
+        $r6 = r0.<okhttp3.internal.connection.ExchangeFinder: okhttp3.internal.connection.RealCall call>;
+
+        $z1 = virtualinvoke $r6.<okhttp3.internal.connection.RealCall: boolean isCanceled()>();
+
+        if $z1 == false goto label19;
+
+        $r36 = new java.io.IOException;
+
+        specialinvoke $r36.<java.io.IOException: void <init>(java.lang.String)>("Canceled");
+
+        $r37 = (java.lang.Throwable) $r36;
+
+        throw $r37;
+
+     label19:
+        $r9 = r0.<okhttp3.internal.connection.ExchangeFinder: okhttp3.internal.connection.RealConnectionPool connectionPool>;
+
+        $r8 = r0.<okhttp3.internal.connection.ExchangeFinder: okhttp3.Address address>;
+
+        $r7 = r0.<okhttp3.internal.connection.ExchangeFinder: okhttp3.internal.connection.RealCall call>;
+
+        $z2 = virtualinvoke $r9.<okhttp3.internal.connection.RealConnectionPool: boolean callAcquirePooledConnection(okhttp3.Address,okhttp3.internal.connection.RealCall,java.util.List,boolean)>($r8, $r7, $r47, 0);
+
+        if $z2 == false goto label20;
+
+        $r30 = r0.<okhttp3.internal.connection.ExchangeFinder: okhttp3.internal.connection.RealCall call>;
+
+        $r31 = virtualinvoke $r30.<okhttp3.internal.connection.RealCall: okhttp3.internal.connection.RealConnection getConnection()>();
+
+        staticinvoke <kotlin.jvm.internal.Intrinsics: void checkNotNull(java.lang.Object)>($r31);
+
+        $r35 = r0.<okhttp3.internal.connection.ExchangeFinder: okhttp3.EventListener eventListener>;
+
+        $r32 = r0.<okhttp3.internal.connection.ExchangeFinder: okhttp3.internal.connection.RealCall call>;
+
+        $r34 = (okhttp3.Call) $r32;
+
+        $r33 = (okhttp3.Connection) $r31;
+
+        virtualinvoke $r35.<okhttp3.EventListener: void connectionAcquired(okhttp3.Call,okhttp3.Connection)>($r34, $r33);
+
+        return $r31;
+
+     label20:
+        r84 = virtualinvoke $r46.<okhttp3.internal.connection.RouteSelector$Selection: okhttp3.Route next()>();
+
+     label21:
+        $r86 = new okhttp3.internal.connection.RealConnection;
+
+        $r87 = r0.<okhttp3.internal.connection.ExchangeFinder: okhttp3.internal.connection.RealConnectionPool connectionPool>;
+
+        specialinvoke $r86.<okhttp3.internal.connection.RealConnection: void <init>(okhttp3.internal.connection.RealConnectionPool,okhttp3.Route)>($r87, r84);
+
+        $r88 = r0.<okhttp3.internal.connection.ExchangeFinder: okhttp3.internal.connection.RealCall call>;
+
+        virtualinvoke $r88.<okhttp3.internal.connection.RealCall: void setConnectionToCancel(okhttp3.internal.connection.RealConnection)>($r86);
+
+     label22:
+        $r89 = r0.<okhttp3.internal.connection.ExchangeFinder: okhttp3.internal.connection.RealCall call>;
+
+        $r90 = (okhttp3.Call) $r89;
+
+        $r91 = r0.<okhttp3.internal.connection.ExchangeFinder: okhttp3.EventListener eventListener>;
+
+        virtualinvoke $r86.<okhttp3.internal.connection.RealConnection: void connect(int,int,int,int,boolean,okhttp3.Call,okhttp3.EventListener)>(i0, i1, i2, i3, z3, $r90, $r91);
+
+     label23:
+        $r92 = r0.<okhttp3.internal.connection.ExchangeFinder: okhttp3.internal.connection.RealCall call>;
+
+        virtualinvoke $r92.<okhttp3.internal.connection.RealCall: void setConnectionToCancel(okhttp3.internal.connection.RealConnection)>(null);
+
+        goto label26;
+
+     label24:
+        $r74 := @caughtexception;
+
+     label25:
+        $r75 = r0.<okhttp3.internal.connection.ExchangeFinder: okhttp3.internal.connection.RealCall call>;
+
+        virtualinvoke $r75.<okhttp3.internal.connection.RealCall: void setConnectionToCancel(okhttp3.internal.connection.RealConnection)>(null);
+
+        throw $r74;
+
+     label26:
+        $r10 = r0.<okhttp3.internal.connection.ExchangeFinder: okhttp3.internal.connection.RealCall call>;
+
+        $r11 = virtualinvoke $r10.<okhttp3.internal.connection.RealCall: okhttp3.OkHttpClient getClient()>();
+
+        $r13 = virtualinvoke $r11.<okhttp3.OkHttpClient: okhttp3.internal.connection.RouteDatabase getRouteDatabase()>();
+
+        $r12 = virtualinvoke $r86.<okhttp3.internal.connection.RealConnection: okhttp3.Route route()>();
+
+        virtualinvoke $r13.<okhttp3.internal.connection.RouteDatabase: void connected(okhttp3.Route)>($r12);
+
+        $r16 = r0.<okhttp3.internal.connection.ExchangeFinder: okhttp3.internal.connection.RealConnectionPool connectionPool>;
+
+        $r15 = r0.<okhttp3.internal.connection.ExchangeFinder: okhttp3.Address address>;
+
+        $r14 = r0.<okhttp3.internal.connection.ExchangeFinder: okhttp3.internal.connection.RealCall call>;
+
+        $z4 = virtualinvoke $r16.<okhttp3.internal.connection.RealConnectionPool: boolean callAcquirePooledConnection(okhttp3.Address,okhttp3.internal.connection.RealCall,java.util.List,boolean)>($r15, $r14, r83, 1);
+
+        if $z4 == false goto label27;
+
+        $r23 = r0.<okhttp3.internal.connection.ExchangeFinder: okhttp3.internal.connection.RealCall call>;
+
+        $r24 = virtualinvoke $r23.<okhttp3.internal.connection.RealCall: okhttp3.internal.connection.RealConnection getConnection()>();
+
+        staticinvoke <kotlin.jvm.internal.Intrinsics: void checkNotNull(java.lang.Object)>($r24);
+
+        r0.<okhttp3.internal.connection.ExchangeFinder: okhttp3.Route nextRouteToTry> = r84;
+
+        $r25 = virtualinvoke $r86.<okhttp3.internal.connection.RealConnection: java.net.Socket socket()>();
+
+        staticinvoke <okhttp3.internal.Util: void closeQuietly(java.net.Socket)>($r25);
+
+        $r29 = r0.<okhttp3.internal.connection.ExchangeFinder: okhttp3.EventListener eventListener>;
+
+        $r26 = r0.<okhttp3.internal.connection.ExchangeFinder: okhttp3.internal.connection.RealCall call>;
+
+        $r28 = (okhttp3.Call) $r26;
+
+        $r27 = (okhttp3.Connection) $r24;
+
+        virtualinvoke $r29.<okhttp3.EventListener: void connectionAcquired(okhttp3.Call,okhttp3.Connection)>($r28, $r27);
+
+        return $r24;
+
+     label27:
+        entermonitor $r86;
+
+     label28:
+        $r17 = r0.<okhttp3.internal.connection.ExchangeFinder: okhttp3.internal.connection.RealConnectionPool connectionPool>;
+
+        virtualinvoke $r17.<okhttp3.internal.connection.RealConnectionPool: void put(okhttp3.internal.connection.RealConnection)>($r86);
+
+        $r18 = r0.<okhttp3.internal.connection.ExchangeFinder: okhttp3.internal.connection.RealCall call>;
+
+        virtualinvoke $r18.<okhttp3.internal.connection.RealCall: void acquireConnectionNoEvents(okhttp3.internal.connection.RealConnection)>($r86);
+
+        r93 = <kotlin.Unit: kotlin.Unit INSTANCE>;
+
+     label29:
+        exitmonitor $r86;
+
+        goto label32;
+
+     label30:
+        $r73 := @caughtexception;
+
+     label31:
+        exitmonitor $r86;
+
+        throw $r73;
+
+     label32:
+        $r22 = r0.<okhttp3.internal.connection.ExchangeFinder: okhttp3.EventListener eventListener>;
+
+        $r19 = r0.<okhttp3.internal.connection.ExchangeFinder: okhttp3.internal.connection.RealCall call>;
+
+        $r21 = (okhttp3.Call) $r19;
+
+        $r20 = (okhttp3.Connection) $r86;
+
+        virtualinvoke $r22.<okhttp3.EventListener: void connectionAcquired(okhttp3.Call,okhttp3.Connection)>($r21, $r20);
+
+        return $r86;
+
+        catch java.lang.Throwable from label02 to label05 with label06;
+        catch java.lang.Throwable from label06 to label07 with label06;
+        catch java.lang.Throwable from label22 to label23 with label24;
+        catch java.lang.Throwable from label24 to label25 with label24;
+        catch java.lang.Throwable from label28 to label29 with label30;
+        catch java.lang.Throwable from label30 to label31 with label30;
+    }
+
+    public final void trackFailure(java.io.IOException)
+    {
+        java.io.IOException r0;
+        okhttp3.internal.http2.StreamResetException $r2;
+        okhttp3.internal.http2.ErrorCode $r3, $r4;
+        okhttp3.internal.connection.ExchangeFinder r1;
+        int $i0, $i1, $i2, $i3, $i4, $i5;
+        boolean $z0, $z1;
+
+        r1 := @this: okhttp3.internal.connection.ExchangeFinder;
+
+        r0 := @parameter0: java.io.IOException;
+
+        staticinvoke <kotlin.jvm.internal.Intrinsics: void checkNotNullParameter(java.lang.Object,java.lang.String)>(r0, "e");
+
+        r1.<okhttp3.internal.connection.ExchangeFinder: okhttp3.Route nextRouteToTry> = null;
+
+        $z0 = r0 instanceof okhttp3.internal.http2.StreamResetException;
+
+        if $z0 == false goto label1;
+
+        $r2 = (okhttp3.internal.http2.StreamResetException) r0;
+
+        $r4 = $r2.<okhttp3.internal.http2.StreamResetException: okhttp3.internal.http2.ErrorCode errorCode>;
+
+        $r3 = <okhttp3.internal.http2.ErrorCode: okhttp3.internal.http2.ErrorCode REFUSED_STREAM>;
+
+        if $r4 != $r3 goto label1;
+
+        $i4 = r1.<okhttp3.internal.connection.ExchangeFinder: int refusedStreamCount>;
+
+        $i5 = $i4 + 1;
+
+        r1.<okhttp3.internal.connection.ExchangeFinder: int refusedStreamCount> = $i5;
+
+        goto label3;
+
+     label1:
+        $z1 = r0 instanceof okhttp3.internal.http2.ConnectionShutdownException;
+
+        if $z1 == false goto label2;
+
+        $i2 = r1.<okhttp3.internal.connection.ExchangeFinder: int connectionShutdownCount>;
+
+        $i3 = $i2 + 1;
+
+        r1.<okhttp3.internal.connection.ExchangeFinder: int connectionShutdownCount> = $i3;
+
+        goto label3;
+
+     label2:
+        $i0 = r1.<okhttp3.internal.connection.ExchangeFinder: int otherFailureCount>;
+
+        $i1 = $i0 + 1;
+
+        r1.<okhttp3.internal.connection.ExchangeFinder: int otherFailureCount> = $i1;
+
+     label3:
+        return;
+    }
+
+    public final boolean retryAfterFailure()
+    {
+        okhttp3.internal.connection.RouteSelector $r3;
+        okhttp3.Route r1, $r4;
+        okhttp3.internal.connection.ExchangeFinder r0;
+        int $i0, $i1, $i2;
+        okhttp3.internal.connection.RouteSelector$Selection $r2;
+        boolean $z0, $z1;
+
+        r0 := @this: okhttp3.internal.connection.ExchangeFinder;
+
+        $i0 = r0.<okhttp3.internal.connection.ExchangeFinder: int refusedStreamCount>;
+
+        if $i0 != 0 goto label1;
+
+        $i1 = r0.<okhttp3.internal.connection.ExchangeFinder: int connectionShutdownCount>;
+
+        if $i1 != 0 goto label1;
+
+        $i2 = r0.<okhttp3.internal.connection.ExchangeFinder: int otherFailureCount>;
+
+        if $i2 != 0 goto label1;
+
+        return 0;
+
+     label1:
+        $r4 = r0.<okhttp3.internal.connection.ExchangeFinder: okhttp3.Route nextRouteToTry>;
+
+        if $r4 == null goto label2;
+
+        return 1;
+
+     label2:
+        r1 = specialinvoke r0.<okhttp3.internal.connection.ExchangeFinder: okhttp3.Route retryRoute()>();
+
+        if r1 == null goto label3;
+
+        r0.<okhttp3.internal.connection.ExchangeFinder: okhttp3.Route nextRouteToTry> = r1;
+
+        return 1;
+
+     label3:
+        $r2 = r0.<okhttp3.internal.connection.ExchangeFinder: okhttp3.internal.connection.RouteSelector$Selection routeSelection>;
+
+        if $r2 == null goto label4;
+
+        $z1 = virtualinvoke $r2.<okhttp3.internal.connection.RouteSelector$Selection: boolean hasNext()>();
+
+        if $z1 != 1 goto label6;
+
+        goto label5;
+
+     label4:
+        goto label6;
+
+     label5:
+        return 1;
+
+     label6:
+        $r3 = r0.<okhttp3.internal.connection.ExchangeFinder: okhttp3.internal.connection.RouteSelector routeSelector>;
+
+        if $r3 == null goto label7;
+
+        goto label8;
+
+     label7:
+        return 1;
+
+     label8:
+        $z0 = virtualinvoke $r3.<okhttp3.internal.connection.RouteSelector: boolean hasNext()>();
+
+        return $z0;
+    }
+
+    private final okhttp3.Route retryRoute()
+    {
+        java.lang.Throwable $r9;
+        okhttp3.internal.connection.RealCall $r1;
+        okhttp3.Address $r4, $r5;
+        okhttp3.Route $r3, r8;
+        okhttp3.internal.connection.ExchangeFinder r0;
+        int $i0, $i1, $i2, $i3;
+        okhttp3.HttpUrl $r6, $r7;
+        okhttp3.internal.connection.RealConnection $r2;
+        boolean $z0;
+
+        r0 := @this: okhttp3.internal.connection.ExchangeFinder;
+
+        $i0 = r0.<okhttp3.internal.connection.ExchangeFinder: int refusedStreamCount>;
+
+        if $i0 > 1 goto label01;
+
+        $i1 = r0.<okhttp3.internal.connection.ExchangeFinder: int connectionShutdownCount>;
+
+        if $i1 > 1 goto label01;
+
+        $i2 = r0.<okhttp3.internal.connection.ExchangeFinder: int otherFailureCount>;
+
+        if $i2 <= 0 goto label02;
+
+     label01:
+        return null;
+
+     label02:
+        $r1 = r0.<okhttp3.internal.connection.ExchangeFinder: okhttp3.internal.connection.RealCall call>;
+
+        $r2 = virtualinvoke $r1.<okhttp3.internal.connection.RealCall: okhttp3.internal.connection.RealConnection getConnection()>();
+
+        if $r2 == null goto label03;
+
+        goto label04;
+
+     label03:
+        return null;
+
+     label04:
+        entermonitor $r2;
+
+     label05:
+        $i3 = virtualinvoke $r2.<okhttp3.internal.connection.RealConnection: int getRouteFailureCount$okhttp()>();
+
+        if $i3 == false goto label07;
+
+     label06:
+        exitmonitor $r2;
+
+        return null;
+
+     label07:
+        $r3 = virtualinvoke $r2.<okhttp3.internal.connection.RealConnection: okhttp3.Route route()>();
+
+        $r4 = virtualinvoke $r3.<okhttp3.Route: okhttp3.Address address()>();
+
+        $r7 = virtualinvoke $r4.<okhttp3.Address: okhttp3.HttpUrl url()>();
+
+        $r5 = r0.<okhttp3.internal.connection.ExchangeFinder: okhttp3.Address address>;
+
+        $r6 = virtualinvoke $r5.<okhttp3.Address: okhttp3.HttpUrl url()>();
+
+        $z0 = staticinvoke <okhttp3.internal.Util: boolean canReuseConnectionFor(okhttp3.HttpUrl,okhttp3.HttpUrl)>($r7, $r6);
+
+        if $z0 != 0 goto label09;
+
+     label08:
+        exitmonitor $r2;
+
+        return null;
+
+     label09:
+        r8 = virtualinvoke $r2.<okhttp3.internal.connection.RealConnection: okhttp3.Route route()>();
+
+     label10:
+        exitmonitor $r2;
+
+        return r8;
+
+     label11:
+        $r9 := @caughtexception;
+
+     label12:
+        exitmonitor $r2;
+
+        throw $r9;
+
+        catch java.lang.Throwable from label05 to label06 with label11;
+        catch java.lang.Throwable from label07 to label08 with label11;
+        catch java.lang.Throwable from label09 to label10 with label11;
+        catch java.lang.Throwable from label11 to label12 with label11;
+    }
+
+    public final boolean sameHostAndPort(okhttp3.HttpUrl)
+    {
+        okhttp3.Address $r2;
+        okhttp3.internal.connection.ExchangeFinder r1;
+        int $i0, $i1;
+        java.lang.String $r4, $r5;
+        okhttp3.HttpUrl r0, r3;
+        boolean $z0, $z1;
+
+        r1 := @this: okhttp3.internal.connection.ExchangeFinder;
+
+        r0 := @parameter0: okhttp3.HttpUrl;
+
+        staticinvoke <kotlin.jvm.internal.Intrinsics: void checkNotNullParameter(java.lang.Object,java.lang.String)>(r0, "url");
+
+        $r2 = r1.<okhttp3.internal.connection.ExchangeFinder: okhttp3.Address address>;
+
+        r3 = virtualinvoke $r2.<okhttp3.Address: okhttp3.HttpUrl url()>();
+
+        $i1 = virtualinvoke r0.<okhttp3.HttpUrl: int port()>();
+
+        $i0 = virtualinvoke r3.<okhttp3.HttpUrl: int port()>();
+
+        if $i1 != $i0 goto label1;
+
+        $r5 = virtualinvoke r0.<okhttp3.HttpUrl: java.lang.String host()>();
+
+        $r4 = virtualinvoke r3.<okhttp3.HttpUrl: java.lang.String host()>();
+
+        $z0 = staticinvoke <kotlin.jvm.internal.Intrinsics: boolean areEqual(java.lang.Object,java.lang.Object)>($r5, $r4);
+
+        if $z0 == false goto label1;
+
+        $z1 = 1;
+
+        goto label2;
+
+     label1:
+        $z1 = 0;
+
+     label2:
+        return $z1;
+    }
+
+    public final okhttp3.Address getAddress$okhttp()
+    {
+        okhttp3.internal.connection.ExchangeFinder r0;
+        okhttp3.Address $r1;
+
+        r0 := @this: okhttp3.internal.connection.ExchangeFinder;
+
+        $r1 = r0.<okhttp3.internal.connection.ExchangeFinder: okhttp3.Address address>;
+
+        return $r1;
+    }
+
+    public void <init>(okhttp3.internal.connection.RealConnectionPool, okhttp3.Address, okhttp3.internal.connection.RealCall, okhttp3.EventListener)
+    {
+        okhttp3.internal.connection.RealConnectionPool r0;
+        okhttp3.EventListener r3;
+        okhttp3.internal.connection.ExchangeFinder r4;
+        okhttp3.Address r1;
+        okhttp3.internal.connection.RealCall r2;
+
+        r4 := @this: okhttp3.internal.connection.ExchangeFinder;
+
+        r0 := @parameter0: okhttp3.internal.connection.RealConnectionPool;
+
+        r1 := @parameter1: okhttp3.Address;
+
+        r2 := @parameter2: okhttp3.internal.connection.RealCall;
+
+        r3 := @parameter3: okhttp3.EventListener;
+
+        staticinvoke <kotlin.jvm.internal.Intrinsics: void checkNotNullParameter(java.lang.Object,java.lang.String)>(r0, "connectionPool");
+
+        staticinvoke <kotlin.jvm.internal.Intrinsics: void checkNotNullParameter(java.lang.Object,java.lang.String)>(r1, "address");
+
+        staticinvoke <kotlin.jvm.internal.Intrinsics: void checkNotNullParameter(java.lang.Object,java.lang.String)>(r2, "call");
+
+        staticinvoke <kotlin.jvm.internal.Intrinsics: void checkNotNullParameter(java.lang.Object,java.lang.String)>(r3, "eventListener");
+
+        specialinvoke r4.<java.lang.Object: void <init>()>();
+
+        r4.<okhttp3.internal.connection.ExchangeFinder: okhttp3.internal.connection.RealConnectionPool connectionPool> = r0;
+
+        r4.<okhttp3.internal.connection.ExchangeFinder: okhttp3.Address address> = r1;
+
+        r4.<okhttp3.internal.connection.ExchangeFinder: okhttp3.internal.connection.RealCall call> = r2;
+
+        r4.<okhttp3.internal.connection.ExchangeFinder: okhttp3.EventListener eventListener> = r3;
+
+        return;
+    }
+}

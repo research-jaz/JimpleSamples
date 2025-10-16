@@ -1,0 +1,260 @@
+class org.h2.engine.OnExitDatabaseCloser extends java.lang.Thread
+{
+    private static final java.util.WeakHashMap DATABASES;
+    private static final java.lang.Thread INSTANCE;
+    private static boolean registered;
+    private static boolean terminated;
+
+    static synchronized void register(org.h2.engine.Database)
+    {
+        java.lang.IllegalStateException $r5;
+        java.lang.Runtime $r3;
+        org.h2.engine.Database r0;
+        java.lang.Thread $r2;
+        java.lang.SecurityException $r4;
+        java.util.WeakHashMap $r1;
+        boolean $z0, $z1;
+
+        r0 := @parameter0: org.h2.engine.Database;
+
+        $z0 = <org.h2.engine.OnExitDatabaseCloser: boolean terminated>;
+
+        if $z0 == false goto label1;
+
+        return;
+
+     label1:
+        $r1 = <org.h2.engine.OnExitDatabaseCloser: java.util.WeakHashMap DATABASES>;
+
+        virtualinvoke $r1.<java.util.WeakHashMap: java.lang.Object put(java.lang.Object,java.lang.Object)>(r0, null);
+
+        $z1 = <org.h2.engine.OnExitDatabaseCloser: boolean registered>;
+
+        if $z1 != 0 goto label6;
+
+        <org.h2.engine.OnExitDatabaseCloser: boolean registered> = 1;
+
+     label2:
+        $r3 = staticinvoke <java.lang.Runtime: java.lang.Runtime getRuntime()>();
+
+        $r2 = <org.h2.engine.OnExitDatabaseCloser: java.lang.Thread INSTANCE>;
+
+        virtualinvoke $r3.<java.lang.Runtime: void addShutdownHook(java.lang.Thread)>($r2);
+
+     label3:
+        goto label6;
+
+     label4:
+        $r5 := @caughtexception;
+
+        goto label6;
+
+     label5:
+        $r4 := @caughtexception;
+
+     label6:
+        return;
+
+        catch java.lang.IllegalStateException from label2 to label3 with label4;
+        catch java.lang.SecurityException from label2 to label3 with label5;
+    }
+
+    static synchronized void unregister(org.h2.engine.Database)
+    {
+        java.lang.IllegalStateException $r6;
+        java.lang.Runtime $r4;
+        org.h2.engine.Database r0;
+        java.lang.Thread $r3;
+        java.lang.SecurityException $r5;
+        java.util.WeakHashMap $r1, $r2;
+        boolean $z0, $z1, $z2;
+
+        r0 := @parameter0: org.h2.engine.Database;
+
+        $z0 = <org.h2.engine.OnExitDatabaseCloser: boolean terminated>;
+
+        if $z0 == false goto label1;
+
+        return;
+
+     label1:
+        $r1 = <org.h2.engine.OnExitDatabaseCloser: java.util.WeakHashMap DATABASES>;
+
+        virtualinvoke $r1.<java.util.WeakHashMap: java.lang.Object remove(java.lang.Object)>(r0);
+
+        $r2 = <org.h2.engine.OnExitDatabaseCloser: java.util.WeakHashMap DATABASES>;
+
+        $z1 = virtualinvoke $r2.<java.util.WeakHashMap: boolean isEmpty()>();
+
+        if $z1 == false goto label7;
+
+        $z2 = <org.h2.engine.OnExitDatabaseCloser: boolean registered>;
+
+        if $z2 == false goto label7;
+
+     label2:
+        $r4 = staticinvoke <java.lang.Runtime: java.lang.Runtime getRuntime()>();
+
+        $r3 = <org.h2.engine.OnExitDatabaseCloser: java.lang.Thread INSTANCE>;
+
+        virtualinvoke $r4.<java.lang.Runtime: boolean removeShutdownHook(java.lang.Thread)>($r3);
+
+     label3:
+        goto label6;
+
+     label4:
+        $r6 := @caughtexception;
+
+        goto label6;
+
+     label5:
+        $r5 := @caughtexception;
+
+     label6:
+        <org.h2.engine.OnExitDatabaseCloser: boolean registered> = 0;
+
+     label7:
+        return;
+
+        catch java.lang.IllegalStateException from label2 to label3 with label4;
+        catch java.lang.SecurityException from label2 to label3 with label5;
+    }
+
+    private static void onShutdown()
+    {
+        java.lang.Throwable $r4, $r7;
+        org.h2.message.Trace $r6;
+        java.util.Iterator r9;
+        java.util.Set $r1;
+        java.lang.RuntimeException $r5, r8;
+        org.h2.engine.Database r3;
+        java.lang.Object $r2;
+        java.util.WeakHashMap $r0;
+        boolean $z0;
+
+        entermonitor class "Lorg/h2/engine/OnExitDatabaseCloser;";
+
+     label01:
+        <org.h2.engine.OnExitDatabaseCloser: boolean terminated> = 1;
+
+        exitmonitor class "Lorg/h2/engine/OnExitDatabaseCloser;";
+
+     label02:
+        goto label05;
+
+     label03:
+        $r7 := @caughtexception;
+
+        exitmonitor class "Lorg/h2/engine/OnExitDatabaseCloser;";
+
+     label04:
+        throw $r7;
+
+     label05:
+        r8 = null;
+
+        $r0 = <org.h2.engine.OnExitDatabaseCloser: java.util.WeakHashMap DATABASES>;
+
+        $r1 = virtualinvoke $r0.<java.util.WeakHashMap: java.util.Set keySet()>();
+
+        r9 = interfaceinvoke $r1.<java.util.Set: java.util.Iterator iterator()>();
+
+     label06:
+        $z0 = interfaceinvoke r9.<java.util.Iterator: boolean hasNext()>();
+
+        if $z0 == false goto label15;
+
+        $r2 = interfaceinvoke r9.<java.util.Iterator: java.lang.Object next()>();
+
+        r3 = (org.h2.engine.Database) $r2;
+
+     label07:
+        virtualinvoke r3.<org.h2.engine.Database: void close(boolean)>(1);
+
+     label08:
+        goto label14;
+
+     label09:
+        $r5 := @caughtexception;
+
+     label10:
+        $r6 = virtualinvoke r3.<org.h2.engine.Database: org.h2.message.Trace getTrace(int)>(2);
+
+        virtualinvoke $r6.<org.h2.message.Trace: void error(java.lang.Throwable,java.lang.String)>($r5, "could not close the database");
+
+     label11:
+        goto label14;
+
+     label12:
+        $r4 := @caughtexception;
+
+        virtualinvoke $r5.<java.lang.RuntimeException: void addSuppressed(java.lang.Throwable)>($r4);
+
+        if r8 != null goto label13;
+
+        r8 = $r5;
+
+        goto label14;
+
+     label13:
+        virtualinvoke r8.<java.lang.RuntimeException: void addSuppressed(java.lang.Throwable)>($r5);
+
+     label14:
+        goto label06;
+
+     label15:
+        if r8 == null goto label16;
+
+        throw r8;
+
+     label16:
+        return;
+
+        catch java.lang.Throwable from label01 to label02 with label03;
+        catch java.lang.Throwable from label03 to label04 with label03;
+        catch java.lang.RuntimeException from label07 to label08 with label09;
+        catch java.lang.Throwable from label10 to label11 with label12;
+    }
+
+    private void <init>()
+    {
+        org.h2.engine.OnExitDatabaseCloser r0;
+
+        r0 := @this: org.h2.engine.OnExitDatabaseCloser;
+
+        specialinvoke r0.<java.lang.Thread: void <init>()>();
+
+        return;
+    }
+
+    public void run()
+    {
+        org.h2.engine.OnExitDatabaseCloser r0;
+
+        r0 := @this: org.h2.engine.OnExitDatabaseCloser;
+
+        staticinvoke <org.h2.engine.OnExitDatabaseCloser: void onShutdown()>();
+
+        return;
+    }
+
+    static void <clinit>()
+    {
+        org.h2.engine.OnExitDatabaseCloser $r1;
+        java.util.WeakHashMap $r0;
+
+        $r0 = new java.util.WeakHashMap;
+
+        specialinvoke $r0.<java.util.WeakHashMap: void <init>()>();
+
+        <org.h2.engine.OnExitDatabaseCloser: java.util.WeakHashMap DATABASES> = $r0;
+
+        $r1 = new org.h2.engine.OnExitDatabaseCloser;
+
+        specialinvoke $r1.<org.h2.engine.OnExitDatabaseCloser: void <init>()>();
+
+        <org.h2.engine.OnExitDatabaseCloser: java.lang.Thread INSTANCE> = $r1;
+
+        return;
+    }
+}

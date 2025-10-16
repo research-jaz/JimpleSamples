@@ -1,0 +1,935 @@
+class org.ehcache.shadow.org.terracotta.utilities.io.FilesSupport extends java.lang.Object
+{
+    private static final org.slf4j.Logger LOGGER;
+    private static final boolean IS_WINDOWS;
+    private static final java.util.regex.Pattern SUBST_PAIR;
+
+    void <init>()
+    {
+        org.ehcache.shadow.org.terracotta.utilities.io.FilesSupport r0;
+
+        r0 := @this: org.ehcache.shadow.org.terracotta.utilities.io.FilesSupport;
+
+        specialinvoke r0.<java.lang.Object: void <init>()>();
+
+        return;
+    }
+
+    static java.util.Set getRetryReasons()
+    {
+        org.slf4j.Logger $r3;
+        java.util.Iterator r2;
+        java.util.Set $r1, $r4;
+        java.lang.Object $r5;
+        java.lang.String r6;
+        java.util.LinkedHashSet $r0;
+        boolean $z0;
+
+        $r0 = new java.util.LinkedHashSet;
+
+        specialinvoke $r0.<java.util.LinkedHashSet: void <init>()>();
+
+        $r1 = staticinvoke <org.ehcache.shadow.org.terracotta.utilities.io.FilesSupport: java.util.Set calculateReasons()>();
+
+        r2 = interfaceinvoke $r1.<java.util.Set: java.util.Iterator iterator()>();
+
+     label1:
+        $z0 = interfaceinvoke r2.<java.util.Iterator: boolean hasNext()>();
+
+        if $z0 == false goto label3;
+
+        $r5 = interfaceinvoke r2.<java.util.Iterator: java.lang.Object next()>();
+
+        r6 = (java.lang.String) $r5;
+
+        if r6 == null goto label2;
+
+        interfaceinvoke $r0.<java.util.Set: boolean add(java.lang.Object)>(r6);
+
+     label2:
+        goto label1;
+
+     label3:
+        $r3 = <org.ehcache.shadow.org.terracotta.utilities.io.FilesSupport: org.slf4j.Logger LOGGER>;
+
+        interfaceinvoke $r3.<org.slf4j.Logger: void trace(java.lang.String,java.lang.Object)>("Retry reason = {}", $r0);
+
+        $r4 = staticinvoke <java.util.Collections: java.util.Set unmodifiableSet(java.util.Set)>($r0);
+
+        return $r4;
+    }
+
+    static java.util.List pathType(java.nio.file.attribute.BasicFileAttributes)
+    {
+        java.nio.file.attribute.BasicFileAttributes r1;
+        java.util.ArrayList $r0;
+        boolean $z0, $z1, $z2, $z3;
+
+        r1 := @parameter0: java.nio.file.attribute.BasicFileAttributes;
+
+        $r0 = new java.util.ArrayList;
+
+        specialinvoke $r0.<java.util.ArrayList: void <init>()>();
+
+        $z0 = interfaceinvoke r1.<java.nio.file.attribute.BasicFileAttributes: boolean isDirectory()>();
+
+        if $z0 == false goto label1;
+
+        interfaceinvoke $r0.<java.util.List: boolean add(java.lang.Object)>("dir");
+
+     label1:
+        $z1 = interfaceinvoke r1.<java.nio.file.attribute.BasicFileAttributes: boolean isRegularFile()>();
+
+        if $z1 == false goto label2;
+
+        interfaceinvoke $r0.<java.util.List: boolean add(java.lang.Object)>("file");
+
+     label2:
+        $z2 = interfaceinvoke r1.<java.nio.file.attribute.BasicFileAttributes: boolean isSymbolicLink()>();
+
+        if $z2 == false goto label3;
+
+        interfaceinvoke $r0.<java.util.List: boolean add(java.lang.Object)>("link");
+
+     label3:
+        $z3 = interfaceinvoke r1.<java.nio.file.attribute.BasicFileAttributes: boolean isOther()>();
+
+        if $z3 == false goto label4;
+
+        interfaceinvoke $r0.<java.util.List: boolean add(java.lang.Object)>("other");
+
+     label4:
+        return $r0;
+    }
+
+    static java.util.Map getSubsts()
+    {
+        java.lang.Object[] $r23;
+        java.lang.String[] $r1, $r10, $r14;
+        java.util.LinkedHashMap $r0;
+        java.util.regex.Matcher r9;
+        java.nio.charset.Charset $r2, $r24;
+        java.nio.file.InvalidPathException $r22;
+        java.util.Map $r5, $r18, $r21;
+        java.lang.String r7, $r11, r13;
+        java.nio.file.Path r12, r15;
+        boolean $z0, $z1, $z2, $z3;
+        org.ehcache.shadow.org.terracotta.utilities.exec.Shell$Result $r3;
+        org.slf4j.Logger $r17, $r20, $r25;
+        java.util.Iterator r4;
+        java.nio.file.LinkOption[] $r16;
+        java.lang.Exception $r19;
+        java.lang.Object $r6;
+        java.util.regex.Pattern $r8;
+
+        $z0 = <org.ehcache.shadow.org.terracotta.utilities.io.FilesSupport: boolean IS_WINDOWS>;
+
+        if $z0 != 0 goto label01;
+
+        $r18 = staticinvoke <java.util.Collections: java.util.Map emptyMap()>();
+
+        return $r18;
+
+     label01:
+        $r0 = new java.util.LinkedHashMap;
+
+        specialinvoke $r0.<java.util.LinkedHashMap: void <init>()>();
+
+        $r2 = <org.ehcache.shadow.org.terracotta.utilities.exec.Shell$Encoding: java.nio.charset.Charset CHARSET>;
+
+        $r1 = newarray (java.lang.String)[1];
+
+        $r1[0] = "subst";
+
+        $r3 = staticinvoke <org.ehcache.shadow.org.terracotta.utilities.exec.Shell: org.ehcache.shadow.org.terracotta.utilities.exec.Shell$Result execute(java.nio.charset.Charset,java.lang.String[])>($r2, $r1);
+
+        r4 = virtualinvoke $r3.<org.ehcache.shadow.org.terracotta.utilities.exec.Shell$Result: java.util.Iterator iterator()>();
+
+     label02:
+        $z3 = interfaceinvoke r4.<java.util.Iterator: boolean hasNext()>();
+
+        if $z3 == false goto label09;
+
+        $r6 = interfaceinvoke r4.<java.util.Iterator: java.lang.Object next()>();
+
+        r7 = (java.lang.String) $r6;
+
+        $r8 = <org.ehcache.shadow.org.terracotta.utilities.io.FilesSupport: java.util.regex.Pattern SUBST_PAIR>;
+
+        r9 = virtualinvoke $r8.<java.util.regex.Pattern: java.util.regex.Matcher matcher(java.lang.CharSequence)>(r7);
+
+        $z1 = virtualinvoke r9.<java.util.regex.Matcher: boolean matches()>();
+
+        if $z1 == false goto label08;
+
+        $r11 = virtualinvoke r9.<java.util.regex.Matcher: java.lang.String group(int)>(1);
+
+        $r10 = newarray (java.lang.String)[0];
+
+        r12 = staticinvoke <java.nio.file.Paths: java.nio.file.Path get(java.lang.String,java.lang.String[])>($r11, $r10);
+
+        r13 = virtualinvoke r9.<java.util.regex.Matcher: java.lang.String group(int)>(2);
+
+     label03:
+        $r14 = newarray (java.lang.String)[0];
+
+        r15 = staticinvoke <java.nio.file.Paths: java.nio.file.Path get(java.lang.String,java.lang.String[])>(r13, $r14);
+
+     label04:
+        goto label06;
+
+     label05:
+        $r22 := @caughtexception;
+
+        $r25 = <org.ehcache.shadow.org.terracotta.utilities.io.FilesSupport: org.slf4j.Logger LOGGER>;
+
+        $r23 = newarray (java.lang.Object)[4];
+
+        $r23[0] = r12;
+
+        $r23[1] = r13;
+
+        $r24 = <org.ehcache.shadow.org.terracotta.utilities.exec.Shell$Encoding: java.nio.charset.Charset CHARSET>;
+
+        $r23[2] = $r24;
+
+        $r23[3] = $r22;
+
+        interfaceinvoke $r25.<org.slf4j.Logger: void warn(java.lang.String,java.lang.Object[])>("Cannot determine mapping for drive {}: \"{}\" contains character not mapped in charset {}", $r23);
+
+        goto label02;
+
+     label06:
+        $r16 = newarray (java.nio.file.LinkOption)[0];
+
+        $z2 = staticinvoke <java.nio.file.Files: boolean exists(java.nio.file.Path,java.nio.file.LinkOption[])>(r15, $r16);
+
+        if $z2 != 0 goto label07;
+
+        $r17 = <org.ehcache.shadow.org.terracotta.utilities.io.FilesSupport: org.slf4j.Logger LOGGER>;
+
+        interfaceinvoke $r17.<org.slf4j.Logger: void warn(java.lang.String,java.lang.Object,java.lang.Object)>("Cannot determine mapping for drive {}: \"{}\" does not exist", r12, r13);
+
+        goto label02;
+
+     label07:
+        interfaceinvoke $r0.<java.util.Map: java.lang.Object put(java.lang.Object,java.lang.Object)>(r12, r15);
+
+     label08:
+        goto label02;
+
+     label09:
+        $r5 = staticinvoke <java.util.Collections: java.util.Map unmodifiableMap(java.util.Map)>($r0);
+
+     label10:
+        return $r5;
+
+     label11:
+        $r19 := @caughtexception;
+
+        $r20 = <org.ehcache.shadow.org.terracotta.utilities.io.FilesSupport: org.slf4j.Logger LOGGER>;
+
+        interfaceinvoke $r20.<org.slf4j.Logger: void info(java.lang.String,java.lang.Throwable)>("Failed to determine drive substitutions", $r19);
+
+        $r21 = staticinvoke <java.util.Collections: java.util.Map emptyMap()>();
+
+        return $r21;
+
+        catch java.nio.file.InvalidPathException from label03 to label04 with label05;
+        catch java.lang.Exception from label01 to label10 with label11;
+    }
+
+    private static java.util.Set calculateReasons()
+    {
+        org.slf4j.Logger $r4;
+        java.nio.file.attribute.FileAttribute[] $r0;
+        java.util.Set $r2, $r5;
+        java.io.IOException $r3;
+        java.nio.file.Path $r1;
+
+     label1:
+        $r0 = newarray (java.nio.file.attribute.FileAttribute)[0];
+
+        $r1 = staticinvoke <java.nio.file.Files: java.nio.file.Path createTempDirectory(java.lang.String,java.nio.file.attribute.FileAttribute[])>("top", $r0);
+
+        $r2 = staticinvoke <org.ehcache.shadow.org.terracotta.utilities.io.FilesSupport: java.util.Set calculateReasons(java.nio.file.Path)>($r1);
+
+     label2:
+        return $r2;
+
+     label3:
+        $r3 := @caughtexception;
+
+        $r4 = <org.ehcache.shadow.org.terracotta.utilities.io.FilesSupport: org.slf4j.Logger LOGGER>;
+
+        interfaceinvoke $r4.<org.slf4j.Logger: void trace(java.lang.String,java.lang.Throwable)>("Unexpected I/O error constructing failure reasons", $r3);
+
+        $r5 = staticinvoke <java.util.Collections: java.util.Set emptySet()>();
+
+        return $r5;
+
+        catch java.io.IOException from label1 to label2 with label3;
+    }
+
+    static java.util.Set calculateReasons(java.nio.file.Path) throws java.io.IOException
+    {
+        java.nio.file.attribute.FileAttribute[] $r1, $r3, $r8;
+        java.nio.file.Path r0, $r2, $r4, $r9, $r17, r84, r85, r86, $r90, $r93, $r94, $r95, $r98, $r103, $r106, $r107, $r108, $r111;
+        java.util.Set $r7, $r12;
+        java.lang.Exception $r36, $r48, $r60, $r72;
+        java.lang.Throwable $r20, $r32, $r33, $r34, $r44, $r45, $r46, $r56, $r57, $r58, $r68, $r69, $r70, $r80, $r81, $r82, r87, r89, r97, r102, r110;
+        java.nio.file.StandardCopyOption $r16, $r92, $r100, $r105, $r113;
+        java.nio.file.OpenOption[] $r5, $r10;
+        java.lang.String $r27, $r30, $r31, $r39, $r42, $r43, $r51, $r54, $r55, $r63, $r66, $r67, $r75, $r78, $r79;
+        java.util.LinkedHashSet $r13;
+        java.io.IOException $r18, $r22, $r24;
+        org.ehcache.shadow.org.terracotta.utilities.io.FilesSupport$1 $r21, $r115;
+        java.nio.file.FileSystemException $r26, $r38, $r50, $r62, $r74;
+        org.ehcache.shadow.org.terracotta.utilities.io.FilesSupport$PathHolder $r14, $r88, $r96, $r101, $r109;
+        java.nio.file.CopyOption[] $r15, $r91, $r99, $r104, $r112;
+        java.nio.charset.Charset $r6, $r11;
+        org.slf4j.Logger $r19, $r23, $r25, $r28, $r37, $r40, $r49, $r52, $r61, $r64, $r73, $r76, $r114;
+        java.lang.Class $r29, $r41, $r53, $r65, $r77;
+
+        r0 := @parameter0: java.nio.file.Path;
+
+     label01:
+        $r2 = interfaceinvoke r0.<java.nio.file.Path: java.nio.file.Path resolve(java.lang.String)>("dir");
+
+        $r1 = newarray (java.nio.file.attribute.FileAttribute)[0];
+
+        r84 = staticinvoke <java.nio.file.Files: java.nio.file.Path createDirectory(java.nio.file.Path,java.nio.file.attribute.FileAttribute[])>($r2, $r1);
+
+        $r4 = interfaceinvoke r84.<java.nio.file.Path: java.nio.file.Path resolve(java.lang.String)>("file1");
+
+        $r3 = newarray (java.nio.file.attribute.FileAttribute)[0];
+
+        r85 = staticinvoke <java.nio.file.Files: java.nio.file.Path createFile(java.nio.file.Path,java.nio.file.attribute.FileAttribute[])>($r4, $r3);
+
+        $r7 = staticinvoke <java.util.Collections: java.util.Set singleton(java.lang.Object)>("file1");
+
+        $r6 = <java.nio.charset.StandardCharsets: java.nio.charset.Charset UTF_8>;
+
+        $r5 = newarray (java.nio.file.OpenOption)[0];
+
+        staticinvoke <java.nio.file.Files: java.nio.file.Path write(java.nio.file.Path,java.lang.Iterable,java.nio.charset.Charset,java.nio.file.OpenOption[])>(r85, $r7, $r6, $r5);
+
+        $r9 = interfaceinvoke r84.<java.nio.file.Path: java.nio.file.Path resolve(java.lang.String)>("file2");
+
+        $r8 = newarray (java.nio.file.attribute.FileAttribute)[0];
+
+        r86 = staticinvoke <java.nio.file.Files: java.nio.file.Path createFile(java.nio.file.Path,java.nio.file.attribute.FileAttribute[])>($r9, $r8);
+
+        $r12 = staticinvoke <java.util.Collections: java.util.Set singleton(java.lang.Object)>("file2");
+
+        $r11 = <java.nio.charset.StandardCharsets: java.nio.charset.Charset UTF_8>;
+
+        $r10 = newarray (java.nio.file.OpenOption)[0];
+
+        staticinvoke <java.nio.file.Files: java.nio.file.Path write(java.nio.file.Path,java.lang.Iterable,java.nio.charset.Charset,java.nio.file.OpenOption[])>(r85, $r12, $r11, $r10);
+
+        $r13 = new java.util.LinkedHashSet;
+
+        specialinvoke $r13.<java.util.LinkedHashSet: void <init>()>();
+
+     label02:
+        $r14 = new org.ehcache.shadow.org.terracotta.utilities.io.FilesSupport$PathHolder;
+
+        specialinvoke $r14.<org.ehcache.shadow.org.terracotta.utilities.io.FilesSupport$PathHolder: void <init>(java.nio.file.Path,boolean,org.ehcache.shadow.org.terracotta.utilities.io.FilesSupport$1)>(r85, 0, null);
+
+        r87 = null;
+
+     label03:
+        virtualinvoke $r14.<org.ehcache.shadow.org.terracotta.utilities.io.FilesSupport$PathHolder: void start()>();
+
+        $r17 = interfaceinvoke r85.<java.nio.file.Path: java.nio.file.Path resolveSibling(java.lang.String)>("file1_renamed1");
+
+        $r15 = newarray (java.nio.file.CopyOption)[1];
+
+        $r16 = <java.nio.file.StandardCopyOption: java.nio.file.StandardCopyOption ATOMIC_MOVE>;
+
+        $r15[0] = $r16;
+
+        r85 = staticinvoke <java.nio.file.Files: java.nio.file.Path move(java.nio.file.Path,java.nio.file.Path,java.nio.file.CopyOption[])>(r85, $r17, $r15);
+
+     label04:
+        if $r14 == null goto label14;
+
+        goto label05;
+
+     label05:
+        virtualinvoke $r14.<org.ehcache.shadow.org.terracotta.utilities.io.FilesSupport$PathHolder: void close()>();
+
+        goto label14;
+
+     label06:
+        $r82 := @caughtexception;
+
+        r87 = $r82;
+
+        throw $r82;
+
+     label07:
+        $r81 := @caughtexception;
+
+     label08:
+        if $r14 == null goto label13;
+
+        if r87 == null goto label12;
+
+     label09:
+        virtualinvoke $r14.<org.ehcache.shadow.org.terracotta.utilities.io.FilesSupport$PathHolder: void close()>();
+
+     label10:
+        goto label13;
+
+     label11:
+        $r80 := @caughtexception;
+
+        virtualinvoke r87.<java.lang.Throwable: void addSuppressed(java.lang.Throwable)>($r80);
+
+        goto label13;
+
+     label12:
+        virtualinvoke $r14.<org.ehcache.shadow.org.terracotta.utilities.io.FilesSupport$PathHolder: void close()>();
+
+     label13:
+        throw $r81;
+
+     label14:
+        goto label17;
+
+     label15:
+        $r74 := @caughtexception;
+
+        $r75 = virtualinvoke $r74.<java.nio.file.FileSystemException: java.lang.String getReason()>();
+
+        interfaceinvoke $r13.<java.util.Set: boolean add(java.lang.Object)>($r75);
+
+        $r76 = <org.ehcache.shadow.org.terracotta.utilities.io.FilesSupport: org.slf4j.Logger LOGGER>;
+
+        $r77 = virtualinvoke $r74.<java.lang.Object: java.lang.Class getClass()>();
+
+        $r79 = virtualinvoke $r77.<java.lang.Class: java.lang.String getSimpleName()>();
+
+        $r78 = virtualinvoke $r74.<java.nio.file.FileSystemException: java.lang.String getReason()>();
+
+        interfaceinvoke $r76.<org.slf4j.Logger: void trace(java.lang.String,java.lang.Object,java.lang.Object)>("Observed for file/file OPEN rename {} \'{}\'", $r79, $r78);
+
+        goto label17;
+
+     label16:
+        $r72 := @caughtexception;
+
+        $r73 = <org.ehcache.shadow.org.terracotta.utilities.io.FilesSupport: org.slf4j.Logger LOGGER>;
+
+        interfaceinvoke $r73.<org.slf4j.Logger: void trace(java.lang.String,java.lang.Object,java.lang.Object)>("Unexpected IOException renaming {}", r85, $r72);
+
+     label17:
+        $r88 = new org.ehcache.shadow.org.terracotta.utilities.io.FilesSupport$PathHolder;
+
+        specialinvoke $r88.<org.ehcache.shadow.org.terracotta.utilities.io.FilesSupport$PathHolder: void <init>(java.nio.file.Path,boolean,org.ehcache.shadow.org.terracotta.utilities.io.FilesSupport$1)>(r85, 0, null);
+
+        r89 = null;
+
+     label18:
+        virtualinvoke $r88.<org.ehcache.shadow.org.terracotta.utilities.io.FilesSupport$PathHolder: void start()>();
+
+        $r90 = interfaceinvoke r84.<java.nio.file.Path: java.nio.file.Path resolveSibling(java.lang.String)>("dir_renamed1");
+
+        $r91 = newarray (java.nio.file.CopyOption)[1];
+
+        $r92 = <java.nio.file.StandardCopyOption: java.nio.file.StandardCopyOption ATOMIC_MOVE>;
+
+        $r91[0] = $r92;
+
+        $r93 = staticinvoke <java.nio.file.Files: java.nio.file.Path move(java.nio.file.Path,java.nio.file.Path,java.nio.file.CopyOption[])>(r84, $r90, $r91);
+
+        r84 = $r93;
+
+        $r94 = interfaceinvoke r85.<java.nio.file.Path: java.nio.file.Path getFileName()>();
+
+        r85 = interfaceinvoke $r93.<java.nio.file.Path: java.nio.file.Path resolve(java.nio.file.Path)>($r94);
+
+        $r95 = interfaceinvoke r86.<java.nio.file.Path: java.nio.file.Path getFileName()>();
+
+        r86 = interfaceinvoke $r93.<java.nio.file.Path: java.nio.file.Path resolve(java.nio.file.Path)>($r95);
+
+     label19:
+        if $r88 == null goto label29;
+
+        goto label20;
+
+     label20:
+        virtualinvoke $r88.<org.ehcache.shadow.org.terracotta.utilities.io.FilesSupport$PathHolder: void close()>();
+
+        goto label29;
+
+     label21:
+        $r70 := @caughtexception;
+
+        r89 = $r70;
+
+        throw $r70;
+
+     label22:
+        $r69 := @caughtexception;
+
+     label23:
+        if $r88 == null goto label28;
+
+        if r89 == null goto label27;
+
+     label24:
+        virtualinvoke $r88.<org.ehcache.shadow.org.terracotta.utilities.io.FilesSupport$PathHolder: void close()>();
+
+     label25:
+        goto label28;
+
+     label26:
+        $r68 := @caughtexception;
+
+        virtualinvoke r89.<java.lang.Throwable: void addSuppressed(java.lang.Throwable)>($r68);
+
+        goto label28;
+
+     label27:
+        virtualinvoke $r88.<org.ehcache.shadow.org.terracotta.utilities.io.FilesSupport$PathHolder: void close()>();
+
+     label28:
+        throw $r69;
+
+     label29:
+        goto label32;
+
+     label30:
+        $r62 := @caughtexception;
+
+        $r63 = virtualinvoke $r62.<java.nio.file.FileSystemException: java.lang.String getReason()>();
+
+        interfaceinvoke $r13.<java.util.Set: boolean add(java.lang.Object)>($r63);
+
+        $r64 = <org.ehcache.shadow.org.terracotta.utilities.io.FilesSupport: org.slf4j.Logger LOGGER>;
+
+        $r65 = virtualinvoke $r62.<java.lang.Object: java.lang.Class getClass()>();
+
+        $r67 = virtualinvoke $r65.<java.lang.Class: java.lang.String getSimpleName()>();
+
+        $r66 = virtualinvoke $r62.<java.nio.file.FileSystemException: java.lang.String getReason()>();
+
+        interfaceinvoke $r64.<org.slf4j.Logger: void trace(java.lang.String,java.lang.Object,java.lang.Object)>("Observed for file/dir OPEN rename {} \'{}\'", $r67, $r66);
+
+        goto label32;
+
+     label31:
+        $r60 := @caughtexception;
+
+        $r61 = <org.ehcache.shadow.org.terracotta.utilities.io.FilesSupport: org.slf4j.Logger LOGGER>;
+
+        interfaceinvoke $r61.<org.slf4j.Logger: void trace(java.lang.String,java.lang.Object,java.lang.Object)>("Unexpected IOException renaming {}", r84, $r60);
+
+     label32:
+        $r96 = new org.ehcache.shadow.org.terracotta.utilities.io.FilesSupport$PathHolder;
+
+        specialinvoke $r96.<org.ehcache.shadow.org.terracotta.utilities.io.FilesSupport$PathHolder: void <init>(java.nio.file.Path,boolean,org.ehcache.shadow.org.terracotta.utilities.io.FilesSupport$1)>(r85, 1, null);
+
+        r97 = null;
+
+     label33:
+        virtualinvoke $r96.<org.ehcache.shadow.org.terracotta.utilities.io.FilesSupport$PathHolder: void start()>();
+
+        $r98 = interfaceinvoke r85.<java.nio.file.Path: java.nio.file.Path resolveSibling(java.lang.String)>("file1_renamed2");
+
+        $r99 = newarray (java.nio.file.CopyOption)[1];
+
+        $r100 = <java.nio.file.StandardCopyOption: java.nio.file.StandardCopyOption ATOMIC_MOVE>;
+
+        $r99[0] = $r100;
+
+        r85 = staticinvoke <java.nio.file.Files: java.nio.file.Path move(java.nio.file.Path,java.nio.file.Path,java.nio.file.CopyOption[])>(r85, $r98, $r99);
+
+     label34:
+        if $r96 == null goto label44;
+
+        goto label35;
+
+     label35:
+        virtualinvoke $r96.<org.ehcache.shadow.org.terracotta.utilities.io.FilesSupport$PathHolder: void close()>();
+
+        goto label44;
+
+     label36:
+        $r58 := @caughtexception;
+
+        r97 = $r58;
+
+        throw $r58;
+
+     label37:
+        $r57 := @caughtexception;
+
+     label38:
+        if $r96 == null goto label43;
+
+        if r97 == null goto label42;
+
+     label39:
+        virtualinvoke $r96.<org.ehcache.shadow.org.terracotta.utilities.io.FilesSupport$PathHolder: void close()>();
+
+     label40:
+        goto label43;
+
+     label41:
+        $r56 := @caughtexception;
+
+        virtualinvoke r97.<java.lang.Throwable: void addSuppressed(java.lang.Throwable)>($r56);
+
+        goto label43;
+
+     label42:
+        virtualinvoke $r96.<org.ehcache.shadow.org.terracotta.utilities.io.FilesSupport$PathHolder: void close()>();
+
+     label43:
+        throw $r57;
+
+     label44:
+        goto label47;
+
+     label45:
+        $r50 := @caughtexception;
+
+        $r51 = virtualinvoke $r50.<java.nio.file.FileSystemException: java.lang.String getReason()>();
+
+        interfaceinvoke $r13.<java.util.Set: boolean add(java.lang.Object)>($r51);
+
+        $r52 = <org.ehcache.shadow.org.terracotta.utilities.io.FilesSupport: org.slf4j.Logger LOGGER>;
+
+        $r53 = virtualinvoke $r50.<java.lang.Object: java.lang.Class getClass()>();
+
+        $r55 = virtualinvoke $r53.<java.lang.Class: java.lang.String getSimpleName()>();
+
+        $r54 = virtualinvoke $r50.<java.nio.file.FileSystemException: java.lang.String getReason()>();
+
+        interfaceinvoke $r52.<org.slf4j.Logger: void trace(java.lang.String,java.lang.Object,java.lang.Object)>("Observed for file/file LOCKED rename {} \'{}\'", $r55, $r54);
+
+        goto label47;
+
+     label46:
+        $r48 := @caughtexception;
+
+        $r49 = <org.ehcache.shadow.org.terracotta.utilities.io.FilesSupport: org.slf4j.Logger LOGGER>;
+
+        interfaceinvoke $r49.<org.slf4j.Logger: void trace(java.lang.String,java.lang.Object,java.lang.Object)>("Unexpected IOException renaming {}", r85, $r48);
+
+     label47:
+        $r101 = new org.ehcache.shadow.org.terracotta.utilities.io.FilesSupport$PathHolder;
+
+        specialinvoke $r101.<org.ehcache.shadow.org.terracotta.utilities.io.FilesSupport$PathHolder: void <init>(java.nio.file.Path,boolean,org.ehcache.shadow.org.terracotta.utilities.io.FilesSupport$1)>(r85, 1, null);
+
+        r102 = null;
+
+     label48:
+        virtualinvoke $r101.<org.ehcache.shadow.org.terracotta.utilities.io.FilesSupport$PathHolder: void start()>();
+
+        $r103 = interfaceinvoke r84.<java.nio.file.Path: java.nio.file.Path resolveSibling(java.lang.String)>("dir_renamed2");
+
+        $r104 = newarray (java.nio.file.CopyOption)[1];
+
+        $r105 = <java.nio.file.StandardCopyOption: java.nio.file.StandardCopyOption ATOMIC_MOVE>;
+
+        $r104[0] = $r105;
+
+        $r106 = staticinvoke <java.nio.file.Files: java.nio.file.Path move(java.nio.file.Path,java.nio.file.Path,java.nio.file.CopyOption[])>(r84, $r103, $r104);
+
+        r84 = $r106;
+
+        $r107 = interfaceinvoke r85.<java.nio.file.Path: java.nio.file.Path getFileName()>();
+
+        r85 = interfaceinvoke $r106.<java.nio.file.Path: java.nio.file.Path resolve(java.nio.file.Path)>($r107);
+
+        $r108 = interfaceinvoke r86.<java.nio.file.Path: java.nio.file.Path getFileName()>();
+
+        interfaceinvoke $r106.<java.nio.file.Path: java.nio.file.Path resolve(java.nio.file.Path)>($r108);
+
+     label49:
+        if $r101 == null goto label59;
+
+        goto label50;
+
+     label50:
+        virtualinvoke $r101.<org.ehcache.shadow.org.terracotta.utilities.io.FilesSupport$PathHolder: void close()>();
+
+        goto label59;
+
+     label51:
+        $r46 := @caughtexception;
+
+        r102 = $r46;
+
+        throw $r46;
+
+     label52:
+        $r45 := @caughtexception;
+
+     label53:
+        if $r101 == null goto label58;
+
+        if r102 == null goto label57;
+
+     label54:
+        virtualinvoke $r101.<org.ehcache.shadow.org.terracotta.utilities.io.FilesSupport$PathHolder: void close()>();
+
+     label55:
+        goto label58;
+
+     label56:
+        $r44 := @caughtexception;
+
+        virtualinvoke r102.<java.lang.Throwable: void addSuppressed(java.lang.Throwable)>($r44);
+
+        goto label58;
+
+     label57:
+        virtualinvoke $r101.<org.ehcache.shadow.org.terracotta.utilities.io.FilesSupport$PathHolder: void close()>();
+
+     label58:
+        throw $r45;
+
+     label59:
+        goto label62;
+
+     label60:
+        $r38 := @caughtexception;
+
+        $r39 = virtualinvoke $r38.<java.nio.file.FileSystemException: java.lang.String getReason()>();
+
+        interfaceinvoke $r13.<java.util.Set: boolean add(java.lang.Object)>($r39);
+
+        $r40 = <org.ehcache.shadow.org.terracotta.utilities.io.FilesSupport: org.slf4j.Logger LOGGER>;
+
+        $r41 = virtualinvoke $r38.<java.lang.Object: java.lang.Class getClass()>();
+
+        $r43 = virtualinvoke $r41.<java.lang.Class: java.lang.String getSimpleName()>();
+
+        $r42 = virtualinvoke $r38.<java.nio.file.FileSystemException: java.lang.String getReason()>();
+
+        interfaceinvoke $r40.<org.slf4j.Logger: void trace(java.lang.String,java.lang.Object,java.lang.Object)>("Observed for file/dir LOCKED rename {} \'{}\'", $r43, $r42);
+
+        goto label62;
+
+     label61:
+        $r36 := @caughtexception;
+
+        $r37 = <org.ehcache.shadow.org.terracotta.utilities.io.FilesSupport: org.slf4j.Logger LOGGER>;
+
+        interfaceinvoke $r37.<org.slf4j.Logger: void trace(java.lang.String,java.lang.Object,java.lang.Object)>("Unexpected IOException renaming {}", r84, $r36);
+
+     label62:
+        $r109 = new org.ehcache.shadow.org.terracotta.utilities.io.FilesSupport$PathHolder;
+
+        specialinvoke $r109.<org.ehcache.shadow.org.terracotta.utilities.io.FilesSupport$PathHolder: void <init>(java.nio.file.Path,boolean,org.ehcache.shadow.org.terracotta.utilities.io.FilesSupport$1)>(r84, 0, null);
+
+        r110 = null;
+
+     label63:
+        virtualinvoke $r109.<org.ehcache.shadow.org.terracotta.utilities.io.FilesSupport$PathHolder: void start()>();
+
+        $r111 = interfaceinvoke r85.<java.nio.file.Path: java.nio.file.Path resolveSibling(java.lang.String)>("file1_renamed3");
+
+        $r112 = newarray (java.nio.file.CopyOption)[1];
+
+        $r113 = <java.nio.file.StandardCopyOption: java.nio.file.StandardCopyOption ATOMIC_MOVE>;
+
+        $r112[0] = $r113;
+
+        r85 = staticinvoke <java.nio.file.Files: java.nio.file.Path move(java.nio.file.Path,java.nio.file.Path,java.nio.file.CopyOption[])>(r85, $r111, $r112);
+
+        $r114 = <org.ehcache.shadow.org.terracotta.utilities.io.FilesSupport: org.slf4j.Logger LOGGER>;
+
+        interfaceinvoke $r114.<org.slf4j.Logger: void trace(java.lang.String)>("Succeeded dir/file rename");
+
+     label64:
+        if $r109 == null goto label74;
+
+        goto label65;
+
+     label65:
+        virtualinvoke $r109.<org.ehcache.shadow.org.terracotta.utilities.io.FilesSupport$PathHolder: void close()>();
+
+        goto label74;
+
+     label66:
+        $r34 := @caughtexception;
+
+        r110 = $r34;
+
+        throw $r34;
+
+     label67:
+        $r33 := @caughtexception;
+
+     label68:
+        if $r109 == null goto label73;
+
+        if r110 == null goto label72;
+
+     label69:
+        virtualinvoke $r109.<org.ehcache.shadow.org.terracotta.utilities.io.FilesSupport$PathHolder: void close()>();
+
+     label70:
+        goto label73;
+
+     label71:
+        $r32 := @caughtexception;
+
+        virtualinvoke r110.<java.lang.Throwable: void addSuppressed(java.lang.Throwable)>($r32);
+
+        goto label73;
+
+     label72:
+        virtualinvoke $r109.<org.ehcache.shadow.org.terracotta.utilities.io.FilesSupport$PathHolder: void close()>();
+
+     label73:
+        throw $r33;
+
+     label74:
+        goto label77;
+
+     label75:
+        $r26 := @caughtexception;
+
+        $r27 = virtualinvoke $r26.<java.nio.file.FileSystemException: java.lang.String getReason()>();
+
+        interfaceinvoke $r13.<java.util.Set: boolean add(java.lang.Object)>($r27);
+
+        $r28 = <org.ehcache.shadow.org.terracotta.utilities.io.FilesSupport: org.slf4j.Logger LOGGER>;
+
+        $r29 = virtualinvoke $r26.<java.lang.Object: java.lang.Class getClass()>();
+
+        $r31 = virtualinvoke $r29.<java.lang.Class: java.lang.String getSimpleName()>();
+
+        $r30 = virtualinvoke $r26.<java.nio.file.FileSystemException: java.lang.String getReason()>();
+
+        interfaceinvoke $r28.<org.slf4j.Logger: void trace(java.lang.String,java.lang.Object,java.lang.Object)>("Observed for dir/file rename {} \'{}\'", $r31, $r30);
+
+        goto label77;
+
+     label76:
+        $r24 := @caughtexception;
+
+        $r25 = <org.ehcache.shadow.org.terracotta.utilities.io.FilesSupport: org.slf4j.Logger LOGGER>;
+
+        interfaceinvoke $r25.<org.slf4j.Logger: void trace(java.lang.String,java.lang.Object,java.lang.Object)>("Unexpected IOException renaming {}", r85, $r24);
+
+     label77:
+        $r115 = new org.ehcache.shadow.org.terracotta.utilities.io.FilesSupport$1;
+
+        specialinvoke $r115.<org.ehcache.shadow.org.terracotta.utilities.io.FilesSupport$1: void <init>()>();
+
+        staticinvoke <java.nio.file.Files: java.nio.file.Path walkFileTree(java.nio.file.Path,java.nio.file.FileVisitor)>(r0, $r115);
+
+     label78:
+        goto label80;
+
+     label79:
+        $r22 := @caughtexception;
+
+        $r23 = <org.ehcache.shadow.org.terracotta.utilities.io.FilesSupport: org.slf4j.Logger LOGGER>;
+
+        interfaceinvoke $r23.<org.slf4j.Logger: void trace(java.lang.String,java.lang.Object,java.lang.Object)>("Cannot delete {}", r0, $r22);
+
+     label80:
+        return $r13;
+
+     label81:
+        $r20 := @caughtexception;
+
+     label82:
+        $r21 = new org.ehcache.shadow.org.terracotta.utilities.io.FilesSupport$1;
+
+        specialinvoke $r21.<org.ehcache.shadow.org.terracotta.utilities.io.FilesSupport$1: void <init>()>();
+
+        staticinvoke <java.nio.file.Files: java.nio.file.Path walkFileTree(java.nio.file.Path,java.nio.file.FileVisitor)>(r0, $r21);
+
+     label83:
+        goto label85;
+
+     label84:
+        $r18 := @caughtexception;
+
+        $r19 = <org.ehcache.shadow.org.terracotta.utilities.io.FilesSupport: org.slf4j.Logger LOGGER>;
+
+        interfaceinvoke $r19.<org.slf4j.Logger: void trace(java.lang.String,java.lang.Object,java.lang.Object)>("Cannot delete {}", r0, $r18);
+
+     label85:
+        throw $r20;
+
+        catch java.lang.Throwable from label03 to label04 with label06;
+        catch java.lang.Throwable from label09 to label10 with label11;
+        catch java.lang.Throwable from label06 to label08 with label07;
+        catch java.nio.file.FileSystemException from label02 to label14 with label15;
+        catch java.lang.Exception from label02 to label14 with label16;
+        catch java.lang.Throwable from label18 to label19 with label21;
+        catch java.lang.Throwable from label24 to label25 with label26;
+        catch java.lang.Throwable from label21 to label23 with label22;
+        catch java.nio.file.FileSystemException from label17 to label29 with label30;
+        catch java.lang.Exception from label17 to label29 with label31;
+        catch java.lang.Throwable from label33 to label34 with label36;
+        catch java.lang.Throwable from label39 to label40 with label41;
+        catch java.lang.Throwable from label36 to label38 with label37;
+        catch java.nio.file.FileSystemException from label32 to label44 with label45;
+        catch java.lang.Exception from label32 to label44 with label46;
+        catch java.lang.Throwable from label48 to label49 with label51;
+        catch java.lang.Throwable from label54 to label55 with label56;
+        catch java.lang.Throwable from label51 to label53 with label52;
+        catch java.nio.file.FileSystemException from label47 to label59 with label60;
+        catch java.lang.Exception from label47 to label59 with label61;
+        catch java.lang.Throwable from label63 to label64 with label66;
+        catch java.lang.Throwable from label69 to label70 with label71;
+        catch java.lang.Throwable from label66 to label68 with label67;
+        catch java.nio.file.FileSystemException from label62 to label74 with label75;
+        catch java.io.IOException from label62 to label74 with label76;
+        catch java.io.IOException from label77 to label78 with label79;
+        catch java.lang.Throwable from label01 to label77 with label81;
+        catch java.io.IOException from label82 to label83 with label84;
+        catch java.lang.Throwable from label81 to label82 with label81;
+    }
+
+    static org.slf4j.Logger access$100()
+    {
+        org.slf4j.Logger $r0;
+
+        $r0 = <org.ehcache.shadow.org.terracotta.utilities.io.FilesSupport: org.slf4j.Logger LOGGER>;
+
+        return $r0;
+    }
+
+    static void <clinit>()
+    {
+        org.slf4j.Logger $r0;
+        java.util.Locale $r1;
+        java.lang.String $r2, $r3;
+        java.util.regex.Pattern $r4;
+        boolean $z0;
+
+        $r0 = staticinvoke <org.slf4j.LoggerFactory: org.slf4j.Logger getLogger(java.lang.Class)>(class "Lorg/ehcache/shadow/org/terracotta/utilities/io/FilesSupport;");
+
+        <org.ehcache.shadow.org.terracotta.utilities.io.FilesSupport: org.slf4j.Logger LOGGER> = $r0;
+
+        $r2 = staticinvoke <java.lang.System: java.lang.String getProperty(java.lang.String,java.lang.String)>("os.name", "");
+
+        $r1 = <java.util.Locale: java.util.Locale ROOT>;
+
+        $r3 = virtualinvoke $r2.<java.lang.String: java.lang.String toLowerCase(java.util.Locale)>($r1);
+
+        $z0 = virtualinvoke $r3.<java.lang.String: boolean startsWith(java.lang.String)>("win");
+
+        <org.ehcache.shadow.org.terracotta.utilities.io.FilesSupport: boolean IS_WINDOWS> = $z0;
+
+        $r4 = staticinvoke <java.util.regex.Pattern: java.util.regex.Pattern compile(java.lang.String)>("(.*): => (.*)");
+
+        <org.ehcache.shadow.org.terracotta.utilities.io.FilesSupport: java.util.regex.Pattern SUBST_PAIR> = $r4;
+
+        return;
+    }
+}

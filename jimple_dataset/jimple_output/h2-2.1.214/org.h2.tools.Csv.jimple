@@ -1,0 +1,2243 @@
+public class org.h2.tools.Csv extends java.lang.Object implements org.h2.tools.SimpleRowSource
+{
+    private java.lang.String[] columnNames;
+    private java.lang.String characterSet;
+    private char escapeCharacter;
+    private char fieldDelimiter;
+    private char fieldSeparatorRead;
+    private java.lang.String fieldSeparatorWrite;
+    private boolean caseSensitiveColumnNames;
+    private boolean preserveWhitespace;
+    private boolean writeColumnHeader;
+    private char lineComment;
+    private java.lang.String lineSeparator;
+    private java.lang.String nullString;
+    private java.lang.String fileName;
+    private java.io.BufferedReader input;
+    private char[] inputBuffer;
+    private int inputBufferPos;
+    private int inputBufferStart;
+    private int inputBufferEnd;
+    private java.io.Writer output;
+    private boolean endOfLine;
+    private boolean endOfFile;
+
+    public void <init>()
+    {
+        int $i1;
+        org.h2.tools.Csv r0;
+        java.lang.String $r1;
+
+        r0 := @this: org.h2.tools.Csv;
+
+        specialinvoke r0.<java.lang.Object: void <init>()>();
+
+        r0.<org.h2.tools.Csv: char escapeCharacter> = 34;
+
+        r0.<org.h2.tools.Csv: char fieldDelimiter> = 34;
+
+        r0.<org.h2.tools.Csv: char fieldSeparatorRead> = 44;
+
+        r0.<org.h2.tools.Csv: java.lang.String fieldSeparatorWrite> = ",";
+
+        r0.<org.h2.tools.Csv: boolean writeColumnHeader> = 1;
+
+        $r1 = staticinvoke <java.lang.System: java.lang.String lineSeparator()>();
+
+        r0.<org.h2.tools.Csv: java.lang.String lineSeparator> = $r1;
+
+        r0.<org.h2.tools.Csv: java.lang.String nullString> = "";
+
+        $i1 = (int) -1;
+
+        r0.<org.h2.tools.Csv: int inputBufferStart> = $i1;
+
+        return;
+    }
+
+    private int writeResultSet(java.sql.ResultSet) throws java.sql.SQLException
+    {
+        java.lang.Throwable $r7;
+        java.lang.String[] r2;
+        org.h2.message.DbException $r9;
+        org.h2.tools.Csv r3;
+        java.sql.ResultSet r0;
+        int i0, $i1, $i2, i3, i4, i5;
+        java.lang.String $r5, $r6;
+        boolean $z0, $z1;
+        java.io.IOException $r8;
+        java.io.Writer $r4;
+        java.sql.ResultSetMetaData r1;
+
+        r3 := @this: org.h2.tools.Csv;
+
+        r0 := @parameter0: java.sql.ResultSet;
+
+     label01:
+        i3 = 0;
+
+        r1 = interfaceinvoke r0.<java.sql.ResultSet: java.sql.ResultSetMetaData getMetaData()>();
+
+        i0 = interfaceinvoke r1.<java.sql.ResultSetMetaData: int getColumnCount()>();
+
+        r2 = newarray (java.lang.String)[i0];
+
+        i4 = 0;
+
+     label02:
+        if i4 >= i0 goto label03;
+
+        $i2 = i4 + 1;
+
+        $r6 = interfaceinvoke r1.<java.sql.ResultSetMetaData: java.lang.String getColumnLabel(int)>($i2);
+
+        r2[i4] = $r6;
+
+        i4 = i4 + 1;
+
+        goto label02;
+
+     label03:
+        $z0 = r3.<org.h2.tools.Csv: boolean writeColumnHeader>;
+
+        if $z0 == false goto label04;
+
+        specialinvoke r3.<org.h2.tools.Csv: void writeRow(java.lang.String[])>(r2);
+
+     label04:
+        $z1 = interfaceinvoke r0.<java.sql.ResultSet: boolean next()>();
+
+        if $z1 == false goto label07;
+
+        i5 = 0;
+
+     label05:
+        if i5 >= i0 goto label06;
+
+        $i1 = i5 + 1;
+
+        $r5 = interfaceinvoke r0.<java.sql.ResultSet: java.lang.String getString(int)>($i1);
+
+        r2[i5] = $r5;
+
+        i5 = i5 + 1;
+
+        goto label05;
+
+     label06:
+        specialinvoke r3.<org.h2.tools.Csv: void writeRow(java.lang.String[])>(r2);
+
+        i3 = i3 + 1;
+
+        goto label04;
+
+     label07:
+        $r4 = r3.<org.h2.tools.Csv: java.io.Writer output>;
+
+        virtualinvoke $r4.<java.io.Writer: void close()>();
+
+     label08:
+        virtualinvoke r3.<org.h2.tools.Csv: void close()>();
+
+        staticinvoke <org.h2.util.JdbcUtils: void closeSilently(java.sql.ResultSet)>(r0);
+
+        return i3;
+
+     label09:
+        $r8 := @caughtexception;
+
+        $r9 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException convertIOException(java.io.IOException,java.lang.String)>($r8, null);
+
+        throw $r9;
+
+     label10:
+        $r7 := @caughtexception;
+
+     label11:
+        virtualinvoke r3.<org.h2.tools.Csv: void close()>();
+
+        staticinvoke <org.h2.util.JdbcUtils: void closeSilently(java.sql.ResultSet)>(r0);
+
+        throw $r7;
+
+        catch java.io.IOException from label01 to label08 with label09;
+        catch java.lang.Throwable from label01 to label08 with label10;
+        catch java.lang.Throwable from label09 to label11 with label10;
+    }
+
+    public int write(java.io.Writer, java.sql.ResultSet) throws java.sql.SQLException
+    {
+        java.sql.ResultSet r2;
+        java.io.Writer r1;
+        int $i0;
+        org.h2.tools.Csv r0;
+
+        r0 := @this: org.h2.tools.Csv;
+
+        r1 := @parameter0: java.io.Writer;
+
+        r2 := @parameter1: java.sql.ResultSet;
+
+        r0.<org.h2.tools.Csv: java.io.Writer output> = r1;
+
+        $i0 = specialinvoke r0.<org.h2.tools.Csv: int writeResultSet(java.sql.ResultSet)>(r2);
+
+        return $i0;
+    }
+
+    public int write(java.lang.String, java.sql.ResultSet, java.lang.String) throws java.sql.SQLException
+    {
+        java.io.IOException $r4;
+        org.h2.tools.Csv r0;
+        java.sql.SQLException $r9;
+        java.sql.ResultSet r3;
+        int $i0;
+        java.lang.StringBuilder $r5, $r6, $r7;
+        java.lang.String r1, r2, $r8;
+
+        r0 := @this: org.h2.tools.Csv;
+
+        r1 := @parameter0: java.lang.String;
+
+        r3 := @parameter1: java.sql.ResultSet;
+
+        r2 := @parameter2: java.lang.String;
+
+        specialinvoke r0.<org.h2.tools.Csv: void init(java.lang.String,java.lang.String)>(r1, r2);
+
+     label1:
+        specialinvoke r0.<org.h2.tools.Csv: void initWrite()>();
+
+        $i0 = specialinvoke r0.<org.h2.tools.Csv: int writeResultSet(java.sql.ResultSet)>(r3);
+
+     label2:
+        return $i0;
+
+     label3:
+        $r4 := @caughtexception;
+
+        $r5 = new java.lang.StringBuilder;
+
+        specialinvoke $r5.<java.lang.StringBuilder: void <init>()>();
+
+        $r6 = virtualinvoke $r5.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("IOException writing ");
+
+        $r7 = virtualinvoke $r6.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r1);
+
+        $r8 = virtualinvoke $r7.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        $r9 = staticinvoke <org.h2.tools.Csv: java.sql.SQLException convertException(java.lang.String,java.lang.Exception)>($r8, $r4);
+
+        throw $r9;
+
+        catch java.io.IOException from label1 to label2 with label3;
+    }
+
+    public int write(java.sql.Connection, java.lang.String, java.lang.String, java.lang.String) throws java.sql.SQLException
+    {
+        java.sql.Connection r0;
+        org.h2.tools.Csv r4;
+        java.sql.ResultSet r3;
+        java.sql.Statement r1;
+        int i0;
+        java.lang.String r2, r5, r6;
+
+        r4 := @this: org.h2.tools.Csv;
+
+        r0 := @parameter0: java.sql.Connection;
+
+        r5 := @parameter1: java.lang.String;
+
+        r2 := @parameter2: java.lang.String;
+
+        r6 := @parameter3: java.lang.String;
+
+        r1 = interfaceinvoke r0.<java.sql.Connection: java.sql.Statement createStatement()>();
+
+        r3 = interfaceinvoke r1.<java.sql.Statement: java.sql.ResultSet executeQuery(java.lang.String)>(r2);
+
+        i0 = virtualinvoke r4.<org.h2.tools.Csv: int write(java.lang.String,java.sql.ResultSet,java.lang.String)>(r5, r3, r6);
+
+        interfaceinvoke r1.<java.sql.Statement: void close()>();
+
+        return i0;
+    }
+
+    public java.sql.ResultSet read(java.lang.String, java.lang.String[], java.lang.String) throws java.sql.SQLException
+    {
+        java.lang.String[] r3;
+        java.io.IOException $r5;
+        org.h2.tools.Csv r0;
+        java.sql.SQLException $r10;
+        java.sql.ResultSet $r4;
+        java.lang.StringBuilder $r6, $r7, $r8;
+        java.lang.String r1, r2, $r9;
+
+        r0 := @this: org.h2.tools.Csv;
+
+        r1 := @parameter0: java.lang.String;
+
+        r3 := @parameter1: java.lang.String[];
+
+        r2 := @parameter2: java.lang.String;
+
+        specialinvoke r0.<org.h2.tools.Csv: void init(java.lang.String,java.lang.String)>(r1, r2);
+
+     label1:
+        $r4 = specialinvoke r0.<org.h2.tools.Csv: java.sql.ResultSet readResultSet(java.lang.String[])>(r3);
+
+     label2:
+        return $r4;
+
+     label3:
+        $r5 := @caughtexception;
+
+        $r6 = new java.lang.StringBuilder;
+
+        specialinvoke $r6.<java.lang.StringBuilder: void <init>()>();
+
+        $r7 = virtualinvoke $r6.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("IOException reading ");
+
+        $r8 = virtualinvoke $r7.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r1);
+
+        $r9 = virtualinvoke $r8.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        $r10 = staticinvoke <org.h2.tools.Csv: java.sql.SQLException convertException(java.lang.String,java.lang.Exception)>($r9, $r5);
+
+        throw $r10;
+
+        catch java.io.IOException from label1 to label2 with label3;
+    }
+
+    public java.sql.ResultSet read(java.io.Reader, java.lang.String[]) throws java.io.IOException
+    {
+        java.sql.ResultSet $r3;
+        java.lang.String[] r2;
+        org.h2.tools.Csv r0;
+        java.io.Reader r1;
+        java.io.BufferedReader $r4;
+        boolean $z0;
+
+        r0 := @this: org.h2.tools.Csv;
+
+        r1 := @parameter0: java.io.Reader;
+
+        r2 := @parameter1: java.lang.String[];
+
+        specialinvoke r0.<org.h2.tools.Csv: void init(java.lang.String,java.lang.String)>(null, null);
+
+        $z0 = r1 instanceof java.io.BufferedReader;
+
+        if $z0 == false goto label1;
+
+        $r4 = (java.io.BufferedReader) r1;
+
+        goto label2;
+
+     label1:
+        $r4 = new java.io.BufferedReader;
+
+        specialinvoke $r4.<java.io.BufferedReader: void <init>(java.io.Reader,int)>(r1, 4096);
+
+     label2:
+        r0.<org.h2.tools.Csv: java.io.BufferedReader input> = $r4;
+
+        $r3 = specialinvoke r0.<org.h2.tools.Csv: java.sql.ResultSet readResultSet(java.lang.String[])>(r2);
+
+        return $r3;
+    }
+
+    private java.sql.ResultSet readResultSet(java.lang.String[]) throws java.io.IOException
+    {
+        int i0, i1;
+        org.h2.tools.SimpleResultSet $r2;
+        java.lang.String[] r1, r3;
+        org.h2.tools.Csv r0;
+        java.lang.String r4;
+
+        r0 := @this: org.h2.tools.Csv;
+
+        r1 := @parameter0: java.lang.String[];
+
+        r0.<org.h2.tools.Csv: java.lang.String[] columnNames> = r1;
+
+        specialinvoke r0.<org.h2.tools.Csv: void initRead()>();
+
+        $r2 = new org.h2.tools.SimpleResultSet;
+
+        specialinvoke $r2.<org.h2.tools.SimpleResultSet: void <init>(org.h2.tools.SimpleRowSource)>(r0);
+
+        specialinvoke r0.<org.h2.tools.Csv: void makeColumnNamesUnique()>();
+
+        r3 = r0.<org.h2.tools.Csv: java.lang.String[] columnNames>;
+
+        i0 = lengthof r3;
+
+        i1 = 0;
+
+     label1:
+        if i1 >= i0 goto label2;
+
+        r4 = r3[i1];
+
+        virtualinvoke $r2.<org.h2.tools.SimpleResultSet: void addColumn(java.lang.String,int,int,int)>(r4, 12, 2147483647, 0);
+
+        i1 = i1 + 1;
+
+        goto label1;
+
+     label2:
+        return $r2;
+    }
+
+    private void makeColumnNamesUnique()
+    {
+        java.lang.String[] $r1, $r3, $r6, $r8;
+        org.h2.tools.Csv r0;
+        int $i0, $i1, i2, i3, $i5;
+        java.lang.String r4, $r7, r9, $r10;
+        boolean $z0, $z1;
+        java.lang.StringBuilder $r5, $r11;
+
+        r0 := @this: org.h2.tools.Csv;
+
+        i2 = 0;
+
+     label1:
+        $r1 = r0.<org.h2.tools.Csv: java.lang.String[] columnNames>;
+
+        $i0 = lengthof $r1;
+
+        if i2 >= $i0 goto label8;
+
+        $r11 = new java.lang.StringBuilder;
+
+        specialinvoke $r11.<java.lang.StringBuilder: void <init>()>();
+
+        $r3 = r0.<org.h2.tools.Csv: java.lang.String[] columnNames>;
+
+        r4 = $r3[i2];
+
+        if r4 == null goto label2;
+
+        $z1 = virtualinvoke r4.<java.lang.String: boolean isEmpty()>();
+
+        if $z1 == false goto label3;
+
+     label2:
+        $r5 = virtualinvoke $r11.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(67);
+
+        $i1 = i2 + 1;
+
+        virtualinvoke $r5.<java.lang.StringBuilder: java.lang.StringBuilder append(int)>($i1);
+
+        goto label4;
+
+     label3:
+        virtualinvoke $r11.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r4);
+
+     label4:
+        i3 = 0;
+
+     label5:
+        if i3 >= i2 goto label7;
+
+        $r8 = r0.<org.h2.tools.Csv: java.lang.String[] columnNames>;
+
+        r9 = $r8[i3];
+
+        $r10 = virtualinvoke $r11.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        $z0 = virtualinvoke $r10.<java.lang.String: boolean equals(java.lang.Object)>(r9);
+
+        if $z0 == false goto label6;
+
+        virtualinvoke $r11.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(49);
+
+        $i5 = (int) -1;
+
+        i3 = $i5;
+
+     label6:
+        i3 = i3 + 1;
+
+        goto label5;
+
+     label7:
+        $r6 = r0.<org.h2.tools.Csv: java.lang.String[] columnNames>;
+
+        $r7 = virtualinvoke $r11.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        $r6[i2] = $r7;
+
+        i2 = i2 + 1;
+
+        goto label1;
+
+     label8:
+        return;
+    }
+
+    private void init(java.lang.String, java.lang.String)
+    {
+        org.h2.tools.Csv r0;
+        java.lang.String r1, r2;
+
+        r0 := @this: org.h2.tools.Csv;
+
+        r1 := @parameter0: java.lang.String;
+
+        r2 := @parameter1: java.lang.String;
+
+        r0.<org.h2.tools.Csv: java.lang.String fileName> = r1;
+
+        r0.<org.h2.tools.Csv: java.lang.String characterSet> = r2;
+
+        return;
+    }
+
+    private void initWrite() throws java.io.IOException
+    {
+        java.io.OutputStream r9;
+        java.io.BufferedWriter $r4;
+        java.io.IOException $r8;
+        org.h2.tools.Csv r0;
+        java.lang.Exception $r7;
+        java.io.BufferedOutputStream $r3;
+        java.io.Writer $r1;
+        java.io.OutputStreamWriter $r10;
+        java.lang.String $r2, $r5, $r6;
+
+        r0 := @this: org.h2.tools.Csv;
+
+        $r1 = r0.<org.h2.tools.Csv: java.io.Writer output>;
+
+        if $r1 != null goto label6;
+
+     label1:
+        $r2 = r0.<org.h2.tools.Csv: java.lang.String fileName>;
+
+        r9 = staticinvoke <org.h2.store.fs.FileUtils: java.io.OutputStream newOutputStream(java.lang.String,boolean)>($r2, 0);
+
+        $r3 = new java.io.BufferedOutputStream;
+
+        specialinvoke $r3.<java.io.BufferedOutputStream: void <init>(java.io.OutputStream,int)>(r9, 4096);
+
+        $r4 = new java.io.BufferedWriter;
+
+        $r5 = r0.<org.h2.tools.Csv: java.lang.String characterSet>;
+
+        if $r5 == null goto label2;
+
+        $r10 = new java.io.OutputStreamWriter;
+
+        $r6 = r0.<org.h2.tools.Csv: java.lang.String characterSet>;
+
+        specialinvoke $r10.<java.io.OutputStreamWriter: void <init>(java.io.OutputStream,java.lang.String)>($r3, $r6);
+
+        goto label3;
+
+     label2:
+        $r10 = new java.io.OutputStreamWriter;
+
+        specialinvoke $r10.<java.io.OutputStreamWriter: void <init>(java.io.OutputStream)>($r3);
+
+     label3:
+        specialinvoke $r4.<java.io.BufferedWriter: void <init>(java.io.Writer)>($r10);
+
+        r0.<org.h2.tools.Csv: java.io.Writer output> = $r4;
+
+     label4:
+        goto label6;
+
+     label5:
+        $r7 := @caughtexception;
+
+        virtualinvoke r0.<org.h2.tools.Csv: void close()>();
+
+        $r8 = staticinvoke <org.h2.mvstore.DataUtils: java.io.IOException convertToIOException(java.lang.Throwable)>($r7);
+
+        throw $r8;
+
+     label6:
+        return;
+
+        catch java.lang.Exception from label1 to label4 with label5;
+    }
+
+    private void writeRow(java.lang.String[]) throws java.io.IOException
+    {
+        java.lang.String[] r0;
+        org.h2.tools.Csv r1;
+        int $i0, $i1, i7, $i8, $i9;
+        java.lang.String $r2, $r4, $r5, $r6, $r10, $r13, $r14, $r16;
+        char $c2, $c3, $c4, $c5, $c6;
+        java.io.Writer $r3, $r7, $r8, $r9, $r11, $r12, $r15;
+
+        r1 := @this: org.h2.tools.Csv;
+
+        r0 := @parameter0: java.lang.String[];
+
+        i7 = 0;
+
+     label1:
+        $i0 = lengthof r0;
+
+        if i7 >= $i0 goto label7;
+
+        if i7 <= 0 goto label2;
+
+        $r13 = r1.<org.h2.tools.Csv: java.lang.String fieldSeparatorWrite>;
+
+        if $r13 == null goto label2;
+
+        $r15 = r1.<org.h2.tools.Csv: java.io.Writer output>;
+
+        $r14 = r1.<org.h2.tools.Csv: java.lang.String fieldSeparatorWrite>;
+
+        virtualinvoke $r15.<java.io.Writer: void write(java.lang.String)>($r14);
+
+     label2:
+        $r16 = r0[i7];
+
+        if $r16 == null goto label5;
+
+        $c2 = r1.<org.h2.tools.Csv: char escapeCharacter>;
+
+        if $c2 == false goto label4;
+
+        $c3 = r1.<org.h2.tools.Csv: char fieldDelimiter>;
+
+        if $c3 == false goto label3;
+
+        $r12 = r1.<org.h2.tools.Csv: java.io.Writer output>;
+
+        $c6 = r1.<org.h2.tools.Csv: char fieldDelimiter>;
+
+        $i8 = (int) $c6;
+
+        virtualinvoke $r12.<java.io.Writer: void write(int)>($i8);
+
+     label3:
+        $r9 = r1.<org.h2.tools.Csv: java.io.Writer output>;
+
+        $r10 = specialinvoke r1.<org.h2.tools.Csv: java.lang.String escape(java.lang.String)>($r16);
+
+        virtualinvoke $r9.<java.io.Writer: void write(java.lang.String)>($r10);
+
+        $c4 = r1.<org.h2.tools.Csv: char fieldDelimiter>;
+
+        if $c4 == false goto label6;
+
+        $r11 = r1.<org.h2.tools.Csv: java.io.Writer output>;
+
+        $c5 = r1.<org.h2.tools.Csv: char fieldDelimiter>;
+
+        $i9 = (int) $c5;
+
+        virtualinvoke $r11.<java.io.Writer: void write(int)>($i9);
+
+        goto label6;
+
+     label4:
+        $r8 = r1.<org.h2.tools.Csv: java.io.Writer output>;
+
+        virtualinvoke $r8.<java.io.Writer: void write(java.lang.String)>($r16);
+
+        goto label6;
+
+     label5:
+        $r4 = r1.<org.h2.tools.Csv: java.lang.String nullString>;
+
+        if $r4 == null goto label6;
+
+        $r5 = r1.<org.h2.tools.Csv: java.lang.String nullString>;
+
+        $i1 = virtualinvoke $r5.<java.lang.String: int length()>();
+
+        if $i1 <= 0 goto label6;
+
+        $r7 = r1.<org.h2.tools.Csv: java.io.Writer output>;
+
+        $r6 = r1.<org.h2.tools.Csv: java.lang.String nullString>;
+
+        virtualinvoke $r7.<java.io.Writer: void write(java.lang.String)>($r6);
+
+     label6:
+        i7 = i7 + 1;
+
+        goto label1;
+
+     label7:
+        $r3 = r1.<org.h2.tools.Csv: java.io.Writer output>;
+
+        $r2 = r1.<org.h2.tools.Csv: java.lang.String lineSeparator>;
+
+        virtualinvoke $r3.<java.io.Writer: void write(java.lang.String)>($r2);
+
+        return;
+    }
+
+    private java.lang.String escape(java.lang.String)
+    {
+        org.h2.tools.Csv r1;
+        int $i1, $i9, $i10, i11, $i12, $i13, $i14, $i15, $i16, $i17, $i18, $i19;
+        java.lang.String r0, $r3;
+        char $c0, c2, $c3, $c4, $c5, $c6, $c7, $c8;
+        java.lang.StringBuilder $r4;
+
+        r1 := @this: org.h2.tools.Csv;
+
+        r0 := @parameter0: java.lang.String;
+
+        $c0 = r1.<org.h2.tools.Csv: char fieldDelimiter>;
+
+        $i12 = (int) $c0;
+
+        $i1 = virtualinvoke r0.<java.lang.String: int indexOf(int)>($i12);
+
+        if $i1 >= 0 goto label2;
+
+        $c7 = r1.<org.h2.tools.Csv: char escapeCharacter>;
+
+        $c6 = r1.<org.h2.tools.Csv: char fieldDelimiter>;
+
+        $i13 = (int) $c7;
+
+        $i14 = (int) $c6;
+
+        if $i13 == $i14 goto label1;
+
+        $c8 = r1.<org.h2.tools.Csv: char escapeCharacter>;
+
+        $i15 = (int) $c8;
+
+        $i9 = virtualinvoke r0.<java.lang.String: int indexOf(int)>($i15);
+
+        if $i9 >= 0 goto label2;
+
+     label1:
+        return r0;
+
+     label2:
+        $i10 = virtualinvoke r0.<java.lang.String: int length()>();
+
+        $r4 = new java.lang.StringBuilder;
+
+        specialinvoke $r4.<java.lang.StringBuilder: void <init>(int)>($i10);
+
+        i11 = 0;
+
+     label3:
+        if i11 >= $i10 goto label6;
+
+        c2 = virtualinvoke r0.<java.lang.String: char charAt(int)>(i11);
+
+        $c3 = r1.<org.h2.tools.Csv: char fieldDelimiter>;
+
+        $i16 = (int) c2;
+
+        $i17 = (int) $c3;
+
+        if $i16 == $i17 goto label4;
+
+        $c5 = r1.<org.h2.tools.Csv: char escapeCharacter>;
+
+        $i18 = (int) c2;
+
+        $i19 = (int) $c5;
+
+        if $i18 != $i19 goto label5;
+
+     label4:
+        $c4 = r1.<org.h2.tools.Csv: char escapeCharacter>;
+
+        virtualinvoke $r4.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>($c4);
+
+     label5:
+        virtualinvoke $r4.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(c2);
+
+        i11 = i11 + 1;
+
+        goto label3;
+
+     label6:
+        $r3 = virtualinvoke $r4.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        return $r3;
+    }
+
+    private void initRead() throws java.io.IOException
+    {
+        java.lang.String[] $r5;
+        java.io.IOException $r11;
+        org.h2.tools.Csv r0;
+        java.nio.charset.Charset $r12;
+        int $i0, $i2;
+        char[] $r4;
+        java.io.BufferedReader $r1, $r2, $r3, $r6, $r9;
+        java.lang.String $r7, $r8, $r10;
+
+        r0 := @this: org.h2.tools.Csv;
+
+        $r1 = r0.<org.h2.tools.Csv: java.io.BufferedReader input>;
+
+        if $r1 != null goto label6;
+
+     label1:
+        $r8 = r0.<org.h2.tools.Csv: java.lang.String fileName>;
+
+        $r7 = r0.<org.h2.tools.Csv: java.lang.String characterSet>;
+
+        if $r7 == null goto label2;
+
+        $r10 = r0.<org.h2.tools.Csv: java.lang.String characterSet>;
+
+        $r12 = staticinvoke <java.nio.charset.Charset: java.nio.charset.Charset forName(java.lang.String)>($r10);
+
+        goto label3;
+
+     label2:
+        $r12 = <java.nio.charset.StandardCharsets: java.nio.charset.Charset UTF_8>;
+
+     label3:
+        $r9 = staticinvoke <org.h2.store.fs.FileUtils: java.io.BufferedReader newBufferedReader(java.lang.String,java.nio.charset.Charset)>($r8, $r12);
+
+        r0.<org.h2.tools.Csv: java.io.BufferedReader input> = $r9;
+
+     label4:
+        goto label6;
+
+     label5:
+        $r11 := @caughtexception;
+
+        virtualinvoke r0.<org.h2.tools.Csv: void close()>();
+
+        throw $r11;
+
+     label6:
+        $r2 = r0.<org.h2.tools.Csv: java.io.BufferedReader input>;
+
+        virtualinvoke $r2.<java.io.BufferedReader: void mark(int)>(1);
+
+        $r3 = r0.<org.h2.tools.Csv: java.io.BufferedReader input>;
+
+        $i0 = virtualinvoke $r3.<java.io.BufferedReader: int read()>();
+
+        $i2 = (int) 65279;
+
+        if $i0 == $i2 goto label7;
+
+        $r6 = r0.<org.h2.tools.Csv: java.io.BufferedReader input>;
+
+        virtualinvoke $r6.<java.io.BufferedReader: void reset()>();
+
+     label7:
+        $r4 = newarray (char)[8192];
+
+        r0.<org.h2.tools.Csv: char[] inputBuffer> = $r4;
+
+        $r5 = r0.<org.h2.tools.Csv: java.lang.String[] columnNames>;
+
+        if $r5 != null goto label8;
+
+        specialinvoke r0.<org.h2.tools.Csv: void readHeader()>();
+
+     label8:
+        return;
+
+        catch java.io.IOException from label1 to label4 with label5;
+    }
+
+    private void readHeader() throws java.io.IOException
+    {
+        java.lang.Object[] $r12;
+        java.lang.String[] $r11, $r13;
+        org.h2.tools.Csv r1;
+        java.util.ArrayList $r0;
+        int $i0, $i1;
+        java.lang.String $r2, r9, r10;
+        boolean $z0, $z1, $z2, $z3, $z4, $z5, $z6;
+        java.lang.StringBuilder $r3, $r4, $r5, $r6, $r7, $r8;
+
+        r1 := @this: org.h2.tools.Csv;
+
+        $r0 = new java.util.ArrayList;
+
+        specialinvoke $r0.<java.util.ArrayList: void <init>()>();
+
+     label1:
+        $r2 = specialinvoke r1.<org.h2.tools.Csv: java.lang.String readValue()>();
+
+        r9 = $r2;
+
+        if $r2 != null goto label3;
+
+        $z3 = r1.<org.h2.tools.Csv: boolean endOfLine>;
+
+        if $z3 == false goto label2;
+
+        $z4 = r1.<org.h2.tools.Csv: boolean endOfFile>;
+
+        if $z4 != 0 goto label7;
+
+        $z5 = virtualinvoke $r0.<java.util.ArrayList: boolean isEmpty()>();
+
+        if $z5 != 0 goto label6;
+
+        goto label7;
+
+     label2:
+        $r6 = new java.lang.StringBuilder;
+
+        specialinvoke $r6.<java.lang.StringBuilder: void <init>()>();
+
+        $r7 = virtualinvoke $r6.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("COLUMN");
+
+        $i1 = virtualinvoke $r0.<java.util.ArrayList: int size()>();
+
+        $r8 = virtualinvoke $r7.<java.lang.StringBuilder: java.lang.StringBuilder append(int)>($i1);
+
+        r10 = virtualinvoke $r8.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        virtualinvoke $r0.<java.util.ArrayList: boolean add(java.lang.Object)>(r10);
+
+        goto label6;
+
+     label3:
+        $z0 = virtualinvoke $r2.<java.lang.String: boolean isEmpty()>();
+
+        if $z0 == false goto label4;
+
+        $r3 = new java.lang.StringBuilder;
+
+        specialinvoke $r3.<java.lang.StringBuilder: void <init>()>();
+
+        $r4 = virtualinvoke $r3.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("COLUMN");
+
+        $i0 = virtualinvoke $r0.<java.util.ArrayList: int size()>();
+
+        $r5 = virtualinvoke $r4.<java.lang.StringBuilder: java.lang.StringBuilder append(int)>($i0);
+
+        r9 = virtualinvoke $r5.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        goto label5;
+
+     label4:
+        $z1 = r1.<org.h2.tools.Csv: boolean caseSensitiveColumnNames>;
+
+        if $z1 != 0 goto label5;
+
+        $z2 = staticinvoke <org.h2.tools.Csv: boolean isSimpleColumnName(java.lang.String)>($r2);
+
+        if $z2 == false goto label5;
+
+        r9 = staticinvoke <org.h2.util.StringUtils: java.lang.String toUpperEnglish(java.lang.String)>($r2);
+
+     label5:
+        virtualinvoke $r0.<java.util.ArrayList: boolean add(java.lang.Object)>(r9);
+
+        $z6 = r1.<org.h2.tools.Csv: boolean endOfLine>;
+
+        if $z6 == false goto label6;
+
+        goto label7;
+
+     label6:
+        goto label1;
+
+     label7:
+        $r11 = newarray (java.lang.String)[0];
+
+        $r12 = virtualinvoke $r0.<java.util.ArrayList: java.lang.Object[] toArray(java.lang.Object[])>($r11);
+
+        $r13 = (java.lang.String[]) $r12;
+
+        r1.<org.h2.tools.Csv: java.lang.String[] columnNames> = $r13;
+
+        return;
+    }
+
+    private static boolean isSimpleColumnName(java.lang.String)
+    {
+        char c2;
+        int i0, $i1, i3, $i4, $i5;
+        java.lang.String r0;
+        boolean $z0, $z1, $z2;
+
+        r0 := @parameter0: java.lang.String;
+
+        i3 = 0;
+
+        i0 = virtualinvoke r0.<java.lang.String: int length()>();
+
+     label1:
+        if i3 >= i0 goto label4;
+
+        c2 = virtualinvoke r0.<java.lang.String: char charAt(int)>(i3);
+
+        if i3 != 0 goto label2;
+
+        $i4 = (int) c2;
+
+        if $i4 == 95 goto label3;
+
+        $z1 = staticinvoke <java.lang.Character: boolean isLetter(char)>(c2);
+
+        if $z1 != 0 goto label3;
+
+        return 0;
+
+     label2:
+        $i5 = (int) c2;
+
+        if $i5 == 95 goto label3;
+
+        $z0 = staticinvoke <java.lang.Character: boolean isLetterOrDigit(char)>(c2);
+
+        if $z0 != 0 goto label3;
+
+        return 0;
+
+     label3:
+        i3 = i3 + 1;
+
+        goto label1;
+
+     label4:
+        $i1 = virtualinvoke r0.<java.lang.String: int length()>();
+
+        if $i1 == false goto label5;
+
+        $z2 = 1;
+
+        goto label6;
+
+     label5:
+        $z2 = 0;
+
+     label6:
+        return $z2;
+    }
+
+    private void pushBack()
+    {
+        int $i0, $i1;
+        org.h2.tools.Csv r0;
+
+        r0 := @this: org.h2.tools.Csv;
+
+        $i0 = r0.<org.h2.tools.Csv: int inputBufferPos>;
+
+        $i1 = $i0 - 1;
+
+        r0.<org.h2.tools.Csv: int inputBufferPos> = $i1;
+
+        return;
+    }
+
+    private int readChar() throws java.io.IOException
+    {
+        char $c4;
+        org.h2.tools.Csv r0;
+        int $i0, $i1, $i2, $i3, $i5, $i6;
+        char[] $r1;
+
+        r0 := @this: org.h2.tools.Csv;
+
+        $i1 = r0.<org.h2.tools.Csv: int inputBufferPos>;
+
+        $i0 = r0.<org.h2.tools.Csv: int inputBufferEnd>;
+
+        if $i1 < $i0 goto label1;
+
+        $i5 = specialinvoke r0.<org.h2.tools.Csv: int readBuffer()>();
+
+        return $i5;
+
+     label1:
+        $r1 = r0.<org.h2.tools.Csv: char[] inputBuffer>;
+
+        $i2 = r0.<org.h2.tools.Csv: int inputBufferPos>;
+
+        $i3 = $i2 + 1;
+
+        r0.<org.h2.tools.Csv: int inputBufferPos> = $i3;
+
+        $c4 = $r1[$i2];
+
+        $i6 = (int) $c4;
+
+        return $i6;
+    }
+
+    private int readBuffer() throws java.io.IOException
+    {
+        org.h2.tools.Csv r0;
+        int $i0, $i1, $i2, $i3, $i5, $i6, $i7, $i8, $i9, $i10, $i11, $i12, $i13, $i14, i15, $i17, $i19, $i21, $i23, $i24;
+        boolean $z0;
+        char $c4;
+        char[] $r1, $r3, $r4, $r5, r6;
+        java.io.BufferedReader $r2;
+
+        r0 := @this: org.h2.tools.Csv;
+
+        $z0 = r0.<org.h2.tools.Csv: boolean endOfFile>;
+
+        if $z0 == false goto label1;
+
+        $i17 = (int) -1;
+
+        return $i17;
+
+     label1:
+        $i0 = r0.<org.h2.tools.Csv: int inputBufferStart>;
+
+        if $i0 < 0 goto label4;
+
+        $i8 = r0.<org.h2.tools.Csv: int inputBufferPos>;
+
+        $i7 = r0.<org.h2.tools.Csv: int inputBufferStart>;
+
+        i15 = $i8 - $i7;
+
+        if i15 <= 0 goto label3;
+
+        r6 = r0.<org.h2.tools.Csv: char[] inputBuffer>;
+
+        $i11 = i15 + 4096;
+
+        $i10 = lengthof r6;
+
+        if $i11 <= $i10 goto label2;
+
+        $i13 = lengthof r6;
+
+        $i14 = $i13 * 2;
+
+        $r5 = newarray (char)[$i14];
+
+        r0.<org.h2.tools.Csv: char[] inputBuffer> = $r5;
+
+     label2:
+        $i12 = r0.<org.h2.tools.Csv: int inputBufferStart>;
+
+        $r4 = r0.<org.h2.tools.Csv: char[] inputBuffer>;
+
+        staticinvoke <java.lang.System: void arraycopy(java.lang.Object,int,java.lang.Object,int,int)>(r6, $i12, $r4, 0, i15);
+
+     label3:
+        r0.<org.h2.tools.Csv: int inputBufferStart> = 0;
+
+        goto label5;
+
+     label4:
+        i15 = 0;
+
+     label5:
+        r0.<org.h2.tools.Csv: int inputBufferPos> = i15;
+
+        $r2 = r0.<org.h2.tools.Csv: java.io.BufferedReader input>;
+
+        $r1 = r0.<org.h2.tools.Csv: char[] inputBuffer>;
+
+        $i9 = virtualinvoke $r2.<java.io.BufferedReader: int read(char[],int,int)>($r1, i15, 4096);
+
+        $i19 = (int) -1;
+
+        if $i9 != $i19 goto label6;
+
+        $i21 = (int) -1024;
+
+        r0.<org.h2.tools.Csv: int inputBufferEnd> = $i21;
+
+        r0.<org.h2.tools.Csv: boolean endOfFile> = 1;
+
+        $i5 = r0.<org.h2.tools.Csv: int inputBufferPos>;
+
+        $i6 = $i5 + 1;
+
+        r0.<org.h2.tools.Csv: int inputBufferPos> = $i6;
+
+        $i23 = (int) -1;
+
+        return $i23;
+
+     label6:
+        $i1 = i15 + $i9;
+
+        r0.<org.h2.tools.Csv: int inputBufferEnd> = $i1;
+
+        $r3 = r0.<org.h2.tools.Csv: char[] inputBuffer>;
+
+        $i2 = r0.<org.h2.tools.Csv: int inputBufferPos>;
+
+        $i3 = $i2 + 1;
+
+        r0.<org.h2.tools.Csv: int inputBufferPos> = $i3;
+
+        $c4 = $r3[$i2];
+
+        $i24 = (int) $c4;
+
+        return $i24;
+    }
+
+    private java.lang.String readValue() throws java.io.IOException
+    {
+        org.h2.tools.Csv r0;
+        byte b18;
+        boolean $z0, z1;
+        int $i0, $i4, $i5, $i6, $i7, $i8, $i10, $i11, $i12, $i15, i16, $i19, $i20, $i21, $i22, $i23, $i25, $i27, $i28, $i29, $i30, $i32, $i33, $i34, $i35, $i37, $i38, $i40;
+        java.lang.String $r3, r6, r7, $r8, $r9;
+        char $c1, $c2, $c3, $c9, $c13, $c14, $c17, $c24, $c26;
+        char[] $r2, $r5;
+
+        r0 := @this: org.h2.tools.Csv;
+
+        r0.<org.h2.tools.Csv: boolean endOfLine> = 0;
+
+        $i0 = r0.<org.h2.tools.Csv: int inputBufferPos>;
+
+        r0.<org.h2.tools.Csv: int inputBufferStart> = $i0;
+
+     label01:
+        $i11 = specialinvoke r0.<org.h2.tools.Csv: int readChar()>();
+
+        $c1 = r0.<org.h2.tools.Csv: char fieldDelimiter>;
+
+        $i27 = (int) $c1;
+
+        if $i11 != $i27 goto label16;
+
+        z1 = 0;
+
+        $i12 = r0.<org.h2.tools.Csv: int inputBufferPos>;
+
+        r0.<org.h2.tools.Csv: int inputBufferStart> = $i12;
+
+     label02:
+        $i15 = specialinvoke r0.<org.h2.tools.Csv: int readChar()>();
+
+        i16 = $i15;
+
+        $c17 = r0.<org.h2.tools.Csv: char fieldDelimiter>;
+
+        $i28 = (int) $c17;
+
+        if $i15 != $i28 goto label04;
+
+        i16 = specialinvoke r0.<org.h2.tools.Csv: int readChar()>();
+
+        $c14 = r0.<org.h2.tools.Csv: char fieldDelimiter>;
+
+        $i29 = (int) $c14;
+
+        if i16 == $i29 goto label03;
+
+        b18 = 2;
+
+        goto label07;
+
+     label03:
+        z1 = 1;
+
+        goto label02;
+
+     label04:
+        $c13 = r0.<org.h2.tools.Csv: char escapeCharacter>;
+
+        $i30 = (int) $c13;
+
+        if $i15 != $i30 goto label06;
+
+        i16 = specialinvoke r0.<org.h2.tools.Csv: int readChar()>();
+
+        if i16 >= 0 goto label05;
+
+        b18 = 1;
+
+        goto label07;
+
+     label05:
+        z1 = 1;
+
+        goto label02;
+
+     label06:
+        if $i15 >= 0 goto label02;
+
+        b18 = 1;
+
+        goto label07;
+
+     label07:
+        $r8 = new java.lang.String;
+
+        $r5 = r0.<org.h2.tools.Csv: char[] inputBuffer>;
+
+        $i19 = r0.<org.h2.tools.Csv: int inputBufferStart>;
+
+        $i20 = r0.<org.h2.tools.Csv: int inputBufferPos>;
+
+        $i21 = r0.<org.h2.tools.Csv: int inputBufferStart>;
+
+        $i22 = $i20 - $i21;
+
+        $i23 = $i22 - b18;
+
+        specialinvoke $r8.<java.lang.String: void <init>(char[],int,int)>($r5, $i19, $i23);
+
+        r6 = $r8;
+
+        if z1 == false goto label08;
+
+        r6 = specialinvoke r0.<org.h2.tools.Csv: java.lang.String unEscape(java.lang.String)>($r8);
+
+     label08:
+        $i32 = (int) -1;
+
+        r0.<org.h2.tools.Csv: int inputBufferStart> = $i32;
+
+     label09:
+        $c24 = r0.<org.h2.tools.Csv: char fieldSeparatorRead>;
+
+        $i33 = (int) $c24;
+
+        if i16 != $i33 goto label10;
+
+        goto label15;
+
+     label10:
+        if i16 == 10 goto label11;
+
+        if i16 < 0 goto label11;
+
+        if i16 != 13 goto label12;
+
+     label11:
+        r0.<org.h2.tools.Csv: boolean endOfLine> = 1;
+
+        goto label15;
+
+     label12:
+        if i16 == 32 goto label14;
+
+        if i16 != 9 goto label13;
+
+        goto label14;
+
+     label13:
+        specialinvoke r0.<org.h2.tools.Csv: void pushBack()>();
+
+        goto label15;
+
+     label14:
+        i16 = specialinvoke r0.<org.h2.tools.Csv: int readChar()>();
+
+        goto label09;
+
+     label15:
+        return r6;
+
+     label16:
+        if $i11 == 10 goto label17;
+
+        if $i11 < 0 goto label17;
+
+        if $i11 != 13 goto label18;
+
+     label17:
+        r0.<org.h2.tools.Csv: boolean endOfLine> = 1;
+
+        return null;
+
+     label18:
+        $c2 = r0.<org.h2.tools.Csv: char fieldSeparatorRead>;
+
+        $i34 = (int) $c2;
+
+        if $i11 != $i34 goto label19;
+
+        return null;
+
+     label19:
+        if $i11 > 32 goto label20;
+
+        goto label28;
+
+     label20:
+        $c3 = r0.<org.h2.tools.Csv: char lineComment>;
+
+        if $c3 == false goto label23;
+
+        $c9 = r0.<org.h2.tools.Csv: char lineComment>;
+
+        $i35 = (int) $c9;
+
+        if $i11 != $i35 goto label23;
+
+        $i37 = (int) -1;
+
+        r0.<org.h2.tools.Csv: int inputBufferStart> = $i37;
+
+     label21:
+        $i10 = specialinvoke r0.<org.h2.tools.Csv: int readChar()>();
+
+        if $i10 == 10 goto label22;
+
+        if $i10 < 0 goto label22;
+
+        if $i10 != 13 goto label21;
+
+     label22:
+        r0.<org.h2.tools.Csv: boolean endOfLine> = 1;
+
+        return null;
+
+     label23:
+        $i25 = specialinvoke r0.<org.h2.tools.Csv: int readChar()>();
+
+        $c26 = r0.<org.h2.tools.Csv: char fieldSeparatorRead>;
+
+        $i38 = (int) $c26;
+
+        if $i25 != $i38 goto label24;
+
+        goto label26;
+
+     label24:
+        if $i25 == 10 goto label25;
+
+        if $i25 < 0 goto label25;
+
+        if $i25 != 13 goto label23;
+
+     label25:
+        r0.<org.h2.tools.Csv: boolean endOfLine> = 1;
+
+        goto label26;
+
+     label26:
+        $r9 = new java.lang.String;
+
+        $r2 = r0.<org.h2.tools.Csv: char[] inputBuffer>;
+
+        $i8 = r0.<org.h2.tools.Csv: int inputBufferStart>;
+
+        $i5 = r0.<org.h2.tools.Csv: int inputBufferPos>;
+
+        $i4 = r0.<org.h2.tools.Csv: int inputBufferStart>;
+
+        $i6 = $i5 - $i4;
+
+        $i7 = $i6 - 1;
+
+        specialinvoke $r9.<java.lang.String: void <init>(char[],int,int)>($r2, $i8, $i7);
+
+        r7 = $r9;
+
+        $z0 = r0.<org.h2.tools.Csv: boolean preserveWhitespace>;
+
+        if $z0 != 0 goto label27;
+
+        r7 = virtualinvoke $r9.<java.lang.String: java.lang.String trim()>();
+
+     label27:
+        $i40 = (int) -1;
+
+        r0.<org.h2.tools.Csv: int inputBufferStart> = $i40;
+
+        $r3 = specialinvoke r0.<org.h2.tools.Csv: java.lang.String readNull(java.lang.String)>(r7);
+
+        return $r3;
+
+     label28:
+        goto label01;
+    }
+
+    private java.lang.String readNull(java.lang.String)
+    {
+        java.lang.String r0, $r2, $r3;
+        org.h2.tools.Csv r1;
+        boolean $z0;
+
+        r1 := @this: org.h2.tools.Csv;
+
+        r0 := @parameter0: java.lang.String;
+
+        $r2 = r1.<org.h2.tools.Csv: java.lang.String nullString>;
+
+        $z0 = virtualinvoke r0.<java.lang.String: boolean equals(java.lang.Object)>($r2);
+
+        if $z0 == false goto label1;
+
+        $r3 = null;
+
+        goto label2;
+
+     label1:
+        $r3 = r0;
+
+     label2:
+        return $r3;
+    }
+
+    private java.lang.String unEscape(java.lang.String)
+    {
+        org.h2.tools.Csv r2;
+        int $i0, $i2, $i3, $i4, $i5, $i7, $i8, i10, i11, $i12, $i13;
+        java.lang.String r1, $r3;
+        char $c1, $c6, $c9;
+        char[] r4;
+        java.lang.StringBuilder $r5;
+
+        r2 := @this: org.h2.tools.Csv;
+
+        r1 := @parameter0: java.lang.String;
+
+        $r5 = new java.lang.StringBuilder;
+
+        $i0 = virtualinvoke r1.<java.lang.String: int length()>();
+
+        specialinvoke $r5.<java.lang.StringBuilder: void <init>(int)>($i0);
+
+        i10 = 0;
+
+        r4 = null;
+
+     label1:
+        $c1 = r2.<org.h2.tools.Csv: char escapeCharacter>;
+
+        $i12 = (int) $c1;
+
+        $i7 = virtualinvoke r1.<java.lang.String: int indexOf(int,int)>($i12, i10);
+
+        i11 = $i7;
+
+        if $i7 >= 0 goto label2;
+
+        $c9 = r2.<org.h2.tools.Csv: char fieldDelimiter>;
+
+        $i13 = (int) $c9;
+
+        i11 = virtualinvoke r1.<java.lang.String: int indexOf(int,int)>($i13, i10);
+
+        if i11 >= 0 goto label2;
+
+        goto label5;
+
+     label2:
+        if r4 != null goto label3;
+
+        r4 = virtualinvoke r1.<java.lang.String: char[] toCharArray()>();
+
+     label3:
+        $i2 = i11 - i10;
+
+        virtualinvoke $r5.<java.lang.StringBuilder: java.lang.StringBuilder append(char[],int,int)>(r4, i10, $i2);
+
+        $i3 = virtualinvoke r1.<java.lang.String: int length()>();
+
+        $i4 = $i3 - 1;
+
+        if i11 != $i4 goto label4;
+
+        i10 = virtualinvoke r1.<java.lang.String: int length()>();
+
+        goto label5;
+
+     label4:
+        $i5 = i11 + 1;
+
+        $c6 = r4[$i5];
+
+        virtualinvoke $r5.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>($c6);
+
+        i10 = i11 + 2;
+
+        goto label1;
+
+     label5:
+        $i8 = virtualinvoke r1.<java.lang.String: int length()>();
+
+        virtualinvoke $r5.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.CharSequence,int,int)>(r1, i10, $i8);
+
+        $r3 = virtualinvoke $r5.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        return $r3;
+    }
+
+    public java.lang.Object[] readRow() throws java.sql.SQLException
+    {
+        java.lang.String[] $r2, r3;
+        org.h2.tools.Csv r0;
+        java.sql.SQLException $r10;
+        int $i0, $i1, $i2, i3;
+        java.lang.String $r6, $r9, $r11;
+        boolean $z0, $z1, $z2;
+        java.io.IOException $r4;
+        java.lang.StringBuilder $r5, $r7, $r8;
+        java.io.BufferedReader $r1;
+
+        r0 := @this: org.h2.tools.Csv;
+
+        $r1 = r0.<org.h2.tools.Csv: java.io.BufferedReader input>;
+
+        if $r1 != null goto label01;
+
+        return null;
+
+     label01:
+        $r2 = r0.<org.h2.tools.Csv: java.lang.String[] columnNames>;
+
+        $i0 = lengthof $r2;
+
+        r3 = newarray (java.lang.String)[$i0];
+
+     label02:
+        i3 = 0;
+
+     label03:
+        $r11 = specialinvoke r0.<org.h2.tools.Csv: java.lang.String readValue()>();
+
+        if $r11 != null goto label05;
+
+        $z1 = r0.<org.h2.tools.Csv: boolean endOfLine>;
+
+        if $z1 == false goto label05;
+
+        if i3 != 0 goto label08;
+
+        $z2 = r0.<org.h2.tools.Csv: boolean endOfFile>;
+
+        if $z2 == false goto label03;
+
+     label04:
+        return null;
+
+     label05:
+        $i1 = lengthof r3;
+
+        if i3 >= $i1 goto label06;
+
+        $i2 = i3;
+
+        i3 = i3 + 1;
+
+        r3[$i2] = $r11;
+
+     label06:
+        $z0 = r0.<org.h2.tools.Csv: boolean endOfLine>;
+
+        if $z0 == false goto label07;
+
+        goto label08;
+
+     label07:
+        goto label03;
+
+     label08:
+        goto label10;
+
+     label09:
+        $r4 := @caughtexception;
+
+        $r5 = new java.lang.StringBuilder;
+
+        specialinvoke $r5.<java.lang.StringBuilder: void <init>()>();
+
+        $r7 = virtualinvoke $r5.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("IOException reading from ");
+
+        $r6 = r0.<org.h2.tools.Csv: java.lang.String fileName>;
+
+        $r8 = virtualinvoke $r7.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r6);
+
+        $r9 = virtualinvoke $r8.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        $r10 = staticinvoke <org.h2.tools.Csv: java.sql.SQLException convertException(java.lang.String,java.lang.Exception)>($r9, $r4);
+
+        throw $r10;
+
+     label10:
+        return r3;
+
+        catch java.io.IOException from label02 to label04 with label09;
+        catch java.io.IOException from label05 to label08 with label09;
+    }
+
+    private static java.sql.SQLException convertException(java.lang.String, java.lang.Exception)
+    {
+        java.sql.SQLException $r3;
+        java.lang.String[] $r1;
+        java.lang.String r2;
+        java.lang.Exception r0;
+
+        r2 := @parameter0: java.lang.String;
+
+        r0 := @parameter1: java.lang.Exception;
+
+        $r1 = newarray (java.lang.String)[1];
+
+        $r1[0] = r2;
+
+        $r3 = staticinvoke <org.h2.message.DbException: java.sql.SQLException getJdbcSQLException(int,java.lang.Throwable,java.lang.String[])>(90028, r0, $r1);
+
+        return $r3;
+    }
+
+    public void close()
+    {
+        java.io.Writer $r2;
+        org.h2.tools.Csv r0;
+        java.io.BufferedReader $r1;
+
+        r0 := @this: org.h2.tools.Csv;
+
+        $r1 = r0.<org.h2.tools.Csv: java.io.BufferedReader input>;
+
+        staticinvoke <org.h2.util.IOUtils: void closeSilently(java.lang.AutoCloseable)>($r1);
+
+        r0.<org.h2.tools.Csv: java.io.BufferedReader input> = null;
+
+        $r2 = r0.<org.h2.tools.Csv: java.io.Writer output>;
+
+        staticinvoke <org.h2.util.IOUtils: void closeSilently(java.lang.AutoCloseable)>($r2);
+
+        r0.<org.h2.tools.Csv: java.io.Writer output> = null;
+
+        return;
+    }
+
+    public void reset() throws java.sql.SQLException
+    {
+        java.sql.SQLException $r0;
+        org.h2.tools.Csv r1;
+
+        r1 := @this: org.h2.tools.Csv;
+
+        $r0 = new java.sql.SQLException;
+
+        specialinvoke $r0.<java.sql.SQLException: void <init>(java.lang.String,java.lang.String)>("Method is not supported", "CSV");
+
+        throw $r0;
+    }
+
+    public void setFieldSeparatorWrite(java.lang.String)
+    {
+        org.h2.tools.Csv r0;
+        java.lang.String r1;
+
+        r0 := @this: org.h2.tools.Csv;
+
+        r1 := @parameter0: java.lang.String;
+
+        r0.<org.h2.tools.Csv: java.lang.String fieldSeparatorWrite> = r1;
+
+        return;
+    }
+
+    public java.lang.String getFieldSeparatorWrite()
+    {
+        org.h2.tools.Csv r0;
+        java.lang.String $r1;
+
+        r0 := @this: org.h2.tools.Csv;
+
+        $r1 = r0.<org.h2.tools.Csv: java.lang.String fieldSeparatorWrite>;
+
+        return $r1;
+    }
+
+    public void setCaseSensitiveColumnNames(boolean)
+    {
+        org.h2.tools.Csv r0;
+        boolean z0;
+
+        r0 := @this: org.h2.tools.Csv;
+
+        z0 := @parameter0: boolean;
+
+        r0.<org.h2.tools.Csv: boolean caseSensitiveColumnNames> = z0;
+
+        return;
+    }
+
+    public boolean getCaseSensitiveColumnNames()
+    {
+        org.h2.tools.Csv r0;
+        boolean $z0;
+
+        r0 := @this: org.h2.tools.Csv;
+
+        $z0 = r0.<org.h2.tools.Csv: boolean caseSensitiveColumnNames>;
+
+        return $z0;
+    }
+
+    public void setFieldSeparatorRead(char)
+    {
+        char c0;
+        org.h2.tools.Csv r0;
+
+        r0 := @this: org.h2.tools.Csv;
+
+        c0 := @parameter0: char;
+
+        r0.<org.h2.tools.Csv: char fieldSeparatorRead> = c0;
+
+        return;
+    }
+
+    public char getFieldSeparatorRead()
+    {
+        char $c0;
+        org.h2.tools.Csv r0;
+
+        r0 := @this: org.h2.tools.Csv;
+
+        $c0 = r0.<org.h2.tools.Csv: char fieldSeparatorRead>;
+
+        return $c0;
+    }
+
+    public void setLineCommentCharacter(char)
+    {
+        char c0;
+        org.h2.tools.Csv r0;
+
+        r0 := @this: org.h2.tools.Csv;
+
+        c0 := @parameter0: char;
+
+        r0.<org.h2.tools.Csv: char lineComment> = c0;
+
+        return;
+    }
+
+    public char getLineCommentCharacter()
+    {
+        char $c0;
+        org.h2.tools.Csv r0;
+
+        r0 := @this: org.h2.tools.Csv;
+
+        $c0 = r0.<org.h2.tools.Csv: char lineComment>;
+
+        return $c0;
+    }
+
+    public void setFieldDelimiter(char)
+    {
+        char c0;
+        org.h2.tools.Csv r0;
+
+        r0 := @this: org.h2.tools.Csv;
+
+        c0 := @parameter0: char;
+
+        r0.<org.h2.tools.Csv: char fieldDelimiter> = c0;
+
+        return;
+    }
+
+    public char getFieldDelimiter()
+    {
+        char $c0;
+        org.h2.tools.Csv r0;
+
+        r0 := @this: org.h2.tools.Csv;
+
+        $c0 = r0.<org.h2.tools.Csv: char fieldDelimiter>;
+
+        return $c0;
+    }
+
+    public void setEscapeCharacter(char)
+    {
+        char c0;
+        org.h2.tools.Csv r0;
+
+        r0 := @this: org.h2.tools.Csv;
+
+        c0 := @parameter0: char;
+
+        r0.<org.h2.tools.Csv: char escapeCharacter> = c0;
+
+        return;
+    }
+
+    public char getEscapeCharacter()
+    {
+        char $c0;
+        org.h2.tools.Csv r0;
+
+        r0 := @this: org.h2.tools.Csv;
+
+        $c0 = r0.<org.h2.tools.Csv: char escapeCharacter>;
+
+        return $c0;
+    }
+
+    public void setLineSeparator(java.lang.String)
+    {
+        org.h2.tools.Csv r0;
+        java.lang.String r1;
+
+        r0 := @this: org.h2.tools.Csv;
+
+        r1 := @parameter0: java.lang.String;
+
+        r0.<org.h2.tools.Csv: java.lang.String lineSeparator> = r1;
+
+        return;
+    }
+
+    public java.lang.String getLineSeparator()
+    {
+        org.h2.tools.Csv r0;
+        java.lang.String $r1;
+
+        r0 := @this: org.h2.tools.Csv;
+
+        $r1 = r0.<org.h2.tools.Csv: java.lang.String lineSeparator>;
+
+        return $r1;
+    }
+
+    public void setNullString(java.lang.String)
+    {
+        org.h2.tools.Csv r0;
+        java.lang.String r1;
+
+        r0 := @this: org.h2.tools.Csv;
+
+        r1 := @parameter0: java.lang.String;
+
+        r0.<org.h2.tools.Csv: java.lang.String nullString> = r1;
+
+        return;
+    }
+
+    public java.lang.String getNullString()
+    {
+        org.h2.tools.Csv r0;
+        java.lang.String $r1;
+
+        r0 := @this: org.h2.tools.Csv;
+
+        $r1 = r0.<org.h2.tools.Csv: java.lang.String nullString>;
+
+        return $r1;
+    }
+
+    public void setPreserveWhitespace(boolean)
+    {
+        org.h2.tools.Csv r0;
+        boolean z0;
+
+        r0 := @this: org.h2.tools.Csv;
+
+        z0 := @parameter0: boolean;
+
+        r0.<org.h2.tools.Csv: boolean preserveWhitespace> = z0;
+
+        return;
+    }
+
+    public boolean getPreserveWhitespace()
+    {
+        org.h2.tools.Csv r0;
+        boolean $z0;
+
+        r0 := @this: org.h2.tools.Csv;
+
+        $z0 = r0.<org.h2.tools.Csv: boolean preserveWhitespace>;
+
+        return $z0;
+    }
+
+    public void setWriteColumnHeader(boolean)
+    {
+        org.h2.tools.Csv r0;
+        boolean z0;
+
+        r0 := @this: org.h2.tools.Csv;
+
+        z0 := @parameter0: boolean;
+
+        r0.<org.h2.tools.Csv: boolean writeColumnHeader> = z0;
+
+        return;
+    }
+
+    public boolean getWriteColumnHeader()
+    {
+        org.h2.tools.Csv r0;
+        boolean $z0;
+
+        r0 := @this: org.h2.tools.Csv;
+
+        $z0 = r0.<org.h2.tools.Csv: boolean writeColumnHeader>;
+
+        return $z0;
+    }
+
+    public java.lang.String setOptions(java.lang.String)
+    {
+        org.h2.message.DbException $r16;
+        org.h2.tools.Csv r17;
+        boolean $z0, $z1, $z2, $z3, $z4, $z5, $z6, $z7, $z8, $z9, $z10, $z11, $z12, $z13, $z14;
+        java.lang.String[] r1, $r6, $r7, $r8, $r9, $r10, $r11, $r12, $r13, $r14, $r15;
+        int i0, i1, $i2, i3;
+        java.lang.String r0, r2, $r3, r4, r5, r18;
+        char $c4;
+
+        r17 := @this: org.h2.tools.Csv;
+
+        r0 := @parameter0: java.lang.String;
+
+        r18 = null;
+
+        r1 = staticinvoke <org.h2.util.StringUtils: java.lang.String[] arraySplit(java.lang.String,char,boolean)>(r0, 32, 0);
+
+        i0 = lengthof r1;
+
+        i3 = 0;
+
+     label01:
+        if i3 >= i0 goto label16;
+
+        r2 = r1[i3];
+
+        $z0 = virtualinvoke r2.<java.lang.String: boolean isEmpty()>();
+
+        if $z0 == false goto label02;
+
+        goto label15;
+
+     label02:
+        i1 = virtualinvoke r2.<java.lang.String: int indexOf(int)>(61);
+
+        $r3 = virtualinvoke r2.<java.lang.String: java.lang.String substring(int,int)>(0, i1);
+
+        r4 = staticinvoke <org.h2.util.StringUtils: java.lang.String trim(java.lang.String,boolean,boolean,java.lang.String)>($r3, 1, 1, " ");
+
+        $i2 = i1 + 1;
+
+        r5 = virtualinvoke r2.<java.lang.String: java.lang.String substring(int)>($i2);
+
+        $z1 = virtualinvoke r5.<java.lang.String: boolean isEmpty()>();
+
+        if $z1 == false goto label03;
+
+        $c4 = 0;
+
+        goto label04;
+
+     label03:
+        $c4 = virtualinvoke r5.<java.lang.String: char charAt(int)>(0);
+
+     label04:
+        $r6 = newarray (java.lang.String)[3];
+
+        $r6[0] = "escape";
+
+        $r6[1] = "esc";
+
+        $r6[2] = "escapeCharacter";
+
+        $z2 = staticinvoke <org.h2.tools.Csv: boolean isParam(java.lang.String,java.lang.String[])>(r4, $r6);
+
+        if $z2 == false goto label05;
+
+        virtualinvoke r17.<org.h2.tools.Csv: void setEscapeCharacter(char)>($c4);
+
+        goto label15;
+
+     label05:
+        $r7 = newarray (java.lang.String)[2];
+
+        $r7[0] = "fieldDelimiter";
+
+        $r7[1] = "fieldDelim";
+
+        $z3 = staticinvoke <org.h2.tools.Csv: boolean isParam(java.lang.String,java.lang.String[])>(r4, $r7);
+
+        if $z3 == false goto label06;
+
+        virtualinvoke r17.<org.h2.tools.Csv: void setFieldDelimiter(char)>($c4);
+
+        goto label15;
+
+     label06:
+        $r8 = newarray (java.lang.String)[2];
+
+        $r8[0] = "fieldSeparator";
+
+        $r8[1] = "fieldSep";
+
+        $z4 = staticinvoke <org.h2.tools.Csv: boolean isParam(java.lang.String,java.lang.String[])>(r4, $r8);
+
+        if $z4 == false goto label07;
+
+        virtualinvoke r17.<org.h2.tools.Csv: void setFieldSeparatorRead(char)>($c4);
+
+        virtualinvoke r17.<org.h2.tools.Csv: void setFieldSeparatorWrite(java.lang.String)>(r5);
+
+        goto label15;
+
+     label07:
+        $r9 = newarray (java.lang.String)[2];
+
+        $r9[0] = "lineComment";
+
+        $r9[1] = "lineCommentCharacter";
+
+        $z5 = staticinvoke <org.h2.tools.Csv: boolean isParam(java.lang.String,java.lang.String[])>(r4, $r9);
+
+        if $z5 == false goto label08;
+
+        virtualinvoke r17.<org.h2.tools.Csv: void setLineCommentCharacter(char)>($c4);
+
+        goto label15;
+
+     label08:
+        $r10 = newarray (java.lang.String)[2];
+
+        $r10[0] = "lineSeparator";
+
+        $r10[1] = "lineSep";
+
+        $z6 = staticinvoke <org.h2.tools.Csv: boolean isParam(java.lang.String,java.lang.String[])>(r4, $r10);
+
+        if $z6 == false goto label09;
+
+        virtualinvoke r17.<org.h2.tools.Csv: void setLineSeparator(java.lang.String)>(r5);
+
+        goto label15;
+
+     label09:
+        $r11 = newarray (java.lang.String)[2];
+
+        $r11[0] = "null";
+
+        $r11[1] = "nullString";
+
+        $z7 = staticinvoke <org.h2.tools.Csv: boolean isParam(java.lang.String,java.lang.String[])>(r4, $r11);
+
+        if $z7 == false goto label10;
+
+        virtualinvoke r17.<org.h2.tools.Csv: void setNullString(java.lang.String)>(r5);
+
+        goto label15;
+
+     label10:
+        $r12 = newarray (java.lang.String)[2];
+
+        $r12[0] = "charset";
+
+        $r12[1] = "characterSet";
+
+        $z8 = staticinvoke <org.h2.tools.Csv: boolean isParam(java.lang.String,java.lang.String[])>(r4, $r12);
+
+        if $z8 == false goto label11;
+
+        r18 = r5;
+
+        goto label15;
+
+     label11:
+        $r13 = newarray (java.lang.String)[1];
+
+        $r13[0] = "preserveWhitespace";
+
+        $z9 = staticinvoke <org.h2.tools.Csv: boolean isParam(java.lang.String,java.lang.String[])>(r4, $r13);
+
+        if $z9 == false goto label12;
+
+        $z14 = staticinvoke <org.h2.util.Utils: boolean parseBoolean(java.lang.String,boolean,boolean)>(r5, 0, 0);
+
+        virtualinvoke r17.<org.h2.tools.Csv: void setPreserveWhitespace(boolean)>($z14);
+
+        goto label15;
+
+     label12:
+        $r14 = newarray (java.lang.String)[1];
+
+        $r14[0] = "writeColumnHeader";
+
+        $z10 = staticinvoke <org.h2.tools.Csv: boolean isParam(java.lang.String,java.lang.String[])>(r4, $r14);
+
+        if $z10 == false goto label13;
+
+        $z13 = staticinvoke <org.h2.util.Utils: boolean parseBoolean(java.lang.String,boolean,boolean)>(r5, 1, 0);
+
+        virtualinvoke r17.<org.h2.tools.Csv: void setWriteColumnHeader(boolean)>($z13);
+
+        goto label15;
+
+     label13:
+        $r15 = newarray (java.lang.String)[1];
+
+        $r15[0] = "caseSensitiveColumnNames";
+
+        $z11 = staticinvoke <org.h2.tools.Csv: boolean isParam(java.lang.String,java.lang.String[])>(r4, $r15);
+
+        if $z11 == false goto label14;
+
+        $z12 = staticinvoke <org.h2.util.Utils: boolean parseBoolean(java.lang.String,boolean,boolean)>(r5, 0, 0);
+
+        virtualinvoke r17.<org.h2.tools.Csv: void setCaseSensitiveColumnNames(boolean)>($z12);
+
+        goto label15;
+
+     label14:
+        $r16 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException getUnsupportedException(java.lang.String)>(r4);
+
+        throw $r16;
+
+     label15:
+        i3 = i3 + 1;
+
+        goto label01;
+
+     label16:
+        return r18;
+    }
+
+    private static transient boolean isParam(java.lang.String, java.lang.String[])
+    {
+        int i0, i1;
+        java.lang.String[] r0;
+        java.lang.String r1, r2;
+        boolean $z0;
+
+        r2 := @parameter0: java.lang.String;
+
+        r0 := @parameter1: java.lang.String[];
+
+        i0 = lengthof r0;
+
+        i1 = 0;
+
+     label1:
+        if i1 >= i0 goto label3;
+
+        r1 = r0[i1];
+
+        $z0 = virtualinvoke r2.<java.lang.String: boolean equalsIgnoreCase(java.lang.String)>(r1);
+
+        if $z0 == false goto label2;
+
+        return 1;
+
+     label2:
+        i1 = i1 + 1;
+
+        goto label1;
+
+     label3:
+        return 0;
+    }
+}

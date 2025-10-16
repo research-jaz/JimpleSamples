@@ -1,0 +1,575 @@
+public class org.ehcache.impl.internal.executor.PooledExecutionService extends java.lang.Object implements org.ehcache.core.spi.service.ExecutionService
+{
+    private static final org.slf4j.Logger LOGGER;
+    private final java.lang.String defaultPoolAlias;
+    private final java.util.Map poolConfigurations;
+    private final java.util.Map pools;
+    private volatile boolean running;
+    private volatile org.ehcache.impl.internal.executor.OutOfBandScheduledExecutor scheduledExecutor;
+
+    void <init>(org.ehcache.impl.config.executor.PooledExecutionServiceConfiguration)
+    {
+        org.ehcache.impl.internal.executor.PooledExecutionService r0;
+        org.ehcache.impl.config.executor.PooledExecutionServiceConfiguration r2;
+        java.util.Map $r4;
+        java.lang.String $r3;
+        org.ehcache.impl.internal.concurrent.ConcurrentHashMap $r1;
+
+        r0 := @this: org.ehcache.impl.internal.executor.PooledExecutionService;
+
+        r2 := @parameter0: org.ehcache.impl.config.executor.PooledExecutionServiceConfiguration;
+
+        specialinvoke r0.<java.lang.Object: void <init>()>();
+
+        $r1 = new org.ehcache.impl.internal.concurrent.ConcurrentHashMap;
+
+        specialinvoke $r1.<org.ehcache.impl.internal.concurrent.ConcurrentHashMap: void <init>(int,float,int)>(8, 0.75F, 1);
+
+        r0.<org.ehcache.impl.internal.executor.PooledExecutionService: java.util.Map pools> = $r1;
+
+        r0.<org.ehcache.impl.internal.executor.PooledExecutionService: boolean running> = 0;
+
+        $r3 = virtualinvoke r2.<org.ehcache.impl.config.executor.PooledExecutionServiceConfiguration: java.lang.String getDefaultPoolAlias()>();
+
+        r0.<org.ehcache.impl.internal.executor.PooledExecutionService: java.lang.String defaultPoolAlias> = $r3;
+
+        $r4 = virtualinvoke r2.<org.ehcache.impl.config.executor.PooledExecutionServiceConfiguration: java.util.Map getPoolConfigurations()>();
+
+        r0.<org.ehcache.impl.internal.executor.PooledExecutionService: java.util.Map poolConfigurations> = $r4;
+
+        return;
+    }
+
+    public java.util.concurrent.ScheduledExecutorService getScheduledExecutor(java.lang.String)
+    {
+        org.ehcache.impl.internal.executor.PooledExecutionService r1;
+        org.ehcache.impl.internal.executor.PartitionedScheduledExecutor $r0;
+        org.ehcache.impl.internal.executor.OutOfBandScheduledExecutor $r4;
+        java.lang.String r2;
+        java.util.concurrent.LinkedBlockingQueue $r3;
+        java.util.concurrent.ExecutorService $r5;
+
+        r1 := @this: org.ehcache.impl.internal.executor.PooledExecutionService;
+
+        r2 := @parameter0: java.lang.String;
+
+        $r0 = new org.ehcache.impl.internal.executor.PartitionedScheduledExecutor;
+
+        $r4 = r1.<org.ehcache.impl.internal.executor.PooledExecutionService: org.ehcache.impl.internal.executor.OutOfBandScheduledExecutor scheduledExecutor>;
+
+        $r3 = new java.util.concurrent.LinkedBlockingQueue;
+
+        specialinvoke $r3.<java.util.concurrent.LinkedBlockingQueue: void <init>()>();
+
+        $r5 = virtualinvoke r1.<org.ehcache.impl.internal.executor.PooledExecutionService: java.util.concurrent.ExecutorService getUnorderedExecutor(java.lang.String,java.util.concurrent.BlockingQueue)>(r2, $r3);
+
+        specialinvoke $r0.<org.ehcache.impl.internal.executor.PartitionedScheduledExecutor: void <init>(org.ehcache.impl.internal.executor.OutOfBandScheduledExecutor,java.util.concurrent.ExecutorService)>($r4, $r5);
+
+        return $r0;
+    }
+
+    public java.util.concurrent.ExecutorService getOrderedExecutor(java.lang.String, java.util.concurrent.BlockingQueue)
+    {
+        org.ehcache.impl.internal.executor.PooledExecutionService r0;
+        java.util.concurrent.ThreadPoolExecutor r2;
+        org.ehcache.impl.internal.executor.PartitionedOrderedExecutor $r3;
+        java.util.concurrent.BlockingQueue r4;
+        java.lang.String r1;
+
+        r0 := @this: org.ehcache.impl.internal.executor.PooledExecutionService;
+
+        r1 := @parameter0: java.lang.String;
+
+        r4 := @parameter1: java.util.concurrent.BlockingQueue;
+
+        r2 = specialinvoke r0.<org.ehcache.impl.internal.executor.PooledExecutionService: java.util.concurrent.ThreadPoolExecutor getThreadPoolExecutor(java.lang.String)>(r1);
+
+        $r3 = new org.ehcache.impl.internal.executor.PartitionedOrderedExecutor;
+
+        specialinvoke $r3.<org.ehcache.impl.internal.executor.PartitionedOrderedExecutor: void <init>(java.util.concurrent.BlockingQueue,java.util.concurrent.ExecutorService)>(r4, r2);
+
+        return $r3;
+    }
+
+    public java.util.concurrent.ExecutorService getUnorderedExecutor(java.lang.String, java.util.concurrent.BlockingQueue)
+    {
+        org.ehcache.impl.internal.executor.PooledExecutionService r0;
+        org.ehcache.impl.internal.executor.PartitionedUnorderedExecutor $r3;
+        java.util.concurrent.ThreadPoolExecutor r2;
+        int $i0;
+        java.util.concurrent.BlockingQueue r4;
+        java.lang.String r1;
+
+        r0 := @this: org.ehcache.impl.internal.executor.PooledExecutionService;
+
+        r1 := @parameter0: java.lang.String;
+
+        r4 := @parameter1: java.util.concurrent.BlockingQueue;
+
+        r2 = specialinvoke r0.<org.ehcache.impl.internal.executor.PooledExecutionService: java.util.concurrent.ThreadPoolExecutor getThreadPoolExecutor(java.lang.String)>(r1);
+
+        $r3 = new org.ehcache.impl.internal.executor.PartitionedUnorderedExecutor;
+
+        $i0 = virtualinvoke r2.<java.util.concurrent.ThreadPoolExecutor: int getMaximumPoolSize()>();
+
+        specialinvoke $r3.<org.ehcache.impl.internal.executor.PartitionedUnorderedExecutor: void <init>(java.util.concurrent.BlockingQueue,java.util.concurrent.ExecutorService,int)>(r4, r2, $i0);
+
+        return $r3;
+    }
+
+    private java.util.concurrent.ThreadPoolExecutor getThreadPoolExecutor(java.lang.String)
+    {
+        java.lang.IllegalStateException $r14;
+        java.util.concurrent.ThreadPoolExecutor r3;
+        java.util.Map $r1, $r8;
+        java.lang.String $r12, r15, $r16;
+        boolean $z0;
+        org.ehcache.impl.internal.executor.PooledExecutionService r0;
+        java.util.Set $r9;
+        java.lang.IllegalArgumentException $r4, $r13;
+        java.lang.Object $r2;
+        java.lang.StringBuilder $r5, $r6, $r7, $r10, $r11;
+
+        r0 := @this: org.ehcache.impl.internal.executor.PooledExecutionService;
+
+        r15 := @parameter0: java.lang.String;
+
+        $z0 = r0.<org.ehcache.impl.internal.executor.PooledExecutionService: boolean running>;
+
+        if $z0 != 0 goto label1;
+
+        $r14 = new java.lang.IllegalStateException;
+
+        specialinvoke $r14.<java.lang.IllegalStateException: void <init>(java.lang.String)>("Service cannot be used, it isn\'t running");
+
+        throw $r14;
+
+     label1:
+        if r15 != null goto label2;
+
+        $r16 = r0.<org.ehcache.impl.internal.executor.PooledExecutionService: java.lang.String defaultPoolAlias>;
+
+        goto label3;
+
+     label2:
+        $r16 = r15;
+
+     label3:
+        if $r16 != null goto label4;
+
+        $r13 = new java.lang.IllegalArgumentException;
+
+        specialinvoke $r13.<java.lang.IllegalArgumentException: void <init>(java.lang.String)>("Null pool alias provided and no default pool configured");
+
+        throw $r13;
+
+     label4:
+        $r1 = r0.<org.ehcache.impl.internal.executor.PooledExecutionService: java.util.Map pools>;
+
+        $r2 = interfaceinvoke $r1.<java.util.Map: java.lang.Object get(java.lang.Object)>($r16);
+
+        r3 = (java.util.concurrent.ThreadPoolExecutor) $r2;
+
+        if r3 != null goto label5;
+
+        $r4 = new java.lang.IllegalArgumentException;
+
+        $r5 = new java.lang.StringBuilder;
+
+        specialinvoke $r5.<java.lang.StringBuilder: void <init>()>();
+
+        $r6 = virtualinvoke $r5.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("Pool \'");
+
+        $r7 = virtualinvoke $r6.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r16);
+
+        $r10 = virtualinvoke $r7.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("\' is not in the set of available pools ");
+
+        $r8 = r0.<org.ehcache.impl.internal.executor.PooledExecutionService: java.util.Map pools>;
+
+        $r9 = interfaceinvoke $r8.<java.util.Map: java.util.Set keySet()>();
+
+        $r11 = virtualinvoke $r10.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.Object)>($r9);
+
+        $r12 = virtualinvoke $r11.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        specialinvoke $r4.<java.lang.IllegalArgumentException: void <init>(java.lang.String)>($r12);
+
+        throw $r4;
+
+     label5:
+        return r3;
+    }
+
+    public void start(org.ehcache.spi.service.ServiceProvider)
+    {
+        java.lang.IllegalStateException $r10, $r20;
+        java.util.concurrent.ThreadPoolExecutor $r18, r23;
+        org.ehcache.spi.service.ServiceProvider r21;
+        java.util.Map $r1, $r2, $r8, $r13;
+        java.lang.String $r4, $r7, $r17;
+        boolean $z0, $z1;
+        org.ehcache.impl.config.executor.PooledExecutionServiceConfiguration$PoolConfiguration $r16;
+        org.ehcache.impl.internal.executor.PooledExecutionService r0;
+        java.util.Map$Entry r12;
+        org.slf4j.Logger $r5;
+        java.util.Iterator r22;
+        java.util.Set $r3;
+        org.ehcache.impl.internal.executor.OutOfBandScheduledExecutor $r6;
+        java.lang.Object $r9, $r11, $r14, $r15, $r19;
+
+        r0 := @this: org.ehcache.impl.internal.executor.PooledExecutionService;
+
+        r21 := @parameter0: org.ehcache.spi.service.ServiceProvider;
+
+        $r1 = r0.<org.ehcache.impl.internal.executor.PooledExecutionService: java.util.Map poolConfigurations>;
+
+        $z0 = interfaceinvoke $r1.<java.util.Map: boolean isEmpty()>();
+
+        if $z0 == false goto label1;
+
+        $r20 = new java.lang.IllegalStateException;
+
+        specialinvoke $r20.<java.lang.IllegalStateException: void <init>(java.lang.String)>("Pool configuration is empty");
+
+        throw $r20;
+
+     label1:
+        $r2 = r0.<org.ehcache.impl.internal.executor.PooledExecutionService: java.util.Map poolConfigurations>;
+
+        $r3 = interfaceinvoke $r2.<java.util.Map: java.util.Set entrySet()>();
+
+        r22 = interfaceinvoke $r3.<java.util.Set: java.util.Iterator iterator()>();
+
+     label2:
+        $z1 = interfaceinvoke r22.<java.util.Iterator: boolean hasNext()>();
+
+        if $z1 == false goto label3;
+
+        $r11 = interfaceinvoke r22.<java.util.Iterator: java.lang.Object next()>();
+
+        r12 = (java.util.Map$Entry) $r11;
+
+        $r13 = r0.<org.ehcache.impl.internal.executor.PooledExecutionService: java.util.Map pools>;
+
+        $r19 = interfaceinvoke r12.<java.util.Map$Entry: java.lang.Object getKey()>();
+
+        $r14 = interfaceinvoke r12.<java.util.Map$Entry: java.lang.Object getKey()>();
+
+        $r17 = (java.lang.String) $r14;
+
+        $r15 = interfaceinvoke r12.<java.util.Map$Entry: java.lang.Object getValue()>();
+
+        $r16 = (org.ehcache.impl.config.executor.PooledExecutionServiceConfiguration$PoolConfiguration) $r15;
+
+        $r18 = staticinvoke <org.ehcache.impl.internal.executor.PooledExecutionService: java.util.concurrent.ThreadPoolExecutor createPool(java.lang.String,org.ehcache.impl.config.executor.PooledExecutionServiceConfiguration$PoolConfiguration)>($r17, $r16);
+
+        interfaceinvoke $r13.<java.util.Map: java.lang.Object put(java.lang.Object,java.lang.Object)>($r19, $r18);
+
+        goto label2;
+
+     label3:
+        $r4 = r0.<org.ehcache.impl.internal.executor.PooledExecutionService: java.lang.String defaultPoolAlias>;
+
+        if $r4 == null goto label5;
+
+        $r8 = r0.<org.ehcache.impl.internal.executor.PooledExecutionService: java.util.Map pools>;
+
+        $r7 = r0.<org.ehcache.impl.internal.executor.PooledExecutionService: java.lang.String defaultPoolAlias>;
+
+        $r9 = interfaceinvoke $r8.<java.util.Map: java.lang.Object get(java.lang.Object)>($r7);
+
+        r23 = (java.util.concurrent.ThreadPoolExecutor) $r9;
+
+        if r23 != null goto label4;
+
+        $r10 = new java.lang.IllegalStateException;
+
+        specialinvoke $r10.<java.lang.IllegalStateException: void <init>(java.lang.String)>("Pool for default pool alias is null");
+
+        throw $r10;
+
+     label4:
+        goto label6;
+
+     label5:
+        $r5 = <org.ehcache.impl.internal.executor.PooledExecutionService: org.slf4j.Logger LOGGER>;
+
+        interfaceinvoke $r5.<org.slf4j.Logger: void warn(java.lang.String)>("No default pool configured, services requiring thread pools must be configured explicitly using named thread pools");
+
+     label6:
+        $r6 = new org.ehcache.impl.internal.executor.OutOfBandScheduledExecutor;
+
+        specialinvoke $r6.<org.ehcache.impl.internal.executor.OutOfBandScheduledExecutor: void <init>()>();
+
+        r0.<org.ehcache.impl.internal.executor.PooledExecutionService: org.ehcache.impl.internal.executor.OutOfBandScheduledExecutor scheduledExecutor> = $r6;
+
+        r0.<org.ehcache.impl.internal.executor.PooledExecutionService: boolean running> = 1;
+
+        return;
+    }
+
+    public void stop()
+    {
+        java.lang.Throwable $r16;
+        java.util.concurrent.ThreadPoolExecutor $r12;
+        java.util.Map $r3;
+        java.lang.Thread $r15;
+        java.lang.String $r13;
+        boolean $z0, $z1;
+        org.ehcache.impl.internal.executor.PooledExecutionService r1;
+        java.util.Map$Entry r9;
+        org.slf4j.Logger $r0, $r7;
+        java.util.Iterator r17;
+        java.util.Set $r4;
+        java.util.concurrent.TimeUnit $r5;
+        java.lang.InterruptedException $r14;
+        org.ehcache.impl.internal.executor.OutOfBandScheduledExecutor $r2, $r6;
+        java.lang.Object $r8, $r10, $r11;
+
+        r1 := @this: org.ehcache.impl.internal.executor.PooledExecutionService;
+
+        $r0 = <org.ehcache.impl.internal.executor.PooledExecutionService: org.slf4j.Logger LOGGER>;
+
+        interfaceinvoke $r0.<org.slf4j.Logger: void debug(java.lang.String)>("Shutting down PooledExecutionService");
+
+        r1.<org.ehcache.impl.internal.executor.PooledExecutionService: boolean running> = 0;
+
+        $r2 = r1.<org.ehcache.impl.internal.executor.PooledExecutionService: org.ehcache.impl.internal.executor.OutOfBandScheduledExecutor scheduledExecutor>;
+
+        virtualinvoke $r2.<org.ehcache.impl.internal.executor.OutOfBandScheduledExecutor: void shutdownNow()>();
+
+        $r3 = r1.<org.ehcache.impl.internal.executor.PooledExecutionService: java.util.Map pools>;
+
+        $r4 = interfaceinvoke $r3.<java.util.Map: java.util.Set entrySet()>();
+
+        r17 = interfaceinvoke $r4.<java.util.Set: java.util.Iterator iterator()>();
+
+     label1:
+        $z0 = interfaceinvoke r17.<java.util.Iterator: boolean hasNext()>();
+
+        if $z0 == false goto label6;
+
+        $r8 = interfaceinvoke r17.<java.util.Iterator: java.lang.Object next()>();
+
+        r9 = (java.util.Map$Entry) $r8;
+
+     label2:
+        $r10 = interfaceinvoke r9.<java.util.Map$Entry: java.lang.Object getKey()>();
+
+        $r13 = (java.lang.String) $r10;
+
+        $r11 = interfaceinvoke r9.<java.util.Map$Entry: java.lang.Object getValue()>();
+
+        $r12 = (java.util.concurrent.ThreadPoolExecutor) $r11;
+
+        staticinvoke <org.ehcache.impl.internal.executor.PooledExecutionService: void destroyPool(java.lang.String,java.util.concurrent.ThreadPoolExecutor)>($r13, $r12);
+
+     label3:
+        interfaceinvoke r17.<java.util.Iterator: void remove()>();
+
+        goto label5;
+
+     label4:
+        $r16 := @caughtexception;
+
+        interfaceinvoke r17.<java.util.Iterator: void remove()>();
+
+        throw $r16;
+
+     label5:
+        goto label1;
+
+     label6:
+        $r6 = r1.<org.ehcache.impl.internal.executor.PooledExecutionService: org.ehcache.impl.internal.executor.OutOfBandScheduledExecutor scheduledExecutor>;
+
+        $r5 = <java.util.concurrent.TimeUnit: java.util.concurrent.TimeUnit SECONDS>;
+
+        $z1 = virtualinvoke $r6.<org.ehcache.impl.internal.executor.OutOfBandScheduledExecutor: boolean awaitTermination(long,java.util.concurrent.TimeUnit)>(30L, $r5);
+
+        if $z1 != 0 goto label7;
+
+        $r7 = <org.ehcache.impl.internal.executor.PooledExecutionService: org.slf4j.Logger LOGGER>;
+
+        interfaceinvoke $r7.<org.slf4j.Logger: void warn(java.lang.String)>("Timeout while waiting on scheduler to finish, keep waiting");
+
+        goto label6;
+
+     label7:
+        goto label9;
+
+     label8:
+        $r14 := @caughtexception;
+
+        $r15 = staticinvoke <java.lang.Thread: java.lang.Thread currentThread()>();
+
+        virtualinvoke $r15.<java.lang.Thread: void interrupt()>();
+
+     label9:
+        return;
+
+        catch java.lang.Throwable from label2 to label3 with label4;
+        catch java.lang.InterruptedException from label6 to label7 with label8;
+    }
+
+    public boolean isStopping()
+    {
+        org.ehcache.impl.internal.executor.PooledExecutionService r0;
+        org.ehcache.impl.internal.executor.OutOfBandScheduledExecutor $r1;
+        boolean $z0;
+
+        r0 := @this: org.ehcache.impl.internal.executor.PooledExecutionService;
+
+        $r1 = r0.<org.ehcache.impl.internal.executor.PooledExecutionService: org.ehcache.impl.internal.executor.OutOfBandScheduledExecutor scheduledExecutor>;
+
+        $z0 = virtualinvoke $r1.<org.ehcache.impl.internal.executor.OutOfBandScheduledExecutor: boolean isTerminating()>();
+
+        return $z0;
+    }
+
+    public boolean isStopped()
+    {
+        org.ehcache.impl.internal.executor.PooledExecutionService r0;
+        org.ehcache.impl.internal.executor.OutOfBandScheduledExecutor $r1;
+        boolean $z0;
+
+        r0 := @this: org.ehcache.impl.internal.executor.PooledExecutionService;
+
+        $r1 = r0.<org.ehcache.impl.internal.executor.PooledExecutionService: org.ehcache.impl.internal.executor.OutOfBandScheduledExecutor scheduledExecutor>;
+
+        $z0 = virtualinvoke $r1.<org.ehcache.impl.internal.executor.OutOfBandScheduledExecutor: boolean isTerminated()>();
+
+        return $z0;
+    }
+
+    private static java.util.concurrent.ThreadPoolExecutor createPool(java.lang.String, org.ehcache.impl.config.executor.PooledExecutionServiceConfiguration$PoolConfiguration)
+    {
+        org.ehcache.impl.config.executor.PooledExecutionServiceConfiguration$PoolConfiguration r1;
+        java.util.concurrent.ThreadPoolExecutor $r0;
+        java.util.concurrent.LinkedBlockingQueue $r2;
+        java.util.concurrent.TimeUnit $r3;
+        int $i0, $i1;
+        java.lang.String r4;
+        java.util.concurrent.ThreadFactory $r5;
+
+        r4 := @parameter0: java.lang.String;
+
+        r1 := @parameter1: org.ehcache.impl.config.executor.PooledExecutionServiceConfiguration$PoolConfiguration;
+
+        $r0 = new java.util.concurrent.ThreadPoolExecutor;
+
+        $i1 = virtualinvoke r1.<org.ehcache.impl.config.executor.PooledExecutionServiceConfiguration$PoolConfiguration: int minSize()>();
+
+        $i0 = virtualinvoke r1.<org.ehcache.impl.config.executor.PooledExecutionServiceConfiguration$PoolConfiguration: int maxSize()>();
+
+        $r3 = <java.util.concurrent.TimeUnit: java.util.concurrent.TimeUnit SECONDS>;
+
+        $r2 = new java.util.concurrent.LinkedBlockingQueue;
+
+        specialinvoke $r2.<java.util.concurrent.LinkedBlockingQueue: void <init>()>();
+
+        $r5 = staticinvoke <org.ehcache.impl.internal.util.ThreadFactoryUtil: java.util.concurrent.ThreadFactory threadFactory(java.lang.String)>(r4);
+
+        specialinvoke $r0.<java.util.concurrent.ThreadPoolExecutor: void <init>(int,int,long,java.util.concurrent.TimeUnit,java.util.concurrent.BlockingQueue,java.util.concurrent.ThreadFactory)>($i1, $i0, 10L, $r3, $r2, $r5);
+
+        return $r0;
+    }
+
+    private static void destroyPool(java.lang.String, java.util.concurrent.ThreadPoolExecutor)
+    {
+        java.lang.Throwable $r6;
+        org.slf4j.Logger $r3, $r5;
+        java.util.concurrent.ThreadPoolExecutor r0;
+        java.util.concurrent.TimeUnit $r9;
+        java.util.List r1;
+        java.lang.InterruptedException $r8;
+        java.lang.Thread $r4, $r7;
+        java.lang.String r2;
+        boolean $z0, z1, $z2, z3, z4;
+
+        r2 := @parameter0: java.lang.String;
+
+        r0 := @parameter1: java.util.concurrent.ThreadPoolExecutor;
+
+        r1 = virtualinvoke r0.<java.util.concurrent.ThreadPoolExecutor: java.util.List shutdownNow()>();
+
+        $z0 = interfaceinvoke r1.<java.util.List: boolean isEmpty()>();
+
+        if $z0 != 0 goto label01;
+
+        $r5 = <org.ehcache.impl.internal.executor.PooledExecutionService: org.slf4j.Logger LOGGER>;
+
+        interfaceinvoke $r5.<org.slf4j.Logger: void warn(java.lang.String,java.lang.Object,java.lang.Object)>("Tasks remaining in pool \'{}\' at shutdown: {}", r2, r1);
+
+     label01:
+        z1 = 0;
+
+        z4 = 0;
+
+        z3 = 0;
+
+     label02:
+        $r9 = <java.util.concurrent.TimeUnit: java.util.concurrent.TimeUnit SECONDS>;
+
+        $z2 = virtualinvoke r0.<java.util.concurrent.ThreadPoolExecutor: boolean awaitTermination(long,java.util.concurrent.TimeUnit)>(30L, $r9);
+
+        if $z2 == false goto label05;
+
+     label03:
+        if z4 == false goto label04;
+
+        $r4 = staticinvoke <java.lang.Thread: java.lang.Thread currentThread()>();
+
+        virtualinvoke $r4.<java.lang.Thread: void interrupt()>();
+
+     label04:
+        return;
+
+     label05:
+        $r3 = <org.ehcache.impl.internal.executor.PooledExecutionService: org.slf4j.Logger LOGGER>;
+
+        interfaceinvoke $r3.<org.slf4j.Logger: void warn(java.lang.String,java.lang.Object)>("Still waiting for termination of pool \'{}\'", r2);
+
+     label06:
+        goto label02;
+
+     label07:
+        $r8 := @caughtexception;
+
+        z1 = 1;
+
+        z4 = 1;
+
+        z3 = 1;
+
+        goto label02;
+
+     label08:
+        $r6 := @caughtexception;
+
+     label09:
+        if z3 == false goto label10;
+
+        $r7 = staticinvoke <java.lang.Thread: java.lang.Thread currentThread()>();
+
+        virtualinvoke $r7.<java.lang.Thread: void interrupt()>();
+
+     label10:
+        throw $r6;
+
+        catch java.lang.InterruptedException from label02 to label03 with label07;
+        catch java.lang.InterruptedException from label05 to label06 with label07;
+        catch java.lang.Throwable from label02 to label03 with label08;
+        catch java.lang.Throwable from label05 to label09 with label08;
+    }
+
+    static void <clinit>()
+    {
+        org.slf4j.Logger $r0;
+
+        $r0 = staticinvoke <org.slf4j.LoggerFactory: org.slf4j.Logger getLogger(java.lang.Class)>(class "Lorg/ehcache/impl/internal/executor/PooledExecutionService;");
+
+        <org.ehcache.impl.internal.executor.PooledExecutionService: org.slf4j.Logger LOGGER> = $r0;
+
+        return;
+    }
+}

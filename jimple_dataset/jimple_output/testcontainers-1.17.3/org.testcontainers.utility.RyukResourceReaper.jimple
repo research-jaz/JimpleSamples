@@ -1,0 +1,465 @@
+class org.testcontainers.utility.RyukResourceReaper extends org.testcontainers.utility.ResourceReaper
+{
+    private static final org.slf4j.Logger log;
+    private static final org.rnorth.ducttape.ratelimits.RateLimiter RYUK_ACK_RATE_LIMITER;
+    private final java.util.concurrent.atomic.AtomicBoolean started;
+    private final org.testcontainers.utility.RyukContainer ryukContainer;
+
+    void <init>()
+    {
+        java.util.concurrent.atomic.AtomicBoolean $r1;
+        org.testcontainers.utility.RyukContainer $r2;
+        org.testcontainers.utility.RyukResourceReaper r0;
+
+        r0 := @this: org.testcontainers.utility.RyukResourceReaper;
+
+        specialinvoke r0.<org.testcontainers.utility.ResourceReaper: void <init>()>();
+
+        $r1 = new java.util.concurrent.atomic.AtomicBoolean;
+
+        specialinvoke $r1.<java.util.concurrent.atomic.AtomicBoolean: void <init>(boolean)>(0);
+
+        r0.<org.testcontainers.utility.RyukResourceReaper: java.util.concurrent.atomic.AtomicBoolean started> = $r1;
+
+        $r2 = new org.testcontainers.utility.RyukContainer;
+
+        specialinvoke $r2.<org.testcontainers.utility.RyukContainer: void <init>()>();
+
+        r0.<org.testcontainers.utility.RyukResourceReaper: org.testcontainers.utility.RyukContainer ryukContainer> = $r2;
+
+        return;
+    }
+
+    public void init()
+    {
+        org.testcontainers.utility.TestcontainersConfiguration $r0;
+        org.slf4j.Logger $r1, $r2, $r4;
+        org.testcontainers.utility.RyukResourceReaper r3;
+        boolean $z0;
+
+        r3 := @this: org.testcontainers.utility.RyukResourceReaper;
+
+        $r0 = staticinvoke <org.testcontainers.utility.TestcontainersConfiguration: org.testcontainers.utility.TestcontainersConfiguration getInstance()>();
+
+        $z0 = virtualinvoke $r0.<org.testcontainers.utility.TestcontainersConfiguration: boolean environmentSupportsReuse()>();
+
+        if $z0 != 0 goto label1;
+
+        $r2 = <org.testcontainers.utility.RyukResourceReaper: org.slf4j.Logger log>;
+
+        interfaceinvoke $r2.<org.slf4j.Logger: void debug(java.lang.String)>("Ryuk is enabled");
+
+        specialinvoke r3.<org.testcontainers.utility.RyukResourceReaper: void maybeStart()>();
+
+        $r4 = <org.testcontainers.utility.RyukResourceReaper: org.slf4j.Logger log>;
+
+        interfaceinvoke $r4.<org.slf4j.Logger: void info(java.lang.String)>("Ryuk started - will monitor and terminate Testcontainers containers on JVM exit");
+
+        goto label2;
+
+     label1:
+        $r1 = <org.testcontainers.utility.RyukResourceReaper: org.slf4j.Logger log>;
+
+        interfaceinvoke $r1.<org.slf4j.Logger: void debug(java.lang.String)>("Ryuk is enabled but will be started on demand");
+
+     label2:
+        return;
+    }
+
+    public void registerLabelsFilterForCleanup(java.util.Map)
+    {
+        org.testcontainers.utility.RyukResourceReaper r0;
+        java.util.Map r1;
+
+        r0 := @this: org.testcontainers.utility.RyukResourceReaper;
+
+        r1 := @parameter0: java.util.Map;
+
+        specialinvoke r0.<org.testcontainers.utility.RyukResourceReaper: void maybeStart()>();
+
+        specialinvoke r0.<org.testcontainers.utility.ResourceReaper: void registerLabelsFilterForCleanup(java.util.Map)>(r1);
+
+        return;
+    }
+
+    public java.util.Map getLabels()
+    {
+        org.testcontainers.utility.RyukResourceReaper r0;
+        java.util.Map $r1;
+
+        r0 := @this: org.testcontainers.utility.RyukResourceReaper;
+
+        specialinvoke r0.<org.testcontainers.utility.RyukResourceReaper: void maybeStart()>();
+
+        $r1 = specialinvoke r0.<org.testcontainers.utility.ResourceReaper: java.util.Map getLabels()>();
+
+        return $r1;
+    }
+
+    public com.github.dockerjava.api.command.CreateContainerCmd register(org.testcontainers.containers.GenericContainer, com.github.dockerjava.api.command.CreateContainerCmd)
+    {
+        com.github.dockerjava.api.command.CreateContainerCmd r3, $r4;
+        org.testcontainers.containers.GenericContainer r0;
+        org.testcontainers.utility.RyukContainer $r2;
+        org.testcontainers.utility.RyukResourceReaper r1;
+
+        r1 := @this: org.testcontainers.utility.RyukResourceReaper;
+
+        r0 := @parameter0: org.testcontainers.containers.GenericContainer;
+
+        r3 := @parameter1: com.github.dockerjava.api.command.CreateContainerCmd;
+
+        $r2 = r1.<org.testcontainers.utility.RyukResourceReaper: org.testcontainers.utility.RyukContainer ryukContainer>;
+
+        if r0 != $r2 goto label1;
+
+        return r3;
+
+     label1:
+        specialinvoke r1.<org.testcontainers.utility.RyukResourceReaper: void maybeStart()>();
+
+        $r4 = specialinvoke r1.<org.testcontainers.utility.ResourceReaper: com.github.dockerjava.api.command.CreateContainerCmd register(org.testcontainers.containers.GenericContainer,com.github.dockerjava.api.command.CreateContainerCmd)>(r0, r3);
+
+        return $r4;
+    }
+
+    private synchronized void maybeStart()
+    {
+        java.lang.IllegalStateException $r17;
+        java.lang.Object[] $r18;
+        java.util.concurrent.atomic.AtomicBoolean $r1;
+        long $l1;
+        java.lang.ThreadGroup $r9;
+        org.testcontainers.utility.RyukResourceReaper r0;
+        java.lang.Integer r7, $r12;
+        java.lang.Runnable $r10;
+        java.lang.Thread $r8;
+        int $i0;
+        java.lang.String r5, $r16, $r19;
+        boolean $z0, $z1;
+        org.slf4j.Logger $r15;
+        java.util.concurrent.TimeUnit $r13;
+        java.util.concurrent.CountDownLatch $r3;
+        org.testcontainers.utility.TestcontainersConfiguration $r11;
+        java.lang.InterruptedException $r20;
+        org.testcontainers.utility.RyukContainer $r2, $r4, $r6, $r14;
+
+        r0 := @this: org.testcontainers.utility.RyukResourceReaper;
+
+     label1:
+        $r1 = r0.<org.testcontainers.utility.RyukResourceReaper: java.util.concurrent.atomic.AtomicBoolean started>;
+
+        $z0 = virtualinvoke $r1.<java.util.concurrent.atomic.AtomicBoolean: boolean compareAndSet(boolean,boolean)>(0, 1);
+
+        if $z0 != 0 goto label3;
+
+     label2:
+        return;
+
+     label3:
+        $r2 = r0.<org.testcontainers.utility.RyukResourceReaper: org.testcontainers.utility.RyukContainer ryukContainer>;
+
+        virtualinvoke $r2.<org.testcontainers.utility.RyukContainer: void start()>();
+
+        $r3 = new java.util.concurrent.CountDownLatch;
+
+        specialinvoke $r3.<java.util.concurrent.CountDownLatch: void <init>(int)>(1);
+
+        $r4 = r0.<org.testcontainers.utility.RyukResourceReaper: org.testcontainers.utility.RyukContainer ryukContainer>;
+
+        r5 = virtualinvoke $r4.<org.testcontainers.utility.RyukContainer: java.lang.String getHost()>();
+
+        $r6 = r0.<org.testcontainers.utility.RyukResourceReaper: org.testcontainers.utility.RyukContainer ryukContainer>;
+
+        r7 = virtualinvoke $r6.<org.testcontainers.utility.RyukContainer: java.lang.Integer getFirstMappedPort()>();
+
+        $r8 = new java.lang.Thread;
+
+        $r9 = <org.testcontainers.DockerClientFactory: java.lang.ThreadGroup TESTCONTAINERS_THREAD_GROUP>;
+
+        $r10 = staticinvoke <org.testcontainers.utility.RyukResourceReaper$lambda_maybeStart_1__33: java.lang.Runnable bootstrap$(java.lang.String,java.lang.Integer,java.util.concurrent.CountDownLatch)>(r5, r7, $r3);
+
+        specialinvoke $r8.<java.lang.Thread: void <init>(java.lang.ThreadGroup,java.lang.Runnable,java.lang.String)>($r9, $r10, "testcontainers-ryuk");
+
+        virtualinvoke $r8.<java.lang.Thread: void setDaemon(boolean)>(1);
+
+        virtualinvoke $r8.<java.lang.Thread: void start()>();
+
+        $r11 = staticinvoke <org.testcontainers.utility.TestcontainersConfiguration: org.testcontainers.utility.TestcontainersConfiguration getInstance()>();
+
+        $r12 = virtualinvoke $r11.<org.testcontainers.utility.TestcontainersConfiguration: java.lang.Integer getRyukTimeout()>();
+
+        $i0 = virtualinvoke $r12.<java.lang.Integer: int intValue()>();
+
+        $l1 = (long) $i0;
+
+        $r13 = <java.util.concurrent.TimeUnit: java.util.concurrent.TimeUnit SECONDS>;
+
+        $z1 = virtualinvoke $r3.<java.util.concurrent.CountDownLatch: boolean await(long,java.util.concurrent.TimeUnit)>($l1, $r13);
+
+        if $z1 != 0 goto label4;
+
+        $r15 = <org.testcontainers.utility.RyukResourceReaper: org.slf4j.Logger log>;
+
+        $r14 = r0.<org.testcontainers.utility.RyukResourceReaper: org.testcontainers.utility.RyukContainer ryukContainer>;
+
+        $r16 = virtualinvoke $r14.<org.testcontainers.utility.RyukContainer: java.lang.String getLogs()>();
+
+        interfaceinvoke $r15.<org.slf4j.Logger: void error(java.lang.String,java.lang.Object)>("Timed out waiting for Ryuk container to start. Ryuk\'s logs:\n{}", $r16);
+
+        $r17 = new java.lang.IllegalStateException;
+
+        $r18 = newarray (java.lang.Object)[2];
+
+        $r18[0] = r5;
+
+        $r18[1] = r7;
+
+        $r19 = staticinvoke <java.lang.String: java.lang.String format(java.lang.String,java.lang.Object[])>("Could not connect to Ryuk at %s:%s", $r18);
+
+        specialinvoke $r17.<java.lang.IllegalStateException: void <init>(java.lang.String)>($r19);
+
+        throw $r17;
+
+     label4:
+        goto label6;
+
+     label5:
+        $r20 := @caughtexception;
+
+        throw $r20;
+
+     label6:
+        return;
+
+        catch java.lang.InterruptedException from label1 to label2 with label5;
+        catch java.lang.InterruptedException from label3 to label4 with label5;
+    }
+
+    public static void lambda$maybeStart$1(java.lang.String, java.lang.Integer, java.util.concurrent.CountDownLatch)
+    {
+        java.util.concurrent.CountDownLatch r2;
+        org.rnorth.ducttape.ratelimits.RateLimiter $r3;
+        java.lang.String r0;
+        java.lang.Integer r1;
+        java.lang.Runnable $r4;
+
+        r0 := @parameter0: java.lang.String;
+
+        r1 := @parameter1: java.lang.Integer;
+
+        r2 := @parameter2: java.util.concurrent.CountDownLatch;
+
+     label1:
+        $r3 = <org.testcontainers.utility.RyukResourceReaper: org.rnorth.ducttape.ratelimits.RateLimiter RYUK_ACK_RATE_LIMITER>;
+
+        $r4 = staticinvoke <org.testcontainers.utility.RyukResourceReaper$lambda_null_0__34: java.lang.Runnable bootstrap$(java.lang.String,java.lang.Integer,java.util.concurrent.CountDownLatch)>(r0, r1, r2);
+
+        virtualinvoke $r3.<org.rnorth.ducttape.ratelimits.RateLimiter: void doWhenReady(java.lang.Runnable)>($r4);
+
+        goto label1;
+    }
+
+    public static void lambda$null$0(java.lang.String, java.lang.Integer, java.util.concurrent.CountDownLatch)
+    {
+        java.lang.Throwable $r17, $r18, $r19, $r20, r23;
+        java.net.Socket $r0;
+        java.lang.Object[] $r15;
+        java.lang.Integer r3;
+        int $i0, i1, $i2;
+        java.lang.String r2;
+        boolean z0;
+        java.io.OutputStream $r5;
+        org.slf4j.Logger $r10, $r11, $r16;
+        org.testcontainers.utility.ResourceReaper$FilterRegistry $r4;
+        java.io.IOException $r14;
+        java.lang.RuntimeException $r22;
+        java.net.InetSocketAddress $r1;
+        java.util.concurrent.CountDownLatch r12;
+        java.util.List $r7, $r8, $r13, $r24, r25;
+        java.lang.InterruptedException $r21;
+        java.lang.Object $r9;
+        java.io.InputStream $r6;
+
+        r2 := @parameter0: java.lang.String;
+
+        r3 := @parameter1: java.lang.Integer;
+
+        r12 := @parameter2: java.util.concurrent.CountDownLatch;
+
+        i1 = 0;
+
+     label01:
+        $r0 = new java.net.Socket;
+
+        specialinvoke $r0.<java.net.Socket: void <init>()>();
+
+        r23 = null;
+
+     label02:
+        $r1 = new java.net.InetSocketAddress;
+
+        $i0 = virtualinvoke r3.<java.lang.Integer: int intValue()>();
+
+        specialinvoke $r1.<java.net.InetSocketAddress: void <init>(java.lang.String,int)>(r2, $i0);
+
+        virtualinvoke $r0.<java.net.Socket: void connect(java.net.SocketAddress,int)>($r1, 5000);
+
+        $r4 = new org.testcontainers.utility.ResourceReaper$FilterRegistry;
+
+        $r6 = virtualinvoke $r0.<java.net.Socket: java.io.InputStream getInputStream()>();
+
+        $r5 = virtualinvoke $r0.<java.net.Socket: java.io.OutputStream getOutputStream()>();
+
+        specialinvoke $r4.<org.testcontainers.utility.ResourceReaper$FilterRegistry: void <init>(java.io.InputStream,java.io.OutputStream)>($r6, $r5);
+
+        $r7 = <org.testcontainers.utility.ResourceReaper: java.util.List DEATH_NOTE>;
+
+        entermonitor $r7;
+
+     label03:
+        $r24 = <org.testcontainers.utility.ResourceReaper: java.util.List DEATH_NOTE>;
+
+        $i2 = interfaceinvoke $r24.<java.util.List: int size()>();
+
+        if $i2 > i1 goto label07;
+
+     label04:
+        $r13 = <org.testcontainers.utility.ResourceReaper: java.util.List DEATH_NOTE>;
+
+        virtualinvoke $r13.<java.lang.Object: void wait(long)>(1000L);
+
+     label05:
+        goto label03;
+
+     label06:
+        $r21 := @caughtexception;
+
+        $r22 = new java.lang.RuntimeException;
+
+        specialinvoke $r22.<java.lang.RuntimeException: void <init>(java.lang.Throwable)>($r21);
+
+        throw $r22;
+
+     label07:
+        $r8 = <org.testcontainers.utility.ResourceReaper: java.util.List DEATH_NOTE>;
+
+        $r9 = interfaceinvoke $r8.<java.util.List: java.lang.Object get(int)>(i1);
+
+        r25 = (java.util.List) $r9;
+
+        z0 = virtualinvoke $r4.<org.testcontainers.utility.ResourceReaper$FilterRegistry: boolean register(java.util.List)>(r25);
+
+        if z0 == false goto label08;
+
+        $r11 = <org.testcontainers.utility.RyukResourceReaper: org.slf4j.Logger log>;
+
+        interfaceinvoke $r11.<org.slf4j.Logger: void debug(java.lang.String)>("Received \'ACK\' from Ryuk");
+
+        virtualinvoke r12.<java.util.concurrent.CountDownLatch: void countDown()>();
+
+        i1 = i1 + 1;
+
+        goto label09;
+
+     label08:
+        $r10 = <org.testcontainers.utility.RyukResourceReaper: org.slf4j.Logger log>;
+
+        interfaceinvoke $r10.<org.slf4j.Logger: void debug(java.lang.String)>("Didn\'t receive \'ACK\' from Ryuk. Will retry to send filters.");
+
+     label09:
+        goto label03;
+
+     label10:
+        $r20 := @caughtexception;
+
+        exitmonitor $r7;
+
+     label11:
+        throw $r20;
+
+     label12:
+        $r19 := @caughtexception;
+
+        r23 = $r19;
+
+        throw $r19;
+
+     label13:
+        $r17 := @caughtexception;
+
+     label14:
+        if $r0 == null goto label19;
+
+        if r23 == null goto label18;
+
+     label15:
+        virtualinvoke $r0.<java.net.Socket: void close()>();
+
+     label16:
+        goto label19;
+
+     label17:
+        $r18 := @caughtexception;
+
+        virtualinvoke r23.<java.lang.Throwable: void addSuppressed(java.lang.Throwable)>($r18);
+
+        goto label19;
+
+     label18:
+        virtualinvoke $r0.<java.net.Socket: void close()>();
+
+     label19:
+        throw $r17;
+
+     label20:
+        $r14 := @caughtexception;
+
+        $r16 = <org.testcontainers.utility.RyukResourceReaper: org.slf4j.Logger log>;
+
+        $r15 = newarray (java.lang.Object)[3];
+
+        $r15[0] = r2;
+
+        $r15[1] = r3;
+
+        $r15[2] = $r14;
+
+        interfaceinvoke $r16.<org.slf4j.Logger: void warn(java.lang.String,java.lang.Object[])>("Can not connect to Ryuk at {}:{}", $r15);
+
+        return;
+
+        catch java.lang.InterruptedException from label04 to label05 with label06;
+        catch java.lang.Throwable from label03 to label11 with label10;
+        catch java.lang.Throwable from label02 to label12 with label12;
+        catch java.lang.Throwable from label15 to label16 with label17;
+        catch java.lang.Throwable from label02 to label14 with label13;
+        catch java.io.IOException from label01 to label20 with label20;
+    }
+
+    static void <clinit>()
+    {
+        java.util.concurrent.TimeUnit $r1;
+        org.slf4j.Logger $r0;
+        org.rnorth.ducttape.ratelimits.RateLimiter $r5;
+        org.rnorth.ducttape.ratelimits.RateLimiterBuilder $r2, $r3, $r4;
+
+        $r0 = staticinvoke <org.slf4j.LoggerFactory: org.slf4j.Logger getLogger(java.lang.Class)>(class "Lorg/testcontainers/utility/RyukResourceReaper;");
+
+        <org.testcontainers.utility.RyukResourceReaper: org.slf4j.Logger log> = $r0;
+
+        $r2 = staticinvoke <org.rnorth.ducttape.ratelimits.RateLimiterBuilder: org.rnorth.ducttape.ratelimits.RateLimiterBuilder newBuilder()>();
+
+        $r1 = <java.util.concurrent.TimeUnit: java.util.concurrent.TimeUnit SECONDS>;
+
+        $r3 = virtualinvoke $r2.<org.rnorth.ducttape.ratelimits.RateLimiterBuilder: org.rnorth.ducttape.ratelimits.RateLimiterBuilder withRate(int,java.util.concurrent.TimeUnit)>(4, $r1);
+
+        $r4 = virtualinvoke $r3.<org.rnorth.ducttape.ratelimits.RateLimiterBuilder: org.rnorth.ducttape.ratelimits.RateLimiterBuilder withConstantThroughput()>();
+
+        $r5 = virtualinvoke $r4.<org.rnorth.ducttape.ratelimits.RateLimiterBuilder: org.rnorth.ducttape.ratelimits.RateLimiter build()>();
+
+        <org.testcontainers.utility.RyukResourceReaper: org.rnorth.ducttape.ratelimits.RateLimiter RYUK_ACK_RATE_LIMITER> = $r5;
+
+        return;
+    }
+}

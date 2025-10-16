@@ -1,0 +1,922 @@
+public class org.apache.http.impl.conn.SingleClientConnManager extends java.lang.Object implements org.apache.http.conn.ClientConnectionManager
+{
+    private final org.apache.commons.logging.Log log;
+    public static final java.lang.String MISUSE_MESSAGE;
+    protected final org.apache.http.conn.scheme.SchemeRegistry schemeRegistry;
+    protected final org.apache.http.conn.ClientConnectionOperator connOperator;
+    protected final boolean alwaysShutDown;
+    protected volatile org.apache.http.impl.conn.SingleClientConnManager$PoolEntry uniquePoolEntry;
+    protected volatile org.apache.http.impl.conn.SingleClientConnManager$ConnAdapter managedConn;
+    protected volatile long lastReleaseTime;
+    protected volatile long connectionExpiresTime;
+    protected volatile boolean isShutDown;
+
+    public void <init>(org.apache.http.params.HttpParams, org.apache.http.conn.scheme.SchemeRegistry)
+    {
+        org.apache.http.conn.scheme.SchemeRegistry r1;
+        org.apache.http.impl.conn.SingleClientConnManager r0;
+        org.apache.http.params.HttpParams r2;
+
+        r0 := @this: org.apache.http.impl.conn.SingleClientConnManager;
+
+        r2 := @parameter0: org.apache.http.params.HttpParams;
+
+        r1 := @parameter1: org.apache.http.conn.scheme.SchemeRegistry;
+
+        specialinvoke r0.<org.apache.http.impl.conn.SingleClientConnManager: void <init>(org.apache.http.conn.scheme.SchemeRegistry)>(r1);
+
+        return;
+    }
+
+    public void <init>(org.apache.http.conn.scheme.SchemeRegistry)
+    {
+        org.apache.http.conn.scheme.SchemeRegistry r3;
+        org.apache.http.impl.conn.SingleClientConnManager r0;
+        org.apache.http.impl.conn.SingleClientConnManager$PoolEntry $r5;
+        org.apache.http.conn.ClientConnectionOperator $r4;
+        java.lang.Class $r1;
+        org.apache.commons.logging.Log $r2;
+
+        r0 := @this: org.apache.http.impl.conn.SingleClientConnManager;
+
+        r3 := @parameter0: org.apache.http.conn.scheme.SchemeRegistry;
+
+        specialinvoke r0.<java.lang.Object: void <init>()>();
+
+        $r1 = virtualinvoke r0.<java.lang.Object: java.lang.Class getClass()>();
+
+        $r2 = staticinvoke <org.apache.commons.logging.LogFactory: org.apache.commons.logging.Log getLog(java.lang.Class)>($r1);
+
+        r0.<org.apache.http.impl.conn.SingleClientConnManager: org.apache.commons.logging.Log log> = $r2;
+
+        staticinvoke <org.apache.http.util.Args: java.lang.Object notNull(java.lang.Object,java.lang.String)>(r3, "Scheme registry");
+
+        r0.<org.apache.http.impl.conn.SingleClientConnManager: org.apache.http.conn.scheme.SchemeRegistry schemeRegistry> = r3;
+
+        $r4 = virtualinvoke r0.<org.apache.http.impl.conn.SingleClientConnManager: org.apache.http.conn.ClientConnectionOperator createConnectionOperator(org.apache.http.conn.scheme.SchemeRegistry)>(r3);
+
+        r0.<org.apache.http.impl.conn.SingleClientConnManager: org.apache.http.conn.ClientConnectionOperator connOperator> = $r4;
+
+        $r5 = new org.apache.http.impl.conn.SingleClientConnManager$PoolEntry;
+
+        specialinvoke $r5.<org.apache.http.impl.conn.SingleClientConnManager$PoolEntry: void <init>(org.apache.http.impl.conn.SingleClientConnManager)>(r0);
+
+        r0.<org.apache.http.impl.conn.SingleClientConnManager: org.apache.http.impl.conn.SingleClientConnManager$PoolEntry uniquePoolEntry> = $r5;
+
+        r0.<org.apache.http.impl.conn.SingleClientConnManager: org.apache.http.impl.conn.SingleClientConnManager$ConnAdapter managedConn> = null;
+
+        r0.<org.apache.http.impl.conn.SingleClientConnManager: long lastReleaseTime> = -1L;
+
+        r0.<org.apache.http.impl.conn.SingleClientConnManager: boolean alwaysShutDown> = 0;
+
+        r0.<org.apache.http.impl.conn.SingleClientConnManager: boolean isShutDown> = 0;
+
+        return;
+    }
+
+    public void <init>()
+    {
+        org.apache.http.conn.scheme.SchemeRegistry $r1;
+        org.apache.http.impl.conn.SingleClientConnManager r0;
+
+        r0 := @this: org.apache.http.impl.conn.SingleClientConnManager;
+
+        $r1 = staticinvoke <org.apache.http.impl.conn.SchemeRegistryFactory: org.apache.http.conn.scheme.SchemeRegistry createDefault()>();
+
+        specialinvoke r0.<org.apache.http.impl.conn.SingleClientConnManager: void <init>(org.apache.http.conn.scheme.SchemeRegistry)>($r1);
+
+        return;
+    }
+
+    protected void finalize() throws java.lang.Throwable
+    {
+        java.lang.Throwable $r1;
+        org.apache.http.impl.conn.SingleClientConnManager r0;
+
+        r0 := @this: org.apache.http.impl.conn.SingleClientConnManager;
+
+     label1:
+        virtualinvoke r0.<org.apache.http.impl.conn.SingleClientConnManager: void shutdown()>();
+
+     label2:
+        specialinvoke r0.<java.lang.Object: void finalize()>();
+
+        goto label5;
+
+     label3:
+        $r1 := @caughtexception;
+
+     label4:
+        specialinvoke r0.<java.lang.Object: void finalize()>();
+
+        throw $r1;
+
+     label5:
+        return;
+
+        catch java.lang.Throwable from label1 to label2 with label3;
+        catch java.lang.Throwable from label3 to label4 with label3;
+    }
+
+    public org.apache.http.conn.scheme.SchemeRegistry getSchemeRegistry()
+    {
+        org.apache.http.conn.scheme.SchemeRegistry $r1;
+        org.apache.http.impl.conn.SingleClientConnManager r0;
+
+        r0 := @this: org.apache.http.impl.conn.SingleClientConnManager;
+
+        $r1 = r0.<org.apache.http.impl.conn.SingleClientConnManager: org.apache.http.conn.scheme.SchemeRegistry schemeRegistry>;
+
+        return $r1;
+    }
+
+    protected org.apache.http.conn.ClientConnectionOperator createConnectionOperator(org.apache.http.conn.scheme.SchemeRegistry)
+    {
+        org.apache.http.impl.conn.DefaultClientConnectionOperator $r0;
+        org.apache.http.conn.scheme.SchemeRegistry r1;
+        org.apache.http.impl.conn.SingleClientConnManager r2;
+
+        r2 := @this: org.apache.http.impl.conn.SingleClientConnManager;
+
+        r1 := @parameter0: org.apache.http.conn.scheme.SchemeRegistry;
+
+        $r0 = new org.apache.http.impl.conn.DefaultClientConnectionOperator;
+
+        specialinvoke $r0.<org.apache.http.impl.conn.DefaultClientConnectionOperator: void <init>(org.apache.http.conn.scheme.SchemeRegistry)>(r1);
+
+        return $r0;
+    }
+
+    protected final void assertStillUp() throws java.lang.IllegalStateException
+    {
+        org.apache.http.impl.conn.SingleClientConnManager r0;
+        boolean $z0, $z1;
+
+        r0 := @this: org.apache.http.impl.conn.SingleClientConnManager;
+
+        $z0 = r0.<org.apache.http.impl.conn.SingleClientConnManager: boolean isShutDown>;
+
+        if $z0 != 0 goto label1;
+
+        $z1 = 1;
+
+        goto label2;
+
+     label1:
+        $z1 = 0;
+
+     label2:
+        staticinvoke <org.apache.http.util.Asserts: void check(boolean,java.lang.String)>($z1, "Manager is shut down");
+
+        return;
+    }
+
+    public final org.apache.http.conn.ClientConnectionRequest requestConnection(org.apache.http.conn.routing.HttpRoute, java.lang.Object)
+    {
+        org.apache.http.impl.conn.SingleClientConnManager r1;
+        org.apache.http.impl.conn.SingleClientConnManager$1 $r0;
+        java.lang.Object r3;
+        org.apache.http.conn.routing.HttpRoute r2;
+
+        r1 := @this: org.apache.http.impl.conn.SingleClientConnManager;
+
+        r2 := @parameter0: org.apache.http.conn.routing.HttpRoute;
+
+        r3 := @parameter1: java.lang.Object;
+
+        $r0 = new org.apache.http.impl.conn.SingleClientConnManager$1;
+
+        specialinvoke $r0.<org.apache.http.impl.conn.SingleClientConnManager$1: void <init>(org.apache.http.impl.conn.SingleClientConnManager,org.apache.http.conn.routing.HttpRoute,java.lang.Object)>(r1, r2, r3);
+
+        return $r0;
+    }
+
+    public org.apache.http.conn.ManagedClientConnection getConnection(org.apache.http.conn.routing.HttpRoute, java.lang.Object)
+    {
+        java.lang.Throwable $r18;
+        org.apache.http.conn.routing.RouteTracker r22;
+        org.apache.http.conn.routing.HttpRoute r0, $r12;
+        org.apache.http.impl.conn.SingleClientConnManager$ConnAdapter $r3, $r6, $r8;
+        java.lang.String $r17;
+        boolean $z0, $z1, $z2, $z3, z4, z5, $z6;
+        org.apache.http.impl.conn.SingleClientConnManager$PoolEntry $r4, $r7, $r9, $r10, $r11;
+        java.io.IOException $r19;
+        org.apache.http.conn.OperatedClientConnection $r5;
+        org.apache.http.impl.conn.SingleClientConnManager r1;
+        org.apache.commons.logging.Log $r2, $r14, $r20;
+        java.lang.StringBuilder $r13, $r15, $r16;
+        java.lang.Object r21;
+
+        r1 := @this: org.apache.http.impl.conn.SingleClientConnManager;
+
+        r0 := @parameter0: org.apache.http.conn.routing.HttpRoute;
+
+        r21 := @parameter1: java.lang.Object;
+
+        staticinvoke <org.apache.http.util.Args: java.lang.Object notNull(java.lang.Object,java.lang.String)>(r0, "Route");
+
+        virtualinvoke r1.<org.apache.http.impl.conn.SingleClientConnManager: void assertStillUp()>();
+
+        $r2 = r1.<org.apache.http.impl.conn.SingleClientConnManager: org.apache.commons.logging.Log log>;
+
+        $z0 = interfaceinvoke $r2.<org.apache.commons.logging.Log: boolean isDebugEnabled()>();
+
+        if $z0 == false goto label01;
+
+        $r14 = r1.<org.apache.http.impl.conn.SingleClientConnManager: org.apache.commons.logging.Log log>;
+
+        $r13 = new java.lang.StringBuilder;
+
+        specialinvoke $r13.<java.lang.StringBuilder: void <init>()>();
+
+        $r15 = virtualinvoke $r13.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("Get connection for route ");
+
+        $r16 = virtualinvoke $r15.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.Object)>(r0);
+
+        $r17 = virtualinvoke $r16.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        interfaceinvoke $r14.<org.apache.commons.logging.Log: void debug(java.lang.Object)>($r17);
+
+     label01:
+        entermonitor r1;
+
+     label02:
+        $r3 = r1.<org.apache.http.impl.conn.SingleClientConnManager: org.apache.http.impl.conn.SingleClientConnManager$ConnAdapter managedConn>;
+
+        if $r3 != null goto label03;
+
+        $z3 = 1;
+
+        goto label04;
+
+     label03:
+        $z3 = 0;
+
+     label04:
+        staticinvoke <org.apache.http.util.Asserts: void check(boolean,java.lang.String)>($z3, "Invalid use of SingleClientConnManager: connection still allocated.\nMake sure to release the connection before allocating another one.");
+
+        z4 = 0;
+
+        z5 = 0;
+
+        virtualinvoke r1.<org.apache.http.impl.conn.SingleClientConnManager: void closeExpiredConnections()>();
+
+        $r4 = r1.<org.apache.http.impl.conn.SingleClientConnManager: org.apache.http.impl.conn.SingleClientConnManager$PoolEntry uniquePoolEntry>;
+
+        $r5 = $r4.<org.apache.http.impl.conn.SingleClientConnManager$PoolEntry: org.apache.http.conn.OperatedClientConnection connection>;
+
+        $z1 = interfaceinvoke $r5.<org.apache.http.conn.OperatedClientConnection: boolean isOpen()>();
+
+        if $z1 == false goto label08;
+
+        $r11 = r1.<org.apache.http.impl.conn.SingleClientConnManager: org.apache.http.impl.conn.SingleClientConnManager$PoolEntry uniquePoolEntry>;
+
+        r22 = $r11.<org.apache.http.impl.conn.SingleClientConnManager$PoolEntry: org.apache.http.conn.routing.RouteTracker tracker>;
+
+        if r22 == null goto label05;
+
+        $r12 = virtualinvoke r22.<org.apache.http.conn.routing.RouteTracker: org.apache.http.conn.routing.HttpRoute toRoute()>();
+
+        $z2 = virtualinvoke $r12.<org.apache.http.conn.routing.HttpRoute: boolean equals(java.lang.Object)>(r0);
+
+        if $z2 != 0 goto label06;
+
+     label05:
+        $z6 = 1;
+
+        goto label07;
+
+     label06:
+        $z6 = 0;
+
+     label07:
+        z5 = $z6;
+
+        goto label09;
+
+     label08:
+        z4 = 1;
+
+     label09:
+        if z5 == false goto label13;
+
+        z4 = 1;
+
+     label10:
+        $r10 = r1.<org.apache.http.impl.conn.SingleClientConnManager: org.apache.http.impl.conn.SingleClientConnManager$PoolEntry uniquePoolEntry>;
+
+        virtualinvoke $r10.<org.apache.http.impl.conn.SingleClientConnManager$PoolEntry: void shutdown()>();
+
+     label11:
+        goto label13;
+
+     label12:
+        $r19 := @caughtexception;
+
+        $r20 = r1.<org.apache.http.impl.conn.SingleClientConnManager: org.apache.commons.logging.Log log>;
+
+        interfaceinvoke $r20.<org.apache.commons.logging.Log: void debug(java.lang.Object,java.lang.Throwable)>("Problem shutting down connection.", $r19);
+
+     label13:
+        if z4 == false goto label14;
+
+        $r9 = new org.apache.http.impl.conn.SingleClientConnManager$PoolEntry;
+
+        specialinvoke $r9.<org.apache.http.impl.conn.SingleClientConnManager$PoolEntry: void <init>(org.apache.http.impl.conn.SingleClientConnManager)>(r1);
+
+        r1.<org.apache.http.impl.conn.SingleClientConnManager: org.apache.http.impl.conn.SingleClientConnManager$PoolEntry uniquePoolEntry> = $r9;
+
+     label14:
+        $r6 = new org.apache.http.impl.conn.SingleClientConnManager$ConnAdapter;
+
+        $r7 = r1.<org.apache.http.impl.conn.SingleClientConnManager: org.apache.http.impl.conn.SingleClientConnManager$PoolEntry uniquePoolEntry>;
+
+        specialinvoke $r6.<org.apache.http.impl.conn.SingleClientConnManager$ConnAdapter: void <init>(org.apache.http.impl.conn.SingleClientConnManager,org.apache.http.impl.conn.SingleClientConnManager$PoolEntry,org.apache.http.conn.routing.HttpRoute)>(r1, $r7, r0);
+
+        r1.<org.apache.http.impl.conn.SingleClientConnManager: org.apache.http.impl.conn.SingleClientConnManager$ConnAdapter managedConn> = $r6;
+
+        $r8 = r1.<org.apache.http.impl.conn.SingleClientConnManager: org.apache.http.impl.conn.SingleClientConnManager$ConnAdapter managedConn>;
+
+        exitmonitor r1;
+
+     label15:
+        return $r8;
+
+     label16:
+        $r18 := @caughtexception;
+
+        exitmonitor r1;
+
+     label17:
+        throw $r18;
+
+        catch java.io.IOException from label10 to label11 with label12;
+        catch java.lang.Throwable from label02 to label15 with label16;
+        catch java.lang.Throwable from label16 to label17 with label16;
+    }
+
+    public void releaseConnection(org.apache.http.conn.ManagedClientConnection, long, java.util.concurrent.TimeUnit)
+    {
+        org.apache.http.impl.conn.SingleClientConnManager$ConnAdapter $r13;
+        byte $b5, $b10, $b15;
+        org.apache.http.impl.conn.AbstractPoolEntry $r3;
+        boolean $z0, $z1, $z2, $z3, $z4, $z5, $z6, $z7;
+        org.apache.http.conn.ClientConnectionManager r4;
+        java.lang.StringBuilder $r10, $r11, $r22;
+        java.lang.Throwable $r14, $r15, $r16, $r17, $r21;
+        long l0, $l1, $l2, $l3, $l4, $l6, $l7, $l8, $l9, $l11, $l12, $l13, $l14;
+        int $i16, $i17, $i18;
+        java.lang.String $r12;
+        java.io.IOException $r18;
+        org.apache.http.conn.ManagedClientConnection r0;
+        java.util.concurrent.TimeUnit r5;
+        org.apache.http.impl.conn.SingleClientConnManager r1;
+        org.apache.commons.logging.Log $r2, $r6, $r7, $r9, $r19, $r20;
+
+        r1 := @this: org.apache.http.impl.conn.SingleClientConnManager;
+
+        r0 := @parameter0: org.apache.http.conn.ManagedClientConnection;
+
+        l0 := @parameter1: long;
+
+        r5 := @parameter2: java.util.concurrent.TimeUnit;
+
+        $z0 = r0 instanceof org.apache.http.impl.conn.SingleClientConnManager$ConnAdapter;
+
+        staticinvoke <org.apache.http.util.Args: void check(boolean,java.lang.String)>($z0, "Connection class mismatch, connection not obtained from this manager");
+
+        virtualinvoke r1.<org.apache.http.impl.conn.SingleClientConnManager: void assertStillUp()>();
+
+        $r2 = r1.<org.apache.http.impl.conn.SingleClientConnManager: org.apache.commons.logging.Log log>;
+
+        $z1 = interfaceinvoke $r2.<org.apache.commons.logging.Log: boolean isDebugEnabled()>();
+
+        if $z1 == false goto label01;
+
+        $r9 = r1.<org.apache.http.impl.conn.SingleClientConnManager: org.apache.commons.logging.Log log>;
+
+        $r22 = new java.lang.StringBuilder;
+
+        specialinvoke $r22.<java.lang.StringBuilder: void <init>()>();
+
+        $r10 = virtualinvoke $r22.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("Releasing connection ");
+
+        $r11 = virtualinvoke $r10.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.Object)>(r0);
+
+        $r12 = virtualinvoke $r11.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        interfaceinvoke $r9.<org.apache.commons.logging.Log: void debug(java.lang.Object)>($r12);
+
+     label01:
+        $r13 = (org.apache.http.impl.conn.SingleClientConnManager$ConnAdapter) r0;
+
+        entermonitor $r13;
+
+     label02:
+        $r3 = $r13.<org.apache.http.impl.conn.SingleClientConnManager$ConnAdapter: org.apache.http.impl.conn.AbstractPoolEntry poolEntry>;
+
+        if $r3 != null goto label04;
+
+        exitmonitor $r13;
+
+     label03:
+        return;
+
+     label04:
+        r4 = virtualinvoke $r13.<org.apache.http.impl.conn.SingleClientConnManager$ConnAdapter: org.apache.http.conn.ClientConnectionManager getManager()>();
+
+        if r4 != r1 goto label05;
+
+        $z7 = 1;
+
+        goto label06;
+
+     label05:
+        $z7 = 0;
+
+     label06:
+        staticinvoke <org.apache.http.util.Asserts: void check(boolean,java.lang.String)>($z7, "Connection not obtained from this manager");
+
+     label07:
+        $z2 = virtualinvoke $r13.<org.apache.http.impl.conn.SingleClientConnManager$ConnAdapter: boolean isOpen()>();
+
+        if $z2 == false goto label10;
+
+        $z3 = r1.<org.apache.http.impl.conn.SingleClientConnManager: boolean alwaysShutDown>;
+
+        if $z3 != 0 goto label08;
+
+        $z5 = virtualinvoke $r13.<org.apache.http.impl.conn.SingleClientConnManager$ConnAdapter: boolean isMarkedReusable()>();
+
+        if $z5 != 0 goto label10;
+
+     label08:
+        $r6 = r1.<org.apache.http.impl.conn.SingleClientConnManager: org.apache.commons.logging.Log log>;
+
+        $z4 = interfaceinvoke $r6.<org.apache.commons.logging.Log: boolean isDebugEnabled()>();
+
+        if $z4 == false goto label09;
+
+        $r7 = r1.<org.apache.http.impl.conn.SingleClientConnManager: org.apache.commons.logging.Log log>;
+
+        interfaceinvoke $r7.<org.apache.commons.logging.Log: void debug(java.lang.Object)>("Released connection open but not reusable.");
+
+     label09:
+        virtualinvoke $r13.<org.apache.http.impl.conn.SingleClientConnManager$ConnAdapter: void shutdown()>();
+
+     label10:
+        virtualinvoke $r13.<org.apache.http.impl.conn.SingleClientConnManager$ConnAdapter: void detach()>();
+
+        entermonitor r1;
+
+     label11:
+        r1.<org.apache.http.impl.conn.SingleClientConnManager: org.apache.http.impl.conn.SingleClientConnManager$ConnAdapter managedConn> = null;
+
+        $l14 = staticinvoke <java.lang.System: long currentTimeMillis()>();
+
+        r1.<org.apache.http.impl.conn.SingleClientConnManager: long lastReleaseTime> = $l14;
+
+        $b15 = l0 cmp 0L;
+
+        $i16 = (int) $b15;
+
+        if $i16 <= 0 goto label12;
+
+        $l2 = virtualinvoke r5.<java.util.concurrent.TimeUnit: long toMillis(long)>(l0);
+
+        $l1 = r1.<org.apache.http.impl.conn.SingleClientConnManager: long lastReleaseTime>;
+
+        $l3 = $l2 + $l1;
+
+        r1.<org.apache.http.impl.conn.SingleClientConnManager: long connectionExpiresTime> = $l3;
+
+        goto label13;
+
+     label12:
+        r1.<org.apache.http.impl.conn.SingleClientConnManager: long connectionExpiresTime> = 9223372036854775807L;
+
+     label13:
+        exitmonitor r1;
+
+     label14:
+        goto label17;
+
+     label15:
+        $r21 := @caughtexception;
+
+        exitmonitor r1;
+
+     label16:
+        throw $r21;
+
+     label17:
+        goto label36;
+
+     label18:
+        $r18 := @caughtexception;
+
+        $r19 = r1.<org.apache.http.impl.conn.SingleClientConnManager: org.apache.commons.logging.Log log>;
+
+        $z6 = interfaceinvoke $r19.<org.apache.commons.logging.Log: boolean isDebugEnabled()>();
+
+        if $z6 == false goto label19;
+
+        $r20 = r1.<org.apache.http.impl.conn.SingleClientConnManager: org.apache.commons.logging.Log log>;
+
+        interfaceinvoke $r20.<org.apache.commons.logging.Log: void debug(java.lang.Object,java.lang.Throwable)>("Exception shutting down released connection.", $r18);
+
+     label19:
+        virtualinvoke $r13.<org.apache.http.impl.conn.SingleClientConnManager$ConnAdapter: void detach()>();
+
+        entermonitor r1;
+
+     label20:
+        r1.<org.apache.http.impl.conn.SingleClientConnManager: org.apache.http.impl.conn.SingleClientConnManager$ConnAdapter managedConn> = null;
+
+        $l9 = staticinvoke <java.lang.System: long currentTimeMillis()>();
+
+        r1.<org.apache.http.impl.conn.SingleClientConnManager: long lastReleaseTime> = $l9;
+
+        $b10 = l0 cmp 0L;
+
+        $i17 = (int) $b10;
+
+        if $i17 <= 0 goto label21;
+
+        $l12 = virtualinvoke r5.<java.util.concurrent.TimeUnit: long toMillis(long)>(l0);
+
+        $l11 = r1.<org.apache.http.impl.conn.SingleClientConnManager: long lastReleaseTime>;
+
+        $l13 = $l12 + $l11;
+
+        r1.<org.apache.http.impl.conn.SingleClientConnManager: long connectionExpiresTime> = $l13;
+
+        goto label22;
+
+     label21:
+        r1.<org.apache.http.impl.conn.SingleClientConnManager: long connectionExpiresTime> = 9223372036854775807L;
+
+     label22:
+        exitmonitor r1;
+
+     label23:
+        goto label26;
+
+     label24:
+        $r17 := @caughtexception;
+
+        exitmonitor r1;
+
+     label25:
+        throw $r17;
+
+     label26:
+        goto label36;
+
+     label27:
+        $r16 := @caughtexception;
+
+     label28:
+        virtualinvoke $r13.<org.apache.http.impl.conn.SingleClientConnManager$ConnAdapter: void detach()>();
+
+        entermonitor r1;
+
+     label29:
+        r1.<org.apache.http.impl.conn.SingleClientConnManager: org.apache.http.impl.conn.SingleClientConnManager$ConnAdapter managedConn> = null;
+
+        $l4 = staticinvoke <java.lang.System: long currentTimeMillis()>();
+
+        r1.<org.apache.http.impl.conn.SingleClientConnManager: long lastReleaseTime> = $l4;
+
+        $b5 = l0 cmp 0L;
+
+        $i18 = (int) $b5;
+
+        if $i18 <= 0 goto label30;
+
+        $l7 = virtualinvoke r5.<java.util.concurrent.TimeUnit: long toMillis(long)>(l0);
+
+        $l6 = r1.<org.apache.http.impl.conn.SingleClientConnManager: long lastReleaseTime>;
+
+        $l8 = $l7 + $l6;
+
+        r1.<org.apache.http.impl.conn.SingleClientConnManager: long connectionExpiresTime> = $l8;
+
+        goto label31;
+
+     label30:
+        r1.<org.apache.http.impl.conn.SingleClientConnManager: long connectionExpiresTime> = 9223372036854775807L;
+
+     label31:
+        exitmonitor r1;
+
+     label32:
+        goto label35;
+
+     label33:
+        $r15 := @caughtexception;
+
+        exitmonitor r1;
+
+     label34:
+        throw $r15;
+
+     label35:
+        throw $r16;
+
+     label36:
+        exitmonitor $r13;
+
+     label37:
+        goto label40;
+
+     label38:
+        $r14 := @caughtexception;
+
+        exitmonitor $r13;
+
+     label39:
+        throw $r14;
+
+     label40:
+        return;
+
+        catch java.lang.Throwable from label11 to label14 with label15;
+        catch java.lang.Throwable from label15 to label16 with label15;
+        catch java.io.IOException from label07 to label10 with label18;
+        catch java.lang.Throwable from label20 to label23 with label24;
+        catch java.lang.Throwable from label24 to label25 with label24;
+        catch java.lang.Throwable from label07 to label10 with label27;
+        catch java.lang.Throwable from label18 to label19 with label27;
+        catch java.lang.Throwable from label29 to label32 with label33;
+        catch java.lang.Throwable from label33 to label34 with label33;
+        catch java.lang.Throwable from label27 to label28 with label27;
+        catch java.lang.Throwable from label02 to label03 with label38;
+        catch java.lang.Throwable from label04 to label37 with label38;
+        catch java.lang.Throwable from label38 to label39 with label38;
+    }
+
+    public void closeExpiredConnections()
+    {
+        java.util.concurrent.TimeUnit $r1;
+        org.apache.http.impl.conn.SingleClientConnManager r0;
+        byte $b2;
+        int $i3;
+        long l0, $l1;
+
+        r0 := @this: org.apache.http.impl.conn.SingleClientConnManager;
+
+        l0 = r0.<org.apache.http.impl.conn.SingleClientConnManager: long connectionExpiresTime>;
+
+        $l1 = staticinvoke <java.lang.System: long currentTimeMillis()>();
+
+        $b2 = $l1 cmp l0;
+
+        $i3 = (int) $b2;
+
+        if $i3 < 0 goto label1;
+
+        $r1 = <java.util.concurrent.TimeUnit: java.util.concurrent.TimeUnit MILLISECONDS>;
+
+        virtualinvoke r0.<org.apache.http.impl.conn.SingleClientConnManager: void closeIdleConnections(long,java.util.concurrent.TimeUnit)>(0L, $r1);
+
+     label1:
+        return;
+    }
+
+    public void closeIdleConnections(long, java.util.concurrent.TimeUnit)
+    {
+        java.lang.Throwable $r6;
+        long l0, $l1, $l2, l3, $l4;
+        org.apache.http.impl.conn.SingleClientConnManager$ConnAdapter $r2;
+        byte $b5;
+        int $i6;
+        boolean $z0;
+        org.apache.http.impl.conn.SingleClientConnManager$PoolEntry $r3, $r5;
+        java.io.IOException $r7;
+        java.util.concurrent.TimeUnit r1;
+        org.apache.http.conn.OperatedClientConnection $r4;
+        org.apache.http.impl.conn.SingleClientConnManager r0;
+        org.apache.commons.logging.Log $r8;
+
+        r0 := @this: org.apache.http.impl.conn.SingleClientConnManager;
+
+        l0 := @parameter0: long;
+
+        r1 := @parameter1: java.util.concurrent.TimeUnit;
+
+        virtualinvoke r0.<org.apache.http.impl.conn.SingleClientConnManager: void assertStillUp()>();
+
+        staticinvoke <org.apache.http.util.Args: java.lang.Object notNull(java.lang.Object,java.lang.String)>(r1, "Time unit");
+
+        entermonitor r0;
+
+     label1:
+        $r2 = r0.<org.apache.http.impl.conn.SingleClientConnManager: org.apache.http.impl.conn.SingleClientConnManager$ConnAdapter managedConn>;
+
+        if $r2 != null goto label5;
+
+        $r3 = r0.<org.apache.http.impl.conn.SingleClientConnManager: org.apache.http.impl.conn.SingleClientConnManager$PoolEntry uniquePoolEntry>;
+
+        $r4 = $r3.<org.apache.http.impl.conn.SingleClientConnManager$PoolEntry: org.apache.http.conn.OperatedClientConnection connection>;
+
+        $z0 = interfaceinvoke $r4.<org.apache.http.conn.OperatedClientConnection: boolean isOpen()>();
+
+        if $z0 == false goto label5;
+
+        $l2 = staticinvoke <java.lang.System: long currentTimeMillis()>();
+
+        $l1 = virtualinvoke r1.<java.util.concurrent.TimeUnit: long toMillis(long)>(l0);
+
+        l3 = $l2 - $l1;
+
+        $l4 = r0.<org.apache.http.impl.conn.SingleClientConnManager: long lastReleaseTime>;
+
+        $b5 = $l4 cmp l3;
+
+        $i6 = (int) $b5;
+
+        if $i6 > 0 goto label5;
+
+     label2:
+        $r5 = r0.<org.apache.http.impl.conn.SingleClientConnManager: org.apache.http.impl.conn.SingleClientConnManager$PoolEntry uniquePoolEntry>;
+
+        virtualinvoke $r5.<org.apache.http.impl.conn.SingleClientConnManager$PoolEntry: void close()>();
+
+     label3:
+        goto label5;
+
+     label4:
+        $r7 := @caughtexception;
+
+        $r8 = r0.<org.apache.http.impl.conn.SingleClientConnManager: org.apache.commons.logging.Log log>;
+
+        interfaceinvoke $r8.<org.apache.commons.logging.Log: void debug(java.lang.Object,java.lang.Throwable)>("Problem closing idle connection.", $r7);
+
+     label5:
+        exitmonitor r0;
+
+     label6:
+        goto label9;
+
+     label7:
+        $r6 := @caughtexception;
+
+        exitmonitor r0;
+
+     label8:
+        throw $r6;
+
+     label9:
+        return;
+
+        catch java.io.IOException from label2 to label3 with label4;
+        catch java.lang.Throwable from label1 to label6 with label7;
+        catch java.lang.Throwable from label7 to label8 with label7;
+    }
+
+    public void shutdown()
+    {
+        java.lang.Throwable $r3, $r4;
+        org.apache.http.impl.conn.SingleClientConnManager r0;
+        org.apache.http.impl.conn.SingleClientConnManager$PoolEntry $r1, $r2;
+        java.io.IOException $r5;
+        org.apache.commons.logging.Log $r6;
+
+        r0 := @this: org.apache.http.impl.conn.SingleClientConnManager;
+
+        r0.<org.apache.http.impl.conn.SingleClientConnManager: boolean isShutDown> = 1;
+
+        entermonitor r0;
+
+     label01:
+        $r1 = r0.<org.apache.http.impl.conn.SingleClientConnManager: org.apache.http.impl.conn.SingleClientConnManager$PoolEntry uniquePoolEntry>;
+
+        if $r1 == null goto label02;
+
+        $r2 = r0.<org.apache.http.impl.conn.SingleClientConnManager: org.apache.http.impl.conn.SingleClientConnManager$PoolEntry uniquePoolEntry>;
+
+        virtualinvoke $r2.<org.apache.http.impl.conn.SingleClientConnManager$PoolEntry: void shutdown()>();
+
+     label02:
+        r0.<org.apache.http.impl.conn.SingleClientConnManager: org.apache.http.impl.conn.SingleClientConnManager$PoolEntry uniquePoolEntry> = null;
+
+        r0.<org.apache.http.impl.conn.SingleClientConnManager: org.apache.http.impl.conn.SingleClientConnManager$ConnAdapter managedConn> = null;
+
+        goto label07;
+
+     label03:
+        $r5 := @caughtexception;
+
+        $r6 = r0.<org.apache.http.impl.conn.SingleClientConnManager: org.apache.commons.logging.Log log>;
+
+        interfaceinvoke $r6.<org.apache.commons.logging.Log: void debug(java.lang.Object,java.lang.Throwable)>("Problem while shutting down manager.", $r5);
+
+     label04:
+        r0.<org.apache.http.impl.conn.SingleClientConnManager: org.apache.http.impl.conn.SingleClientConnManager$PoolEntry uniquePoolEntry> = null;
+
+        r0.<org.apache.http.impl.conn.SingleClientConnManager: org.apache.http.impl.conn.SingleClientConnManager$ConnAdapter managedConn> = null;
+
+        goto label07;
+
+     label05:
+        $r4 := @caughtexception;
+
+     label06:
+        r0.<org.apache.http.impl.conn.SingleClientConnManager: org.apache.http.impl.conn.SingleClientConnManager$PoolEntry uniquePoolEntry> = null;
+
+        r0.<org.apache.http.impl.conn.SingleClientConnManager: org.apache.http.impl.conn.SingleClientConnManager$ConnAdapter managedConn> = null;
+
+        throw $r4;
+
+     label07:
+        exitmonitor r0;
+
+     label08:
+        goto label11;
+
+     label09:
+        $r3 := @caughtexception;
+
+        exitmonitor r0;
+
+     label10:
+        throw $r3;
+
+     label11:
+        return;
+
+        catch java.io.IOException from label01 to label02 with label03;
+        catch java.lang.Throwable from label01 to label02 with label05;
+        catch java.lang.Throwable from label03 to label04 with label05;
+        catch java.lang.Throwable from label05 to label06 with label05;
+        catch java.lang.Throwable from label01 to label08 with label09;
+        catch java.lang.Throwable from label09 to label10 with label09;
+    }
+
+    protected void revokeConnection()
+    {
+        java.lang.Throwable $r3;
+        org.apache.http.impl.conn.SingleClientConnManager r0;
+        org.apache.http.impl.conn.SingleClientConnManager$PoolEntry $r2;
+        java.io.IOException $r4;
+        org.apache.commons.logging.Log $r5;
+        org.apache.http.impl.conn.SingleClientConnManager$ConnAdapter r1;
+
+        r0 := @this: org.apache.http.impl.conn.SingleClientConnManager;
+
+        r1 = r0.<org.apache.http.impl.conn.SingleClientConnManager: org.apache.http.impl.conn.SingleClientConnManager$ConnAdapter managedConn>;
+
+        if r1 != null goto label1;
+
+        return;
+
+     label1:
+        virtualinvoke r1.<org.apache.http.impl.conn.SingleClientConnManager$ConnAdapter: void detach()>();
+
+        entermonitor r0;
+
+     label2:
+        $r2 = r0.<org.apache.http.impl.conn.SingleClientConnManager: org.apache.http.impl.conn.SingleClientConnManager$PoolEntry uniquePoolEntry>;
+
+        virtualinvoke $r2.<org.apache.http.impl.conn.SingleClientConnManager$PoolEntry: void shutdown()>();
+
+     label3:
+        goto label5;
+
+     label4:
+        $r4 := @caughtexception;
+
+        $r5 = r0.<org.apache.http.impl.conn.SingleClientConnManager: org.apache.commons.logging.Log log>;
+
+        interfaceinvoke $r5.<org.apache.commons.logging.Log: void debug(java.lang.Object,java.lang.Throwable)>("Problem while shutting down connection.", $r4);
+
+     label5:
+        exitmonitor r0;
+
+     label6:
+        goto label9;
+
+     label7:
+        $r3 := @caughtexception;
+
+        exitmonitor r0;
+
+     label8:
+        throw $r3;
+
+     label9:
+        return;
+
+        catch java.io.IOException from label2 to label3 with label4;
+        catch java.lang.Throwable from label2 to label6 with label7;
+        catch java.lang.Throwable from label7 to label8 with label7;
+    }
+
+    public static void <clinit>()
+    {
+        <org.apache.http.impl.conn.SingleClientConnManager: java.lang.String MISUSE_MESSAGE> = "Invalid use of SingleClientConnManager: connection still allocated.\nMake sure to release the connection before allocating another one.";
+
+        return;
+    }
+}

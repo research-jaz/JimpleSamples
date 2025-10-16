@@ -1,0 +1,802 @@
+public class org.postgresql.jdbc.BatchResultHandler extends org.postgresql.core.ResultHandlerBase
+{
+    private final org.postgresql.jdbc.PgStatement pgStatement;
+    private int resultIndex;
+    private final org.postgresql.core.Query[] queries;
+    private final long[] longUpdateCounts;
+    private final org.postgresql.core.ParameterList[] parameterLists;
+    private final boolean expectGeneratedKeys;
+    private org.postgresql.jdbc.PgResultSet generatedKeys;
+    private int committedRows;
+    private final java.util.List allGeneratedRows;
+    private java.util.List latestGeneratedRows;
+    private org.postgresql.jdbc.PgResultSet latestGeneratedKeysRs;
+    static final boolean $assertionsDisabled;
+
+    void <init>(org.postgresql.jdbc.PgStatement, org.postgresql.core.Query[], org.postgresql.core.ParameterList[], boolean)
+    {
+        org.postgresql.jdbc.PgStatement r1;
+        org.postgresql.core.Query[] r2;
+        java.util.ArrayList $r5;
+        org.postgresql.core.ParameterList[] r3;
+        long[] $r4;
+        org.postgresql.jdbc.BatchResultHandler r0;
+        int $i0;
+        boolean z0;
+
+        r0 := @this: org.postgresql.jdbc.BatchResultHandler;
+
+        r1 := @parameter0: org.postgresql.jdbc.PgStatement;
+
+        r2 := @parameter1: org.postgresql.core.Query[];
+
+        r3 := @parameter2: org.postgresql.core.ParameterList[];
+
+        z0 := @parameter3: boolean;
+
+        specialinvoke r0.<org.postgresql.core.ResultHandlerBase: void <init>()>();
+
+        r0.<org.postgresql.jdbc.BatchResultHandler: int resultIndex> = 0;
+
+        r0.<org.postgresql.jdbc.BatchResultHandler: org.postgresql.jdbc.PgStatement pgStatement> = r1;
+
+        r0.<org.postgresql.jdbc.BatchResultHandler: org.postgresql.core.Query[] queries> = r2;
+
+        r0.<org.postgresql.jdbc.BatchResultHandler: org.postgresql.core.ParameterList[] parameterLists> = r3;
+
+        $i0 = lengthof r2;
+
+        $r4 = newarray (long)[$i0];
+
+        r0.<org.postgresql.jdbc.BatchResultHandler: long[] longUpdateCounts> = $r4;
+
+        r0.<org.postgresql.jdbc.BatchResultHandler: boolean expectGeneratedKeys> = z0;
+
+        if z0 != 0 goto label1;
+
+        $r5 = null;
+
+        goto label2;
+
+     label1:
+        $r5 = new java.util.ArrayList;
+
+        specialinvoke $r5.<java.util.ArrayList: void <init>()>();
+
+     label2:
+        r0.<org.postgresql.jdbc.BatchResultHandler: java.util.List allGeneratedRows> = $r5;
+
+        return;
+    }
+
+    public void handleResultRows(org.postgresql.core.Query, org.postgresql.core.Field[], java.util.List, org.postgresql.core.ResultCursor)
+    {
+        org.postgresql.jdbc.PgStatement $r6;
+        java.util.ArrayList $r5;
+        java.util.List r2;
+        org.postgresql.core.ResultCursor r7;
+        java.sql.SQLException $r10;
+        java.sql.ResultSet $r8;
+        org.postgresql.jdbc.BatchResultHandler r0;
+        int $i0, $i1;
+        org.postgresql.jdbc.PgResultSet $r1, $r9;
+        org.postgresql.core.Query r3;
+        org.postgresql.core.Field[] r4;
+        boolean $z0;
+
+        r0 := @this: org.postgresql.jdbc.BatchResultHandler;
+
+        r3 := @parameter0: org.postgresql.core.Query;
+
+        r4 := @parameter1: org.postgresql.core.Field[];
+
+        r2 := @parameter2: java.util.List;
+
+        r7 := @parameter3: org.postgresql.core.ResultCursor;
+
+        $i0 = r0.<org.postgresql.jdbc.BatchResultHandler: int resultIndex>;
+
+        $i1 = $i0 + 1;
+
+        r0.<org.postgresql.jdbc.BatchResultHandler: int resultIndex> = $i1;
+
+        $z0 = r0.<org.postgresql.jdbc.BatchResultHandler: boolean expectGeneratedKeys>;
+
+        if $z0 != 0 goto label1;
+
+        return;
+
+     label1:
+        $r1 = r0.<org.postgresql.jdbc.BatchResultHandler: org.postgresql.jdbc.PgResultSet generatedKeys>;
+
+        if $r1 != null goto label5;
+
+     label2:
+        $r6 = r0.<org.postgresql.jdbc.BatchResultHandler: org.postgresql.jdbc.PgStatement pgStatement>;
+
+        $r5 = new java.util.ArrayList;
+
+        specialinvoke $r5.<java.util.ArrayList: void <init>()>();
+
+        $r8 = virtualinvoke $r6.<org.postgresql.jdbc.PgStatement: java.sql.ResultSet createResultSet(org.postgresql.core.Query,org.postgresql.core.Field[],java.util.List,org.postgresql.core.ResultCursor)>(r3, r4, $r5, r7);
+
+        $r9 = (org.postgresql.jdbc.PgResultSet) $r8;
+
+        r0.<org.postgresql.jdbc.BatchResultHandler: org.postgresql.jdbc.PgResultSet latestGeneratedKeysRs> = $r9;
+
+     label3:
+        goto label5;
+
+     label4:
+        $r10 := @caughtexception;
+
+        virtualinvoke r0.<org.postgresql.jdbc.BatchResultHandler: void handleError(java.sql.SQLException)>($r10);
+
+     label5:
+        r0.<org.postgresql.jdbc.BatchResultHandler: java.util.List latestGeneratedRows> = r2;
+
+        return;
+
+        catch java.sql.SQLException from label2 to label3 with label4;
+    }
+
+    public void handleCommandStatus(java.lang.String, long, long)
+    {
+        java.lang.Object[] $r4;
+        long l2, l6;
+        org.postgresql.util.PSQLException $r15;
+        java.sql.SQLException $r7;
+        long[] $r2;
+        byte $b5;
+        org.postgresql.jdbc.BatchResultHandler r0;
+        int $i0, $i1, $i3, $i4, $i7, $i8, $i9;
+        org.postgresql.jdbc.PgResultSet $r10, $r11;
+        java.lang.String $r6, r13;
+        boolean $z0;
+        org.postgresql.util.PSQLState $r5;
+        org.postgresql.core.Query[] $r14;
+        java.util.List r1, $r8, $r12;
+        java.lang.Object $r9;
+
+        r0 := @this: org.postgresql.jdbc.BatchResultHandler;
+
+        r13 := @parameter0: java.lang.String;
+
+        l2 := @parameter1: long;
+
+        l6 := @parameter2: long;
+
+        r1 = r0.<org.postgresql.jdbc.BatchResultHandler: java.util.List latestGeneratedRows>;
+
+        if r1 == null goto label3;
+
+        $i3 = r0.<org.postgresql.jdbc.BatchResultHandler: int resultIndex>;
+
+        $i4 = $i3 - 1;
+
+        r0.<org.postgresql.jdbc.BatchResultHandler: int resultIndex> = $i4;
+
+        $b5 = l2 cmp 0L;
+
+        $i9 = (int) $b5;
+
+        if $i9 <= 0 goto label2;
+
+        $r7 = virtualinvoke r0.<org.postgresql.jdbc.BatchResultHandler: java.sql.SQLException getException()>();
+
+        if $r7 == null goto label1;
+
+        $z0 = specialinvoke r0.<org.postgresql.jdbc.BatchResultHandler: boolean isAutoCommit()>();
+
+        if $z0 == false goto label2;
+
+     label1:
+        $r8 = r0.<org.postgresql.jdbc.BatchResultHandler: java.util.List allGeneratedRows>;
+
+        $r9 = staticinvoke <org.postgresql.util.internal.Nullness: java.lang.Object castNonNull(java.lang.Object,java.lang.String)>($r8, "allGeneratedRows");
+
+        $r12 = (java.util.List) $r9;
+
+        interfaceinvoke $r12.<java.util.List: boolean add(java.lang.Object)>(r1);
+
+        $r10 = r0.<org.postgresql.jdbc.BatchResultHandler: org.postgresql.jdbc.PgResultSet generatedKeys>;
+
+        if $r10 != null goto label2;
+
+        $r11 = r0.<org.postgresql.jdbc.BatchResultHandler: org.postgresql.jdbc.PgResultSet latestGeneratedKeysRs>;
+
+        r0.<org.postgresql.jdbc.BatchResultHandler: org.postgresql.jdbc.PgResultSet generatedKeys> = $r11;
+
+     label2:
+        r0.<org.postgresql.jdbc.BatchResultHandler: java.util.List latestGeneratedRows> = null;
+
+     label3:
+        $i7 = r0.<org.postgresql.jdbc.BatchResultHandler: int resultIndex>;
+
+        $r14 = r0.<org.postgresql.jdbc.BatchResultHandler: org.postgresql.core.Query[] queries>;
+
+        $i8 = lengthof $r14;
+
+        if $i7 < $i8 goto label4;
+
+        $r15 = new org.postgresql.util.PSQLException;
+
+        $r4 = newarray (java.lang.Object)[0];
+
+        $r6 = staticinvoke <org.postgresql.util.GT: java.lang.String tr(java.lang.String,java.lang.Object[])>("Too many update results were returned.", $r4);
+
+        $r5 = <org.postgresql.util.PSQLState: org.postgresql.util.PSQLState TOO_MANY_RESULTS>;
+
+        specialinvoke $r15.<org.postgresql.util.PSQLException: void <init>(java.lang.String,org.postgresql.util.PSQLState)>($r6, $r5);
+
+        virtualinvoke r0.<org.postgresql.jdbc.BatchResultHandler: void handleError(java.sql.SQLException)>($r15);
+
+        return;
+
+     label4:
+        r0.<org.postgresql.jdbc.BatchResultHandler: org.postgresql.jdbc.PgResultSet latestGeneratedKeysRs> = null;
+
+        $r2 = r0.<org.postgresql.jdbc.BatchResultHandler: long[] longUpdateCounts>;
+
+        $i0 = r0.<org.postgresql.jdbc.BatchResultHandler: int resultIndex>;
+
+        $i1 = $i0 + 1;
+
+        r0.<org.postgresql.jdbc.BatchResultHandler: int resultIndex> = $i1;
+
+        $r2[$i0] = l2;
+
+        return;
+    }
+
+    private boolean isAutoCommit()
+    {
+        java.sql.SQLException $r3;
+        java.sql.Connection $r2;
+        org.postgresql.jdbc.BatchResultHandler r0;
+        org.postgresql.jdbc.PgStatement $r1;
+        java.lang.AssertionError $r4;
+        boolean $z0, $z1;
+
+        r0 := @this: org.postgresql.jdbc.BatchResultHandler;
+
+     label1:
+        $r1 = r0.<org.postgresql.jdbc.BatchResultHandler: org.postgresql.jdbc.PgStatement pgStatement>;
+
+        $r2 = virtualinvoke $r1.<org.postgresql.jdbc.PgStatement: java.sql.Connection getConnection()>();
+
+        $z0 = interfaceinvoke $r2.<java.sql.Connection: boolean getAutoCommit()>();
+
+     label2:
+        return $z0;
+
+     label3:
+        $r3 := @caughtexception;
+
+        $z1 = <org.postgresql.jdbc.BatchResultHandler: boolean $assertionsDisabled>;
+
+        if $z1 != 0 goto label4;
+
+        $r4 = new java.lang.AssertionError;
+
+        specialinvoke $r4.<java.lang.AssertionError: void <init>(java.lang.Object)>("pgStatement.getConnection().getAutoCommit() should not throw");
+
+        throw $r4;
+
+     label4:
+        return 0;
+
+        catch java.sql.SQLException from label1 to label2 with label3;
+    }
+
+    public void secureProgress()
+    {
+        int $i0;
+        org.postgresql.jdbc.BatchResultHandler r0;
+        boolean $z0;
+
+        r0 := @this: org.postgresql.jdbc.BatchResultHandler;
+
+        $z0 = specialinvoke r0.<org.postgresql.jdbc.BatchResultHandler: boolean isAutoCommit()>();
+
+        if $z0 == false goto label1;
+
+        $i0 = r0.<org.postgresql.jdbc.BatchResultHandler: int resultIndex>;
+
+        r0.<org.postgresql.jdbc.BatchResultHandler: int committedRows> = $i0;
+
+        specialinvoke r0.<org.postgresql.jdbc.BatchResultHandler: void updateGeneratedKeys()>();
+
+     label1:
+        return;
+    }
+
+    private void updateGeneratedKeys()
+    {
+        java.util.Iterator r5;
+        java.util.List r1, r7;
+        org.postgresql.jdbc.BatchResultHandler r0;
+        org.postgresql.jdbc.PgResultSet $r2, r4;
+        java.lang.Object $r3, $r6;
+        boolean $z0, $z1;
+
+        r0 := @this: org.postgresql.jdbc.BatchResultHandler;
+
+        r1 = r0.<org.postgresql.jdbc.BatchResultHandler: java.util.List allGeneratedRows>;
+
+        if r1 == null goto label1;
+
+        $z0 = interfaceinvoke r1.<java.util.List: boolean isEmpty()>();
+
+        if $z0 == false goto label2;
+
+     label1:
+        return;
+
+     label2:
+        $r2 = r0.<org.postgresql.jdbc.BatchResultHandler: org.postgresql.jdbc.PgResultSet generatedKeys>;
+
+        $r3 = staticinvoke <org.postgresql.util.internal.Nullness: java.lang.Object castNonNull(java.lang.Object,java.lang.String)>($r2, "generatedKeys");
+
+        r4 = (org.postgresql.jdbc.PgResultSet) $r3;
+
+        r5 = interfaceinvoke r1.<java.util.List: java.util.Iterator iterator()>();
+
+     label3:
+        $z1 = interfaceinvoke r5.<java.util.Iterator: boolean hasNext()>();
+
+        if $z1 == false goto label4;
+
+        $r6 = interfaceinvoke r5.<java.util.Iterator: java.lang.Object next()>();
+
+        r7 = (java.util.List) $r6;
+
+        virtualinvoke r4.<org.postgresql.jdbc.PgResultSet: void addRows(java.util.List)>(r7);
+
+        goto label3;
+
+     label4:
+        interfaceinvoke r1.<java.util.List: void clear()>();
+
+        return;
+    }
+
+    public void handleWarning(java.sql.SQLWarning)
+    {
+        org.postgresql.jdbc.PgStatement $r2;
+        java.sql.SQLWarning r1;
+        org.postgresql.jdbc.BatchResultHandler r0;
+
+        r0 := @this: org.postgresql.jdbc.BatchResultHandler;
+
+        r1 := @parameter0: java.sql.SQLWarning;
+
+        $r2 = r0.<org.postgresql.jdbc.BatchResultHandler: org.postgresql.jdbc.PgStatement pgStatement>;
+
+        virtualinvoke $r2.<org.postgresql.jdbc.PgStatement: void addWarning(java.sql.SQLWarning)>(r1);
+
+        return;
+    }
+
+    public void handleError(java.sql.SQLException)
+    {
+        java.lang.Integer $r18;
+        org.postgresql.jdbc.BatchResultHandler r0;
+        org.postgresql.core.BaseConnection $r7;
+        boolean $z0;
+        java.util.List $r5, $r13;
+        org.postgresql.core.ParameterList[] $r10, $r11;
+        java.lang.Object[] $r17;
+        org.postgresql.core.ParameterList $r15;
+        java.sql.BatchUpdateException $r16;
+        org.postgresql.jdbc.PgStatement $r6;
+        java.sql.SQLException $r1, r2;
+        long[] $r3, $r4, $r22;
+        int $i0, $i1, $i2, $i3, $i4, $i5, $i6, $i7, $i8;
+        java.lang.String r14, $r19, $r20, $r21;
+        org.postgresql.core.Query[] $r8, $r9;
+        org.postgresql.core.Query $r12;
+
+        r0 := @this: org.postgresql.jdbc.BatchResultHandler;
+
+        r2 := @parameter0: java.sql.SQLException;
+
+        $r1 = virtualinvoke r0.<org.postgresql.jdbc.BatchResultHandler: java.sql.SQLException getException()>();
+
+        if $r1 != null goto label5;
+
+        $r4 = r0.<org.postgresql.jdbc.BatchResultHandler: long[] longUpdateCounts>;
+
+        $i1 = r0.<org.postgresql.jdbc.BatchResultHandler: int committedRows>;
+
+        $r3 = r0.<org.postgresql.jdbc.BatchResultHandler: long[] longUpdateCounts>;
+
+        $i0 = lengthof $r3;
+
+        staticinvoke <java.util.Arrays: void fill(long[],int,int,long)>($r4, $i1, $i0, -3L);
+
+        $r5 = r0.<org.postgresql.jdbc.BatchResultHandler: java.util.List allGeneratedRows>;
+
+        if $r5 == null goto label1;
+
+        $r13 = r0.<org.postgresql.jdbc.BatchResultHandler: java.util.List allGeneratedRows>;
+
+        interfaceinvoke $r13.<java.util.List: void clear()>();
+
+     label1:
+        r14 = "<unknown>";
+
+        $r6 = r0.<org.postgresql.jdbc.BatchResultHandler: org.postgresql.jdbc.PgStatement pgStatement>;
+
+        $r7 = virtualinvoke $r6.<org.postgresql.jdbc.PgStatement: org.postgresql.core.BaseConnection getPGConnection()>();
+
+        $z0 = interfaceinvoke $r7.<org.postgresql.core.BaseConnection: boolean getLogServerErrorDetail()>();
+
+        if $z0 == false goto label4;
+
+        $i3 = r0.<org.postgresql.jdbc.BatchResultHandler: int resultIndex>;
+
+        $r8 = r0.<org.postgresql.jdbc.BatchResultHandler: org.postgresql.core.Query[] queries>;
+
+        $i2 = lengthof $r8;
+
+        if $i3 >= $i2 goto label4;
+
+        $r9 = r0.<org.postgresql.jdbc.BatchResultHandler: org.postgresql.core.Query[] queries>;
+
+        $i4 = r0.<org.postgresql.jdbc.BatchResultHandler: int resultIndex>;
+
+        $r12 = $r9[$i4];
+
+        $r10 = r0.<org.postgresql.jdbc.BatchResultHandler: org.postgresql.core.ParameterList[] parameterLists>;
+
+        if $r10 != null goto label2;
+
+        $r15 = null;
+
+        goto label3;
+
+     label2:
+        $r11 = r0.<org.postgresql.jdbc.BatchResultHandler: org.postgresql.core.ParameterList[] parameterLists>;
+
+        $i5 = r0.<org.postgresql.jdbc.BatchResultHandler: int resultIndex>;
+
+        $r15 = $r11[$i5];
+
+     label3:
+        r14 = interfaceinvoke $r12.<org.postgresql.core.Query: java.lang.String toString(org.postgresql.core.ParameterList)>($r15);
+
+     label4:
+        $r16 = new java.sql.BatchUpdateException;
+
+        $r17 = newarray (java.lang.Object)[3];
+
+        $i6 = r0.<org.postgresql.jdbc.BatchResultHandler: int resultIndex>;
+
+        $r18 = staticinvoke <java.lang.Integer: java.lang.Integer valueOf(int)>($i6);
+
+        $r17[0] = $r18;
+
+        $r17[1] = r14;
+
+        $r19 = virtualinvoke r2.<java.sql.SQLException: java.lang.String getMessage()>();
+
+        $r17[2] = $r19;
+
+        $r20 = staticinvoke <org.postgresql.util.GT: java.lang.String tr(java.lang.String,java.lang.Object[])>("Batch entry {0} {1} was aborted: {2}  Call getNextException to see other errors in the batch.", $r17);
+
+        $r21 = virtualinvoke r2.<java.sql.SQLException: java.lang.String getSQLState()>();
+
+        $r22 = specialinvoke r0.<org.postgresql.jdbc.BatchResultHandler: long[] uncompressLongUpdateCount()>();
+
+        specialinvoke $r16.<java.sql.BatchUpdateException: void <init>(java.lang.String,java.lang.String,int,long[],java.lang.Throwable)>($r20, $r21, 0, $r22, r2);
+
+        specialinvoke r0.<org.postgresql.core.ResultHandlerBase: void handleError(java.sql.SQLException)>($r16);
+
+     label5:
+        $i7 = r0.<org.postgresql.jdbc.BatchResultHandler: int resultIndex>;
+
+        $i8 = $i7 + 1;
+
+        r0.<org.postgresql.jdbc.BatchResultHandler: int resultIndex> = $i8;
+
+        specialinvoke r0.<org.postgresql.core.ResultHandlerBase: void handleError(java.sql.SQLException)>(r2);
+
+        return;
+    }
+
+    public void handleCompletion() throws java.sql.SQLException
+    {
+        java.lang.Throwable $r2;
+        java.sql.BatchUpdateException $r1;
+        java.sql.SQLException r6, r7;
+        long[] $r3;
+        org.postgresql.jdbc.BatchResultHandler r0;
+        java.lang.String $r4, $r5;
+        boolean $z0;
+
+        r0 := @this: org.postgresql.jdbc.BatchResultHandler;
+
+        specialinvoke r0.<org.postgresql.jdbc.BatchResultHandler: void updateGeneratedKeys()>();
+
+        r7 = virtualinvoke r0.<org.postgresql.jdbc.BatchResultHandler: java.sql.SQLException getException()>();
+
+        if r7 == null goto label3;
+
+        $z0 = specialinvoke r0.<org.postgresql.jdbc.BatchResultHandler: boolean isAutoCommit()>();
+
+        if $z0 == false goto label2;
+
+        $r1 = new java.sql.BatchUpdateException;
+
+        $r5 = virtualinvoke r7.<java.sql.SQLException: java.lang.String getMessage()>();
+
+        $r4 = virtualinvoke r7.<java.sql.SQLException: java.lang.String getSQLState()>();
+
+        $r3 = specialinvoke r0.<org.postgresql.jdbc.BatchResultHandler: long[] uncompressLongUpdateCount()>();
+
+        $r2 = virtualinvoke r7.<java.sql.SQLException: java.lang.Throwable getCause()>();
+
+        specialinvoke $r1.<java.sql.BatchUpdateException: void <init>(java.lang.String,java.lang.String,int,long[],java.lang.Throwable)>($r5, $r4, 0, $r3, $r2);
+
+        r6 = virtualinvoke r7.<java.sql.SQLException: java.sql.SQLException getNextException()>();
+
+        if r6 == null goto label1;
+
+        virtualinvoke $r1.<java.sql.BatchUpdateException: void setNextException(java.sql.SQLException)>(r6);
+
+     label1:
+        r7 = $r1;
+
+     label2:
+        throw r7;
+
+     label3:
+        return;
+    }
+
+    public java.sql.ResultSet getGeneratedKeys()
+    {
+        org.postgresql.jdbc.PgResultSet $r1;
+        org.postgresql.jdbc.BatchResultHandler r0;
+
+        r0 := @this: org.postgresql.jdbc.BatchResultHandler;
+
+        $r1 = r0.<org.postgresql.jdbc.BatchResultHandler: org.postgresql.jdbc.PgResultSet generatedKeys>;
+
+        return $r1;
+    }
+
+    private int[] uncompressUpdateCount()
+    {
+        long $l2, $l4;
+        long[] r1;
+        byte $b3;
+        int[] r2;
+        org.postgresql.jdbc.BatchResultHandler r0;
+        int $i0, $i1, $i5, i6, $i7, $i8, $i10;
+
+        r0 := @this: org.postgresql.jdbc.BatchResultHandler;
+
+        r1 = specialinvoke r0.<org.postgresql.jdbc.BatchResultHandler: long[] uncompressLongUpdateCount()>();
+
+        $i0 = lengthof r1;
+
+        r2 = newarray (int)[$i0];
+
+        i6 = 0;
+
+     label1:
+        $i1 = lengthof r1;
+
+        if i6 >= $i1 goto label4;
+
+        $i5 = i6;
+
+        $l2 = r1[i6];
+
+        $b3 = $l2 cmp 2147483647L;
+
+        $i8 = (int) $b3;
+
+        if $i8 <= 0 goto label2;
+
+        $i10 = (int) -2;
+
+        $i7 = $i10;
+
+        goto label3;
+
+     label2:
+        $l4 = r1[i6];
+
+        $i7 = (int) $l4;
+
+     label3:
+        r2[$i5] = $i7;
+
+        i6 = i6 + 1;
+
+        goto label1;
+
+     label4:
+        return r2;
+    }
+
+    public int[] getUpdateCount()
+    {
+        int[] $r1;
+        org.postgresql.jdbc.BatchResultHandler r0;
+
+        r0 := @this: org.postgresql.jdbc.BatchResultHandler;
+
+        $r1 = specialinvoke r0.<org.postgresql.jdbc.BatchResultHandler: int[] uncompressUpdateCount()>();
+
+        return $r1;
+    }
+
+    private long[] uncompressLongUpdateCount()
+    {
+        long l11;
+        long[] $r5, $r6, $r7, r10;
+        byte $b1;
+        org.postgresql.jdbc.BatchResultHandler r0;
+        int $i0, $i2, $i3, i4, i5, i6, i7, i8, i9, i10, $i12;
+        boolean $z0, $z1, z2, $z3;
+        org.postgresql.core.Query[] $r1, $r3, $r4, r8;
+        org.postgresql.core.Query $r2, r9, r11;
+
+        r0 := @this: org.postgresql.jdbc.BatchResultHandler;
+
+        $r1 = r0.<org.postgresql.jdbc.BatchResultHandler: org.postgresql.core.Query[] queries>;
+
+        $r2 = $r1[0];
+
+        $z0 = $r2 instanceof org.postgresql.core.v3.BatchedQuery;
+
+        if $z0 != 0 goto label01;
+
+        $r7 = r0.<org.postgresql.jdbc.BatchResultHandler: long[] longUpdateCounts>;
+
+        return $r7;
+
+     label01:
+        i4 = 0;
+
+        z2 = 0;
+
+        r8 = r0.<org.postgresql.jdbc.BatchResultHandler: org.postgresql.core.Query[] queries>;
+
+        i5 = lengthof r8;
+
+        i6 = 0;
+
+     label02:
+        if i6 >= i5 goto label05;
+
+        r9 = r8[i6];
+
+        i7 = interfaceinvoke r9.<org.postgresql.core.Query: int getBatchSize()>();
+
+        i4 = i4 + i7;
+
+        $z1 = z2;
+
+        if i7 <= 1 goto label03;
+
+        $z3 = 1;
+
+        goto label04;
+
+     label03:
+        $z3 = 0;
+
+     label04:
+        z2 = $z1 | $z3;
+
+        i6 = i6 + 1;
+
+        goto label02;
+
+     label05:
+        if z2 != 0 goto label06;
+
+        $r6 = r0.<org.postgresql.jdbc.BatchResultHandler: long[] longUpdateCounts>;
+
+        return $r6;
+
+     label06:
+        r10 = newarray (long)[i4];
+
+        i8 = 0;
+
+        i9 = 0;
+
+     label07:
+        $r3 = r0.<org.postgresql.jdbc.BatchResultHandler: org.postgresql.core.Query[] queries>;
+
+        $i0 = lengthof $r3;
+
+        if i9 >= $i0 goto label11;
+
+        $r4 = r0.<org.postgresql.jdbc.BatchResultHandler: org.postgresql.core.Query[] queries>;
+
+        r11 = $r4[i9];
+
+        i10 = interfaceinvoke r11.<org.postgresql.core.Query: int getBatchSize()>();
+
+        $r5 = r0.<org.postgresql.jdbc.BatchResultHandler: long[] longUpdateCounts>;
+
+        l11 = $r5[i9];
+
+        if i10 != 1 goto label08;
+
+        $i3 = i8;
+
+        i8 = i8 + 1;
+
+        r10[$i3] = l11;
+
+        goto label10;
+
+     label08:
+        $b1 = l11 cmp 0L;
+
+        $i12 = (int) $b1;
+
+        if $i12 <= 0 goto label09;
+
+        l11 = -2L;
+
+     label09:
+        $i2 = i8 + i10;
+
+        staticinvoke <java.util.Arrays: void fill(long[],int,int,long)>(r10, i8, $i2, l11);
+
+        i8 = i8 + i10;
+
+     label10:
+        i9 = i9 + 1;
+
+        goto label07;
+
+     label11:
+        return r10;
+    }
+
+    public long[] getLargeUpdateCount()
+    {
+        long[] $r1;
+        org.postgresql.jdbc.BatchResultHandler r0;
+
+        r0 := @this: org.postgresql.jdbc.BatchResultHandler;
+
+        $r1 = specialinvoke r0.<org.postgresql.jdbc.BatchResultHandler: long[] uncompressLongUpdateCount()>();
+
+        return $r1;
+    }
+
+    static void <clinit>()
+    {
+        java.lang.Class $r0;
+        boolean $z0, $z1;
+
+        $r0 = class "Lorg/postgresql/jdbc/BatchResultHandler;";
+
+        $z0 = virtualinvoke $r0.<java.lang.Class: boolean desiredAssertionStatus()>();
+
+        if $z0 != 0 goto label1;
+
+        $z1 = 1;
+
+        goto label2;
+
+     label1:
+        $z1 = 0;
+
+     label2:
+        <org.postgresql.jdbc.BatchResultHandler: boolean $assertionsDisabled> = $z1;
+
+        return;
+    }
+}

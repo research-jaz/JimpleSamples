@@ -1,0 +1,622 @@
+public class org.h2.store.RecoverTester extends java.lang.Object implements org.h2.store.fs.Recorder
+{
+    private static final org.h2.store.RecoverTester instance;
+    private java.lang.String testDatabase;
+    private int writeCount;
+    private int testEvery;
+    private final long maxFileSize;
+    private int verifyCount;
+    private final java.util.HashSet knownErrors;
+    private volatile boolean testing;
+
+    public void <init>()
+    {
+        long $l3, $l4, $l5;
+        org.h2.store.RecoverTester r0;
+        java.util.HashSet $r1;
+        int $i0, $i1, $i2;
+
+        r0 := @this: org.h2.store.RecoverTester;
+
+        specialinvoke r0.<java.lang.Object: void <init>()>();
+
+        r0.<org.h2.store.RecoverTester: java.lang.String testDatabase> = "memFS:reopen";
+
+        $i0 = staticinvoke <org.h2.util.Utils: int getProperty(java.lang.String,int)>("h2.recoverTestOffset", 0);
+
+        r0.<org.h2.store.RecoverTester: int writeCount> = $i0;
+
+        $i1 = staticinvoke <org.h2.util.Utils: int getProperty(java.lang.String,int)>("h2.recoverTest", 64);
+
+        r0.<org.h2.store.RecoverTester: int testEvery> = $i1;
+
+        $i2 = staticinvoke <org.h2.util.Utils: int getProperty(java.lang.String,int)>("h2.recoverTestMaxFileSize", 2147483647);
+
+        $l3 = (long) $i2;
+
+        $l4 = $l3 * 1024L;
+
+        $l5 = $l4 * 1024L;
+
+        r0.<org.h2.store.RecoverTester: long maxFileSize> = $l5;
+
+        $r1 = new java.util.HashSet;
+
+        specialinvoke $r1.<java.util.HashSet: void <init>()>();
+
+        r0.<org.h2.store.RecoverTester: java.util.HashSet knownErrors> = $r1;
+
+        return;
+    }
+
+    public static synchronized void init(java.lang.String)
+    {
+        int $i0;
+        java.lang.String r0;
+        org.h2.store.RecoverTester $r1, $r2;
+        boolean $z0;
+
+        r0 := @parameter0: java.lang.String;
+
+        $z0 = staticinvoke <org.h2.util.StringUtils: boolean isNumber(java.lang.String)>(r0);
+
+        if $z0 == false goto label1;
+
+        $r2 = <org.h2.store.RecoverTester: org.h2.store.RecoverTester instance>;
+
+        $i0 = staticinvoke <java.lang.Integer: int parseInt(java.lang.String)>(r0);
+
+        virtualinvoke $r2.<org.h2.store.RecoverTester: void setTestEvery(int)>($i0);
+
+     label1:
+        $r1 = <org.h2.store.RecoverTester: org.h2.store.RecoverTester instance>;
+
+        staticinvoke <org.h2.store.fs.rec.FilePathRec: void setRecorder(org.h2.store.fs.Recorder)>($r1);
+
+        return;
+    }
+
+    public void log(int, java.lang.String, byte[], long)
+    {
+        java.lang.Throwable $r9;
+        byte[] r12;
+        long $l6, $l7, l9;
+        org.h2.message.DbException $r11;
+        byte $b8;
+        int i0, $i1, $i2, $i3, $i4, $i5, $i10;
+        java.io.OutputStreamWriter $r15;
+        java.lang.String r0, $r7;
+        boolean $z0, $z1;
+        java.io.OutputStream $r8;
+        java.io.PrintWriter r13, $r16;
+        java.io.IOException $r10;
+        org.h2.store.RecoverTester r1;
+        java.lang.StringBuilder $r5, $r6, $r14;
+
+        r1 := @this: org.h2.store.RecoverTester;
+
+        i0 := @parameter0: int;
+
+        r0 := @parameter1: java.lang.String;
+
+        r12 := @parameter2: byte[];
+
+        l9 := @parameter3: long;
+
+        if i0 == 8 goto label01;
+
+        if i0 == 7 goto label01;
+
+        return;
+
+     label01:
+        $z0 = virtualinvoke r0.<java.lang.String: boolean endsWith(java.lang.String)>(".mv.db");
+
+        if $z0 != 0 goto label02;
+
+        return;
+
+     label02:
+        $i1 = r1.<org.h2.store.RecoverTester: int writeCount>;
+
+        $i2 = $i1 + 1;
+
+        r1.<org.h2.store.RecoverTester: int writeCount> = $i2;
+
+        $i4 = r1.<org.h2.store.RecoverTester: int writeCount>;
+
+        $i3 = r1.<org.h2.store.RecoverTester: int testEvery>;
+
+        $i5 = $i4 % $i3;
+
+        if $i5 == false goto label03;
+
+        return;
+
+     label03:
+        $l7 = staticinvoke <org.h2.store.fs.FileUtils: long size(java.lang.String)>(r0);
+
+        $l6 = r1.<org.h2.store.RecoverTester: long maxFileSize>;
+
+        $b8 = $l7 cmp $l6;
+
+        $i10 = (int) $b8;
+
+        if $i10 <= 0 goto label04;
+
+        return;
+
+     label04:
+        $z1 = r1.<org.h2.store.RecoverTester: boolean testing>;
+
+        if $z1 == false goto label05;
+
+        return;
+
+     label05:
+        r1.<org.h2.store.RecoverTester: boolean testing> = 1;
+
+        r13 = null;
+
+     label06:
+        $r16 = new java.io.PrintWriter;
+
+        $r15 = new java.io.OutputStreamWriter;
+
+        $r14 = new java.lang.StringBuilder;
+
+        specialinvoke $r14.<java.lang.StringBuilder: void <init>()>();
+
+        $r5 = virtualinvoke $r14.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r0);
+
+        $r6 = virtualinvoke $r5.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(".log");
+
+        $r7 = virtualinvoke $r6.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        $r8 = staticinvoke <org.h2.store.fs.FileUtils: java.io.OutputStream newOutputStream(java.lang.String,boolean)>($r7, 1);
+
+        specialinvoke $r15.<java.io.OutputStreamWriter: void <init>(java.io.OutputStream)>($r8);
+
+        specialinvoke $r16.<java.io.PrintWriter: void <init>(java.io.Writer)>($r15);
+
+        r13 = $r16;
+
+        specialinvoke r1.<org.h2.store.RecoverTester: void testDatabase(java.lang.String,java.io.PrintWriter)>(r0, $r16);
+
+     label07:
+        staticinvoke <org.h2.util.IOUtils: void closeSilently(java.lang.AutoCloseable)>($r16);
+
+        r1.<org.h2.store.RecoverTester: boolean testing> = 0;
+
+        goto label11;
+
+     label08:
+        $r10 := @caughtexception;
+
+        $r11 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException convertIOException(java.io.IOException,java.lang.String)>($r10, null);
+
+        throw $r11;
+
+     label09:
+        $r9 := @caughtexception;
+
+     label10:
+        staticinvoke <org.h2.util.IOUtils: void closeSilently(java.lang.AutoCloseable)>(r13);
+
+        r1.<org.h2.store.RecoverTester: boolean testing> = 0;
+
+        throw $r9;
+
+     label11:
+        return;
+
+        catch java.io.IOException from label06 to label07 with label08;
+        catch java.lang.Throwable from label06 to label07 with label09;
+        catch java.lang.Throwable from label08 to label10 with label09;
+    }
+
+    private synchronized void testDatabase(java.lang.String, java.io.PrintWriter)
+    {
+        org.h2.message.DbException $r53, $r82;
+        org.h2.engine.Database $r21, $r73;
+        java.io.PrintWriter r0;
+        org.h2.engine.SessionLocal r84;
+        java.lang.Exception $r30, $r74, r86;
+        java.lang.StringBuilder $r1, $r3, $r4, $r5, $r6, $r9, $r11, $r12, $r15, $r17, $r18, $r19, $r22, $r24, $r25, $r26, $r31, $r34, $r35, $r36, $r37, $r39, $r40, $r41, $r42, $r44, $r45, $r52, $r56, $r58, $r59, $r61, $r63, $r64, $r67, $r69, $r70, $r71, $r76, $r77, $r78;
+        java.sql.SQLException $r54, $r55, $r81, r85;
+        java.lang.StackTraceElement $r50;
+        java.lang.String $r7, r8, $r10, $r13, $r16, $r20, $r23, $r27, $r38, $r43, $r46, $r49, $r51, $r57, $r60, $r62, $r65, $r68, $r72, $r79, $r80;
+        org.h2.store.RecoverTester r2;
+        boolean $z0, $z1, $z2;
+        java.lang.StackTraceElement[] r32;
+        java.util.HashSet $r33, $r48;
+        int $i0, $i1, $i2, $i3, $i4, $i5, $i6, $i7, $i8, i9, i10, i11, i12;
+        java.io.PrintStream $r47, $r75, $r83;
+        org.h2.command.Prepared $r28, $r29;
+        org.h2.engine.ConnectionInfo $r14, $r66;
+
+        r2 := @this: org.h2.store.RecoverTester;
+
+        r8 := @parameter0: java.lang.String;
+
+        r0 := @parameter1: java.io.PrintWriter;
+
+        $r1 = new java.lang.StringBuilder;
+
+        specialinvoke $r1.<java.lang.StringBuilder: void <init>()>();
+
+        $r3 = virtualinvoke $r1.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("+ write #");
+
+        $i0 = r2.<org.h2.store.RecoverTester: int writeCount>;
+
+        $r4 = virtualinvoke $r3.<java.lang.StringBuilder: java.lang.StringBuilder append(int)>($i0);
+
+        $r5 = virtualinvoke $r4.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(" verify #");
+
+        $i1 = r2.<org.h2.store.RecoverTester: int verifyCount>;
+
+        $r6 = virtualinvoke $r5.<java.lang.StringBuilder: java.lang.StringBuilder append(int)>($i1);
+
+        $r7 = virtualinvoke $r6.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        virtualinvoke r0.<java.io.PrintWriter: void println(java.lang.String)>($r7);
+
+     label01:
+        $r9 = new java.lang.StringBuilder;
+
+        specialinvoke $r9.<java.lang.StringBuilder: void <init>()>();
+
+        $r10 = r2.<org.h2.store.RecoverTester: java.lang.String testDatabase>;
+
+        $r11 = virtualinvoke $r9.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r10);
+
+        $r12 = virtualinvoke $r11.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(".mv.db");
+
+        $r13 = virtualinvoke $r12.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        staticinvoke <org.h2.util.IOUtils: void copyFiles(java.lang.String,java.lang.String)>(r8, $r13);
+
+        $i2 = r2.<org.h2.store.RecoverTester: int verifyCount>;
+
+        $i3 = $i2 + 1;
+
+        r2.<org.h2.store.RecoverTester: int verifyCount> = $i3;
+
+        $r14 = new org.h2.engine.ConnectionInfo;
+
+        $r15 = new java.lang.StringBuilder;
+
+        specialinvoke $r15.<java.lang.StringBuilder: void <init>()>();
+
+        $r17 = virtualinvoke $r15.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("jdbc:h2:");
+
+        $r16 = r2.<org.h2.store.RecoverTester: java.lang.String testDatabase>;
+
+        $r18 = virtualinvoke $r17.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r16);
+
+        $r19 = virtualinvoke $r18.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(";FILE_LOCK=NO;TRACE_LEVEL_FILE=0");
+
+        $r20 = virtualinvoke $r19.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        specialinvoke $r14.<org.h2.engine.ConnectionInfo: void <init>(java.lang.String,java.util.Properties,java.lang.String,java.lang.Object)>($r20, null, "", "");
+
+        $r21 = new org.h2.engine.Database;
+
+        specialinvoke $r21.<org.h2.engine.Database: void <init>(org.h2.engine.ConnectionInfo,java.lang.String)>($r14, null);
+
+        r84 = virtualinvoke $r21.<org.h2.engine.Database: org.h2.engine.SessionLocal getSystemSession()>();
+
+        $r22 = new java.lang.StringBuilder;
+
+        specialinvoke $r22.<java.lang.StringBuilder: void <init>()>();
+
+        $r24 = virtualinvoke $r22.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("script to \'");
+
+        $r23 = r2.<org.h2.store.RecoverTester: java.lang.String testDatabase>;
+
+        $r25 = virtualinvoke $r24.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r23);
+
+        $r26 = virtualinvoke $r25.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(".sql\'");
+
+        $r27 = virtualinvoke $r26.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        $r28 = virtualinvoke r84.<org.h2.engine.SessionLocal: org.h2.command.Prepared prepare(java.lang.String)>($r27);
+
+        virtualinvoke $r28.<org.h2.command.Prepared: org.h2.result.ResultInterface query(long)>(0L);
+
+        $r29 = virtualinvoke r84.<org.h2.engine.SessionLocal: org.h2.command.Prepared prepare(java.lang.String)>("shutdown immediately");
+
+        virtualinvoke $r29.<org.h2.command.Prepared: long update()>();
+
+        virtualinvoke $r21.<org.h2.engine.Database: void removeSession(org.h2.engine.SessionLocal)>(null);
+
+     label02:
+        return;
+
+     label03:
+        $r82 := @caughtexception;
+
+        r85 = staticinvoke <org.h2.message.DbException: java.sql.SQLException toSQLException(java.lang.Throwable)>($r82);
+
+        i9 = virtualinvoke r85.<java.sql.SQLException: int getErrorCode()>();
+
+        if i9 != 28000 goto label04;
+
+        return;
+
+     label04:
+        if i9 != 90049 goto label05;
+
+        return;
+
+     label05:
+        $r83 = <java.lang.System: java.io.PrintStream out>;
+
+        virtualinvoke $r82.<org.h2.message.DbException: void printStackTrace(java.io.PrintStream)>($r83);
+
+        goto label10;
+
+     label06:
+        $r74 := @caughtexception;
+
+        i10 = 0;
+
+        $z2 = $r74 instanceof java.sql.SQLException;
+
+        if $z2 == false goto label07;
+
+        $r81 = (java.sql.SQLException) $r74;
+
+        i10 = virtualinvoke $r81.<java.sql.SQLException: int getErrorCode()>();
+
+     label07:
+        if i10 != 28000 goto label08;
+
+        return;
+
+     label08:
+        if i10 != 90049 goto label09;
+
+        return;
+
+     label09:
+        $r75 = <java.lang.System: java.io.PrintStream out>;
+
+        virtualinvoke $r74.<java.lang.Exception: void printStackTrace(java.io.PrintStream)>($r75);
+
+     label10:
+        $r76 = new java.lang.StringBuilder;
+
+        specialinvoke $r76.<java.lang.StringBuilder: void <init>()>();
+
+        $r77 = virtualinvoke $r76.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("begin ------------------------------ ");
+
+        $i7 = r2.<org.h2.store.RecoverTester: int writeCount>;
+
+        $r78 = virtualinvoke $r77.<java.lang.StringBuilder: java.lang.StringBuilder append(int)>($i7);
+
+        $r79 = virtualinvoke $r78.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        virtualinvoke r0.<java.io.PrintWriter: void println(java.lang.String)>($r79);
+
+     label11:
+        $i8 = virtualinvoke r8.<java.lang.String: int lastIndexOf(int)>(47);
+
+        $r80 = virtualinvoke r8.<java.lang.String: java.lang.String substring(int,int)>(0, $i8);
+
+        staticinvoke <org.h2.tools.Recover: void execute(java.lang.String,java.lang.String)>($r80, null);
+
+     label12:
+        goto label14;
+
+     label13:
+        $r55 := @caughtexception;
+
+     label14:
+        $r56 = new java.lang.StringBuilder;
+
+        specialinvoke $r56.<java.lang.StringBuilder: void <init>()>();
+
+        $r57 = r2.<org.h2.store.RecoverTester: java.lang.String testDatabase>;
+
+        $r58 = virtualinvoke $r56.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r57);
+
+        $r59 = virtualinvoke $r58.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("X");
+
+        $r60 = virtualinvoke $r59.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        r2.<org.h2.store.RecoverTester: java.lang.String testDatabase> = $r60;
+
+     label15:
+        $r61 = new java.lang.StringBuilder;
+
+        specialinvoke $r61.<java.lang.StringBuilder: void <init>()>();
+
+        $r62 = r2.<org.h2.store.RecoverTester: java.lang.String testDatabase>;
+
+        $r63 = virtualinvoke $r61.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r62);
+
+        $r64 = virtualinvoke $r63.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(".mv.db");
+
+        $r65 = virtualinvoke $r64.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        staticinvoke <org.h2.util.IOUtils: void copyFiles(java.lang.String,java.lang.String)>(r8, $r65);
+
+        $r66 = new org.h2.engine.ConnectionInfo;
+
+        $r67 = new java.lang.StringBuilder;
+
+        specialinvoke $r67.<java.lang.StringBuilder: void <init>()>();
+
+        $r69 = virtualinvoke $r67.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("jdbc:h2:");
+
+        $r68 = r2.<org.h2.store.RecoverTester: java.lang.String testDatabase>;
+
+        $r70 = virtualinvoke $r69.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r68);
+
+        $r71 = virtualinvoke $r70.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(";FILE_LOCK=NO");
+
+        $r72 = virtualinvoke $r71.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        specialinvoke $r66.<org.h2.engine.ConnectionInfo: void <init>(java.lang.String,java.util.Properties,java.lang.String,java.lang.Object)>($r72, null, null, null);
+
+        $r73 = new org.h2.engine.Database;
+
+        specialinvoke $r73.<org.h2.engine.Database: void <init>(org.h2.engine.ConnectionInfo,java.lang.String)>($r66, null);
+
+        virtualinvoke $r73.<org.h2.engine.Database: void removeSession(org.h2.engine.SessionLocal)>(null);
+
+     label16:
+        goto label24;
+
+     label17:
+        $r30 := @caughtexception;
+
+        r86 = $r30;
+
+        i11 = 0;
+
+        $z0 = $r30 instanceof org.h2.message.DbException;
+
+        if $z0 == false goto label18;
+
+        $r53 = (org.h2.message.DbException) $r30;
+
+        r86 = virtualinvoke $r53.<org.h2.message.DbException: java.sql.SQLException getSQLException()>();
+
+        $r54 = (java.sql.SQLException) r86;
+
+        i11 = virtualinvoke $r54.<java.sql.SQLException: int getErrorCode()>();
+
+     label18:
+        if i11 != 28000 goto label19;
+
+        return;
+
+     label19:
+        if i11 != 90049 goto label20;
+
+        return;
+
+     label20:
+        $r31 = new java.lang.StringBuilder;
+
+        specialinvoke $r31.<java.lang.StringBuilder: void <init>()>();
+
+        r32 = virtualinvoke r86.<java.lang.Exception: java.lang.StackTraceElement[] getStackTrace()>();
+
+        i12 = 0;
+
+     label21:
+        if i12 >= 10 goto label22;
+
+        $i6 = lengthof r32;
+
+        if i12 >= $i6 goto label22;
+
+        $r50 = r32[i12];
+
+        $r51 = virtualinvoke $r50.<java.lang.StackTraceElement: java.lang.String toString()>();
+
+        $r52 = virtualinvoke $r31.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r51);
+
+        virtualinvoke $r52.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(10);
+
+        i12 = i12 + 1;
+
+        goto label21;
+
+     label22:
+        $r49 = virtualinvoke $r31.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        $r33 = r2.<org.h2.store.RecoverTester: java.util.HashSet knownErrors>;
+
+        $z1 = virtualinvoke $r33.<java.util.HashSet: boolean contains(java.lang.Object)>($r49);
+
+        if $z1 != 0 goto label23;
+
+        $r39 = new java.lang.StringBuilder;
+
+        specialinvoke $r39.<java.lang.StringBuilder: void <init>()>();
+
+        $i5 = r2.<org.h2.store.RecoverTester: int writeCount>;
+
+        $r40 = virtualinvoke $r39.<java.lang.StringBuilder: java.lang.StringBuilder append(int)>($i5);
+
+        $r41 = virtualinvoke $r40.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(" code: ");
+
+        $r42 = virtualinvoke $r41.<java.lang.StringBuilder: java.lang.StringBuilder append(int)>(i11);
+
+        $r44 = virtualinvoke $r42.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(" ");
+
+        $r43 = virtualinvoke r86.<java.lang.Exception: java.lang.String toString()>();
+
+        $r45 = virtualinvoke $r44.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r43);
+
+        $r46 = virtualinvoke $r45.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        virtualinvoke r0.<java.io.PrintWriter: void println(java.lang.String)>($r46);
+
+        $r47 = <java.lang.System: java.io.PrintStream out>;
+
+        virtualinvoke r86.<java.lang.Exception: void printStackTrace(java.io.PrintStream)>($r47);
+
+        $r48 = r2.<org.h2.store.RecoverTester: java.util.HashSet knownErrors>;
+
+        virtualinvoke $r48.<java.util.HashSet: boolean add(java.lang.Object)>($r49);
+
+        goto label24;
+
+     label23:
+        $r34 = new java.lang.StringBuilder;
+
+        specialinvoke $r34.<java.lang.StringBuilder: void <init>()>();
+
+        $i4 = r2.<org.h2.store.RecoverTester: int writeCount>;
+
+        $r35 = virtualinvoke $r34.<java.lang.StringBuilder: java.lang.StringBuilder append(int)>($i4);
+
+        $r36 = virtualinvoke $r35.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(" code: ");
+
+        $r37 = virtualinvoke $r36.<java.lang.StringBuilder: java.lang.StringBuilder append(int)>(i11);
+
+        $r38 = virtualinvoke $r37.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        virtualinvoke r0.<java.io.PrintWriter: void println(java.lang.String)>($r38);
+
+     label24:
+        return;
+
+        catch org.h2.message.DbException from label01 to label02 with label03;
+        catch java.lang.Exception from label01 to label02 with label06;
+        catch java.sql.SQLException from label11 to label12 with label13;
+        catch java.lang.Exception from label15 to label16 with label17;
+    }
+
+    public void setTestEvery(int)
+    {
+        int i0;
+        org.h2.store.RecoverTester r0;
+
+        r0 := @this: org.h2.store.RecoverTester;
+
+        i0 := @parameter0: int;
+
+        r0.<org.h2.store.RecoverTester: int testEvery> = i0;
+
+        return;
+    }
+
+    static void <clinit>()
+    {
+        org.h2.store.RecoverTester $r0;
+
+        $r0 = new org.h2.store.RecoverTester;
+
+        specialinvoke $r0.<org.h2.store.RecoverTester: void <init>()>();
+
+        <org.h2.store.RecoverTester: org.h2.store.RecoverTester instance> = $r0;
+
+        return;
+    }
+}

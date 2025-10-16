@@ -1,0 +1,698 @@
+final class org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS extends java.lang.Object implements org.hibernate.internal.util.collections.BoundedConcurrentHashMap$EvictionPolicy
+{
+    private static final float L_LIRS;
+    private final org.hibernate.internal.util.collections.BoundedConcurrentHashMap$Segment segment;
+    private final java.util.concurrent.ConcurrentLinkedQueue accessQueue;
+    private final int maxBatchQueueSize;
+    private int size;
+    private final float batchThresholdFactor;
+    private final org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRSHashEntry header;
+    private final int maximumHotSize;
+    private final int maximumSize;
+    private int hotSize;
+
+    public void <init>(org.hibernate.internal.util.collections.BoundedConcurrentHashMap$Segment, int, int, float)
+    {
+        org.hibernate.internal.util.collections.BoundedConcurrentHashMap$Segment r2;
+        org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS r0;
+        int i0, $i1, i2, $i3;
+        float f0;
+        org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRSHashEntry $r1;
+        java.util.concurrent.ConcurrentLinkedQueue $r3;
+
+        r0 := @this: org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS;
+
+        r2 := @parameter0: org.hibernate.internal.util.collections.BoundedConcurrentHashMap$Segment;
+
+        i0 := @parameter1: int;
+
+        i2 := @parameter2: int;
+
+        f0 := @parameter3: float;
+
+        specialinvoke r0.<java.lang.Object: void <init>()>();
+
+        $r1 = new org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRSHashEntry;
+
+        specialinvoke $r1.<org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRSHashEntry: void <init>(org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS,java.lang.Object,int,org.hibernate.internal.util.collections.BoundedConcurrentHashMap$HashEntry,java.lang.Object)>(null, null, 0, null, null);
+
+        r0.<org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS: org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRSHashEntry header> = $r1;
+
+        r0.<org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS: org.hibernate.internal.util.collections.BoundedConcurrentHashMap$Segment segment> = r2;
+
+        r0.<org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS: int maximumSize> = i0;
+
+        $i1 = staticinvoke <org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS: int calculateLIRSize(int)>(i0);
+
+        r0.<org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS: int maximumHotSize> = $i1;
+
+        if i2 <= 64 goto label1;
+
+        $i3 = 64;
+
+        goto label2;
+
+     label1:
+        $i3 = i2;
+
+     label2:
+        r0.<org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS: int maxBatchQueueSize> = $i3;
+
+        r0.<org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS: float batchThresholdFactor> = f0;
+
+        $r3 = new java.util.concurrent.ConcurrentLinkedQueue;
+
+        specialinvoke $r3.<java.util.concurrent.ConcurrentLinkedQueue: void <init>()>();
+
+        r0.<org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS: java.util.concurrent.ConcurrentLinkedQueue accessQueue> = $r3;
+
+        return;
+    }
+
+    private static int calculateLIRSize(int)
+    {
+        int i0, i1, $i2;
+        float $f0, $f1;
+
+        i0 := @parameter0: int;
+
+        $f0 = (float) i0;
+
+        $f1 = 0.95F * $f0;
+
+        i1 = (int) $f1;
+
+        if i1 != i0 goto label1;
+
+        $i2 = i0 - 1;
+
+        goto label2;
+
+     label1:
+        $i2 = i1;
+
+     label2:
+        return $i2;
+    }
+
+    public java.util.Set execute()
+    {
+        java.lang.Throwable $r7;
+        java.util.Iterator r3;
+        java.util.HashSet $r0;
+        org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS r1;
+        java.lang.Object $r5;
+        java.util.concurrent.ConcurrentLinkedQueue $r2, $r4, $r8;
+        boolean $z0, $z1;
+        org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRSHashEntry r6;
+
+        r1 := @this: org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS;
+
+        $r0 = new java.util.HashSet;
+
+        specialinvoke $r0.<java.util.HashSet: void <init>()>();
+
+     label1:
+        $r2 = r1.<org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS: java.util.concurrent.ConcurrentLinkedQueue accessQueue>;
+
+        r3 = virtualinvoke $r2.<java.util.concurrent.ConcurrentLinkedQueue: java.util.Iterator iterator()>();
+
+     label2:
+        $z0 = interfaceinvoke r3.<java.util.Iterator: boolean hasNext()>();
+
+        if $z0 == false goto label4;
+
+        $r5 = interfaceinvoke r3.<java.util.Iterator: java.lang.Object next()>();
+
+        r6 = (org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRSHashEntry) $r5;
+
+        $z1 = virtualinvoke r6.<org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRSHashEntry: boolean isResident()>();
+
+        if $z1 == false goto label3;
+
+        virtualinvoke r6.<org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRSHashEntry: void hit(java.util.Set)>($r0);
+
+     label3:
+        goto label2;
+
+     label4:
+        specialinvoke r1.<org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS: void removeFromSegment(java.util.Set)>($r0);
+
+     label5:
+        $r4 = r1.<org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS: java.util.concurrent.ConcurrentLinkedQueue accessQueue>;
+
+        virtualinvoke $r4.<java.util.concurrent.ConcurrentLinkedQueue: void clear()>();
+
+        goto label8;
+
+     label6:
+        $r7 := @caughtexception;
+
+     label7:
+        $r8 = r1.<org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS: java.util.concurrent.ConcurrentLinkedQueue accessQueue>;
+
+        virtualinvoke $r8.<java.util.concurrent.ConcurrentLinkedQueue: void clear()>();
+
+        throw $r7;
+
+     label8:
+        return $r0;
+
+        catch java.lang.Throwable from label1 to label5 with label6;
+        catch java.lang.Throwable from label6 to label7 with label6;
+    }
+
+    private void pruneStack(java.util.Set)
+    {
+        org.hibernate.internal.util.collections.BoundedConcurrentHashMap$Recency $r1, $r2, $r3, $r4;
+        org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS r0;
+        java.util.Set r5;
+        org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRSHashEntry r6;
+
+        r0 := @this: org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS;
+
+        r5 := @parameter0: java.util.Set;
+
+        r6 = specialinvoke r0.<org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS: org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRSHashEntry stackBottom()>();
+
+     label1:
+        if r6 == null goto label3;
+
+        $r2 = r6.<org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRSHashEntry: org.hibernate.internal.util.collections.BoundedConcurrentHashMap$Recency state>;
+
+        $r1 = <org.hibernate.internal.util.collections.BoundedConcurrentHashMap$Recency: org.hibernate.internal.util.collections.BoundedConcurrentHashMap$Recency LIR_RESIDENT>;
+
+        if $r2 == $r1 goto label3;
+
+        staticinvoke <org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRSHashEntry: void access$1000(org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRSHashEntry)>(r6);
+
+        $r4 = r6.<org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRSHashEntry: org.hibernate.internal.util.collections.BoundedConcurrentHashMap$Recency state>;
+
+        $r3 = <org.hibernate.internal.util.collections.BoundedConcurrentHashMap$Recency: org.hibernate.internal.util.collections.BoundedConcurrentHashMap$Recency HIR_NONRESIDENT>;
+
+        if $r4 != $r3 goto label2;
+
+        interfaceinvoke r5.<java.util.Set: boolean add(java.lang.Object)>(r6);
+
+     label2:
+        r6 = specialinvoke r0.<org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS: org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRSHashEntry stackBottom()>();
+
+        goto label1;
+
+     label3:
+        return;
+    }
+
+    public java.util.Set onEntryMiss(org.hibernate.internal.util.collections.BoundedConcurrentHashMap$HashEntry)
+    {
+        org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS r3;
+        java.util.Set r2;
+        org.hibernate.internal.util.collections.BoundedConcurrentHashMap$HashEntry r0;
+        org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRSHashEntry r1;
+
+        r3 := @this: org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS;
+
+        r0 := @parameter0: org.hibernate.internal.util.collections.BoundedConcurrentHashMap$HashEntry;
+
+        r1 = (org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRSHashEntry) r0;
+
+        r2 = staticinvoke <org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRSHashEntry: java.util.Set access$1100(org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRSHashEntry)>(r1);
+
+        specialinvoke r3.<org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS: void removeFromSegment(java.util.Set)>(r2);
+
+        return r2;
+    }
+
+    private void removeFromSegment(java.util.Set)
+    {
+        java.util.Iterator r1;
+        java.util.Set r0;
+        org.hibernate.internal.util.collections.BoundedConcurrentHashMap$HashEntry r3;
+        org.hibernate.internal.util.collections.BoundedConcurrentHashMap$Segment $r6, $r10;
+        org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS r5;
+        int $i0;
+        java.lang.Object $r2, $r7, $r9;
+        boolean $z0;
+        org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRSHashEntry $r4;
+        org.hibernate.internal.util.collections.BoundedConcurrentHashMap$EvictionListener $r8;
+
+        r5 := @this: org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS;
+
+        r0 := @parameter0: java.util.Set;
+
+        r1 = interfaceinvoke r0.<java.util.Set: java.util.Iterator iterator()>();
+
+     label1:
+        $z0 = interfaceinvoke r1.<java.util.Iterator: boolean hasNext()>();
+
+        if $z0 == false goto label2;
+
+        $r2 = interfaceinvoke r1.<java.util.Iterator: java.lang.Object next()>();
+
+        r3 = (org.hibernate.internal.util.collections.BoundedConcurrentHashMap$HashEntry) $r2;
+
+        $r4 = (org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRSHashEntry) r3;
+
+        staticinvoke <org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRSHashEntry: void access$1200(org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRSHashEntry)>($r4);
+
+        $r6 = r5.<org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS: org.hibernate.internal.util.collections.BoundedConcurrentHashMap$Segment segment>;
+
+        $r8 = $r6.<org.hibernate.internal.util.collections.BoundedConcurrentHashMap$Segment: org.hibernate.internal.util.collections.BoundedConcurrentHashMap$EvictionListener evictionListener>;
+
+        $r7 = r3.<org.hibernate.internal.util.collections.BoundedConcurrentHashMap$HashEntry: java.lang.Object value>;
+
+        interfaceinvoke $r8.<org.hibernate.internal.util.collections.BoundedConcurrentHashMap$EvictionListener: void onEntryChosenForEviction(java.lang.Object)>($r7);
+
+        $r10 = r5.<org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS: org.hibernate.internal.util.collections.BoundedConcurrentHashMap$Segment segment>;
+
+        $r9 = r3.<org.hibernate.internal.util.collections.BoundedConcurrentHashMap$HashEntry: java.lang.Object key>;
+
+        $i0 = r3.<org.hibernate.internal.util.collections.BoundedConcurrentHashMap$HashEntry: int hash>;
+
+        virtualinvoke $r10.<org.hibernate.internal.util.collections.BoundedConcurrentHashMap$Segment: java.lang.Object remove(java.lang.Object,int,java.lang.Object)>($r9, $i0, null);
+
+        goto label1;
+
+     label2:
+        return;
+    }
+
+    public boolean onEntryHit(org.hibernate.internal.util.collections.BoundedConcurrentHashMap$HashEntry)
+    {
+        org.hibernate.internal.util.collections.BoundedConcurrentHashMap$HashEntry r1;
+        byte $b2;
+        org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS r0;
+        int $i0, $i1, $i3;
+        float $f0, $f1, $f2, $f3;
+        org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRSHashEntry $r2;
+        java.util.concurrent.ConcurrentLinkedQueue $r3, $r4;
+        boolean $z0;
+
+        r0 := @this: org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS;
+
+        r1 := @parameter0: org.hibernate.internal.util.collections.BoundedConcurrentHashMap$HashEntry;
+
+        $r3 = r0.<org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS: java.util.concurrent.ConcurrentLinkedQueue accessQueue>;
+
+        $r2 = (org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRSHashEntry) r1;
+
+        virtualinvoke $r3.<java.util.concurrent.ConcurrentLinkedQueue: boolean add(java.lang.Object)>($r2);
+
+        $r4 = r0.<org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS: java.util.concurrent.ConcurrentLinkedQueue accessQueue>;
+
+        $i0 = virtualinvoke $r4.<java.util.concurrent.ConcurrentLinkedQueue: int size()>();
+
+        $f3 = (float) $i0;
+
+        $i1 = r0.<org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS: int maxBatchQueueSize>;
+
+        $f1 = (float) $i1;
+
+        $f0 = r0.<org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS: float batchThresholdFactor>;
+
+        $f2 = $f1 * $f0;
+
+        $b2 = $f3 cmpl $f2;
+
+        $i3 = (int) $b2;
+
+        if $i3 < 0 goto label1;
+
+        $z0 = 1;
+
+        goto label2;
+
+     label1:
+        $z0 = 0;
+
+     label2:
+        return $z0;
+    }
+
+    public boolean thresholdExpired()
+    {
+        org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS r0;
+        int $i0, $i1;
+        java.util.concurrent.ConcurrentLinkedQueue $r1;
+        boolean $z0;
+
+        r0 := @this: org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS;
+
+        $r1 = r0.<org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS: java.util.concurrent.ConcurrentLinkedQueue accessQueue>;
+
+        $i1 = virtualinvoke $r1.<java.util.concurrent.ConcurrentLinkedQueue: int size()>();
+
+        $i0 = r0.<org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS: int maxBatchQueueSize>;
+
+        if $i1 < $i0 goto label1;
+
+        $z0 = 1;
+
+        goto label2;
+
+     label1:
+        $z0 = 0;
+
+     label2:
+        return $z0;
+    }
+
+    public void onEntryRemove(org.hibernate.internal.util.collections.BoundedConcurrentHashMap$HashEntry)
+    {
+        org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS r2;
+        org.hibernate.internal.util.collections.BoundedConcurrentHashMap$HashEntry r0;
+        org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRSHashEntry $r1;
+        java.util.concurrent.ConcurrentLinkedQueue $r3;
+        boolean $z0;
+
+        r2 := @this: org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS;
+
+        r0 := @parameter0: org.hibernate.internal.util.collections.BoundedConcurrentHashMap$HashEntry;
+
+        $r1 = (org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRSHashEntry) r0;
+
+        staticinvoke <org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRSHashEntry: java.lang.Object access$1300(org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRSHashEntry)>($r1);
+
+     label1:
+        $r3 = r2.<org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS: java.util.concurrent.ConcurrentLinkedQueue accessQueue>;
+
+        $z0 = virtualinvoke $r3.<java.util.concurrent.ConcurrentLinkedQueue: boolean remove(java.lang.Object)>(r0);
+
+        if $z0 == false goto label2;
+
+        goto label1;
+
+     label2:
+        return;
+    }
+
+    public void clear()
+    {
+        org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS r0;
+        java.util.concurrent.ConcurrentLinkedQueue $r1;
+
+        r0 := @this: org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS;
+
+        $r1 = r0.<org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS: java.util.concurrent.ConcurrentLinkedQueue accessQueue>;
+
+        virtualinvoke $r1.<java.util.concurrent.ConcurrentLinkedQueue: void clear()>();
+
+        return;
+    }
+
+    public org.hibernate.internal.util.collections.BoundedConcurrentHashMap$Eviction strategy()
+    {
+        org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS r1;
+        org.hibernate.internal.util.collections.BoundedConcurrentHashMap$Eviction $r0;
+
+        r1 := @this: org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS;
+
+        $r0 = <org.hibernate.internal.util.collections.BoundedConcurrentHashMap$Eviction: org.hibernate.internal.util.collections.BoundedConcurrentHashMap$Eviction LIRS>;
+
+        return $r0;
+    }
+
+    private org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRSHashEntry stackBottom()
+    {
+        org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS r0;
+        org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRSHashEntry $r1, r2, $r3, $r4;
+
+        r0 := @this: org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS;
+
+        $r1 = r0.<org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS: org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRSHashEntry header>;
+
+        r2 = staticinvoke <org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRSHashEntry: org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRSHashEntry access$1400(org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRSHashEntry)>($r1);
+
+        $r3 = r0.<org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS: org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRSHashEntry header>;
+
+        if r2 != $r3 goto label1;
+
+        $r4 = null;
+
+        goto label2;
+
+     label1:
+        $r4 = r2;
+
+     label2:
+        return $r4;
+    }
+
+    private org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRSHashEntry queueFront()
+    {
+        org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS r0;
+        org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRSHashEntry $r1, r2, $r3, $r4;
+
+        r0 := @this: org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS;
+
+        $r1 = r0.<org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS: org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRSHashEntry header>;
+
+        r2 = staticinvoke <org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRSHashEntry: org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRSHashEntry access$1500(org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRSHashEntry)>($r1);
+
+        $r3 = r0.<org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS: org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRSHashEntry header>;
+
+        if r2 != $r3 goto label1;
+
+        $r4 = null;
+
+        goto label2;
+
+     label1:
+        $r4 = r2;
+
+     label2:
+        return $r4;
+    }
+
+    private org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRSHashEntry queueEnd()
+    {
+        org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS r0;
+        org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRSHashEntry $r1, r2, $r3, $r4;
+
+        r0 := @this: org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS;
+
+        $r1 = r0.<org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS: org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRSHashEntry header>;
+
+        r2 = staticinvoke <org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRSHashEntry: org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRSHashEntry access$1600(org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRSHashEntry)>($r1);
+
+        $r3 = r0.<org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS: org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRSHashEntry header>;
+
+        if r2 != $r3 goto label1;
+
+        $r4 = null;
+
+        goto label2;
+
+     label1:
+        $r4 = r2;
+
+     label2:
+        return $r4;
+    }
+
+    public org.hibernate.internal.util.collections.BoundedConcurrentHashMap$HashEntry createNewEntry(java.lang.Object, int, org.hibernate.internal.util.collections.BoundedConcurrentHashMap$HashEntry, java.lang.Object)
+    {
+        org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS r1;
+        int i0;
+        java.lang.Object r2, r4;
+        org.hibernate.internal.util.collections.BoundedConcurrentHashMap$HashEntry r3;
+        org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRSHashEntry $r0;
+
+        r1 := @this: org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS;
+
+        r2 := @parameter0: java.lang.Object;
+
+        i0 := @parameter1: int;
+
+        r3 := @parameter2: org.hibernate.internal.util.collections.BoundedConcurrentHashMap$HashEntry;
+
+        r4 := @parameter3: java.lang.Object;
+
+        $r0 = new org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRSHashEntry;
+
+        specialinvoke $r0.<org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRSHashEntry: void <init>(org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS,java.lang.Object,int,org.hibernate.internal.util.collections.BoundedConcurrentHashMap$HashEntry,java.lang.Object)>(r1, r2, i0, r3, r4);
+
+        return $r0;
+    }
+
+    static org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRSHashEntry access$100(org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS)
+    {
+        org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS r0;
+        org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRSHashEntry $r1;
+
+        r0 := @parameter0: org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS;
+
+        $r1 = specialinvoke r0.<org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS: org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRSHashEntry stackBottom()>();
+
+        return $r1;
+    }
+
+    static void access$200(org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS, java.util.Set)
+    {
+        org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS r0;
+        java.util.Set r1;
+
+        r0 := @parameter0: org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS;
+
+        r1 := @parameter1: java.util.Set;
+
+        specialinvoke r0.<org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS: void pruneStack(java.util.Set)>(r1);
+
+        return;
+    }
+
+    static int access$300(org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS)
+    {
+        org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS r0;
+        int $i0;
+
+        r0 := @parameter0: org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS;
+
+        $i0 = r0.<org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS: int hotSize>;
+
+        return $i0;
+    }
+
+    static int access$400(org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS)
+    {
+        org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS r0;
+        int $i0;
+
+        r0 := @parameter0: org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS;
+
+        $i0 = r0.<org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS: int maximumHotSize>;
+
+        return $i0;
+    }
+
+    static int access$508(org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS)
+    {
+        org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS r0;
+        int $i0, $i1;
+
+        r0 := @parameter0: org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS;
+
+        $i0 = r0.<org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS: int size>;
+
+        $i1 = $i0 + 1;
+
+        r0.<org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS: int size> = $i1;
+
+        return $i0;
+    }
+
+    static int access$500(org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS)
+    {
+        org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS r0;
+        int $i0;
+
+        r0 := @parameter0: org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS;
+
+        $i0 = r0.<org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS: int size>;
+
+        return $i0;
+    }
+
+    static int access$600(org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS)
+    {
+        org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS r0;
+        int $i0;
+
+        r0 := @parameter0: org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS;
+
+        $i0 = r0.<org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS: int maximumSize>;
+
+        return $i0;
+    }
+
+    static org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRSHashEntry access$700(org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS)
+    {
+        org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS r0;
+        org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRSHashEntry $r1;
+
+        r0 := @parameter0: org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS;
+
+        $r1 = specialinvoke r0.<org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS: org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRSHashEntry queueFront()>();
+
+        return $r1;
+    }
+
+    static int access$308(org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS)
+    {
+        org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS r0;
+        int $i0, $i1;
+
+        r0 := @parameter0: org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS;
+
+        $i0 = r0.<org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS: int hotSize>;
+
+        $i1 = $i0 + 1;
+
+        r0.<org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS: int hotSize> = $i1;
+
+        return $i0;
+    }
+
+    static int access$310(org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS)
+    {
+        org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS r0;
+        int $i0, $i1;
+
+        r0 := @parameter0: org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS;
+
+        $i0 = r0.<org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS: int hotSize>;
+
+        $i1 = $i0 - 1;
+
+        r0.<org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS: int hotSize> = $i1;
+
+        return $i0;
+    }
+
+    static int access$510(org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS)
+    {
+        org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS r0;
+        int $i0, $i1;
+
+        r0 := @parameter0: org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS;
+
+        $i0 = r0.<org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS: int size>;
+
+        $i1 = $i0 - 1;
+
+        r0.<org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS: int size> = $i1;
+
+        return $i0;
+    }
+
+    static org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRSHashEntry access$800(org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS)
+    {
+        org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS r0;
+        org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRSHashEntry $r1;
+
+        r0 := @parameter0: org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS;
+
+        $r1 = r0.<org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS: org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRSHashEntry header>;
+
+        return $r1;
+    }
+
+    static org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRSHashEntry access$900(org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS)
+    {
+        org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS r0;
+        org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRSHashEntry $r1;
+
+        r0 := @parameter0: org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS;
+
+        $r1 = specialinvoke r0.<org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS: org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRSHashEntry queueEnd()>();
+
+        return $r1;
+    }
+
+    public static void <clinit>()
+    {
+        <org.hibernate.internal.util.collections.BoundedConcurrentHashMap$LIRS: float L_LIRS> = 0.95F;
+
+        return;
+    }
+}

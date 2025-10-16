@@ -1,0 +1,321 @@
+final class org.apache.logging.log4j.core.async.DisruptorUtil extends java.lang.Object
+{
+    private static final org.apache.logging.log4j.Logger LOGGER;
+    private static final int RINGBUFFER_MIN_SIZE;
+    private static final int RINGBUFFER_DEFAULT_SIZE;
+    private static final int RINGBUFFER_NO_GC_DEFAULT_SIZE;
+    static final boolean ASYNC_LOGGER_SYNCHRONIZE_ENQUEUE_WHEN_QUEUE_FULL;
+    static final boolean ASYNC_CONFIG_SYNCHRONIZE_ENQUEUE_WHEN_QUEUE_FULL;
+
+    private void <init>()
+    {
+        org.apache.logging.log4j.core.async.DisruptorUtil r0;
+
+        r0 := @this: org.apache.logging.log4j.core.async.DisruptorUtil;
+
+        specialinvoke r0.<java.lang.Object: void <init>()>();
+
+        return;
+    }
+
+    static com.lmax.disruptor.WaitStrategy createWaitStrategy(java.lang.String, org.apache.logging.log4j.core.async.AsyncWaitStrategyFactory)
+    {
+        org.apache.logging.log4j.core.async.AsyncWaitStrategyFactory r0;
+        org.apache.logging.log4j.core.async.DefaultAsyncWaitStrategyFactory $r6;
+        com.lmax.disruptor.WaitStrategy $r4, $r8;
+        org.apache.logging.log4j.Logger $r1, $r5;
+        java.lang.Class $r2;
+        java.lang.String $r3, r7;
+
+        r7 := @parameter0: java.lang.String;
+
+        r0 := @parameter1: org.apache.logging.log4j.core.async.AsyncWaitStrategyFactory;
+
+        if r0 != null goto label1;
+
+        $r5 = <org.apache.logging.log4j.core.async.DisruptorUtil: org.apache.logging.log4j.Logger LOGGER>;
+
+        interfaceinvoke $r5.<org.apache.logging.log4j.Logger: void debug(java.lang.String)>("No AsyncWaitStrategyFactory was configured in the configuration, using default factory...");
+
+        $r6 = new org.apache.logging.log4j.core.async.DefaultAsyncWaitStrategyFactory;
+
+        specialinvoke $r6.<org.apache.logging.log4j.core.async.DefaultAsyncWaitStrategyFactory: void <init>(java.lang.String)>(r7);
+
+        $r8 = virtualinvoke $r6.<org.apache.logging.log4j.core.async.DefaultAsyncWaitStrategyFactory: com.lmax.disruptor.WaitStrategy createWaitStrategy()>();
+
+        return $r8;
+
+     label1:
+        $r1 = <org.apache.logging.log4j.core.async.DisruptorUtil: org.apache.logging.log4j.Logger LOGGER>;
+
+        $r2 = virtualinvoke r0.<java.lang.Object: java.lang.Class getClass()>();
+
+        $r3 = virtualinvoke $r2.<java.lang.Class: java.lang.String getName()>();
+
+        interfaceinvoke $r1.<org.apache.logging.log4j.Logger: void debug(java.lang.String,java.lang.Object)>("Using configured AsyncWaitStrategyFactory {}", $r3);
+
+        $r4 = interfaceinvoke r0.<org.apache.logging.log4j.core.async.AsyncWaitStrategyFactory: com.lmax.disruptor.WaitStrategy createWaitStrategy()>();
+
+        return $r4;
+    }
+
+    static int calculateRingBufferSize(java.lang.String)
+    {
+        org.apache.logging.log4j.util.PropertiesUtil $r2;
+        java.lang.Integer $r4, $r8;
+        int $i0, $i1, i3, i4, $i5, $i6;
+        java.lang.String r0, $r1, $r5;
+        boolean $z0;
+        java.lang.Exception $r6;
+        org.apache.logging.log4j.Logger $r3, $r7;
+
+        r0 := @parameter0: java.lang.String;
+
+        $z0 = <org.apache.logging.log4j.core.util.Constants: boolean ENABLE_THREADLOCALS>;
+
+        if $z0 == false goto label1;
+
+        $i6 = 4096;
+
+        $i5 = 4096;
+
+        goto label2;
+
+     label1:
+        $i6 = 262144;
+
+        $i5 = 262144;
+
+     label2:
+        i3 = $i5;
+
+        $r2 = staticinvoke <org.apache.logging.log4j.util.PropertiesUtil: org.apache.logging.log4j.util.PropertiesUtil getProperties()>();
+
+        $r1 = staticinvoke <java.lang.String: java.lang.String valueOf(int)>($i6);
+
+        $r5 = virtualinvoke $r2.<org.apache.logging.log4j.util.PropertiesUtil: java.lang.String getStringProperty(java.lang.String,java.lang.String)>(r0, $r1);
+
+     label3:
+        $i1 = staticinvoke <org.apache.logging.log4j.core.util.Integers: int parseInt(java.lang.String)>($r5);
+
+        i4 = $i1;
+
+        if $i1 >= 128 goto label4;
+
+        i4 = 128;
+
+        $r3 = <org.apache.logging.log4j.core.async.DisruptorUtil: org.apache.logging.log4j.Logger LOGGER>;
+
+        $r4 = staticinvoke <java.lang.Integer: java.lang.Integer valueOf(int)>(128);
+
+        interfaceinvoke $r3.<org.apache.logging.log4j.Logger: void warn(java.lang.String,java.lang.Object,java.lang.Object)>("Invalid RingBufferSize {}, using minimum size {}.", $r5, $r4);
+
+     label4:
+        i3 = i4;
+
+     label5:
+        goto label7;
+
+     label6:
+        $r6 := @caughtexception;
+
+        $r7 = <org.apache.logging.log4j.core.async.DisruptorUtil: org.apache.logging.log4j.Logger LOGGER>;
+
+        $r8 = staticinvoke <java.lang.Integer: java.lang.Integer valueOf(int)>(i3);
+
+        interfaceinvoke $r7.<org.apache.logging.log4j.Logger: void warn(java.lang.String,java.lang.Object,java.lang.Object)>("Invalid RingBufferSize {}, using default size {}.", $r5, $r8);
+
+     label7:
+        $i0 = staticinvoke <org.apache.logging.log4j.core.util.Integers: int ceilingNextPowerOfTwo(int)>(i3);
+
+        return $i0;
+
+        catch java.lang.Exception from label3 to label5 with label6;
+    }
+
+    static com.lmax.disruptor.ExceptionHandler getAsyncLoggerExceptionHandler()
+    {
+        org.apache.logging.log4j.util.PropertiesUtil $r0;
+        java.lang.Exception $r5;
+        org.apache.logging.log4j.Logger $r6;
+        com.lmax.disruptor.ExceptionHandler $r3;
+        java.lang.Object $r2;
+        java.lang.Class r8;
+        java.lang.String r1;
+        org.apache.logging.log4j.core.async.AsyncLoggerDefaultExceptionHandler $r4, $r7;
+
+        $r0 = staticinvoke <org.apache.logging.log4j.util.PropertiesUtil: org.apache.logging.log4j.util.PropertiesUtil getProperties()>();
+
+        r1 = virtualinvoke $r0.<org.apache.logging.log4j.util.PropertiesUtil: java.lang.String getStringProperty(java.lang.String)>("AsyncLogger.ExceptionHandler");
+
+        if r1 != null goto label1;
+
+        $r4 = new org.apache.logging.log4j.core.async.AsyncLoggerDefaultExceptionHandler;
+
+        specialinvoke $r4.<org.apache.logging.log4j.core.async.AsyncLoggerDefaultExceptionHandler: void <init>()>();
+
+        return $r4;
+
+     label1:
+        r8 = staticinvoke <org.apache.logging.log4j.core.util.Loader: java.lang.Class loadClass(java.lang.String)>(r1);
+
+        $r2 = virtualinvoke r8.<java.lang.Class: java.lang.Object newInstance()>();
+
+        $r3 = (com.lmax.disruptor.ExceptionHandler) $r2;
+
+     label2:
+        return $r3;
+
+     label3:
+        $r5 := @caughtexception;
+
+        $r6 = <org.apache.logging.log4j.core.async.DisruptorUtil: org.apache.logging.log4j.Logger LOGGER>;
+
+        interfaceinvoke $r6.<org.apache.logging.log4j.Logger: void debug(java.lang.String,java.lang.Object,java.lang.Object)>("Invalid AsyncLogger.ExceptionHandler value: error creating {}: ", r1, $r5);
+
+        $r7 = new org.apache.logging.log4j.core.async.AsyncLoggerDefaultExceptionHandler;
+
+        specialinvoke $r7.<org.apache.logging.log4j.core.async.AsyncLoggerDefaultExceptionHandler: void <init>()>();
+
+        return $r7;
+
+        catch java.lang.Exception from label1 to label2 with label3;
+    }
+
+    static com.lmax.disruptor.ExceptionHandler getAsyncLoggerConfigExceptionHandler()
+    {
+        org.apache.logging.log4j.util.PropertiesUtil $r0;
+        java.lang.Exception $r5;
+        org.apache.logging.log4j.Logger $r6;
+        com.lmax.disruptor.ExceptionHandler $r3;
+        org.apache.logging.log4j.core.async.AsyncLoggerConfigDefaultExceptionHandler $r4, $r7;
+        java.lang.Object $r2;
+        java.lang.Class r8;
+        java.lang.String r1;
+
+        $r0 = staticinvoke <org.apache.logging.log4j.util.PropertiesUtil: org.apache.logging.log4j.util.PropertiesUtil getProperties()>();
+
+        r1 = virtualinvoke $r0.<org.apache.logging.log4j.util.PropertiesUtil: java.lang.String getStringProperty(java.lang.String)>("AsyncLoggerConfig.ExceptionHandler");
+
+        if r1 != null goto label1;
+
+        $r4 = new org.apache.logging.log4j.core.async.AsyncLoggerConfigDefaultExceptionHandler;
+
+        specialinvoke $r4.<org.apache.logging.log4j.core.async.AsyncLoggerConfigDefaultExceptionHandler: void <init>()>();
+
+        return $r4;
+
+     label1:
+        r8 = staticinvoke <org.apache.logging.log4j.core.util.Loader: java.lang.Class loadClass(java.lang.String)>(r1);
+
+        $r2 = virtualinvoke r8.<java.lang.Class: java.lang.Object newInstance()>();
+
+        $r3 = (com.lmax.disruptor.ExceptionHandler) $r2;
+
+     label2:
+        return $r3;
+
+     label3:
+        $r5 := @caughtexception;
+
+        $r6 = <org.apache.logging.log4j.core.async.DisruptorUtil: org.apache.logging.log4j.Logger LOGGER>;
+
+        interfaceinvoke $r6.<org.apache.logging.log4j.Logger: void debug(java.lang.String,java.lang.Object,java.lang.Object)>("Invalid AsyncLoggerConfig.ExceptionHandler value: error creating {}: ", r1, $r5);
+
+        $r7 = new org.apache.logging.log4j.core.async.AsyncLoggerConfigDefaultExceptionHandler;
+
+        specialinvoke $r7.<org.apache.logging.log4j.core.async.AsyncLoggerConfigDefaultExceptionHandler: void <init>()>();
+
+        return $r7;
+
+        catch java.lang.Exception from label1 to label2 with label3;
+    }
+
+    public static long getExecutorThreadId(java.util.concurrent.ExecutorService)
+    {
+        java.lang.IllegalStateException $r6;
+        java.util.concurrent.Callable $r1;
+        long $l0;
+        java.lang.Exception $r5;
+        java.util.concurrent.Future r2;
+        java.lang.Long $r4;
+        java.lang.Object $r3;
+        java.util.concurrent.ExecutorService r0;
+
+        r0 := @parameter0: java.util.concurrent.ExecutorService;
+
+        $r1 = staticinvoke <org.apache.logging.log4j.core.async.DisruptorUtil$lambda_getExecutorThreadId_0__47: java.util.concurrent.Callable bootstrap$()>();
+
+        r2 = interfaceinvoke r0.<java.util.concurrent.ExecutorService: java.util.concurrent.Future submit(java.util.concurrent.Callable)>($r1);
+
+     label1:
+        $r3 = interfaceinvoke r2.<java.util.concurrent.Future: java.lang.Object get()>();
+
+        $r4 = (java.lang.Long) $r3;
+
+        $l0 = virtualinvoke $r4.<java.lang.Long: long longValue()>();
+
+     label2:
+        return $l0;
+
+     label3:
+        $r5 := @caughtexception;
+
+        $r6 = new java.lang.IllegalStateException;
+
+        specialinvoke $r6.<java.lang.IllegalStateException: void <init>(java.lang.String,java.lang.Throwable)>("Could not obtain executor thread Id. Giving up to avoid the risk of application deadlock.", $r5);
+
+        throw $r6;
+
+        catch java.lang.Exception from label1 to label2 with label3;
+    }
+
+    public static java.lang.Long lambda$getExecutorThreadId$0() throws java.lang.Exception
+    {
+        long $l0;
+        java.lang.Long $r1;
+        java.lang.Thread $r0;
+
+        $r0 = staticinvoke <java.lang.Thread: java.lang.Thread currentThread()>();
+
+        $l0 = virtualinvoke $r0.<java.lang.Thread: long getId()>();
+
+        $r1 = staticinvoke <java.lang.Long: java.lang.Long valueOf(long)>($l0);
+
+        return $r1;
+    }
+
+    static void <clinit>()
+    {
+        org.apache.logging.log4j.Logger $r3;
+        org.apache.logging.log4j.status.StatusLogger $r0;
+        org.apache.logging.log4j.util.PropertiesUtil $r1, $r2;
+        boolean $z0, $z1;
+
+        <org.apache.logging.log4j.core.async.DisruptorUtil: int RINGBUFFER_NO_GC_DEFAULT_SIZE> = 4096;
+
+        <org.apache.logging.log4j.core.async.DisruptorUtil: int RINGBUFFER_DEFAULT_SIZE> = 262144;
+
+        <org.apache.logging.log4j.core.async.DisruptorUtil: int RINGBUFFER_MIN_SIZE> = 128;
+
+        $r0 = staticinvoke <org.apache.logging.log4j.status.StatusLogger: org.apache.logging.log4j.status.StatusLogger getLogger()>();
+
+        $r3 = (org.apache.logging.log4j.Logger) $r0;
+
+        <org.apache.logging.log4j.core.async.DisruptorUtil: org.apache.logging.log4j.Logger LOGGER> = $r3;
+
+        $r1 = staticinvoke <org.apache.logging.log4j.util.PropertiesUtil: org.apache.logging.log4j.util.PropertiesUtil getProperties()>();
+
+        $z0 = virtualinvoke $r1.<org.apache.logging.log4j.util.PropertiesUtil: boolean getBooleanProperty(java.lang.String,boolean)>("AsyncLogger.SynchronizeEnqueueWhenQueueFull", 1);
+
+        <org.apache.logging.log4j.core.async.DisruptorUtil: boolean ASYNC_LOGGER_SYNCHRONIZE_ENQUEUE_WHEN_QUEUE_FULL> = $z0;
+
+        $r2 = staticinvoke <org.apache.logging.log4j.util.PropertiesUtil: org.apache.logging.log4j.util.PropertiesUtil getProperties()>();
+
+        $z1 = virtualinvoke $r2.<org.apache.logging.log4j.util.PropertiesUtil: boolean getBooleanProperty(java.lang.String,boolean)>("AsyncLoggerConfig.SynchronizeEnqueueWhenQueueFull", 1);
+
+        <org.apache.logging.log4j.core.async.DisruptorUtil: boolean ASYNC_CONFIG_SYNCHRONIZE_ENQUEUE_WHEN_QUEUE_FULL> = $z1;
+
+        return;
+    }
+}

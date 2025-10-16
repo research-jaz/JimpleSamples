@@ -1,0 +1,4654 @@
+public final class org.h2.server.pg.PgServerThread extends java.lang.Object implements java.lang.Runnable
+{
+    private static final boolean INTEGER_DATE_TYPES;
+    private static final java.util.regex.Pattern SHOULD_QUOTE;
+    private final org.h2.server.pg.PgServer server;
+    private java.net.Socket socket;
+    private org.h2.engine.SessionLocal session;
+    private boolean stop;
+    private java.io.DataInputStream dataInRaw;
+    private java.io.DataInputStream dataIn;
+    private java.io.OutputStream out;
+    private int messageType;
+    private java.io.ByteArrayOutputStream outBuffer;
+    private java.io.DataOutputStream dataOut;
+    private java.lang.Thread thread;
+    private boolean initDone;
+    private java.lang.String userName;
+    private java.lang.String databaseName;
+    private int processId;
+    private final int secret;
+    private org.h2.command.CommandInterface activeRequest;
+    private java.lang.String clientEncoding;
+    private java.lang.String dateStyle;
+    private org.h2.util.TimeZoneProvider timeZone;
+    private final java.util.HashMap prepared;
+    private final java.util.HashMap portals;
+    private static final int[] POWERS10;
+    private static final int MAX_GROUP_SCALE;
+    private static final int MAX_GROUP_SIZE;
+    private static final short NUMERIC_POSITIVE;
+    private static final short NUMERIC_NEGATIVE;
+    private static final short NUMERIC_NAN;
+    private static final java.math.BigInteger NUMERIC_CHUNK_MULTIPLIER;
+
+    private static java.lang.String pgTimeZone(java.lang.String)
+    {
+        java.lang.String r0, $r1, $r2, $r3, $r4;
+        boolean $z0, $z1, $z2, $z3;
+
+        r0 := @parameter0: java.lang.String;
+
+        $z0 = virtualinvoke r0.<java.lang.String: boolean startsWith(java.lang.String)>("GMT+");
+
+        if $z0 == false goto label1;
+
+        $r4 = staticinvoke <org.h2.server.pg.PgServerThread: java.lang.String convertTimeZone(java.lang.String,java.lang.String)>(r0, "GMT-");
+
+        return $r4;
+
+     label1:
+        $z1 = virtualinvoke r0.<java.lang.String: boolean startsWith(java.lang.String)>("GMT-");
+
+        if $z1 == false goto label2;
+
+        $r3 = staticinvoke <org.h2.server.pg.PgServerThread: java.lang.String convertTimeZone(java.lang.String,java.lang.String)>(r0, "GMT+");
+
+        return $r3;
+
+     label2:
+        $z2 = virtualinvoke r0.<java.lang.String: boolean startsWith(java.lang.String)>("UTC+");
+
+        if $z2 == false goto label3;
+
+        $r2 = staticinvoke <org.h2.server.pg.PgServerThread: java.lang.String convertTimeZone(java.lang.String,java.lang.String)>(r0, "UTC-");
+
+        return $r2;
+
+     label3:
+        $z3 = virtualinvoke r0.<java.lang.String: boolean startsWith(java.lang.String)>("UTC-");
+
+        if $z3 == false goto label4;
+
+        $r1 = staticinvoke <org.h2.server.pg.PgServerThread: java.lang.String convertTimeZone(java.lang.String,java.lang.String)>(r0, "UTC+");
+
+        return $r1;
+
+     label4:
+        return r0;
+    }
+
+    private static java.lang.String convertTimeZone(java.lang.String, java.lang.String)
+    {
+        int i0;
+        java.lang.StringBuilder $r1, $r3, $r4;
+        java.lang.String r0, r2, $r5;
+
+        r0 := @parameter0: java.lang.String;
+
+        r2 := @parameter1: java.lang.String;
+
+        i0 = virtualinvoke r0.<java.lang.String: int length()>();
+
+        $r1 = new java.lang.StringBuilder;
+
+        specialinvoke $r1.<java.lang.StringBuilder: void <init>(int)>(i0);
+
+        $r3 = virtualinvoke $r1.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r2);
+
+        $r4 = virtualinvoke $r3.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.CharSequence,int,int)>(r0, 4, i0);
+
+        $r5 = virtualinvoke $r4.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        return $r5;
+    }
+
+    void <init>(java.net.Socket, org.h2.server.pg.PgServer)
+    {
+        java.net.Socket r7;
+        java.io.ByteArrayOutputStream $r1;
+        org.h2.server.pg.PgServerThread r0;
+        long $l0;
+        org.h2.server.pg.PgServer r6;
+        org.h2.util.TimeZoneProvider $r3;
+        int $i1;
+        java.lang.String $r2;
+        org.h2.value.CaseInsensitiveMap $r4, $r5;
+
+        r0 := @this: org.h2.server.pg.PgServerThread;
+
+        r7 := @parameter0: java.net.Socket;
+
+        r6 := @parameter1: org.h2.server.pg.PgServer;
+
+        specialinvoke r0.<java.lang.Object: void <init>()>();
+
+        $r1 = new java.io.ByteArrayOutputStream;
+
+        specialinvoke $r1.<java.io.ByteArrayOutputStream: void <init>()>();
+
+        r0.<org.h2.server.pg.PgServerThread: java.io.ByteArrayOutputStream outBuffer> = $r1;
+
+        $r2 = <org.h2.engine.SysProperties: java.lang.String PG_DEFAULT_CLIENT_ENCODING>;
+
+        r0.<org.h2.server.pg.PgServerThread: java.lang.String clientEncoding> = $r2;
+
+        r0.<org.h2.server.pg.PgServerThread: java.lang.String dateStyle> = "ISO, MDY";
+
+        $r3 = staticinvoke <org.h2.util.DateTimeUtils: org.h2.util.TimeZoneProvider getTimeZone()>();
+
+        r0.<org.h2.server.pg.PgServerThread: org.h2.util.TimeZoneProvider timeZone> = $r3;
+
+        $r4 = new org.h2.value.CaseInsensitiveMap;
+
+        specialinvoke $r4.<org.h2.value.CaseInsensitiveMap: void <init>()>();
+
+        r0.<org.h2.server.pg.PgServerThread: java.util.HashMap prepared> = $r4;
+
+        $r5 = new org.h2.value.CaseInsensitiveMap;
+
+        specialinvoke $r5.<org.h2.value.CaseInsensitiveMap: void <init>()>();
+
+        r0.<org.h2.server.pg.PgServerThread: java.util.HashMap portals> = $r5;
+
+        r0.<org.h2.server.pg.PgServerThread: org.h2.server.pg.PgServer server> = r6;
+
+        r0.<org.h2.server.pg.PgServerThread: java.net.Socket socket> = r7;
+
+        $l0 = staticinvoke <org.h2.util.MathUtils: long secureRandomLong()>();
+
+        $i1 = (int) $l0;
+
+        r0.<org.h2.server.pg.PgServerThread: int secret> = $i1;
+
+        return;
+    }
+
+    public void run()
+    {
+        java.lang.Throwable $r8;
+        java.io.DataInputStream $r5;
+        java.net.Socket $r2, $r3;
+        boolean $z0;
+        java.io.OutputStream $r4, $r7;
+        org.h2.server.pg.PgServerThread r0;
+        java.io.EOFException $r13;
+        java.lang.Exception $r10;
+        org.h2.server.pg.PgServer $r1, $r6, $r9, $r11, $r12, $r14;
+        java.io.InputStream r15;
+
+        r0 := @this: org.h2.server.pg.PgServerThread;
+
+     label1:
+        $r1 = r0.<org.h2.server.pg.PgServerThread: org.h2.server.pg.PgServer server>;
+
+        virtualinvoke $r1.<org.h2.server.pg.PgServer: void trace(java.lang.String)>("Connect");
+
+        $r2 = r0.<org.h2.server.pg.PgServerThread: java.net.Socket socket>;
+
+        r15 = virtualinvoke $r2.<java.net.Socket: java.io.InputStream getInputStream()>();
+
+        $r3 = r0.<org.h2.server.pg.PgServerThread: java.net.Socket socket>;
+
+        $r4 = virtualinvoke $r3.<java.net.Socket: java.io.OutputStream getOutputStream()>();
+
+        r0.<org.h2.server.pg.PgServerThread: java.io.OutputStream out> = $r4;
+
+        $r5 = new java.io.DataInputStream;
+
+        specialinvoke $r5.<java.io.DataInputStream: void <init>(java.io.InputStream)>(r15);
+
+        r0.<org.h2.server.pg.PgServerThread: java.io.DataInputStream dataInRaw> = $r5;
+
+     label2:
+        $z0 = r0.<org.h2.server.pg.PgServerThread: boolean stop>;
+
+        if $z0 != 0 goto label3;
+
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void process()>();
+
+        $r7 = r0.<org.h2.server.pg.PgServerThread: java.io.OutputStream out>;
+
+        virtualinvoke $r7.<java.io.OutputStream: void flush()>();
+
+        goto label2;
+
+     label3:
+        $r6 = r0.<org.h2.server.pg.PgServerThread: org.h2.server.pg.PgServer server>;
+
+        virtualinvoke $r6.<org.h2.server.pg.PgServer: void trace(java.lang.String)>("Disconnect");
+
+        virtualinvoke r0.<org.h2.server.pg.PgServerThread: void close()>();
+
+        goto label8;
+
+     label4:
+        $r13 := @caughtexception;
+
+        $r14 = r0.<org.h2.server.pg.PgServerThread: org.h2.server.pg.PgServer server>;
+
+        virtualinvoke $r14.<org.h2.server.pg.PgServer: void trace(java.lang.String)>("Disconnect");
+
+        virtualinvoke r0.<org.h2.server.pg.PgServerThread: void close()>();
+
+        goto label8;
+
+     label5:
+        $r10 := @caughtexception;
+
+        $r11 = r0.<org.h2.server.pg.PgServerThread: org.h2.server.pg.PgServer server>;
+
+        virtualinvoke $r11.<org.h2.server.pg.PgServer: void traceError(java.lang.Exception)>($r10);
+
+     label6:
+        $r12 = r0.<org.h2.server.pg.PgServerThread: org.h2.server.pg.PgServer server>;
+
+        virtualinvoke $r12.<org.h2.server.pg.PgServer: void trace(java.lang.String)>("Disconnect");
+
+        virtualinvoke r0.<org.h2.server.pg.PgServerThread: void close()>();
+
+        goto label8;
+
+     label7:
+        $r8 := @caughtexception;
+
+        $r9 = r0.<org.h2.server.pg.PgServerThread: org.h2.server.pg.PgServer server>;
+
+        virtualinvoke $r9.<org.h2.server.pg.PgServer: void trace(java.lang.String)>("Disconnect");
+
+        virtualinvoke r0.<org.h2.server.pg.PgServerThread: void close()>();
+
+        throw $r8;
+
+     label8:
+        return;
+
+        catch java.io.EOFException from label1 to label3 with label4;
+        catch java.lang.Exception from label1 to label3 with label5;
+        catch java.lang.Throwable from label1 to label3 with label7;
+        catch java.lang.Throwable from label5 to label6 with label7;
+    }
+
+    private java.lang.String readString() throws java.io.IOException
+    {
+        java.io.DataInputStream $r2;
+        java.io.ByteArrayOutputStream $r0;
+        java.nio.charset.Charset $r3;
+        int $i0;
+        org.h2.server.pg.PgServerThread r1;
+        java.lang.String $r4;
+
+        r1 := @this: org.h2.server.pg.PgServerThread;
+
+        $r0 = new java.io.ByteArrayOutputStream;
+
+        specialinvoke $r0.<java.io.ByteArrayOutputStream: void <init>()>();
+
+     label1:
+        $r2 = r1.<org.h2.server.pg.PgServerThread: java.io.DataInputStream dataIn>;
+
+        $i0 = virtualinvoke $r2.<java.io.DataInputStream: int read()>();
+
+        if $i0 > 0 goto label2;
+
+        goto label3;
+
+     label2:
+        virtualinvoke $r0.<java.io.ByteArrayOutputStream: void write(int)>($i0);
+
+        goto label1;
+
+     label3:
+        $r3 = specialinvoke r1.<org.h2.server.pg.PgServerThread: java.nio.charset.Charset getEncoding()>();
+
+        $r4 = staticinvoke <org.h2.util.Utils10: java.lang.String byteArrayOutputStreamToString(java.io.ByteArrayOutputStream,java.nio.charset.Charset)>($r0, $r3);
+
+        return $r4;
+    }
+
+    private int readInt() throws java.io.IOException
+    {
+        int $i0;
+        org.h2.server.pg.PgServerThread r0;
+        java.io.DataInputStream $r1;
+
+        r0 := @this: org.h2.server.pg.PgServerThread;
+
+        $r1 = r0.<org.h2.server.pg.PgServerThread: java.io.DataInputStream dataIn>;
+
+        $i0 = virtualinvoke $r1.<java.io.DataInputStream: int readInt()>();
+
+        return $i0;
+    }
+
+    private short readShort() throws java.io.IOException
+    {
+        org.h2.server.pg.PgServerThread r0;
+        java.io.DataInputStream $r1;
+        short $s0;
+
+        r0 := @this: org.h2.server.pg.PgServerThread;
+
+        $r1 = r0.<org.h2.server.pg.PgServerThread: java.io.DataInputStream dataIn>;
+
+        $s0 = virtualinvoke $r1.<java.io.DataInputStream: short readShort()>();
+
+        return $s0;
+    }
+
+    private byte readByte() throws java.io.IOException
+    {
+        org.h2.server.pg.PgServerThread r0;
+        java.io.DataInputStream $r1;
+        byte $b0;
+
+        r0 := @this: org.h2.server.pg.PgServerThread;
+
+        $r1 = r0.<org.h2.server.pg.PgServerThread: java.io.DataInputStream dataIn>;
+
+        $b0 = virtualinvoke $r1.<java.io.DataInputStream: byte readByte()>();
+
+        return $b0;
+    }
+
+    private void readFully(byte[]) throws java.io.IOException
+    {
+        org.h2.server.pg.PgServerThread r0;
+        byte[] r1;
+        java.io.DataInputStream $r2;
+
+        r0 := @this: org.h2.server.pg.PgServerThread;
+
+        r1 := @parameter0: byte[];
+
+        $r2 = r0.<org.h2.server.pg.PgServerThread: java.io.DataInputStream dataIn>;
+
+        virtualinvoke $r2.<java.io.DataInputStream: void readFully(byte[])>(r1);
+
+        return;
+    }
+
+    private void process() throws java.io.IOException
+    {
+        org.h2.command.CommandInterface $r46, $r83, $r86, $r110, r202, r206;
+        org.h2.server.pg.PgServerThread r0, r178;
+        java.io.StringReader $r232;
+        java.io.ByteArrayInputStream $r213;
+        int[] $r47, $r61, $r75, $r84, $r111, $r112, $r113, r190, $r191, r194;
+        org.h2.result.ResultInterface $r76, $r87, r211;
+        java.io.DataInputStream $r1, $r2, $r153, $r214;
+        org.h2.util.TimeZoneProvider $r127;
+        int $i0, $i1, $i3, $i4, $i5, $i10, i12, $i13, $i14, $i15, $i16, $i18, $i20, $i21, $i23, i24, i25, i26, i27, i29, i31, i32, i33, i35, i37, i39, i42, $i44, $i45, $i46, $i47, $i48, $i49, $i50, $i51, $i52, $i53, $i54, $i55, $i56, $i57, $i58, $i59, $i60, $i61;
+        java.lang.Exception $r156, $r166, $r167, $r168, $r169, $r170, $r171, $r172;
+        java.util.ArrayList $r54, $r85, r195;
+        org.h2.server.pg.PgServerThread$Portal r198, r201, r204, $r226;
+        java.lang.String $r8, $r12, $r28, $r37, $r40, $r41, $r42, $r43, $r48, $r58, $r65, $r71, $r80, $r91, $r97, $r105, $r108, $r125, $r126, $r128, $r133, $r144, $r152, $r177, r179, $r186, r187, r188, r189, r192, r196, r199, r203, r207, r208;
+        java.util.Properties $r220;
+        org.h2.util.NetworkConnectionInfo $r224;
+        boolean $z0, $z1, $z2, $z3, $z4, $z5, $z6, $z7, $z8, $z9, $z10;
+        org.h2.server.pg.PgServerThread$Prepared $r74, $r100, r193, r197, r200, r205, $r225;
+        org.h2.util.ScriptReader $r233;
+        org.h2.expression.ParameterInterface $r51;
+        java.io.OutputStream $r135;
+        org.h2.engine.ConnectionInfo $r222;
+        byte[] $r19, $r27, $r154;
+        byte $b7, $b8, b28;
+        org.h2.engine.SessionLocal $r29, $r35, $r44;
+        java.lang.StringBuilder $r9, $r10, $r20, $r22, $r23, $r63, $r64, $r69, $r70, $r78, $r79, $r89, $r90, $r95, $r96, $r118, $r119, $r120, $r121, $r122, $r123, $r124, $r130, $r131, $r140, $r141, $r142, $r143, $r147, $r148, $r149, $r150, $r151, $r175, $r176, $r182, $r183, $r184, $r185, $r215, $r216, $r217, $r218, $r219, $r221, $r223, $r227, $r228, $r229, $r230, $r231, $r234;
+        long $l2, $l6;
+        short $s9, $s11, s30, s34, s36, s38;
+        java.lang.Object $r50, $r57, $r73, $r82, $r99, $r102, $r107;
+        java.net.InetAddress $r18, $r25;
+        org.h2.value.TypeInfo $r52;
+        java.lang.Throwable $r155, $r157, $r158, $r159, $r161, $r162, $r163, $r165, r210, r212;
+        org.h2.result.ResultWithGeneratedKeys $r36, $r60;
+        org.h2.command.Command $r45, r209;
+        java.net.Socket $r17, $r21, $r24, $r26;
+        java.util.HashMap $r49, $r56, $r72, $r81, $r98, $r101, $r106, $r109;
+        char $c17, $c19, $c22, c40, c41;
+        org.h2.server.pg.PgServer $r5, $r13, $r14, $r30, $r31, $r32, $r38, $r53, $r55, $r59, $r66, $r68, $r92, $r94, $r103, $r114, $r115, $r117, $r132, $r134, $r136, $r137, $r139, $r146, $r174, $r180;
+
+        r0 := @this: org.h2.server.pg.PgServerThread;
+
+        $z0 = r0.<org.h2.server.pg.PgServerThread: boolean initDone>;
+
+        if $z0 == false goto label001;
+
+        $r153 = r0.<org.h2.server.pg.PgServerThread: java.io.DataInputStream dataInRaw>;
+
+        i24 = virtualinvoke $r153.<java.io.DataInputStream: int read()>();
+
+        if i24 >= 0 goto label002;
+
+        r0.<org.h2.server.pg.PgServerThread: boolean stop> = 1;
+
+        return;
+
+     label001:
+        i24 = 0;
+
+     label002:
+        $r1 = r0.<org.h2.server.pg.PgServerThread: java.io.DataInputStream dataInRaw>;
+
+        $i23 = virtualinvoke $r1.<java.io.DataInputStream: int readInt()>();
+
+        $i44 = (int) -4;
+
+        i25 = $i23 + $i44;
+
+        $r154 = staticinvoke <org.h2.util.Utils: byte[] newBytes(int)>(i25);
+
+        $r2 = r0.<org.h2.server.pg.PgServerThread: java.io.DataInputStream dataInRaw>;
+
+        virtualinvoke $r2.<java.io.DataInputStream: void readFully(byte[],int,int)>($r154, 0, i25);
+
+        $r214 = new java.io.DataInputStream;
+
+        $r213 = new java.io.ByteArrayInputStream;
+
+        specialinvoke $r213.<java.io.ByteArrayInputStream: void <init>(byte[],int,int)>($r154, 0, i25);
+
+        specialinvoke $r214.<java.io.DataInputStream: void <init>(java.io.InputStream)>($r213);
+
+        r0.<org.h2.server.pg.PgServerThread: java.io.DataInputStream dataIn> = $r214;
+
+        lookupswitch(i24)
+        {
+            case 0: goto label003;
+            case 66: goto label043;
+            case 67: goto label054;
+            case 68: goto label060;
+            case 69: goto label072;
+            case 80: goto label034;
+            case 81: goto label083;
+            case 83: goto label082;
+            case 88: goto label120;
+            case 112: goto label027;
+            default: goto label121;
+        };
+
+     label003:
+        $r114 = r0.<org.h2.server.pg.PgServerThread: org.h2.server.pg.PgServer server>;
+
+        virtualinvoke $r114.<org.h2.server.pg.PgServer: void trace(java.lang.String)>("Init");
+
+        i12 = specialinvoke r0.<org.h2.server.pg.PgServerThread: int readInt()>();
+
+        if i12 != 80877102 goto label006;
+
+        $r136 = r0.<org.h2.server.pg.PgServerThread: org.h2.server.pg.PgServer server>;
+
+        virtualinvoke $r136.<org.h2.server.pg.PgServer: void trace(java.lang.String)>("CancelRequest");
+
+        i26 = specialinvoke r0.<org.h2.server.pg.PgServerThread: int readInt()>();
+
+        i27 = specialinvoke r0.<org.h2.server.pg.PgServerThread: int readInt()>();
+
+        $r137 = r0.<org.h2.server.pg.PgServerThread: org.h2.server.pg.PgServer server>;
+
+        r178 = virtualinvoke $r137.<org.h2.server.pg.PgServer: org.h2.server.pg.PgServerThread getThread(int)>(i26);
+
+        if r178 == null goto label004;
+
+        $i21 = r178.<org.h2.server.pg.PgServerThread: int secret>;
+
+        if i27 != $i21 goto label004;
+
+        specialinvoke r178.<org.h2.server.pg.PgServerThread: void cancelRequest()>();
+
+        goto label005;
+
+     label004:
+        $r139 = r0.<org.h2.server.pg.PgServerThread: org.h2.server.pg.PgServer server>;
+
+        $r215 = new java.lang.StringBuilder;
+
+        specialinvoke $r215.<java.lang.StringBuilder: void <init>()>();
+
+        $r140 = virtualinvoke $r215.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("Invalid CancelRequest: pid=");
+
+        $r141 = virtualinvoke $r140.<java.lang.StringBuilder: java.lang.StringBuilder append(int)>(i26);
+
+        $r142 = virtualinvoke $r141.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(", key=");
+
+        $r143 = virtualinvoke $r142.<java.lang.StringBuilder: java.lang.StringBuilder append(int)>(i27);
+
+        $r144 = virtualinvoke $r143.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        virtualinvoke $r139.<org.h2.server.pg.PgServer: void trace(java.lang.String)>($r144);
+
+     label005:
+        virtualinvoke r0.<org.h2.server.pg.PgServerThread: void close()>();
+
+        goto label122;
+
+     label006:
+        if i12 != 80877103 goto label007;
+
+        $r134 = r0.<org.h2.server.pg.PgServerThread: org.h2.server.pg.PgServer server>;
+
+        virtualinvoke $r134.<org.h2.server.pg.PgServer: void trace(java.lang.String)>("SSLRequest");
+
+        $r135 = r0.<org.h2.server.pg.PgServerThread: java.io.OutputStream out>;
+
+        virtualinvoke $r135.<java.io.OutputStream: void write(int)>(78);
+
+        goto label122;
+
+     label007:
+        $r115 = r0.<org.h2.server.pg.PgServerThread: org.h2.server.pg.PgServer server>;
+
+        virtualinvoke $r115.<org.h2.server.pg.PgServer: void trace(java.lang.String)>("StartupMessage");
+
+        $r117 = r0.<org.h2.server.pg.PgServerThread: org.h2.server.pg.PgServer server>;
+
+        $r216 = new java.lang.StringBuilder;
+
+        specialinvoke $r216.<java.lang.StringBuilder: void <init>()>();
+
+        $r118 = virtualinvoke $r216.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(" version ");
+
+        $r119 = virtualinvoke $r118.<java.lang.StringBuilder: java.lang.StringBuilder append(int)>(i12);
+
+        $r120 = virtualinvoke $r119.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(" (");
+
+        $i13 = i12 >> 16;
+
+        $r121 = virtualinvoke $r120.<java.lang.StringBuilder: java.lang.StringBuilder append(int)>($i13);
+
+        $r122 = virtualinvoke $r121.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(".");
+
+        $i14 = i12 & 255;
+
+        $r123 = virtualinvoke $r122.<java.lang.StringBuilder: java.lang.StringBuilder append(int)>($i14);
+
+        $r124 = virtualinvoke $r123.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(")");
+
+        $r125 = virtualinvoke $r124.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        virtualinvoke $r117.<org.h2.server.pg.PgServer: void trace(java.lang.String)>($r125);
+
+     label008:
+        $r128 = specialinvoke r0.<org.h2.server.pg.PgServerThread: java.lang.String readString()>();
+
+        $z5 = virtualinvoke $r128.<java.lang.String: boolean isEmpty()>();
+
+        if $z5 == false goto label009;
+
+        goto label026;
+
+     label009:
+        r179 = specialinvoke r0.<org.h2.server.pg.PgServerThread: java.lang.String readString()>();
+
+        b28 = -1;
+
+        $i15 = virtualinvoke $r128.<java.lang.String: int hashCode()>();
+
+        lookupswitch($i15)
+        {
+            case -2012536775: goto label014;
+            case -47218873: goto label012;
+            case 3599307: goto label010;
+            case 1744042627: goto label013;
+            case 1789464955: goto label011;
+            default: goto label015;
+        };
+
+     label010:
+        $z8 = virtualinvoke $r128.<java.lang.String: boolean equals(java.lang.Object)>("user");
+
+        if $z8 == false goto label015;
+
+        b28 = 0;
+
+        goto label015;
+
+     label011:
+        $z6 = virtualinvoke $r128.<java.lang.String: boolean equals(java.lang.Object)>("database");
+
+        if $z6 == false goto label015;
+
+        b28 = 1;
+
+        goto label015;
+
+     label012:
+        $z9 = virtualinvoke $r128.<java.lang.String: boolean equals(java.lang.Object)>("client_encoding");
+
+        if $z9 == false goto label015;
+
+        b28 = 2;
+
+        goto label015;
+
+     label013:
+        $z7 = virtualinvoke $r128.<java.lang.String: boolean equals(java.lang.Object)>("DateStyle");
+
+        if $z7 == false goto label015;
+
+        b28 = 3;
+
+        goto label015;
+
+     label014:
+        $z10 = virtualinvoke $r128.<java.lang.String: boolean equals(java.lang.Object)>("TimeZone");
+
+        if $z10 == false goto label015;
+
+        b28 = 4;
+
+     label015:
+        tableswitch(b28)
+        {
+            case 0: goto label016;
+            case 1: goto label017;
+            case 2: goto label018;
+            case 3: goto label020;
+            case 4: goto label022;
+            default: goto label025;
+        };
+
+     label016:
+        r0.<org.h2.server.pg.PgServerThread: java.lang.String userName> = r179;
+
+        goto label025;
+
+     label017:
+        $r132 = r0.<org.h2.server.pg.PgServerThread: org.h2.server.pg.PgServer server>;
+
+        $r133 = virtualinvoke $r132.<org.h2.server.pg.PgServer: java.lang.String checkKeyAndGetDatabaseName(java.lang.String)>(r179);
+
+        r0.<org.h2.server.pg.PgServerThread: java.lang.String databaseName> = $r133;
+
+        goto label025;
+
+     label018:
+        i29 = virtualinvoke r179.<java.lang.String: int length()>();
+
+        if i29 < 2 goto label019;
+
+        $c17 = virtualinvoke r179.<java.lang.String: char charAt(int)>(0);
+
+        $i45 = (int) $c17;
+
+        if $i45 != 39 goto label019;
+
+        $i18 = i29 - 1;
+
+        $c19 = virtualinvoke r179.<java.lang.String: char charAt(int)>($i18);
+
+        $i46 = (int) $c19;
+
+        if $i46 != 39 goto label019;
+
+        $i20 = i29 - 1;
+
+        r179 = virtualinvoke r179.<java.lang.String: java.lang.String substring(int,int)>(1, $i20);
+
+     label019:
+        r0.<org.h2.server.pg.PgServerThread: java.lang.String clientEncoding> = r179;
+
+        goto label025;
+
+     label020:
+        $i16 = virtualinvoke r179.<java.lang.String: int indexOf(int)>(44);
+
+        if $i16 >= 0 goto label021;
+
+        $r217 = new java.lang.StringBuilder;
+
+        specialinvoke $r217.<java.lang.StringBuilder: void <init>()>();
+
+        $r130 = virtualinvoke $r217.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r179);
+
+        $r131 = virtualinvoke $r130.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(", MDY");
+
+        r179 = virtualinvoke $r131.<java.lang.StringBuilder: java.lang.String toString()>();
+
+     label021:
+        r0.<org.h2.server.pg.PgServerThread: java.lang.String dateStyle> = r179;
+
+        goto label025;
+
+     label022:
+        $r126 = staticinvoke <org.h2.server.pg.PgServerThread: java.lang.String pgTimeZone(java.lang.String)>(r179);
+
+        $r127 = staticinvoke <org.h2.util.TimeZoneProvider: org.h2.util.TimeZoneProvider ofId(java.lang.String)>($r126);
+
+        r0.<org.h2.server.pg.PgServerThread: org.h2.util.TimeZoneProvider timeZone> = $r127;
+
+     label023:
+        goto label025;
+
+     label024:
+        $r172 := @caughtexception;
+
+        $r174 = r0.<org.h2.server.pg.PgServerThread: org.h2.server.pg.PgServer server>;
+
+        $r218 = new java.lang.StringBuilder;
+
+        specialinvoke $r218.<java.lang.StringBuilder: void <init>()>();
+
+        $r175 = virtualinvoke $r218.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("Unknown TimeZone: ");
+
+        $r176 = virtualinvoke $r175.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r179);
+
+        $r177 = virtualinvoke $r176.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        virtualinvoke $r174.<org.h2.server.pg.PgServer: void trace(java.lang.String)>($r177);
+
+     label025:
+        $r180 = r0.<org.h2.server.pg.PgServerThread: org.h2.server.pg.PgServer server>;
+
+        $r219 = new java.lang.StringBuilder;
+
+        specialinvoke $r219.<java.lang.StringBuilder: void <init>()>();
+
+        $r182 = virtualinvoke $r219.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(" param ");
+
+        $r183 = virtualinvoke $r182.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r128);
+
+        $r184 = virtualinvoke $r183.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("=");
+
+        $r185 = virtualinvoke $r184.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r179);
+
+        $r186 = virtualinvoke $r185.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        virtualinvoke $r180.<org.h2.server.pg.PgServer: void trace(java.lang.String)>($r186);
+
+        goto label008;
+
+     label026:
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void sendAuthenticationCleartextPassword()>();
+
+        r0.<org.h2.server.pg.PgServerThread: boolean initDone> = 1;
+
+        goto label122;
+
+     label027:
+        $r5 = r0.<org.h2.server.pg.PgServerThread: org.h2.server.pg.PgServer server>;
+
+        virtualinvoke $r5.<org.h2.server.pg.PgServer: void trace(java.lang.String)>("PasswordMessage");
+
+        r187 = specialinvoke r0.<org.h2.server.pg.PgServerThread: java.lang.String readString()>();
+
+     label028:
+        $r220 = new java.util.Properties;
+
+        specialinvoke $r220.<java.util.Properties: void <init>()>();
+
+        virtualinvoke $r220.<java.util.Properties: java.lang.Object put(java.lang.Object,java.lang.Object)>("MODE", "PostgreSQL");
+
+        virtualinvoke $r220.<java.util.Properties: java.lang.Object put(java.lang.Object,java.lang.Object)>("DATABASE_TO_LOWER", "TRUE");
+
+        virtualinvoke $r220.<java.util.Properties: java.lang.Object put(java.lang.Object,java.lang.Object)>("DEFAULT_NULL_ORDERING", "HIGH");
+
+        $r221 = new java.lang.StringBuilder;
+
+        specialinvoke $r221.<java.lang.StringBuilder: void <init>()>();
+
+        $r9 = virtualinvoke $r221.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("jdbc:h2:");
+
+        $r8 = r0.<org.h2.server.pg.PgServerThread: java.lang.String databaseName>;
+
+        $r10 = virtualinvoke $r9.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r8);
+
+        r188 = virtualinvoke $r10.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        $r222 = new org.h2.engine.ConnectionInfo;
+
+        $r12 = r0.<org.h2.server.pg.PgServerThread: java.lang.String userName>;
+
+        specialinvoke $r222.<org.h2.engine.ConnectionInfo: void <init>(java.lang.String,java.util.Properties,java.lang.String,java.lang.Object)>(r188, $r220, $r12, r187);
+
+        $r13 = r0.<org.h2.server.pg.PgServerThread: org.h2.server.pg.PgServer server>;
+
+        r189 = virtualinvoke $r13.<org.h2.server.pg.PgServer: java.lang.String getBaseDir()>();
+
+        if r189 != null goto label029;
+
+        r189 = staticinvoke <org.h2.engine.SysProperties: java.lang.String getBaseDir()>();
+
+     label029:
+        if r189 == null goto label030;
+
+        virtualinvoke $r222.<org.h2.engine.ConnectionInfo: void setBaseDir(java.lang.String)>(r189);
+
+     label030:
+        $r14 = r0.<org.h2.server.pg.PgServerThread: org.h2.server.pg.PgServer server>;
+
+        $z1 = virtualinvoke $r14.<org.h2.server.pg.PgServer: boolean getIfExists()>();
+
+        if $z1 == false goto label031;
+
+        virtualinvoke $r222.<org.h2.engine.ConnectionInfo: void setProperty(java.lang.String,java.lang.String)>("FORBID_CREATION", "TRUE");
+
+     label031:
+        $r224 = new org.h2.util.NetworkConnectionInfo;
+
+        $r223 = new java.lang.StringBuilder;
+
+        specialinvoke $r223.<java.lang.StringBuilder: void <init>(java.lang.String)>("pg://");
+
+        $r17 = r0.<org.h2.server.pg.PgServerThread: java.net.Socket socket>;
+
+        $r18 = virtualinvoke $r17.<java.net.Socket: java.net.InetAddress getLocalAddress()>();
+
+        $r19 = virtualinvoke $r18.<java.net.InetAddress: byte[] getAddress()>();
+
+        $r20 = staticinvoke <org.h2.util.NetUtils: java.lang.StringBuilder ipToShortForm(java.lang.StringBuilder,byte[],boolean)>($r223, $r19, 1);
+
+        $r22 = virtualinvoke $r20.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(58);
+
+        $r21 = r0.<org.h2.server.pg.PgServerThread: java.net.Socket socket>;
+
+        $i0 = virtualinvoke $r21.<java.net.Socket: int getLocalPort()>();
+
+        $r23 = virtualinvoke $r22.<java.lang.StringBuilder: java.lang.StringBuilder append(int)>($i0);
+
+        $r28 = virtualinvoke $r23.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        $r24 = r0.<org.h2.server.pg.PgServerThread: java.net.Socket socket>;
+
+        $r25 = virtualinvoke $r24.<java.net.Socket: java.net.InetAddress getInetAddress()>();
+
+        $r27 = virtualinvoke $r25.<java.net.InetAddress: byte[] getAddress()>();
+
+        $r26 = r0.<org.h2.server.pg.PgServerThread: java.net.Socket socket>;
+
+        $i1 = virtualinvoke $r26.<java.net.Socket: int getPort()>();
+
+        specialinvoke $r224.<org.h2.util.NetworkConnectionInfo: void <init>(java.lang.String,byte[],int,java.lang.String)>($r28, $r27, $i1, null);
+
+        virtualinvoke $r222.<org.h2.engine.ConnectionInfo: void setNetworkConnectionInfo(org.h2.util.NetworkConnectionInfo)>($r224);
+
+        $r29 = staticinvoke <org.h2.engine.Engine: org.h2.engine.SessionLocal createSession(org.h2.engine.ConnectionInfo)>($r222);
+
+        r0.<org.h2.server.pg.PgServerThread: org.h2.engine.SessionLocal session> = $r29;
+
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void initDb()>();
+
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void sendAuthenticationOk()>();
+
+     label032:
+        goto label122;
+
+     label033:
+        $r171 := @caughtexception;
+
+        virtualinvoke $r171.<java.lang.Exception: void printStackTrace()>();
+
+        r0.<org.h2.server.pg.PgServerThread: boolean stop> = 1;
+
+        goto label122;
+
+     label034:
+        $r38 = r0.<org.h2.server.pg.PgServerThread: org.h2.server.pg.PgServer server>;
+
+        virtualinvoke $r38.<org.h2.server.pg.PgServer: void trace(java.lang.String)>("Parse");
+
+        $r225 = new org.h2.server.pg.PgServerThread$Prepared;
+
+        specialinvoke $r225.<org.h2.server.pg.PgServerThread$Prepared: void <init>()>();
+
+        $r40 = specialinvoke r0.<org.h2.server.pg.PgServerThread: java.lang.String readString()>();
+
+        $r225.<org.h2.server.pg.PgServerThread$Prepared: java.lang.String name> = $r40;
+
+        $r41 = specialinvoke r0.<org.h2.server.pg.PgServerThread: java.lang.String readString()>();
+
+        $r42 = specialinvoke r0.<org.h2.server.pg.PgServerThread: java.lang.String getSQL(java.lang.String)>($r41);
+
+        $r225.<org.h2.server.pg.PgServerThread$Prepared: java.lang.String sql> = $r42;
+
+        s30 = specialinvoke r0.<org.h2.server.pg.PgServerThread: short readShort()>();
+
+        r190 = null;
+
+        $i47 = (int) s30;
+
+        if $i47 <= 0 goto label036;
+
+        $i48 = (int) s30;
+
+        r190 = newarray (int)[$i48];
+
+        i31 = 0;
+
+     label035:
+        $i49 = (int) s30;
+
+        if i31 >= $i49 goto label036;
+
+        $i5 = specialinvoke r0.<org.h2.server.pg.PgServerThread: int readInt()>();
+
+        r190[i31] = $i5;
+
+        i31 = i31 + 1;
+
+        goto label035;
+
+     label036:
+        $r44 = r0.<org.h2.server.pg.PgServerThread: org.h2.engine.SessionLocal session>;
+
+        $r43 = $r225.<org.h2.server.pg.PgServerThread$Prepared: java.lang.String sql>;
+
+        $r45 = virtualinvoke $r44.<org.h2.engine.SessionLocal: org.h2.command.Command prepareLocal(java.lang.String)>($r43);
+
+        $r225.<org.h2.server.pg.PgServerThread$Prepared: org.h2.command.CommandInterface prep> = $r45;
+
+        $r46 = $r225.<org.h2.server.pg.PgServerThread$Prepared: org.h2.command.CommandInterface prep>;
+
+        $r54 = interfaceinvoke $r46.<org.h2.command.CommandInterface: java.util.ArrayList getParameters()>();
+
+        $i4 = virtualinvoke $r54.<java.util.ArrayList: int size()>();
+
+        $r47 = newarray (int)[$i4];
+
+        $r225.<org.h2.server.pg.PgServerThread$Prepared: int[] paramType> = $r47;
+
+        i32 = 0;
+
+     label037:
+        if i32 >= $i4 goto label040;
+
+        $i50 = (int) s30;
+
+        if i32 >= $i50 goto label038;
+
+        $i3 = r190[i32];
+
+        if $i3 == false goto label038;
+
+        i33 = r190[i32];
+
+        $r53 = r0.<org.h2.server.pg.PgServerThread: org.h2.server.pg.PgServer server>;
+
+        virtualinvoke $r53.<org.h2.server.pg.PgServer: void checkType(int)>(i33);
+
+        goto label039;
+
+     label038:
+        $r50 = virtualinvoke $r54.<java.util.ArrayList: java.lang.Object get(int)>(i32);
+
+        $r51 = (org.h2.expression.ParameterInterface) $r50;
+
+        $r52 = interfaceinvoke $r51.<org.h2.expression.ParameterInterface: org.h2.value.TypeInfo getType()>();
+
+        i33 = staticinvoke <org.h2.server.pg.PgServer: int convertType(org.h2.value.TypeInfo)>($r52);
+
+     label039:
+        $r191 = $r225.<org.h2.server.pg.PgServerThread$Prepared: int[] paramType>;
+
+        $r191[i32] = i33;
+
+        i32 = i32 + 1;
+
+        goto label037;
+
+     label040:
+        $r49 = r0.<org.h2.server.pg.PgServerThread: java.util.HashMap prepared>;
+
+        $r48 = $r225.<org.h2.server.pg.PgServerThread$Prepared: java.lang.String name>;
+
+        virtualinvoke $r49.<java.util.HashMap: java.lang.Object put(java.lang.Object,java.lang.Object)>($r48, $r225);
+
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void sendParseComplete()>();
+
+     label041:
+        goto label122;
+
+     label042:
+        $r170 := @caughtexception;
+
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void sendErrorResponse(java.lang.Exception)>($r170);
+
+        goto label122;
+
+     label043:
+        $r103 = r0.<org.h2.server.pg.PgServerThread: org.h2.server.pg.PgServer server>;
+
+        virtualinvoke $r103.<org.h2.server.pg.PgServer: void trace(java.lang.String)>("Bind");
+
+        $r226 = new org.h2.server.pg.PgServerThread$Portal;
+
+        specialinvoke $r226.<org.h2.server.pg.PgServerThread$Portal: void <init>()>();
+
+        $r105 = specialinvoke r0.<org.h2.server.pg.PgServerThread: java.lang.String readString()>();
+
+        $r226.<org.h2.server.pg.PgServerThread$Portal: java.lang.String name> = $r105;
+
+        r192 = specialinvoke r0.<org.h2.server.pg.PgServerThread: java.lang.String readString()>();
+
+        $r106 = r0.<org.h2.server.pg.PgServerThread: java.util.HashMap prepared>;
+
+        $r107 = virtualinvoke $r106.<java.util.HashMap: java.lang.Object get(java.lang.Object)>(r192);
+
+        r193 = (org.h2.server.pg.PgServerThread$Prepared) $r107;
+
+        if r193 != null goto label044;
+
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void sendErrorResponse(java.lang.String)>("Prepared not found");
+
+        goto label122;
+
+     label044:
+        $r226.<org.h2.server.pg.PgServerThread$Portal: org.h2.server.pg.PgServerThread$Prepared prep> = r193;
+
+        $r109 = r0.<org.h2.server.pg.PgServerThread: java.util.HashMap portals>;
+
+        $r108 = $r226.<org.h2.server.pg.PgServerThread$Portal: java.lang.String name>;
+
+        virtualinvoke $r109.<java.util.HashMap: java.lang.Object put(java.lang.Object,java.lang.Object)>($r108, $r226);
+
+        s34 = specialinvoke r0.<org.h2.server.pg.PgServerThread: short readShort()>();
+
+        $i51 = (int) s34;
+
+        r194 = newarray (int)[$i51];
+
+        i35 = 0;
+
+     label045:
+        $i52 = (int) s34;
+
+        if i35 >= $i52 goto label046;
+
+        $s11 = specialinvoke r0.<org.h2.server.pg.PgServerThread: short readShort()>();
+
+        $i53 = (int) $s11;
+
+        r194[i35] = $i53;
+
+        i35 = i35 + 1;
+
+        goto label045;
+
+     label046:
+        s36 = specialinvoke r0.<org.h2.server.pg.PgServerThread: short readShort()>();
+
+     label047:
+        $r110 = r193.<org.h2.server.pg.PgServerThread$Prepared: org.h2.command.CommandInterface prep>;
+
+        r195 = interfaceinvoke $r110.<org.h2.command.CommandInterface: java.util.ArrayList getParameters()>();
+
+        i37 = 0;
+
+     label048:
+        $i54 = (int) s36;
+
+        if i37 >= $i54 goto label049;
+
+        $r113 = r193.<org.h2.server.pg.PgServerThread$Prepared: int[] paramType>;
+
+        $i10 = $r113[i37];
+
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void setParameter(java.util.ArrayList,int,int,int[])>(r195, $i10, i37, r194);
+
+        i37 = i37 + 1;
+
+        goto label048;
+
+     label049:
+        goto label051;
+
+     label050:
+        $r169 := @caughtexception;
+
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void sendErrorResponse(java.lang.Exception)>($r169);
+
+        goto label122;
+
+     label051:
+        s38 = specialinvoke r0.<org.h2.server.pg.PgServerThread: short readShort()>();
+
+        $i55 = (int) s38;
+
+        $r111 = newarray (int)[$i55];
+
+        $r226.<org.h2.server.pg.PgServerThread$Portal: int[] resultColumnFormat> = $r111;
+
+        i39 = 0;
+
+     label052:
+        $i56 = (int) s38;
+
+        if i39 >= $i56 goto label053;
+
+        $r112 = $r226.<org.h2.server.pg.PgServerThread$Portal: int[] resultColumnFormat>;
+
+        $s9 = specialinvoke r0.<org.h2.server.pg.PgServerThread: short readShort()>();
+
+        $i57 = (int) $s9;
+
+        $r112[i39] = $i57;
+
+        i39 = i39 + 1;
+
+        goto label052;
+
+     label053:
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void sendBindComplete()>();
+
+        goto label122;
+
+     label054:
+        $b8 = specialinvoke r0.<org.h2.server.pg.PgServerThread: byte readByte()>();
+
+        c40 = (char) $b8;
+
+        r196 = specialinvoke r0.<org.h2.server.pg.PgServerThread: java.lang.String readString()>();
+
+        $r92 = r0.<org.h2.server.pg.PgServerThread: org.h2.server.pg.PgServer server>;
+
+        virtualinvoke $r92.<org.h2.server.pg.PgServer: void trace(java.lang.String)>("Close");
+
+        $i58 = (int) c40;
+
+        if $i58 != 83 goto label056;
+
+        $r101 = r0.<org.h2.server.pg.PgServerThread: java.util.HashMap prepared>;
+
+        $r102 = virtualinvoke $r101.<java.util.HashMap: java.lang.Object remove(java.lang.Object)>(r196);
+
+        r197 = (org.h2.server.pg.PgServerThread$Prepared) $r102;
+
+        if r197 == null goto label055;
+
+        virtualinvoke r197.<org.h2.server.pg.PgServerThread$Prepared: void close()>();
+
+     label055:
+        goto label059;
+
+     label056:
+        $i59 = (int) c40;
+
+        if $i59 != 80 goto label058;
+
+        $r98 = r0.<org.h2.server.pg.PgServerThread: java.util.HashMap portals>;
+
+        $r99 = virtualinvoke $r98.<java.util.HashMap: java.lang.Object remove(java.lang.Object)>(r196);
+
+        r198 = (org.h2.server.pg.PgServerThread$Portal) $r99;
+
+        if r198 == null goto label057;
+
+        $r100 = r198.<org.h2.server.pg.PgServerThread$Portal: org.h2.server.pg.PgServerThread$Prepared prep>;
+
+        virtualinvoke $r100.<org.h2.server.pg.PgServerThread$Prepared: void closeResult()>();
+
+     label057:
+        goto label059;
+
+     label058:
+        $r94 = r0.<org.h2.server.pg.PgServerThread: org.h2.server.pg.PgServer server>;
+
+        $r227 = new java.lang.StringBuilder;
+
+        specialinvoke $r227.<java.lang.StringBuilder: void <init>()>();
+
+        $r95 = virtualinvoke $r227.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("expected S or P, got ");
+
+        $r96 = virtualinvoke $r95.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(c40);
+
+        $r97 = virtualinvoke $r96.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        virtualinvoke $r94.<org.h2.server.pg.PgServer: void trace(java.lang.String)>($r97);
+
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void sendErrorResponse(java.lang.String)>("expected S or P");
+
+        goto label122;
+
+     label059:
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void sendCloseComplete()>();
+
+        goto label122;
+
+     label060:
+        $b7 = specialinvoke r0.<org.h2.server.pg.PgServerThread: byte readByte()>();
+
+        c41 = (char) $b7;
+
+        r199 = specialinvoke r0.<org.h2.server.pg.PgServerThread: java.lang.String readString()>();
+
+        $r66 = r0.<org.h2.server.pg.PgServerThread: org.h2.server.pg.PgServer server>;
+
+        virtualinvoke $r66.<org.h2.server.pg.PgServer: void trace(java.lang.String)>("Describe");
+
+        $i60 = (int) c41;
+
+        if $i60 != 83 goto label065;
+
+        $r81 = r0.<org.h2.server.pg.PgServerThread: java.util.HashMap prepared>;
+
+        $r82 = virtualinvoke $r81.<java.util.HashMap: java.lang.Object get(java.lang.Object)>(r199);
+
+        r200 = (org.h2.server.pg.PgServerThread$Prepared) $r82;
+
+        if r200 != null goto label061;
+
+        $r228 = new java.lang.StringBuilder;
+
+        specialinvoke $r228.<java.lang.StringBuilder: void <init>()>();
+
+        $r89 = virtualinvoke $r228.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("Prepared not found: ");
+
+        $r90 = virtualinvoke $r89.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r199);
+
+        $r91 = virtualinvoke $r90.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void sendErrorResponse(java.lang.String)>($r91);
+
+        goto label064;
+
+     label061:
+        $r83 = r200.<org.h2.server.pg.PgServerThread$Prepared: org.h2.command.CommandInterface prep>;
+
+        $r85 = interfaceinvoke $r83.<org.h2.command.CommandInterface: java.util.ArrayList getParameters()>();
+
+        $r84 = r200.<org.h2.server.pg.PgServerThread$Prepared: int[] paramType>;
+
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void sendParameterDescription(java.util.ArrayList,int[])>($r85, $r84);
+
+        $r86 = r200.<org.h2.server.pg.PgServerThread$Prepared: org.h2.command.CommandInterface prep>;
+
+        $r87 = interfaceinvoke $r86.<org.h2.command.CommandInterface: org.h2.result.ResultInterface getMetaData()>();
+
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void sendRowDescription(org.h2.result.ResultInterface,int[])>($r87, null);
+
+     label062:
+        goto label064;
+
+     label063:
+        $r168 := @caughtexception;
+
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void sendErrorResponse(java.lang.Exception)>($r168);
+
+     label064:
+        goto label122;
+
+     label065:
+        $i61 = (int) c41;
+
+        if $i61 != 80 goto label071;
+
+        $r72 = r0.<org.h2.server.pg.PgServerThread: java.util.HashMap portals>;
+
+        $r73 = virtualinvoke $r72.<java.util.HashMap: java.lang.Object get(java.lang.Object)>(r199);
+
+        r201 = (org.h2.server.pg.PgServerThread$Portal) $r73;
+
+        if r201 != null goto label066;
+
+        $r229 = new java.lang.StringBuilder;
+
+        specialinvoke $r229.<java.lang.StringBuilder: void <init>()>();
+
+        $r78 = virtualinvoke $r229.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("Portal not found: ");
+
+        $r79 = virtualinvoke $r78.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r199);
+
+        $r80 = virtualinvoke $r79.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void sendErrorResponse(java.lang.String)>($r80);
+
+        goto label070;
+
+     label066:
+        $r74 = r201.<org.h2.server.pg.PgServerThread$Portal: org.h2.server.pg.PgServerThread$Prepared prep>;
+
+        r202 = $r74.<org.h2.server.pg.PgServerThread$Prepared: org.h2.command.CommandInterface prep>;
+
+     label067:
+        $r76 = interfaceinvoke r202.<org.h2.command.CommandInterface: org.h2.result.ResultInterface getMetaData()>();
+
+        $r75 = r201.<org.h2.server.pg.PgServerThread$Portal: int[] resultColumnFormat>;
+
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void sendRowDescription(org.h2.result.ResultInterface,int[])>($r76, $r75);
+
+     label068:
+        goto label070;
+
+     label069:
+        $r167 := @caughtexception;
+
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void sendErrorResponse(java.lang.Exception)>($r167);
+
+     label070:
+        goto label122;
+
+     label071:
+        $r68 = r0.<org.h2.server.pg.PgServerThread: org.h2.server.pg.PgServer server>;
+
+        $r230 = new java.lang.StringBuilder;
+
+        specialinvoke $r230.<java.lang.StringBuilder: void <init>()>();
+
+        $r69 = virtualinvoke $r230.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("expected S or P, got ");
+
+        $r70 = virtualinvoke $r69.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(c41);
+
+        $r71 = virtualinvoke $r70.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        virtualinvoke $r68.<org.h2.server.pg.PgServer: void trace(java.lang.String)>($r71);
+
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void sendErrorResponse(java.lang.String)>("expected S or P");
+
+        goto label122;
+
+     label072:
+        r203 = specialinvoke r0.<org.h2.server.pg.PgServerThread: java.lang.String readString()>();
+
+        $r55 = r0.<org.h2.server.pg.PgServerThread: org.h2.server.pg.PgServer server>;
+
+        virtualinvoke $r55.<org.h2.server.pg.PgServer: void trace(java.lang.String)>("Execute");
+
+        $r56 = r0.<org.h2.server.pg.PgServerThread: java.util.HashMap portals>;
+
+        $r57 = virtualinvoke $r56.<java.util.HashMap: java.lang.Object get(java.lang.Object)>(r203);
+
+        r204 = (org.h2.server.pg.PgServerThread$Portal) $r57;
+
+        if r204 != null goto label073;
+
+        $r231 = new java.lang.StringBuilder;
+
+        specialinvoke $r231.<java.lang.StringBuilder: void <init>()>();
+
+        $r63 = virtualinvoke $r231.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("Portal not found: ");
+
+        $r64 = virtualinvoke $r63.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r203);
+
+        $r65 = virtualinvoke $r64.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void sendErrorResponse(java.lang.String)>($r65);
+
+        goto label122;
+
+     label073:
+        i42 = specialinvoke r0.<org.h2.server.pg.PgServerThread: int readInt()>();
+
+        r205 = r204.<org.h2.server.pg.PgServerThread$Portal: org.h2.server.pg.PgServerThread$Prepared prep>;
+
+        r206 = r205.<org.h2.server.pg.PgServerThread$Prepared: org.h2.command.CommandInterface prep>;
+
+        $r59 = r0.<org.h2.server.pg.PgServerThread: org.h2.server.pg.PgServer server>;
+
+        $r58 = r205.<org.h2.server.pg.PgServerThread$Prepared: java.lang.String sql>;
+
+        virtualinvoke $r59.<org.h2.server.pg.PgServer: void trace(java.lang.String)>($r58);
+
+     label074:
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void setActiveRequest(org.h2.command.CommandInterface)>(r206);
+
+        $z4 = interfaceinvoke r206.<org.h2.command.CommandInterface: boolean isQuery()>();
+
+        if $z4 == false goto label075;
+
+        $r61 = r204.<org.h2.server.pg.PgServerThread$Portal: int[] resultColumnFormat>;
+
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void executeQuery(org.h2.server.pg.PgServerThread$Prepared,org.h2.command.CommandInterface,int[],int)>(r205, r206, $r61, i42);
+
+        goto label076;
+
+     label075:
+        $r60 = interfaceinvoke r206.<org.h2.command.CommandInterface: org.h2.result.ResultWithGeneratedKeys executeUpdate(java.lang.Object)>(null);
+
+        $l6 = virtualinvoke $r60.<org.h2.result.ResultWithGeneratedKeys: long getUpdateCount()>();
+
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void sendCommandComplete(org.h2.command.CommandInterface,long)>(r206, $l6);
+
+     label076:
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void setActiveRequest(org.h2.command.CommandInterface)>(null);
+
+        goto label081;
+
+     label077:
+        $r166 := @caughtexception;
+
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void sendErrorOrCancelResponse(java.lang.Exception)>($r166);
+
+     label078:
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void setActiveRequest(org.h2.command.CommandInterface)>(null);
+
+        goto label081;
+
+     label079:
+        $r165 := @caughtexception;
+
+     label080:
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void setActiveRequest(org.h2.command.CommandInterface)>(null);
+
+        throw $r165;
+
+     label081:
+        goto label122;
+
+     label082:
+        $r31 = r0.<org.h2.server.pg.PgServerThread: org.h2.server.pg.PgServer server>;
+
+        virtualinvoke $r31.<org.h2.server.pg.PgServer: void trace(java.lang.String)>("Sync");
+
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void sendReadyForQuery()>();
+
+        goto label122;
+
+     label083:
+        $r32 = r0.<org.h2.server.pg.PgServerThread: org.h2.server.pg.PgServer server>;
+
+        virtualinvoke $r32.<org.h2.server.pg.PgServer: void trace(java.lang.String)>("Query");
+
+        r207 = specialinvoke r0.<org.h2.server.pg.PgServerThread: java.lang.String readString()>();
+
+        $r233 = new org.h2.util.ScriptReader;
+
+        $r232 = new java.io.StringReader;
+
+        specialinvoke $r232.<java.io.StringReader: void <init>(java.lang.String)>(r207);
+
+        specialinvoke $r233.<org.h2.util.ScriptReader: void <init>(java.io.Reader)>($r232);
+
+     label084:
+        $r37 = virtualinvoke $r233.<org.h2.util.ScriptReader: java.lang.String readStatement()>();
+
+        if $r37 != null goto label085;
+
+        goto label119;
+
+     label085:
+        r208 = specialinvoke r0.<org.h2.server.pg.PgServerThread: java.lang.String getSQL(java.lang.String)>($r37);
+
+     label086:
+        $r35 = r0.<org.h2.server.pg.PgServerThread: org.h2.engine.SessionLocal session>;
+
+        r209 = virtualinvoke $r35.<org.h2.engine.SessionLocal: org.h2.command.Command prepareLocal(java.lang.String)>(r208);
+
+        r210 = null;
+
+     label087:
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void setActiveRequest(org.h2.command.CommandInterface)>(r209);
+
+        $z2 = interfaceinvoke r209.<org.h2.command.CommandInterface: boolean isQuery()>();
+
+        if $z2 == false goto label102;
+
+        r211 = interfaceinvoke r209.<org.h2.command.CommandInterface: org.h2.result.ResultInterface executeQuery(long,boolean)>(0L, 0);
+
+        r212 = null;
+
+     label088:
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void sendRowDescription(org.h2.result.ResultInterface,int[])>(r211, null);
+
+     label089:
+        $z3 = interfaceinvoke r211.<org.h2.result.ResultInterface: boolean next()>();
+
+        if $z3 == false goto label090;
+
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void sendDataRow(org.h2.result.ResultInterface,int[])>(r211, null);
+
+        goto label089;
+
+     label090:
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void sendCommandComplete(org.h2.command.CommandInterface,long)>(r209, 0L);
+
+     label091:
+        if r211 == null goto label101;
+
+        goto label092;
+
+     label092:
+        interfaceinvoke r211.<org.h2.result.ResultInterface: void close()>();
+
+        goto label101;
+
+     label093:
+        $r163 := @caughtexception;
+
+        r212 = $r163;
+
+        throw $r163;
+
+     label094:
+        $r162 := @caughtexception;
+
+     label095:
+        if r211 == null goto label100;
+
+        if r212 == null goto label099;
+
+     label096:
+        interfaceinvoke r211.<org.h2.result.ResultInterface: void close()>();
+
+     label097:
+        goto label100;
+
+     label098:
+        $r161 := @caughtexception;
+
+        virtualinvoke r212.<java.lang.Throwable: void addSuppressed(java.lang.Throwable)>($r161);
+
+        goto label100;
+
+     label099:
+        interfaceinvoke r211.<org.h2.result.ResultInterface: void close()>();
+
+     label100:
+        throw $r162;
+
+     label101:
+        goto label103;
+
+     label102:
+        $r36 = interfaceinvoke r209.<org.h2.command.CommandInterface: org.h2.result.ResultWithGeneratedKeys executeUpdate(java.lang.Object)>(null);
+
+        $l2 = virtualinvoke $r36.<org.h2.result.ResultWithGeneratedKeys: long getUpdateCount()>();
+
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void sendCommandComplete(org.h2.command.CommandInterface,long)>(r209, $l2);
+
+     label103:
+        if r209 == null goto label113;
+
+        goto label104;
+
+     label104:
+        interfaceinvoke r209.<org.h2.command.CommandInterface: void close()>();
+
+        goto label113;
+
+     label105:
+        $r159 := @caughtexception;
+
+        r210 = $r159;
+
+        throw $r159;
+
+     label106:
+        $r158 := @caughtexception;
+
+     label107:
+        if r209 == null goto label112;
+
+        if r210 == null goto label111;
+
+     label108:
+        interfaceinvoke r209.<org.h2.command.CommandInterface: void close()>();
+
+     label109:
+        goto label112;
+
+     label110:
+        $r157 := @caughtexception;
+
+        virtualinvoke r210.<java.lang.Throwable: void addSuppressed(java.lang.Throwable)>($r157);
+
+        goto label112;
+
+     label111:
+        interfaceinvoke r209.<org.h2.command.CommandInterface: void close()>();
+
+     label112:
+        throw $r158;
+
+     label113:
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void setActiveRequest(org.h2.command.CommandInterface)>(null);
+
+        goto label118;
+
+     label114:
+        $r156 := @caughtexception;
+
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void sendErrorOrCancelResponse(java.lang.Exception)>($r156);
+
+     label115:
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void setActiveRequest(org.h2.command.CommandInterface)>(null);
+
+        goto label119;
+
+     label116:
+        $r155 := @caughtexception;
+
+     label117:
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void setActiveRequest(org.h2.command.CommandInterface)>(null);
+
+        throw $r155;
+
+     label118:
+        goto label084;
+
+     label119:
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void sendReadyForQuery()>();
+
+        goto label122;
+
+     label120:
+        $r30 = r0.<org.h2.server.pg.PgServerThread: org.h2.server.pg.PgServer server>;
+
+        virtualinvoke $r30.<org.h2.server.pg.PgServer: void trace(java.lang.String)>("Terminate");
+
+        virtualinvoke r0.<org.h2.server.pg.PgServerThread: void close()>();
+
+        goto label122;
+
+     label121:
+        $r146 = r0.<org.h2.server.pg.PgServerThread: org.h2.server.pg.PgServer server>;
+
+        $r234 = new java.lang.StringBuilder;
+
+        specialinvoke $r234.<java.lang.StringBuilder: void <init>()>();
+
+        $r147 = virtualinvoke $r234.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("Unsupported: ");
+
+        $r148 = virtualinvoke $r147.<java.lang.StringBuilder: java.lang.StringBuilder append(int)>(i24);
+
+        $r149 = virtualinvoke $r148.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(" (");
+
+        $c22 = (char) i24;
+
+        $r150 = virtualinvoke $r149.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>($c22);
+
+        $r151 = virtualinvoke $r150.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(")");
+
+        $r152 = virtualinvoke $r151.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        virtualinvoke $r146.<org.h2.server.pg.PgServer: void trace(java.lang.String)>($r152);
+
+     label122:
+        return;
+
+        catch java.lang.Exception from label022 to label023 with label024;
+        catch java.lang.Exception from label028 to label032 with label033;
+        catch java.lang.Exception from label036 to label041 with label042;
+        catch java.lang.Exception from label047 to label049 with label050;
+        catch java.lang.Exception from label061 to label062 with label063;
+        catch java.lang.Exception from label067 to label068 with label069;
+        catch java.lang.Exception from label074 to label076 with label077;
+        catch java.lang.Throwable from label074 to label076 with label079;
+        catch java.lang.Throwable from label077 to label078 with label079;
+        catch java.lang.Throwable from label079 to label080 with label079;
+        catch java.lang.Throwable from label088 to label091 with label093;
+        catch java.lang.Throwable from label096 to label097 with label098;
+        catch java.lang.Throwable from label093 to label095 with label094;
+        catch java.lang.Throwable from label087 to label103 with label105;
+        catch java.lang.Throwable from label108 to label109 with label110;
+        catch java.lang.Throwable from label105 to label107 with label106;
+        catch java.lang.Exception from label086 to label113 with label114;
+        catch java.lang.Throwable from label086 to label113 with label116;
+        catch java.lang.Throwable from label114 to label115 with label116;
+        catch java.lang.Throwable from label116 to label117 with label116;
+    }
+
+    private void executeQuery(org.h2.server.pg.PgServerThread$Prepared, org.h2.command.CommandInterface, int[], int) throws java.lang.Exception
+    {
+        org.h2.server.pg.PgServerThread r1;
+        org.h2.command.CommandInterface r2;
+        org.h2.server.pg.PgServerThread$Prepared r0;
+        java.lang.Exception $r4;
+        org.h2.result.ResultInterface r5;
+        int[] r3;
+        int i0, $i2;
+        boolean $z0, $z1, $z2;
+
+        r1 := @this: org.h2.server.pg.PgServerThread;
+
+        r0 := @parameter0: org.h2.server.pg.PgServerThread$Prepared;
+
+        r2 := @parameter1: org.h2.command.CommandInterface;
+
+        r3 := @parameter2: int[];
+
+        i0 := @parameter3: int;
+
+        r5 = r0.<org.h2.server.pg.PgServerThread$Prepared: org.h2.result.ResultInterface result>;
+
+        if r5 != null goto label1;
+
+        r5 = interfaceinvoke r2.<org.h2.command.CommandInterface: org.h2.result.ResultInterface executeQuery(long,boolean)>(0L, 0);
+
+     label1:
+        if i0 != 0 goto label3;
+
+     label2:
+        $z2 = interfaceinvoke r5.<org.h2.result.ResultInterface: boolean next()>();
+
+        if $z2 == false goto label6;
+
+        specialinvoke r1.<org.h2.server.pg.PgServerThread: void sendDataRow(org.h2.result.ResultInterface,int[])>(r5, r3);
+
+        goto label2;
+
+     label3:
+        if i0 <= 0 goto label4;
+
+        $z1 = interfaceinvoke r5.<org.h2.result.ResultInterface: boolean next()>();
+
+        if $z1 == false goto label4;
+
+        specialinvoke r1.<org.h2.server.pg.PgServerThread: void sendDataRow(org.h2.result.ResultInterface,int[])>(r5, r3);
+
+        $i2 = (int) -1;
+
+        i0 = i0 + $i2;
+
+        goto label3;
+
+     label4:
+        $z0 = interfaceinvoke r5.<org.h2.result.ResultInterface: boolean hasNext()>();
+
+        if $z0 == false goto label6;
+
+        r0.<org.h2.server.pg.PgServerThread$Prepared: org.h2.result.ResultInterface result> = r5;
+
+        specialinvoke r1.<org.h2.server.pg.PgServerThread: void sendCommandSuspended()>();
+
+     label5:
+        return;
+
+     label6:
+        virtualinvoke r0.<org.h2.server.pg.PgServerThread$Prepared: void closeResult()>();
+
+        specialinvoke r1.<org.h2.server.pg.PgServerThread: void sendCommandComplete(org.h2.command.CommandInterface,long)>(r2, 0L);
+
+     label7:
+        goto label9;
+
+     label8:
+        $r4 := @caughtexception;
+
+        virtualinvoke r0.<org.h2.server.pg.PgServerThread$Prepared: void closeResult()>();
+
+        throw $r4;
+
+     label9:
+        return;
+
+        catch java.lang.Exception from label1 to label5 with label8;
+        catch java.lang.Exception from label6 to label7 with label8;
+    }
+
+    private java.lang.String getSQL(java.lang.String)
+    {
+        org.h2.server.pg.PgServerThread r1;
+        org.h2.server.pg.PgServer $r3, $r8;
+        java.lang.StringBuilder $r2, $r4, $r5;
+        java.lang.String r0, $r6, r7;
+        boolean $z0, $z1, $z2;
+
+        r1 := @this: org.h2.server.pg.PgServerThread;
+
+        r7 := @parameter0: java.lang.String;
+
+        r0 = staticinvoke <org.h2.util.StringUtils: java.lang.String toLowerEnglish(java.lang.String)>(r7);
+
+        $z0 = virtualinvoke r0.<java.lang.String: boolean startsWith(java.lang.String)>("show max_identifier_length");
+
+        if $z0 == false goto label1;
+
+        r7 = "CALL 63";
+
+        goto label2;
+
+     label1:
+        $z1 = virtualinvoke r0.<java.lang.String: boolean startsWith(java.lang.String)>("set client_encoding to");
+
+        if $z1 == false goto label2;
+
+        r7 = "set DATESTYLE ISO";
+
+     label2:
+        $r8 = r1.<org.h2.server.pg.PgServerThread: org.h2.server.pg.PgServer server>;
+
+        $z2 = virtualinvoke $r8.<org.h2.server.pg.PgServer: boolean getTrace()>();
+
+        if $z2 == false goto label3;
+
+        $r3 = r1.<org.h2.server.pg.PgServerThread: org.h2.server.pg.PgServer server>;
+
+        $r2 = new java.lang.StringBuilder;
+
+        specialinvoke $r2.<java.lang.StringBuilder: void <init>()>();
+
+        $r4 = virtualinvoke $r2.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r7);
+
+        $r5 = virtualinvoke $r4.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(";");
+
+        $r6 = virtualinvoke $r5.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        virtualinvoke $r3.<org.h2.server.pg.PgServer: void trace(java.lang.String)>($r6);
+
+     label3:
+        return r7;
+    }
+
+    private void sendCommandComplete(org.h2.command.CommandInterface, long) throws java.io.IOException
+    {
+        org.h2.server.pg.PgServerThread r0;
+        org.h2.command.CommandInterface r1;
+        long l1;
+        org.h2.server.pg.PgServer $r6;
+        int $i0;
+        java.lang.StringBuilder $r5, $r7, $r8;
+        java.lang.String $r2, $r3, $r4, $r9, $r10;
+
+        r0 := @this: org.h2.server.pg.PgServerThread;
+
+        r1 := @parameter0: org.h2.command.CommandInterface;
+
+        l1 := @parameter1: long;
+
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void startMessage(int)>(67);
+
+        $i0 = interfaceinvoke r1.<org.h2.command.CommandInterface: int getCommandType()>();
+
+        lookupswitch($i0)
+        {
+            case 57: goto label4;
+            case 58: goto label3;
+            case 61: goto label1;
+            case 66: goto label4;
+            case 68: goto label2;
+            case 83: goto label5;
+            default: goto label6;
+        };
+
+     label1:
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void writeStringPart(java.lang.String)>("INSERT 0 ");
+
+        $r3 = staticinvoke <java.lang.Long: java.lang.String toString(long)>(l1);
+
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void writeString(java.lang.String)>($r3);
+
+        goto label7;
+
+     label2:
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void writeStringPart(java.lang.String)>("UPDATE ");
+
+        $r2 = staticinvoke <java.lang.Long: java.lang.String toString(long)>(l1);
+
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void writeString(java.lang.String)>($r2);
+
+        goto label7;
+
+     label3:
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void writeStringPart(java.lang.String)>("DELETE ");
+
+        $r4 = staticinvoke <java.lang.Long: java.lang.String toString(long)>(l1);
+
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void writeString(java.lang.String)>($r4);
+
+        goto label7;
+
+     label4:
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void writeString(java.lang.String)>("SELECT");
+
+        goto label7;
+
+     label5:
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void writeString(java.lang.String)>("BEGIN");
+
+        goto label7;
+
+     label6:
+        $r6 = r0.<org.h2.server.pg.PgServerThread: org.h2.server.pg.PgServer server>;
+
+        $r5 = new java.lang.StringBuilder;
+
+        specialinvoke $r5.<java.lang.StringBuilder: void <init>()>();
+
+        $r7 = virtualinvoke $r5.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("check CommandComplete tag for command ");
+
+        $r8 = virtualinvoke $r7.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.Object)>(r1);
+
+        $r9 = virtualinvoke $r8.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        virtualinvoke $r6.<org.h2.server.pg.PgServer: void trace(java.lang.String)>($r9);
+
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void writeStringPart(java.lang.String)>("UPDATE ");
+
+        $r10 = staticinvoke <java.lang.Long: java.lang.String toString(long)>(l1);
+
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void writeString(java.lang.String)>($r10);
+
+     label7:
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void sendMessage()>();
+
+        return;
+    }
+
+    private void sendCommandSuspended() throws java.io.IOException
+    {
+        org.h2.server.pg.PgServerThread r0;
+
+        r0 := @this: org.h2.server.pg.PgServerThread;
+
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void startMessage(int)>(115);
+
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void sendMessage()>();
+
+        return;
+    }
+
+    private void sendDataRow(org.h2.result.ResultInterface, int[]) throws java.io.IOException
+    {
+        org.h2.value.TypeInfo $r3;
+        org.h2.server.pg.PgServerThread r1;
+        org.h2.value.Value[] r2;
+        org.h2.result.ResultInterface r0;
+        int[] r4;
+        int i0, i1, i2;
+        org.h2.value.Value $r5;
+        boolean z0;
+
+        r1 := @this: org.h2.server.pg.PgServerThread;
+
+        r0 := @parameter0: org.h2.result.ResultInterface;
+
+        r4 := @parameter1: int[];
+
+        i0 = interfaceinvoke r0.<org.h2.result.ResultInterface: int getVisibleColumnCount()>();
+
+        specialinvoke r1.<org.h2.server.pg.PgServerThread: void startMessage(int)>(68);
+
+        specialinvoke r1.<org.h2.server.pg.PgServerThread: void writeShort(int)>(i0);
+
+        r2 = interfaceinvoke r0.<org.h2.result.ResultInterface: org.h2.value.Value[] currentRow()>();
+
+        i2 = 0;
+
+     label1:
+        if i2 >= i0 goto label2;
+
+        $r3 = interfaceinvoke r0.<org.h2.result.ResultInterface: org.h2.value.TypeInfo getColumnType(int)>(i2);
+
+        i1 = staticinvoke <org.h2.server.pg.PgServer: int convertType(org.h2.value.TypeInfo)>($r3);
+
+        z0 = staticinvoke <org.h2.server.pg.PgServerThread: boolean formatAsText(int,int[],int)>(i1, r4, i2);
+
+        $r5 = r2[i2];
+
+        specialinvoke r1.<org.h2.server.pg.PgServerThread: void writeDataColumn(org.h2.value.Value,int,boolean)>($r5, i1, z0);
+
+        i2 = i2 + 1;
+
+        goto label1;
+
+     label2:
+        specialinvoke r1.<org.h2.server.pg.PgServerThread: void sendMessage()>();
+
+        return;
+    }
+
+    private static long toPostgreDays(long)
+    {
+        long l0, $l1, $l2;
+
+        l0 := @parameter0: long;
+
+        $l1 = staticinvoke <org.h2.util.DateTimeUtils: long absoluteDayFromDateValue(long)>(l0);
+
+        $l2 = $l1 - 10957L;
+
+        return $l2;
+    }
+
+    private void writeDataColumn(org.h2.value.Value, int, boolean) throws java.io.IOException
+    {
+        byte[] $r17, r30, r31, r36, r37;
+        org.h2.value.ValueTimeTimeZone r38;
+        java.math.BigDecimal $r3;
+        java.util.regex.Matcher $r16;
+        java.io.DataOutputStream $r4, $r7, $r8, $r9, $r10, $r27;
+        byte $b9, $b27, $b31, $b32, $b34, $b37, b41, b44, $b51;
+        org.h2.value.ValueNull $r1;
+        java.lang.StringBuilder $r21, $r22, $r23, $r43;
+        java.io.ByteArrayOutputStream $r41;
+        long $l3, $l4, $l6, $l7, $l8, $l10, $l11, $l12, $l13, $l14, $l18, l52, l53, l54, l55, l56;
+        java.util.ArrayList $r42;
+        short $s17;
+        java.lang.String $r20, r24, $r25, $r26, $r29, r34;
+        org.h2.value.ValueTimestampTimeZone r40;
+        org.h2.value.Value r0, $r14;
+        org.h2.value.ValueArray $r13;
+        org.h2.server.pg.PgServerThread r2;
+        org.h2.value.ValueTimestamp r39;
+        java.lang.IllegalStateException $r44;
+        boolean z0, $z1, $z2, $z3;
+        float $f0;
+        java.util.regex.Pattern $r15;
+        java.lang.String[] r35;
+        java.nio.charset.Charset $r28, r33;
+        int i0, $i1, $i2, $i5, $i15, $i16, $i19, $i20, $i21, i22, $i23, $i24, $i25, $i26, $i28, $i29, $i30, $i33, $i35, $i36, i38, i39, i40, i42, i43, i45, i46, i47, i48, i49, i50, $i58, $i59, $i60, $i61, $i62, $i63, $i64, $i65, $i66, $i67, $i68, $i69;
+        org.h2.value.ValueDate $r6;
+        double $d0;
+        org.h2.value.Value[] r32;
+        org.h2.value.ValueTime $r5;
+
+        r2 := @this: org.h2.server.pg.PgServerThread;
+
+        r0 := @parameter0: org.h2.value.Value;
+
+        i0 := @parameter1: int;
+
+        z0 := @parameter2: boolean;
+
+        $r1 = <org.h2.value.ValueNull: org.h2.value.ValueNull INSTANCE>;
+
+        if r0 != $r1 goto label01;
+
+        $i58 = (int) -1;
+
+        specialinvoke r2.<org.h2.server.pg.PgServerThread: void writeInt(int)>($i58);
+
+        return;
+
+     label01:
+        if z0 == false goto label26;
+
+        lookupswitch(i0)
+        {
+            case 16: goto label02;
+            case 17: goto label05;
+            case 1005: goto label17;
+            case 1007: goto label17;
+            case 1015: goto label17;
+            default: goto label24;
+        };
+
+     label02:
+        specialinvoke r2.<org.h2.server.pg.PgServerThread: void writeInt(int)>(1);
+
+        $r27 = r2.<org.h2.server.pg.PgServerThread: java.io.DataOutputStream dataOut>;
+
+        $z3 = virtualinvoke r0.<org.h2.value.Value: boolean getBoolean()>();
+
+        if $z3 == false goto label03;
+
+        $b37 = 116;
+
+        goto label04;
+
+     label03:
+        $b37 = 102;
+
+     label04:
+        virtualinvoke $r27.<java.io.DataOutputStream: void writeByte(int)>($b37);
+
+        goto label25;
+
+     label05:
+        r30 = virtualinvoke r0.<org.h2.value.Value: byte[] getBytesNoCopy()>();
+
+        i38 = lengthof r30;
+
+        i39 = i38;
+
+        i40 = 0;
+
+     label06:
+        if i40 >= i38 goto label10;
+
+        b41 = r30[i40];
+
+        $i59 = (int) b41;
+
+        if $i59 < 32 goto label07;
+
+        $i60 = (int) b41;
+
+        if $i60 <= 126 goto label08;
+
+     label07:
+        i39 = i39 + 3;
+
+        goto label09;
+
+     label08:
+        $i61 = (int) b41;
+
+        if $i61 != 92 goto label09;
+
+        i39 = i39 + 1;
+
+     label09:
+        i40 = i40 + 1;
+
+        goto label06;
+
+     label10:
+        r31 = newarray (byte)[i39];
+
+        i42 = 0;
+
+        i43 = 0;
+
+     label11:
+        if i42 >= i38 goto label16;
+
+        b44 = r30[i42];
+
+        $i62 = (int) b44;
+
+        if $i62 < 32 goto label12;
+
+        $i63 = (int) b44;
+
+        if $i63 <= 126 goto label13;
+
+     label12:
+        i45 = i43 + 1;
+
+        r31[i43] = 92;
+
+        i46 = i45 + 1;
+
+        $i64 = (int) b44;
+
+        $i24 = $i64 >>> 6;
+
+        $i25 = $i24 & 3;
+
+        $i26 = $i25 + 48;
+
+        $b27 = (byte) $i26;
+
+        r31[i45] = $b27;
+
+        i47 = i46 + 1;
+
+        $i65 = (int) b44;
+
+        $i28 = $i65 >>> 3;
+
+        $i29 = $i28 & 7;
+
+        $i30 = $i29 + 48;
+
+        $b31 = (byte) $i30;
+
+        r31[i46] = $b31;
+
+        i43 = i47 + 1;
+
+        $b32 = b44 & 7;
+
+        $i66 = (int) $b32;
+
+        $i33 = $i66 + 48;
+
+        $b34 = (byte) $i33;
+
+        r31[i47] = $b34;
+
+        goto label15;
+
+     label13:
+        $i67 = (int) b44;
+
+        if $i67 != 92 goto label14;
+
+        i48 = i43 + 1;
+
+        r31[i43] = 92;
+
+        i43 = i48 + 1;
+
+        r31[i48] = 92;
+
+        goto label15;
+
+     label14:
+        $i35 = i43;
+
+        i43 = i43 + 1;
+
+        r31[$i35] = b44;
+
+     label15:
+        i42 = i42 + 1;
+
+        goto label11;
+
+     label16:
+        $i23 = lengthof r31;
+
+        specialinvoke r2.<org.h2.server.pg.PgServerThread: void writeInt(int)>($i23);
+
+        specialinvoke r2.<org.h2.server.pg.PgServerThread: void write(byte[])>(r31);
+
+        goto label25;
+
+     label17:
+        $r41 = new java.io.ByteArrayOutputStream;
+
+        specialinvoke $r41.<java.io.ByteArrayOutputStream: void <init>()>();
+
+        virtualinvoke $r41.<java.io.ByteArrayOutputStream: void write(int)>(123);
+
+        $r13 = (org.h2.value.ValueArray) r0;
+
+        r32 = virtualinvoke $r13.<org.h2.value.ValueArray: org.h2.value.Value[] getList()>();
+
+        r33 = specialinvoke r2.<org.h2.server.pg.PgServerThread: java.nio.charset.Charset getEncoding()>();
+
+        i49 = 0;
+
+     label18:
+        $i20 = lengthof r32;
+
+        if i49 >= $i20 goto label23;
+
+        if i49 <= 0 goto label19;
+
+        virtualinvoke $r41.<java.io.ByteArrayOutputStream: void write(int)>(44);
+
+     label19:
+        $r14 = r32[i49];
+
+        $r26 = virtualinvoke $r14.<org.h2.value.Value: java.lang.String getString()>();
+
+        r34 = $r26;
+
+        $r15 = <org.h2.server.pg.PgServerThread: java.util.regex.Pattern SHOULD_QUOTE>;
+
+        $r16 = virtualinvoke $r15.<java.util.regex.Pattern: java.util.regex.Matcher matcher(java.lang.CharSequence)>($r26);
+
+        $z2 = virtualinvoke $r16.<java.util.regex.Matcher: boolean matches()>();
+
+        if $z2 == false goto label22;
+
+        $r42 = new java.util.ArrayList;
+
+        specialinvoke $r42.<java.util.ArrayList: void <init>()>();
+
+        r35 = virtualinvoke $r26.<java.lang.String: java.lang.String[] split(java.lang.String)>("\\\\");
+
+        i22 = lengthof r35;
+
+        i50 = 0;
+
+     label20:
+        if i50 >= i22 goto label21;
+
+        r24 = r35[i50];
+
+        $r25 = virtualinvoke r24.<java.lang.String: java.lang.String replace(java.lang.CharSequence,java.lang.CharSequence)>("\"", "\\\"");
+
+        interfaceinvoke $r42.<java.util.List: boolean add(java.lang.Object)>($r25);
+
+        i50 = i50 + 1;
+
+        goto label20;
+
+     label21:
+        $r43 = new java.lang.StringBuilder;
+
+        specialinvoke $r43.<java.lang.StringBuilder: void <init>()>();
+
+        $r21 = virtualinvoke $r43.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("\"");
+
+        $r20 = staticinvoke <java.lang.String: java.lang.String join(java.lang.CharSequence,java.lang.Iterable)>("\\\\", $r42);
+
+        $r22 = virtualinvoke $r21.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r20);
+
+        $r23 = virtualinvoke $r22.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("\"");
+
+        r34 = virtualinvoke $r23.<java.lang.StringBuilder: java.lang.String toString()>();
+
+     label22:
+        $r17 = virtualinvoke r34.<java.lang.String: byte[] getBytes(java.nio.charset.Charset)>(r33);
+
+        virtualinvoke $r41.<java.io.ByteArrayOutputStream: void write(byte[])>($r17);
+
+        i49 = i49 + 1;
+
+        goto label18;
+
+     label23:
+        virtualinvoke $r41.<java.io.ByteArrayOutputStream: void write(int)>(125);
+
+        $i21 = virtualinvoke $r41.<java.io.ByteArrayOutputStream: int size()>();
+
+        specialinvoke r2.<org.h2.server.pg.PgServerThread: void writeInt(int)>($i21);
+
+        specialinvoke r2.<org.h2.server.pg.PgServerThread: void write(java.io.ByteArrayOutputStream)>($r41);
+
+        goto label25;
+
+     label24:
+        $r29 = virtualinvoke r0.<org.h2.value.Value: java.lang.String getString()>();
+
+        $r28 = specialinvoke r2.<org.h2.server.pg.PgServerThread: java.nio.charset.Charset getEncoding()>();
+
+        r36 = virtualinvoke $r29.<java.lang.String: byte[] getBytes(java.nio.charset.Charset)>($r28);
+
+        $i36 = lengthof r36;
+
+        specialinvoke r2.<org.h2.server.pg.PgServerThread: void writeInt(int)>($i36);
+
+        specialinvoke r2.<org.h2.server.pg.PgServerThread: void write(byte[])>(r36);
+
+     label25:
+        goto label44;
+
+     label26:
+        lookupswitch(i0)
+        {
+            case 16: goto label27;
+            case 17: goto label36;
+            case 20: goto label32;
+            case 21: goto label30;
+            case 23: goto label31;
+            case 700: goto label33;
+            case 701: goto label34;
+            case 1082: goto label37;
+            case 1083: goto label38;
+            case 1114: goto label40;
+            case 1184: goto label41;
+            case 1266: goto label39;
+            case 1700: goto label35;
+            default: goto label43;
+        };
+
+     label27:
+        specialinvoke r2.<org.h2.server.pg.PgServerThread: void writeInt(int)>(1);
+
+        $r10 = r2.<org.h2.server.pg.PgServerThread: java.io.DataOutputStream dataOut>;
+
+        $z1 = virtualinvoke r0.<org.h2.value.Value: boolean getBoolean()>();
+
+        if $z1 == false goto label28;
+
+        $b51 = 1;
+
+        goto label29;
+
+     label28:
+        $b51 = 0;
+
+     label29:
+        virtualinvoke $r10.<java.io.DataOutputStream: void writeByte(int)>($b51);
+
+        goto label44;
+
+     label30:
+        specialinvoke r2.<org.h2.server.pg.PgServerThread: void writeInt(int)>(2);
+
+        $s17 = virtualinvoke r0.<org.h2.value.Value: short getShort()>();
+
+        $i68 = (int) $s17;
+
+        specialinvoke r2.<org.h2.server.pg.PgServerThread: void writeShort(int)>($i68);
+
+        goto label44;
+
+     label31:
+        specialinvoke r2.<org.h2.server.pg.PgServerThread: void writeInt(int)>(4);
+
+        $i16 = virtualinvoke r0.<org.h2.value.Value: int getInt()>();
+
+        specialinvoke r2.<org.h2.server.pg.PgServerThread: void writeInt(int)>($i16);
+
+        goto label44;
+
+     label32:
+        specialinvoke r2.<org.h2.server.pg.PgServerThread: void writeInt(int)>(8);
+
+        $r9 = r2.<org.h2.server.pg.PgServerThread: java.io.DataOutputStream dataOut>;
+
+        $l18 = virtualinvoke r0.<org.h2.value.Value: long getLong()>();
+
+        virtualinvoke $r9.<java.io.DataOutputStream: void writeLong(long)>($l18);
+
+        goto label44;
+
+     label33:
+        specialinvoke r2.<org.h2.server.pg.PgServerThread: void writeInt(int)>(4);
+
+        $r8 = r2.<org.h2.server.pg.PgServerThread: java.io.DataOutputStream dataOut>;
+
+        $f0 = virtualinvoke r0.<org.h2.value.Value: float getFloat()>();
+
+        virtualinvoke $r8.<java.io.DataOutputStream: void writeFloat(float)>($f0);
+
+        goto label44;
+
+     label34:
+        specialinvoke r2.<org.h2.server.pg.PgServerThread: void writeInt(int)>(8);
+
+        $r7 = r2.<org.h2.server.pg.PgServerThread: java.io.DataOutputStream dataOut>;
+
+        $d0 = virtualinvoke r0.<org.h2.value.Value: double getDouble()>();
+
+        virtualinvoke $r7.<java.io.DataOutputStream: void writeDouble(double)>($d0);
+
+        goto label44;
+
+     label35:
+        $r3 = virtualinvoke r0.<org.h2.value.Value: java.math.BigDecimal getBigDecimal()>();
+
+        specialinvoke r2.<org.h2.server.pg.PgServerThread: void writeNumericBinary(java.math.BigDecimal)>($r3);
+
+        goto label44;
+
+     label36:
+        r37 = virtualinvoke r0.<org.h2.value.Value: byte[] getBytesNoCopy()>();
+
+        $i19 = lengthof r37;
+
+        specialinvoke r2.<org.h2.server.pg.PgServerThread: void writeInt(int)>($i19);
+
+        specialinvoke r2.<org.h2.server.pg.PgServerThread: void write(byte[])>(r37);
+
+        goto label44;
+
+     label37:
+        specialinvoke r2.<org.h2.server.pg.PgServerThread: void writeInt(int)>(4);
+
+        $r6 = (org.h2.value.ValueDate) r0;
+
+        $l13 = virtualinvoke $r6.<org.h2.value.ValueDate: long getDateValue()>();
+
+        $l14 = staticinvoke <org.h2.server.pg.PgServerThread: long toPostgreDays(long)>($l13);
+
+        $i15 = (int) $l14;
+
+        specialinvoke r2.<org.h2.server.pg.PgServerThread: void writeInt(int)>($i15);
+
+        goto label44;
+
+     label38:
+        $r5 = (org.h2.value.ValueTime) r0;
+
+        $l12 = virtualinvoke $r5.<org.h2.value.ValueTime: long getNanos()>();
+
+        specialinvoke r2.<org.h2.server.pg.PgServerThread: void writeTimeBinary(long,int)>($l12, 8);
+
+        goto label44;
+
+     label39:
+        r38 = (org.h2.value.ValueTimeTimeZone) r0;
+
+        l52 = virtualinvoke r38.<org.h2.value.ValueTimeTimeZone: long getNanos()>();
+
+        specialinvoke r2.<org.h2.server.pg.PgServerThread: void writeTimeBinary(long,int)>(l52, 12);
+
+        $r4 = r2.<org.h2.server.pg.PgServerThread: java.io.DataOutputStream dataOut>;
+
+        $i1 = virtualinvoke r38.<org.h2.value.ValueTimeTimeZone: int getTimeZoneOffsetSeconds()>();
+
+        $i2 = neg $i1;
+
+        virtualinvoke $r4.<java.io.DataOutputStream: void writeInt(int)>($i2);
+
+        goto label44;
+
+     label40:
+        r39 = (org.h2.value.ValueTimestamp) r0;
+
+        $l10 = virtualinvoke r39.<org.h2.value.ValueTimestamp: long getDateValue()>();
+
+        $l11 = staticinvoke <org.h2.server.pg.PgServerThread: long toPostgreDays(long)>($l10);
+
+        l53 = $l11 * 86400L;
+
+        l54 = virtualinvoke r39.<org.h2.value.ValueTimestamp: long getTimeNanos()>();
+
+        specialinvoke r2.<org.h2.server.pg.PgServerThread: void writeTimestampBinary(long,long)>(l53, l54);
+
+        goto label44;
+
+     label41:
+        r40 = (org.h2.value.ValueTimestampTimeZone) r0;
+
+        $l3 = virtualinvoke r40.<org.h2.value.ValueTimestampTimeZone: long getDateValue()>();
+
+        $l4 = staticinvoke <org.h2.server.pg.PgServerThread: long toPostgreDays(long)>($l3);
+
+        l55 = $l4 * 86400L;
+
+        $l8 = virtualinvoke r40.<org.h2.value.ValueTimestampTimeZone: long getTimeNanos()>();
+
+        $i5 = virtualinvoke r40.<org.h2.value.ValueTimestampTimeZone: int getTimeZoneOffsetSeconds()>();
+
+        $l6 = (long) $i5;
+
+        $l7 = $l6 * 1000000000L;
+
+        l56 = $l8 - $l7;
+
+        $b9 = l56 cmp 0L;
+
+        $i69 = (int) $b9;
+
+        if $i69 >= 0 goto label42;
+
+        l55 = l55 - 1L;
+
+        l56 = l56 + 86400000000000L;
+
+     label42:
+        specialinvoke r2.<org.h2.server.pg.PgServerThread: void writeTimestampBinary(long,long)>(l55, l56);
+
+        goto label44;
+
+     label43:
+        $r44 = new java.lang.IllegalStateException;
+
+        specialinvoke $r44.<java.lang.IllegalStateException: void <init>(java.lang.String)>("output binary format is undefined");
+
+        throw $r44;
+
+     label44:
+        return;
+    }
+
+    private static int divide(java.math.BigInteger[], int)
+    {
+        java.math.BigInteger[] r0, r3;
+        long $l1;
+        int i0, $i2;
+        java.math.BigInteger $r1, $r2, $r4, $r5;
+
+        r0 := @parameter0: java.math.BigInteger[];
+
+        i0 := @parameter1: int;
+
+        $r1 = r0[0];
+
+        $l1 = (long) i0;
+
+        $r2 = staticinvoke <java.math.BigInteger: java.math.BigInteger valueOf(long)>($l1);
+
+        r3 = virtualinvoke $r1.<java.math.BigInteger: java.math.BigInteger[] divideAndRemainder(java.math.BigInteger)>($r2);
+
+        $r4 = r3[0];
+
+        r0[0] = $r4;
+
+        $r5 = r3[1];
+
+        $i2 = virtualinvoke $r5.<java.math.BigInteger: int intValue()>();
+
+        return $i2;
+    }
+
+    private void writeNumericBinary(java.math.BigDecimal) throws java.io.IOException
+    {
+        org.h2.message.DbException $r3;
+        java.lang.Integer $r6, $r9, $r10;
+        java.math.BigDecimal r1, $r15;
+        int[] $r11, $r12;
+        java.math.BigInteger $r8, $r13, $r14, $r16, $r17;
+        java.util.ArrayList $r18;
+        short $s23;
+        int i0, $i1, $i2, $i3, $i4, $i5, $i6, $i7, $i8, $i9, $i10, $i11, $i12, $i13, $i14, $i15, $i16, $i17, $i18, i19, i20, i21, $i22, i24, $i26, $i28;
+        java.lang.String $r2;
+        org.h2.server.pg.PgServerThread r4;
+        java.math.BigInteger[] $r7;
+        java.lang.Object $r5;
+
+        r4 := @this: org.h2.server.pg.PgServerThread;
+
+        r1 := @parameter0: java.math.BigDecimal;
+
+        i19 = 0;
+
+        $r18 = new java.util.ArrayList;
+
+        specialinvoke $r18.<java.util.ArrayList: void <init>()>();
+
+        i20 = virtualinvoke r1.<java.math.BigDecimal: int scale()>();
+
+        i0 = virtualinvoke r1.<java.math.BigDecimal: int signum()>();
+
+        if i0 == false goto label08;
+
+        $r7 = newarray (java.math.BigInteger)[1];
+
+        $r7[0] = null;
+
+        if i20 >= 0 goto label01;
+
+        $r15 = virtualinvoke r1.<java.math.BigDecimal: java.math.BigDecimal setScale(int)>(0);
+
+        $r16 = virtualinvoke $r15.<java.math.BigDecimal: java.math.BigInteger unscaledValue()>();
+
+        $r7[0] = $r16;
+
+        i20 = 0;
+
+        goto label02;
+
+     label01:
+        $r8 = virtualinvoke r1.<java.math.BigDecimal: java.math.BigInteger unscaledValue()>();
+
+        $r7[0] = $r8;
+
+     label02:
+        if i0 >= 0 goto label03;
+
+        $r13 = $r7[0];
+
+        $r14 = virtualinvoke $r13.<java.math.BigInteger: java.math.BigInteger negate()>();
+
+        $r7[0] = $r14;
+
+     label03:
+        $i6 = neg i20;
+
+        $i7 = $i6 / 4;
+
+        $i17 = $i7 - 1;
+
+        i19 = $i17;
+
+        i21 = 0;
+
+        $i18 = i20 % 4;
+
+        if $i18 <= 0 goto label04;
+
+        $r11 = <org.h2.server.pg.PgServerThread: int[] POWERS10>;
+
+        $i13 = $r11[$i18];
+
+        $i16 = staticinvoke <org.h2.server.pg.PgServerThread: int divide(java.math.BigInteger[],int)>($r7, $i13);
+
+        $r12 = <org.h2.server.pg.PgServerThread: int[] POWERS10>;
+
+        $i14 = 4 - $i18;
+
+        $i15 = $r12[$i14];
+
+        i21 = $i16 * $i15;
+
+        if i21 == false goto label04;
+
+        $i26 = (int) -1;
+
+        i19 = $i17 + $i26;
+
+     label04:
+        if i21 != 0 goto label06;
+
+     label05:
+        $i11 = <org.h2.server.pg.PgServerThread: int MAX_GROUP_SIZE>;
+
+        $i12 = staticinvoke <org.h2.server.pg.PgServerThread: int divide(java.math.BigInteger[],int)>($r7, $i11);
+
+        i21 = $i12;
+
+        if $i12 != 0 goto label06;
+
+        i19 = i19 + 1;
+
+        goto label05;
+
+     label06:
+        $r9 = staticinvoke <java.lang.Integer: java.lang.Integer valueOf(int)>(i21);
+
+        interfaceinvoke $r18.<java.util.List: boolean add(java.lang.Object)>($r9);
+
+     label07:
+        $r17 = $r7[0];
+
+        $i22 = virtualinvoke $r17.<java.math.BigInteger: int signum()>();
+
+        if $i22 == false goto label08;
+
+        $i9 = <org.h2.server.pg.PgServerThread: int MAX_GROUP_SIZE>;
+
+        $i10 = staticinvoke <org.h2.server.pg.PgServerThread: int divide(java.math.BigInteger[],int)>($r7, $i9);
+
+        $r10 = staticinvoke <java.lang.Integer: java.lang.Integer valueOf(int)>($i10);
+
+        interfaceinvoke $r18.<java.util.List: boolean add(java.lang.Object)>($r10);
+
+        goto label07;
+
+     label08:
+        $i8 = interfaceinvoke $r18.<java.util.List: int size()>();
+
+        $i1 = $i8 + i19;
+
+        if $i1 > 32767 goto label09;
+
+        if i20 <= 32767 goto label10;
+
+     label09:
+        $r2 = virtualinvoke r1.<java.math.BigDecimal: java.lang.String toString()>();
+
+        $r3 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException get(int,java.lang.String)>(22003, $r2);
+
+        throw $r3;
+
+     label10:
+        $i2 = $i8 * 2;
+
+        $i3 = 8 + $i2;
+
+        specialinvoke r4.<org.h2.server.pg.PgServerThread: void writeInt(int)>($i3);
+
+        specialinvoke r4.<org.h2.server.pg.PgServerThread: void writeShort(int)>($i8);
+
+        $i4 = $i8 + i19;
+
+        specialinvoke r4.<org.h2.server.pg.PgServerThread: void writeShort(int)>($i4);
+
+        if i0 >= 0 goto label11;
+
+        $s23 = 16384;
+
+        goto label12;
+
+     label11:
+        $s23 = 0;
+
+     label12:
+        specialinvoke r4.<org.h2.server.pg.PgServerThread: void writeShort(int)>($s23);
+
+        specialinvoke r4.<org.h2.server.pg.PgServerThread: void writeShort(int)>(i20);
+
+        i24 = $i8 - 1;
+
+     label13:
+        if i24 < 0 goto label14;
+
+        $r5 = interfaceinvoke $r18.<java.util.List: java.lang.Object get(int)>(i24);
+
+        $r6 = (java.lang.Integer) $r5;
+
+        $i5 = virtualinvoke $r6.<java.lang.Integer: int intValue()>();
+
+        specialinvoke r4.<org.h2.server.pg.PgServerThread: void writeShort(int)>($i5);
+
+        $i28 = (int) -1;
+
+        i24 = i24 + $i28;
+
+        goto label13;
+
+     label14:
+        return;
+    }
+
+    private void writeTimeBinary(long, int) throws java.io.IOException
+    {
+        java.io.DataOutputStream $r1;
+        int i0;
+        org.h2.server.pg.PgServerThread r0;
+        long l1, l2;
+        double $d0, $d1;
+
+        r0 := @this: org.h2.server.pg.PgServerThread;
+
+        l1 := @parameter0: long;
+
+        i0 := @parameter1: int;
+
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void writeInt(int)>(i0);
+
+        $d0 = (double) l1;
+
+        $d1 = $d0 * 1.0E-9;
+
+        l2 = staticinvoke <java.lang.Double: long doubleToLongBits(double)>($d1);
+
+        $r1 = r0.<org.h2.server.pg.PgServerThread: java.io.DataOutputStream dataOut>;
+
+        virtualinvoke $r1.<java.io.DataOutputStream: void writeLong(long)>(l2);
+
+        return;
+    }
+
+    private void writeTimestampBinary(long, long) throws java.io.IOException
+    {
+        org.h2.server.pg.PgServerThread r0;
+        long l0, l1, l2;
+        java.io.DataOutputStream $r1;
+        double $d0, $d1, $d2, $d3;
+
+        r0 := @this: org.h2.server.pg.PgServerThread;
+
+        l1 := @parameter0: long;
+
+        l0 := @parameter1: long;
+
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void writeInt(int)>(8);
+
+        $d2 = (double) l1;
+
+        $d0 = (double) l0;
+
+        $d1 = $d0 * 1.0E-9;
+
+        $d3 = $d2 + $d1;
+
+        l2 = staticinvoke <java.lang.Double: long doubleToLongBits(double)>($d3);
+
+        $r1 = r0.<org.h2.server.pg.PgServerThread: java.io.DataOutputStream dataOut>;
+
+        virtualinvoke $r1.<java.io.DataOutputStream: void writeLong(long)>(l2);
+
+        return;
+    }
+
+    private java.nio.charset.Charset getEncoding()
+    {
+        java.nio.charset.Charset $r4, $r5;
+        org.h2.server.pg.PgServerThread r0;
+        java.lang.String $r1, $r2, $r3;
+        boolean $z0;
+
+        r0 := @this: org.h2.server.pg.PgServerThread;
+
+        $r2 = "UNICODE";
+
+        $r1 = r0.<org.h2.server.pg.PgServerThread: java.lang.String clientEncoding>;
+
+        $z0 = virtualinvoke $r2.<java.lang.String: boolean equals(java.lang.Object)>($r1);
+
+        if $z0 == false goto label1;
+
+        $r5 = <java.nio.charset.StandardCharsets: java.nio.charset.Charset UTF_8>;
+
+        return $r5;
+
+     label1:
+        $r3 = r0.<org.h2.server.pg.PgServerThread: java.lang.String clientEncoding>;
+
+        $r4 = staticinvoke <java.nio.charset.Charset: java.nio.charset.Charset forName(java.lang.String)>($r3);
+
+        return $r4;
+    }
+
+    private void setParameter(java.util.ArrayList, int, int, int[]) throws java.io.IOException
+    {
+        byte[] r18, r21, r22;
+        int[] r0;
+        boolean z0, $z1, $z2;
+        org.h2.engine.SessionLocal $r14, $r20;
+        float $f0;
+        java.lang.StringBuilder $r8, $r9, $r10, $r26;
+        java.io.DataInputStream $r3, $r4, $r5;
+        long $l6;
+        java.util.ArrayList r2;
+        short $s5;
+        java.nio.charset.Charset $r13, $r16;
+        int $i0, i1, $i2, i3, $i4, $i7, $i8, $i9, i10, i11, $i13;
+        java.lang.String $r11, r19, $r25, $r27;
+        org.h2.expression.ParameterInterface $r24;
+        org.h2.value.Value r17;
+        double $d0;
+        org.h2.server.pg.PgServerThread r1;
+        org.h2.server.pg.PgServer $r7;
+        java.lang.Object $r23;
+
+        r1 := @this: org.h2.server.pg.PgServerThread;
+
+        r2 := @parameter0: java.util.ArrayList;
+
+        i3 := @parameter1: int;
+
+        i1 := @parameter2: int;
+
+        r0 := @parameter3: int[];
+
+        z0 = 1;
+
+        $i0 = lengthof r0;
+
+        if $i0 != 1 goto label03;
+
+        $i8 = r0[0];
+
+        if $i8 != 0 goto label01;
+
+        $z1 = 1;
+
+        goto label02;
+
+     label01:
+        $z1 = 0;
+
+     label02:
+        z0 = $z1;
+
+        goto label06;
+
+     label03:
+        $i2 = lengthof r0;
+
+        if i1 >= $i2 goto label06;
+
+        $i7 = r0[i1];
+
+        if $i7 != 0 goto label04;
+
+        $z2 = 1;
+
+        goto label05;
+
+     label04:
+        $z2 = 0;
+
+     label05:
+        z0 = $z2;
+
+     label06:
+        $i9 = specialinvoke r1.<org.h2.server.pg.PgServerThread: int readInt()>();
+
+        $i13 = (int) -1;
+
+        if $i9 != $i13 goto label07;
+
+        r17 = <org.h2.value.ValueNull: org.h2.value.ValueNull INSTANCE>;
+
+        goto label21;
+
+     label07:
+        if z0 == false goto label12;
+
+        r18 = staticinvoke <org.h2.util.Utils: byte[] newBytes(int)>($i9);
+
+        specialinvoke r1.<org.h2.server.pg.PgServerThread: void readFully(byte[])>(r18);
+
+        $r25 = new java.lang.String;
+
+        $r16 = specialinvoke r1.<org.h2.server.pg.PgServerThread: java.nio.charset.Charset getEncoding()>();
+
+        specialinvoke $r25.<java.lang.String: void <init>(byte[],java.nio.charset.Charset)>(r18, $r16);
+
+        r19 = $r25;
+
+        lookupswitch(i3)
+        {
+            case 1082: goto label08;
+            case 1083: goto label09;
+            default: goto label11;
+        };
+
+     label08:
+        i10 = virtualinvoke $r25.<java.lang.String: int indexOf(int)>(32);
+
+        if i10 <= 0 goto label11;
+
+        r19 = virtualinvoke $r25.<java.lang.String: java.lang.String substring(int,int)>(0, i10);
+
+        goto label11;
+
+     label09:
+        i11 = virtualinvoke $r25.<java.lang.String: int indexOf(int)>(43);
+
+        if i11 > 0 goto label10;
+
+        i11 = virtualinvoke $r25.<java.lang.String: int indexOf(int)>(45);
+
+     label10:
+        if i11 <= 0 goto label11;
+
+        r19 = virtualinvoke $r25.<java.lang.String: java.lang.String substring(int,int)>(0, i11);
+
+        goto label11;
+
+     label11:
+        $r20 = r1.<org.h2.server.pg.PgServerThread: org.h2.engine.SessionLocal session>;
+
+        r17 = staticinvoke <org.h2.value.ValueVarchar: org.h2.value.Value get(java.lang.String,org.h2.engine.CastDataProvider)>(r19, $r20);
+
+        goto label21;
+
+     label12:
+        lookupswitch(i3)
+        {
+            case 17: goto label18;
+            case 20: goto label15;
+            case 21: goto label13;
+            case 23: goto label14;
+            case 700: goto label16;
+            case 701: goto label17;
+            case 1700: goto label19;
+            default: goto label20;
+        };
+
+     label13:
+        staticinvoke <org.h2.server.pg.PgServerThread: void checkParamLength(int,int)>(2, $i9);
+
+        $s5 = specialinvoke r1.<org.h2.server.pg.PgServerThread: short readShort()>();
+
+        r17 = staticinvoke <org.h2.value.ValueSmallint: org.h2.value.ValueSmallint get(short)>($s5);
+
+        goto label21;
+
+     label14:
+        staticinvoke <org.h2.server.pg.PgServerThread: void checkParamLength(int,int)>(4, $i9);
+
+        $i4 = specialinvoke r1.<org.h2.server.pg.PgServerThread: int readInt()>();
+
+        r17 = staticinvoke <org.h2.value.ValueInteger: org.h2.value.ValueInteger get(int)>($i4);
+
+        goto label21;
+
+     label15:
+        staticinvoke <org.h2.server.pg.PgServerThread: void checkParamLength(int,int)>(8, $i9);
+
+        $r5 = r1.<org.h2.server.pg.PgServerThread: java.io.DataInputStream dataIn>;
+
+        $l6 = virtualinvoke $r5.<java.io.DataInputStream: long readLong()>();
+
+        r17 = staticinvoke <org.h2.value.ValueBigint: org.h2.value.ValueBigint get(long)>($l6);
+
+        goto label21;
+
+     label16:
+        staticinvoke <org.h2.server.pg.PgServerThread: void checkParamLength(int,int)>(4, $i9);
+
+        $r4 = r1.<org.h2.server.pg.PgServerThread: java.io.DataInputStream dataIn>;
+
+        $f0 = virtualinvoke $r4.<java.io.DataInputStream: float readFloat()>();
+
+        r17 = staticinvoke <org.h2.value.ValueReal: org.h2.value.ValueReal get(float)>($f0);
+
+        goto label21;
+
+     label17:
+        staticinvoke <org.h2.server.pg.PgServerThread: void checkParamLength(int,int)>(8, $i9);
+
+        $r3 = r1.<org.h2.server.pg.PgServerThread: java.io.DataInputStream dataIn>;
+
+        $d0 = virtualinvoke $r3.<java.io.DataInputStream: double readDouble()>();
+
+        r17 = staticinvoke <org.h2.value.ValueDouble: org.h2.value.ValueDouble get(double)>($d0);
+
+        goto label21;
+
+     label18:
+        r21 = staticinvoke <org.h2.util.Utils: byte[] newBytes(int)>($i9);
+
+        specialinvoke r1.<org.h2.server.pg.PgServerThread: void readFully(byte[])>(r21);
+
+        r17 = staticinvoke <org.h2.value.ValueVarbinary: org.h2.value.ValueVarbinary getNoCopy(byte[])>(r21);
+
+        goto label21;
+
+     label19:
+        r17 = specialinvoke r1.<org.h2.server.pg.PgServerThread: org.h2.value.Value readNumericBinary(int)>($i9);
+
+        goto label21;
+
+     label20:
+        $r7 = r1.<org.h2.server.pg.PgServerThread: org.h2.server.pg.PgServer server>;
+
+        $r26 = new java.lang.StringBuilder;
+
+        specialinvoke $r26.<java.lang.StringBuilder: void <init>()>();
+
+        $r8 = virtualinvoke $r26.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("Binary format for type: ");
+
+        $r9 = virtualinvoke $r8.<java.lang.StringBuilder: java.lang.StringBuilder append(int)>(i3);
+
+        $r10 = virtualinvoke $r9.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(" is unsupported");
+
+        $r11 = virtualinvoke $r10.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        virtualinvoke $r7.<org.h2.server.pg.PgServer: void trace(java.lang.String)>($r11);
+
+        r22 = staticinvoke <org.h2.util.Utils: byte[] newBytes(int)>($i9);
+
+        specialinvoke r1.<org.h2.server.pg.PgServerThread: void readFully(byte[])>(r22);
+
+        $r27 = new java.lang.String;
+
+        $r13 = specialinvoke r1.<org.h2.server.pg.PgServerThread: java.nio.charset.Charset getEncoding()>();
+
+        specialinvoke $r27.<java.lang.String: void <init>(byte[],java.nio.charset.Charset)>(r22, $r13);
+
+        $r14 = r1.<org.h2.server.pg.PgServerThread: org.h2.engine.SessionLocal session>;
+
+        r17 = staticinvoke <org.h2.value.ValueVarchar: org.h2.value.Value get(java.lang.String,org.h2.engine.CastDataProvider)>($r27, $r14);
+
+     label21:
+        $r23 = virtualinvoke r2.<java.util.ArrayList: java.lang.Object get(int)>(i1);
+
+        $r24 = (org.h2.expression.ParameterInterface) $r23;
+
+        interfaceinvoke $r24.<org.h2.expression.ParameterInterface: void setValue(org.h2.value.Value,boolean)>(r17, 1);
+
+        return;
+    }
+
+    private static void checkParamLength(int, int)
+    {
+        int i0, i1;
+        org.h2.message.DbException $r1;
+        java.lang.Integer $r0;
+
+        i0 := @parameter0: int;
+
+        i1 := @parameter1: int;
+
+        if i0 == i1 goto label1;
+
+        $r0 = staticinvoke <java.lang.Integer: java.lang.Integer valueOf(int)>(i1);
+
+        $r1 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException getInvalidValueException(java.lang.String,java.lang.Object)>("paramLen", $r0);
+
+        throw $r1;
+
+     label1:
+        return;
+    }
+
+    private org.h2.value.Value readNumericBinary(int) throws java.io.IOException
+    {
+        org.h2.message.DbException $r5, $r12, $r14, $r17, $r19;
+        java.lang.Integer $r16, $r18;
+        java.math.BigDecimal $r2, $r22, $r23;
+        java.lang.Short $r4, $r11, $r13;
+        org.h2.value.ValueDecfloat $r15;
+        java.math.BigInteger $r6, $r7, $r8, $r10, r21;
+        org.h2.value.ValueNumeric $r3, $r20;
+        long $l12;
+        short s1, s2, s3, s4, $s7, s11;
+        int i0, $i5, $i6, $i8, $i9, $i10, i13, $i14, $i15, $i17, $i18, $i19, $i20, $i21, $i22, $i23, $i24, $i25, $i26, $i27;
+        org.h2.server.pg.PgServerThread r0;
+
+        r0 := @this: org.h2.server.pg.PgServerThread;
+
+        i0 := @parameter0: int;
+
+        if i0 >= 8 goto label01;
+
+        $r18 = staticinvoke <java.lang.Integer: java.lang.Integer valueOf(int)>(i0);
+
+        $r19 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException getInvalidValueException(java.lang.String,java.lang.Object)>("numeric binary length", $r18);
+
+        throw $r19;
+
+     label01:
+        s1 = specialinvoke r0.<org.h2.server.pg.PgServerThread: short readShort()>();
+
+        s2 = specialinvoke r0.<org.h2.server.pg.PgServerThread: short readShort()>();
+
+        s3 = specialinvoke r0.<org.h2.server.pg.PgServerThread: short readShort()>();
+
+        s4 = specialinvoke r0.<org.h2.server.pg.PgServerThread: short readShort()>();
+
+        $i14 = (int) s1;
+
+        $i5 = $i14 * 2;
+
+        $i6 = $i5 + 8;
+
+        if $i6 == i0 goto label02;
+
+        $r16 = staticinvoke <java.lang.Integer: java.lang.Integer valueOf(int)>(i0);
+
+        $r17 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException getInvalidValueException(java.lang.String,java.lang.Object)>("numeric binary length", $r16);
+
+        throw $r17;
+
+     label02:
+        $i15 = (int) s3;
+
+        $i17 = (int) -16384;
+
+        if $i15 != $i17 goto label03;
+
+        $r15 = <org.h2.value.ValueDecfloat: org.h2.value.ValueDecfloat NAN>;
+
+        return $r15;
+
+     label03:
+        if s3 == false goto label04;
+
+        $i18 = (int) s3;
+
+        if $i18 == 16384 goto label04;
+
+        $r13 = staticinvoke <java.lang.Short: java.lang.Short valueOf(short)>(s3);
+
+        $r14 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException getInvalidValueException(java.lang.String,java.lang.Object)>("numeric sign", $r13);
+
+        throw $r14;
+
+     label04:
+        $s7 = s4 & 16383;
+
+        $i19 = (int) $s7;
+
+        $i20 = (int) s4;
+
+        if $i19 == $i20 goto label05;
+
+        $r11 = staticinvoke <java.lang.Short: java.lang.Short valueOf(short)>(s4);
+
+        $r12 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException getInvalidValueException(java.lang.String,java.lang.Object)>("numeric scale", $r11);
+
+        throw $r12;
+
+     label05:
+        if s1 != 0 goto label08;
+
+        if s4 != 0 goto label06;
+
+        $r20 = <org.h2.value.ValueNumeric: org.h2.value.ValueNumeric ZERO>;
+
+        goto label07;
+
+     label06:
+        $r22 = new java.math.BigDecimal;
+
+        $r10 = <java.math.BigInteger: java.math.BigInteger ZERO>;
+
+        $i21 = (int) s4;
+
+        specialinvoke $r22.<java.math.BigDecimal: void <init>(java.math.BigInteger,int)>($r10, $i21);
+
+        $r20 = staticinvoke <org.h2.value.ValueNumeric: org.h2.value.ValueNumeric get(java.math.BigDecimal)>($r22);
+
+     label07:
+        return $r20;
+
+     label08:
+        r21 = <java.math.BigInteger: java.math.BigInteger ZERO>;
+
+        i13 = 0;
+
+     label09:
+        $i22 = (int) s1;
+
+        if i13 >= $i22 goto label12;
+
+        s11 = specialinvoke r0.<org.h2.server.pg.PgServerThread: short readShort()>();
+
+        $i23 = (int) s11;
+
+        if $i23 < 0 goto label10;
+
+        $i24 = (int) s11;
+
+        if $i24 <= 9999 goto label11;
+
+     label10:
+        $r4 = staticinvoke <java.lang.Short: java.lang.Short valueOf(short)>(s11);
+
+        $r5 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException getInvalidValueException(java.lang.String,java.lang.Object)>("numeric chunk", $r4);
+
+        throw $r5;
+
+     label11:
+        $r6 = <org.h2.server.pg.PgServerThread: java.math.BigInteger NUMERIC_CHUNK_MULTIPLIER>;
+
+        $r8 = virtualinvoke r21.<java.math.BigInteger: java.math.BigInteger multiply(java.math.BigInteger)>($r6);
+
+        $l12 = (long) s11;
+
+        $r7 = staticinvoke <java.math.BigInteger: java.math.BigInteger valueOf(long)>($l12);
+
+        r21 = virtualinvoke $r8.<java.math.BigInteger: java.math.BigInteger add(java.math.BigInteger)>($r7);
+
+        i13 = i13 + 1;
+
+        goto label09;
+
+     label12:
+        if s3 == false goto label13;
+
+        r21 = virtualinvoke r21.<java.math.BigInteger: java.math.BigInteger negate()>();
+
+     label13:
+        $r23 = new java.math.BigDecimal;
+
+        $i25 = (int) s1;
+
+        $i26 = (int) s2;
+
+        $i8 = $i25 - $i26;
+
+        $i9 = $i8 - 1;
+
+        $i10 = $i9 * 4;
+
+        specialinvoke $r23.<java.math.BigDecimal: void <init>(java.math.BigInteger,int)>(r21, $i10);
+
+        $i27 = (int) s4;
+
+        $r2 = virtualinvoke $r23.<java.math.BigDecimal: java.math.BigDecimal setScale(int)>($i27);
+
+        $r3 = staticinvoke <org.h2.value.ValueNumeric: org.h2.value.ValueNumeric get(java.math.BigDecimal)>($r2);
+
+        return $r3;
+    }
+
+    private void sendErrorOrCancelResponse(java.lang.Exception) throws java.io.IOException
+    {
+        int $i0, $i2;
+        org.h2.server.pg.PgServerThread r1;
+        org.h2.message.DbException $r2;
+        java.lang.Exception r0;
+        boolean $z0;
+
+        r1 := @this: org.h2.server.pg.PgServerThread;
+
+        r0 := @parameter0: java.lang.Exception;
+
+        $z0 = r0 instanceof org.h2.message.DbException;
+
+        if $z0 == false goto label1;
+
+        $r2 = (org.h2.message.DbException) r0;
+
+        $i0 = virtualinvoke $r2.<org.h2.message.DbException: int getErrorCode()>();
+
+        $i2 = (int) 57014;
+
+        if $i0 != $i2 goto label1;
+
+        specialinvoke r1.<org.h2.server.pg.PgServerThread: void sendCancelQueryResponse()>();
+
+        goto label2;
+
+     label1:
+        specialinvoke r1.<org.h2.server.pg.PgServerThread: void sendErrorResponse(java.lang.Exception)>(r0);
+
+     label2:
+        return;
+    }
+
+    private void sendErrorResponse(java.lang.Exception) throws java.io.IOException
+    {
+        java.sql.SQLException r1;
+        org.h2.server.pg.PgServer $r3;
+        org.h2.server.pg.PgServerThread r2;
+        java.lang.String $r4, $r5, $r6;
+        java.lang.Exception r0;
+
+        r2 := @this: org.h2.server.pg.PgServerThread;
+
+        r0 := @parameter0: java.lang.Exception;
+
+        r1 = staticinvoke <org.h2.message.DbException: java.sql.SQLException toSQLException(java.lang.Throwable)>(r0);
+
+        $r3 = r2.<org.h2.server.pg.PgServerThread: org.h2.server.pg.PgServer server>;
+
+        virtualinvoke $r3.<org.h2.server.pg.PgServer: void traceError(java.lang.Exception)>(r1);
+
+        specialinvoke r2.<org.h2.server.pg.PgServerThread: void startMessage(int)>(69);
+
+        specialinvoke r2.<org.h2.server.pg.PgServerThread: void write(int)>(83);
+
+        specialinvoke r2.<org.h2.server.pg.PgServerThread: void writeString(java.lang.String)>("ERROR");
+
+        specialinvoke r2.<org.h2.server.pg.PgServerThread: void write(int)>(67);
+
+        $r4 = virtualinvoke r1.<java.sql.SQLException: java.lang.String getSQLState()>();
+
+        specialinvoke r2.<org.h2.server.pg.PgServerThread: void writeString(java.lang.String)>($r4);
+
+        specialinvoke r2.<org.h2.server.pg.PgServerThread: void write(int)>(77);
+
+        $r5 = virtualinvoke r1.<java.sql.SQLException: java.lang.String getMessage()>();
+
+        specialinvoke r2.<org.h2.server.pg.PgServerThread: void writeString(java.lang.String)>($r5);
+
+        specialinvoke r2.<org.h2.server.pg.PgServerThread: void write(int)>(68);
+
+        $r6 = virtualinvoke r1.<java.sql.SQLException: java.lang.String toString()>();
+
+        specialinvoke r2.<org.h2.server.pg.PgServerThread: void writeString(java.lang.String)>($r6);
+
+        specialinvoke r2.<org.h2.server.pg.PgServerThread: void write(int)>(0);
+
+        specialinvoke r2.<org.h2.server.pg.PgServerThread: void sendMessage()>();
+
+        return;
+    }
+
+    private void sendCancelQueryResponse() throws java.io.IOException
+    {
+        org.h2.server.pg.PgServerThread r0;
+        org.h2.server.pg.PgServer $r1;
+
+        r0 := @this: org.h2.server.pg.PgServerThread;
+
+        $r1 = r0.<org.h2.server.pg.PgServerThread: org.h2.server.pg.PgServer server>;
+
+        virtualinvoke $r1.<org.h2.server.pg.PgServer: void trace(java.lang.String)>("CancelSuccessResponse");
+
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void startMessage(int)>(69);
+
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void write(int)>(83);
+
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void writeString(java.lang.String)>("ERROR");
+
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void write(int)>(67);
+
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void writeString(java.lang.String)>("57014");
+
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void write(int)>(77);
+
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void writeString(java.lang.String)>("canceling statement due to user request");
+
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void write(int)>(0);
+
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void sendMessage()>();
+
+        return;
+    }
+
+    private void sendParameterDescription(java.util.ArrayList, int[]) throws java.lang.Exception
+    {
+        org.h2.server.pg.PgServerThread r1;
+        java.util.ArrayList r0;
+        org.h2.server.pg.PgServer $r3;
+        int[] r2;
+        int i0, $i1, i2, i3;
+
+        r1 := @this: org.h2.server.pg.PgServerThread;
+
+        r0 := @parameter0: java.util.ArrayList;
+
+        r2 := @parameter1: int[];
+
+        i0 = virtualinvoke r0.<java.util.ArrayList: int size()>();
+
+        specialinvoke r1.<org.h2.server.pg.PgServerThread: void startMessage(int)>(116);
+
+        specialinvoke r1.<org.h2.server.pg.PgServerThread: void writeShort(int)>(i0);
+
+        i2 = 0;
+
+     label1:
+        if i2 >= i0 goto label4;
+
+        if r2 == null goto label2;
+
+        $i1 = r2[i2];
+
+        if $i1 == false goto label2;
+
+        i3 = r2[i2];
+
+        goto label3;
+
+     label2:
+        i3 = 1043;
+
+     label3:
+        $r3 = r1.<org.h2.server.pg.PgServerThread: org.h2.server.pg.PgServer server>;
+
+        virtualinvoke $r3.<org.h2.server.pg.PgServer: void checkType(int)>(i3);
+
+        specialinvoke r1.<org.h2.server.pg.PgServerThread: void writeInt(int)>(i3);
+
+        i2 = i2 + 1;
+
+        goto label1;
+
+     label4:
+        specialinvoke r1.<org.h2.server.pg.PgServerThread: void sendMessage()>();
+
+        return;
+    }
+
+    private void sendNoData() throws java.io.IOException
+    {
+        org.h2.server.pg.PgServerThread r0;
+
+        r0 := @this: org.h2.server.pg.PgServerThread;
+
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void startMessage(int)>(110);
+
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void sendMessage()>();
+
+        return;
+    }
+
+    private void sendRowDescription(org.h2.result.ResultInterface, int[]) throws java.io.IOException
+    {
+        org.h2.schema.Schema r14;
+        byte $b16;
+        int[] r1, r2, r3, r4, r11;
+        org.h2.engine.Database r8;
+        boolean $z0;
+        org.h2.value.TypeInfo $r20;
+        org.h2.engine.SessionLocal $r7, $r16;
+        org.h2.result.ResultInterface r0;
+        java.lang.String[] r5;
+        org.h2.table.Column r19;
+        int i0, $i1, $i2, $i3, $i4, $i5, $i6, $i7, $i8, $i9, $i10, i11, $i12, $i13, $i14, i15, $i18;
+        java.lang.String $r9, $r10, r12, $r13, $r17;
+        org.h2.table.Table r18;
+        org.h2.server.pg.PgServerThread r6;
+        org.h2.server.pg.PgServer $r15;
+
+        r6 := @this: org.h2.server.pg.PgServerThread;
+
+        r0 := @parameter0: org.h2.result.ResultInterface;
+
+        r11 := @parameter1: int[];
+
+        if r0 != null goto label01;
+
+        specialinvoke r6.<org.h2.server.pg.PgServerThread: void sendNoData()>();
+
+        goto label10;
+
+     label01:
+        i0 = interfaceinvoke r0.<org.h2.result.ResultInterface: int getVisibleColumnCount()>();
+
+        r1 = newarray (int)[i0];
+
+        r2 = newarray (int)[i0];
+
+        r3 = newarray (int)[i0];
+
+        r4 = newarray (int)[i0];
+
+        r5 = newarray (java.lang.String)[i0];
+
+        $r7 = r6.<org.h2.server.pg.PgServerThread: org.h2.engine.SessionLocal session>;
+
+        r8 = virtualinvoke $r7.<org.h2.engine.SessionLocal: org.h2.engine.Database getDatabase()>();
+
+        i11 = 0;
+
+     label02:
+        if i11 >= i0 goto label05;
+
+        r12 = interfaceinvoke r0.<org.h2.result.ResultInterface: java.lang.String getColumnName(int)>(i11);
+
+        $r13 = interfaceinvoke r0.<org.h2.result.ResultInterface: java.lang.String getSchemaName(int)>(i11);
+
+        r14 = virtualinvoke r8.<org.h2.engine.Database: org.h2.schema.Schema findSchema(java.lang.String)>($r13);
+
+        if r14 == null goto label03;
+
+        $r16 = r6.<org.h2.server.pg.PgServerThread: org.h2.engine.SessionLocal session>;
+
+        $r17 = interfaceinvoke r0.<org.h2.result.ResultInterface: java.lang.String getTableName(int)>(i11);
+
+        r18 = virtualinvoke r14.<org.h2.schema.Schema: org.h2.table.Table findTableOrView(org.h2.engine.SessionLocal,java.lang.String)>($r16, $r17);
+
+        if r18 == null goto label03;
+
+        $i8 = virtualinvoke r18.<org.h2.table.Table: int getId()>();
+
+        r1[i11] = $i8;
+
+        r19 = virtualinvoke r18.<org.h2.table.Table: org.h2.table.Column findColumn(java.lang.String)>(r12);
+
+        if r19 == null goto label03;
+
+        $i9 = virtualinvoke r19.<org.h2.table.Column: int getColumnId()>();
+
+        $i10 = $i9 + 1;
+
+        r2[i11] = $i10;
+
+     label03:
+        r5[i11] = r12;
+
+        $r20 = interfaceinvoke r0.<org.h2.result.ResultInterface: org.h2.value.TypeInfo getColumnType(int)>(i11);
+
+        $i12 = staticinvoke <org.h2.server.pg.PgServer: int convertType(org.h2.value.TypeInfo)>($r20);
+
+        $i13 = virtualinvoke $r20.<org.h2.value.TypeInfo: int getDisplaySize()>();
+
+        r4[i11] = $i13;
+
+        $i14 = virtualinvoke $r20.<org.h2.value.TypeInfo: int getValueType()>();
+
+        if $i14 == false goto label04;
+
+        $r15 = r6.<org.h2.server.pg.PgServerThread: org.h2.server.pg.PgServer server>;
+
+        virtualinvoke $r15.<org.h2.server.pg.PgServer: void checkType(int)>($i12);
+
+     label04:
+        r3[i11] = $i12;
+
+        i11 = i11 + 1;
+
+        goto label02;
+
+     label05:
+        specialinvoke r6.<org.h2.server.pg.PgServerThread: void startMessage(int)>(84);
+
+        specialinvoke r6.<org.h2.server.pg.PgServerThread: void writeShort(int)>(i0);
+
+        i15 = 0;
+
+     label06:
+        if i15 >= i0 goto label09;
+
+        $r9 = r5[i15];
+
+        $r10 = staticinvoke <org.h2.util.StringUtils: java.lang.String toLowerEnglish(java.lang.String)>($r9);
+
+        specialinvoke r6.<org.h2.server.pg.PgServerThread: void writeString(java.lang.String)>($r10);
+
+        $i1 = r1[i15];
+
+        specialinvoke r6.<org.h2.server.pg.PgServerThread: void writeInt(int)>($i1);
+
+        $i2 = r2[i15];
+
+        specialinvoke r6.<org.h2.server.pg.PgServerThread: void writeShort(int)>($i2);
+
+        $i3 = r3[i15];
+
+        specialinvoke r6.<org.h2.server.pg.PgServerThread: void writeInt(int)>($i3);
+
+        $i5 = r3[i15];
+
+        $i4 = r4[i15];
+
+        $i6 = staticinvoke <org.h2.server.pg.PgServerThread: int getTypeSize(int,int)>($i5, $i4);
+
+        specialinvoke r6.<org.h2.server.pg.PgServerThread: void writeShort(int)>($i6);
+
+        $i18 = (int) -1;
+
+        specialinvoke r6.<org.h2.server.pg.PgServerThread: void writeInt(int)>($i18);
+
+        $i7 = r3[i15];
+
+        $z0 = staticinvoke <org.h2.server.pg.PgServerThread: boolean formatAsText(int,int[],int)>($i7, r11, i15);
+
+        if $z0 == false goto label07;
+
+        $b16 = 0;
+
+        goto label08;
+
+     label07:
+        $b16 = 1;
+
+     label08:
+        specialinvoke r6.<org.h2.server.pg.PgServerThread: void writeShort(int)>($b16);
+
+        i15 = i15 + 1;
+
+        goto label06;
+
+     label09:
+        specialinvoke r6.<org.h2.server.pg.PgServerThread: void sendMessage()>();
+
+     label10:
+        return;
+    }
+
+    private static boolean formatAsText(int, int[], int)
+    {
+        int[] r0;
+        int $i0, $i1, i2, $i3, $i4, $i5, i6;
+        boolean z0, $z1, $z2;
+
+        i6 := @parameter0: int;
+
+        r0 := @parameter1: int[];
+
+        i2 := @parameter2: int;
+
+        z0 = 1;
+
+        if r0 == null goto label6;
+
+        $i0 = lengthof r0;
+
+        if $i0 <= 0 goto label6;
+
+        $i1 = lengthof r0;
+
+        if $i1 != 1 goto label3;
+
+        $i5 = r0[0];
+
+        if $i5 != 0 goto label1;
+
+        $z1 = 1;
+
+        goto label2;
+
+     label1:
+        $z1 = 0;
+
+     label2:
+        z0 = $z1;
+
+        goto label6;
+
+     label3:
+        $i3 = lengthof r0;
+
+        if i2 >= $i3 goto label6;
+
+        $i4 = r0[i2];
+
+        if $i4 != 0 goto label4;
+
+        $z2 = 1;
+
+        goto label5;
+
+     label4:
+        $z2 = 0;
+
+     label5:
+        z0 = $z2;
+
+     label6:
+        return z0;
+    }
+
+    private static int getTypeSize(int, int)
+    {
+        int i0, i1, $i2, $i3, $i4;
+
+        i0 := @parameter0: int;
+
+        i1 := @parameter1: int;
+
+        lookupswitch(i0)
+        {
+            case 16: goto label1;
+            case 1043: goto label2;
+            default: goto label3;
+        };
+
+     label1:
+        return 1;
+
+     label2:
+        $i2 = i1 + 10;
+
+        $i3 = staticinvoke <java.lang.Math: int max(int,int)>(255, $i2);
+
+        return $i3;
+
+     label3:
+        $i4 = i1 + 4;
+
+        return $i4;
+    }
+
+    private void sendErrorResponse(java.lang.String) throws java.io.IOException
+    {
+        org.h2.server.pg.PgServer $r2;
+        org.h2.server.pg.PgServerThread r0;
+        java.lang.StringBuilder $r1, $r4, $r5;
+        java.lang.String r3, $r6;
+
+        r0 := @this: org.h2.server.pg.PgServerThread;
+
+        r3 := @parameter0: java.lang.String;
+
+        $r2 = r0.<org.h2.server.pg.PgServerThread: org.h2.server.pg.PgServer server>;
+
+        $r1 = new java.lang.StringBuilder;
+
+        specialinvoke $r1.<java.lang.StringBuilder: void <init>()>();
+
+        $r4 = virtualinvoke $r1.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("Exception: ");
+
+        $r5 = virtualinvoke $r4.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r3);
+
+        $r6 = virtualinvoke $r5.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        virtualinvoke $r2.<org.h2.server.pg.PgServer: void trace(java.lang.String)>($r6);
+
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void startMessage(int)>(69);
+
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void write(int)>(83);
+
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void writeString(java.lang.String)>("ERROR");
+
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void write(int)>(67);
+
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void writeString(java.lang.String)>("08P01");
+
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void write(int)>(77);
+
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void writeString(java.lang.String)>(r3);
+
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void sendMessage()>();
+
+        return;
+    }
+
+    private void sendParseComplete() throws java.io.IOException
+    {
+        org.h2.server.pg.PgServerThread r0;
+
+        r0 := @this: org.h2.server.pg.PgServerThread;
+
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void startMessage(int)>(49);
+
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void sendMessage()>();
+
+        return;
+    }
+
+    private void sendBindComplete() throws java.io.IOException
+    {
+        org.h2.server.pg.PgServerThread r0;
+
+        r0 := @this: org.h2.server.pg.PgServerThread;
+
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void startMessage(int)>(50);
+
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void sendMessage()>();
+
+        return;
+    }
+
+    private void sendCloseComplete() throws java.io.IOException
+    {
+        org.h2.server.pg.PgServerThread r0;
+
+        r0 := @this: org.h2.server.pg.PgServerThread;
+
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void startMessage(int)>(51);
+
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void sendMessage()>();
+
+        return;
+    }
+
+    private void initDb()
+    {
+        java.lang.Throwable $r8, $r9, $r10, $r12, $r13, $r14, $r16, $r17, $r18, r21, r25, r27;
+        java.lang.Integer $r7;
+        java.util.HashSet $r23;
+        org.h2.util.TimeZoneProvider $r1;
+        int $i0;
+        org.h2.command.Command r20, r24;
+        org.h2.value.Value $r6;
+        boolean $z0, $z1;
+        org.h2.server.pg.PgServerThread r0;
+        org.h2.value.Value[] $r5;
+        org.h2.engine.SessionLocal $r2, $r3, $r4;
+        org.h2.result.ResultInterface r26;
+        org.h2.server.pg.PgServer $r22;
+
+        r0 := @this: org.h2.server.pg.PgServerThread;
+
+        $r2 = r0.<org.h2.server.pg.PgServerThread: org.h2.engine.SessionLocal session>;
+
+        $r1 = r0.<org.h2.server.pg.PgServerThread: org.h2.util.TimeZoneProvider timeZone>;
+
+        virtualinvoke $r2.<org.h2.engine.SessionLocal: void setTimeZone(org.h2.util.TimeZoneProvider)>($r1);
+
+        $r3 = r0.<org.h2.server.pg.PgServerThread: org.h2.engine.SessionLocal session>;
+
+        r20 = virtualinvoke $r3.<org.h2.engine.SessionLocal: org.h2.command.Command prepareLocal(java.lang.String)>("set search_path = public, pg_catalog");
+
+        r21 = null;
+
+     label01:
+        interfaceinvoke r20.<org.h2.command.CommandInterface: org.h2.result.ResultWithGeneratedKeys executeUpdate(java.lang.Object)>(null);
+
+     label02:
+        if r20 == null goto label12;
+
+        goto label03;
+
+     label03:
+        interfaceinvoke r20.<org.h2.command.CommandInterface: void close()>();
+
+        goto label12;
+
+     label04:
+        $r18 := @caughtexception;
+
+        r21 = $r18;
+
+        throw $r18;
+
+     label05:
+        $r17 := @caughtexception;
+
+     label06:
+        if r20 == null goto label11;
+
+        if r21 == null goto label10;
+
+     label07:
+        interfaceinvoke r20.<org.h2.command.CommandInterface: void close()>();
+
+     label08:
+        goto label11;
+
+     label09:
+        $r16 := @caughtexception;
+
+        virtualinvoke r21.<java.lang.Throwable: void addSuppressed(java.lang.Throwable)>($r16);
+
+        goto label11;
+
+     label10:
+        interfaceinvoke r20.<org.h2.command.CommandInterface: void close()>();
+
+     label11:
+        throw $r17;
+
+     label12:
+        $r22 = r0.<org.h2.server.pg.PgServerThread: org.h2.server.pg.PgServer server>;
+
+        $r23 = virtualinvoke $r22.<org.h2.server.pg.PgServer: java.util.HashSet getTypeSet()>();
+
+        $z1 = virtualinvoke $r23.<java.util.HashSet: boolean isEmpty()>();
+
+        if $z1 == false goto label35;
+
+        $r4 = r0.<org.h2.server.pg.PgServerThread: org.h2.engine.SessionLocal session>;
+
+        r24 = virtualinvoke $r4.<org.h2.engine.SessionLocal: org.h2.command.Command prepareLocal(java.lang.String)>("select oid from pg_catalog.pg_type");
+
+        r25 = null;
+
+     label13:
+        r26 = interfaceinvoke r24.<org.h2.command.CommandInterface: org.h2.result.ResultInterface executeQuery(long,boolean)>(0L, 0);
+
+        r27 = null;
+
+     label14:
+        $z0 = interfaceinvoke r26.<org.h2.result.ResultInterface: boolean next()>();
+
+        if $z0 == false goto label15;
+
+        $r5 = interfaceinvoke r26.<org.h2.result.ResultInterface: org.h2.value.Value[] currentRow()>();
+
+        $r6 = $r5[0];
+
+        $i0 = virtualinvoke $r6.<org.h2.value.Value: int getInt()>();
+
+        $r7 = staticinvoke <java.lang.Integer: java.lang.Integer valueOf(int)>($i0);
+
+        virtualinvoke $r23.<java.util.HashSet: boolean add(java.lang.Object)>($r7);
+
+        goto label14;
+
+     label15:
+        if r26 == null goto label25;
+
+        goto label16;
+
+     label16:
+        interfaceinvoke r26.<org.h2.result.ResultInterface: void close()>();
+
+        goto label25;
+
+     label17:
+        $r14 := @caughtexception;
+
+        r27 = $r14;
+
+        throw $r14;
+
+     label18:
+        $r13 := @caughtexception;
+
+     label19:
+        if r26 == null goto label24;
+
+        if r27 == null goto label23;
+
+     label20:
+        interfaceinvoke r26.<org.h2.result.ResultInterface: void close()>();
+
+     label21:
+        goto label24;
+
+     label22:
+        $r12 := @caughtexception;
+
+        virtualinvoke r27.<java.lang.Throwable: void addSuppressed(java.lang.Throwable)>($r12);
+
+        goto label24;
+
+     label23:
+        interfaceinvoke r26.<org.h2.result.ResultInterface: void close()>();
+
+     label24:
+        throw $r13;
+
+     label25:
+        if r24 == null goto label35;
+
+        goto label26;
+
+     label26:
+        interfaceinvoke r24.<org.h2.command.CommandInterface: void close()>();
+
+        goto label35;
+
+     label27:
+        $r10 := @caughtexception;
+
+        r25 = $r10;
+
+        throw $r10;
+
+     label28:
+        $r9 := @caughtexception;
+
+     label29:
+        if r24 == null goto label34;
+
+        if r25 == null goto label33;
+
+     label30:
+        interfaceinvoke r24.<org.h2.command.CommandInterface: void close()>();
+
+     label31:
+        goto label34;
+
+     label32:
+        $r8 := @caughtexception;
+
+        virtualinvoke r25.<java.lang.Throwable: void addSuppressed(java.lang.Throwable)>($r8);
+
+        goto label34;
+
+     label33:
+        interfaceinvoke r24.<org.h2.command.CommandInterface: void close()>();
+
+     label34:
+        throw $r9;
+
+     label35:
+        return;
+
+        catch java.lang.Throwable from label01 to label02 with label04;
+        catch java.lang.Throwable from label07 to label08 with label09;
+        catch java.lang.Throwable from label04 to label06 with label05;
+        catch java.lang.Throwable from label14 to label15 with label17;
+        catch java.lang.Throwable from label20 to label21 with label22;
+        catch java.lang.Throwable from label17 to label19 with label18;
+        catch java.lang.Throwable from label13 to label25 with label27;
+        catch java.lang.Throwable from label30 to label31 with label32;
+        catch java.lang.Throwable from label27 to label29 with label28;
+    }
+
+    void close()
+    {
+        java.net.Socket $r4, $r7;
+        java.util.Iterator r13;
+        java.util.Collection $r2;
+        org.h2.server.pg.PgServerThread r0;
+        java.util.HashMap $r1;
+        org.h2.server.pg.PgServerThread$Prepared r9;
+        org.h2.engine.SessionLocal $r3;
+        java.lang.Exception $r10, $r12;
+        org.h2.server.pg.PgServer $r5, $r6, $r11;
+        java.lang.Object $r8;
+        boolean $z0;
+
+        r0 := @this: org.h2.server.pg.PgServerThread;
+
+        $r1 = r0.<org.h2.server.pg.PgServerThread: java.util.HashMap prepared>;
+
+        $r2 = virtualinvoke $r1.<java.util.HashMap: java.util.Collection values()>();
+
+        r13 = interfaceinvoke $r2.<java.util.Collection: java.util.Iterator iterator()>();
+
+     label01:
+        $z0 = interfaceinvoke r13.<java.util.Iterator: boolean hasNext()>();
+
+        if $z0 == false goto label02;
+
+        $r8 = interfaceinvoke r13.<java.util.Iterator: java.lang.Object next()>();
+
+        r9 = (org.h2.server.pg.PgServerThread$Prepared) $r8;
+
+        virtualinvoke r9.<org.h2.server.pg.PgServerThread$Prepared: void close()>();
+
+        goto label01;
+
+     label02:
+        r0.<org.h2.server.pg.PgServerThread: boolean stop> = 1;
+
+     label03:
+        $r3 = r0.<org.h2.server.pg.PgServerThread: org.h2.engine.SessionLocal session>;
+
+        virtualinvoke $r3.<org.h2.engine.SessionLocal: void close()>();
+
+     label04:
+        goto label06;
+
+     label05:
+        $r12 := @caughtexception;
+
+     label06:
+        $r4 = r0.<org.h2.server.pg.PgServerThread: java.net.Socket socket>;
+
+        if $r4 == null goto label07;
+
+        $r7 = r0.<org.h2.server.pg.PgServerThread: java.net.Socket socket>;
+
+        virtualinvoke $r7.<java.net.Socket: void close()>();
+
+     label07:
+        $r5 = r0.<org.h2.server.pg.PgServerThread: org.h2.server.pg.PgServer server>;
+
+        virtualinvoke $r5.<org.h2.server.pg.PgServer: void trace(java.lang.String)>("Close");
+
+     label08:
+        goto label10;
+
+     label09:
+        $r10 := @caughtexception;
+
+        $r11 = r0.<org.h2.server.pg.PgServerThread: org.h2.server.pg.PgServer server>;
+
+        virtualinvoke $r11.<org.h2.server.pg.PgServer: void traceError(java.lang.Exception)>($r10);
+
+     label10:
+        r0.<org.h2.server.pg.PgServerThread: org.h2.engine.SessionLocal session> = null;
+
+        r0.<org.h2.server.pg.PgServerThread: java.net.Socket socket> = null;
+
+        $r6 = r0.<org.h2.server.pg.PgServerThread: org.h2.server.pg.PgServer server>;
+
+        virtualinvoke $r6.<org.h2.server.pg.PgServer: void remove(org.h2.server.pg.PgServerThread)>(r0);
+
+        return;
+
+        catch java.lang.Exception from label03 to label04 with label05;
+        catch java.lang.Exception from label02 to label08 with label09;
+    }
+
+    private void sendAuthenticationCleartextPassword() throws java.io.IOException
+    {
+        org.h2.server.pg.PgServerThread r0;
+
+        r0 := @this: org.h2.server.pg.PgServerThread;
+
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void startMessage(int)>(82);
+
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void writeInt(int)>(3);
+
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void sendMessage()>();
+
+        return;
+    }
+
+    private void sendAuthenticationOk() throws java.io.IOException
+    {
+        org.h2.util.TimeZoneProvider $r4;
+        org.h2.server.pg.PgServerThread r0;
+        java.lang.String $r1, $r2, $r3, $r5, $r6;
+
+        r0 := @this: org.h2.server.pg.PgServerThread;
+
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void startMessage(int)>(82);
+
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void writeInt(int)>(0);
+
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void sendMessage()>();
+
+        $r1 = r0.<org.h2.server.pg.PgServerThread: java.lang.String clientEncoding>;
+
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void sendParameterStatus(java.lang.String,java.lang.String)>("client_encoding", $r1);
+
+        $r2 = r0.<org.h2.server.pg.PgServerThread: java.lang.String dateStyle>;
+
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void sendParameterStatus(java.lang.String,java.lang.String)>("DateStyle", $r2);
+
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void sendParameterStatus(java.lang.String,java.lang.String)>("is_superuser", "off");
+
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void sendParameterStatus(java.lang.String,java.lang.String)>("server_encoding", "SQL_ASCII");
+
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void sendParameterStatus(java.lang.String,java.lang.String)>("server_version", "8.2.23");
+
+        $r3 = r0.<org.h2.server.pg.PgServerThread: java.lang.String userName>;
+
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void sendParameterStatus(java.lang.String,java.lang.String)>("session_authorization", $r3);
+
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void sendParameterStatus(java.lang.String,java.lang.String)>("standard_conforming_strings", "off");
+
+        $r4 = r0.<org.h2.server.pg.PgServerThread: org.h2.util.TimeZoneProvider timeZone>;
+
+        $r5 = virtualinvoke $r4.<org.h2.util.TimeZoneProvider: java.lang.String getId()>();
+
+        $r6 = staticinvoke <org.h2.server.pg.PgServerThread: java.lang.String pgTimeZone(java.lang.String)>($r5);
+
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void sendParameterStatus(java.lang.String,java.lang.String)>("TimeZone", $r6);
+
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void sendParameterStatus(java.lang.String,java.lang.String)>("integer_datetimes", "off");
+
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void sendBackendKeyData()>();
+
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void sendReadyForQuery()>();
+
+        return;
+    }
+
+    private void sendReadyForQuery() throws java.io.IOException
+    {
+        byte $b0, $b1;
+        int $i2;
+        org.h2.server.pg.PgServerThread r0;
+        org.h2.engine.SessionLocal $r1;
+        boolean $z0;
+
+        r0 := @this: org.h2.server.pg.PgServerThread;
+
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void startMessage(int)>(90);
+
+        $r1 = r0.<org.h2.server.pg.PgServerThread: org.h2.engine.SessionLocal session>;
+
+        $z0 = virtualinvoke $r1.<org.h2.engine.SessionLocal: boolean getAutoCommit()>();
+
+        if $z0 == false goto label1;
+
+        $b1 = 73;
+
+        goto label2;
+
+     label1:
+        $b1 = 84;
+
+     label2:
+        $b0 = (byte) $b1;
+
+        $i2 = (int) $b0;
+
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void write(int)>($i2);
+
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void sendMessage()>();
+
+        return;
+    }
+
+    private void sendBackendKeyData() throws java.io.IOException
+    {
+        int $i0, $i1;
+        org.h2.server.pg.PgServerThread r0;
+
+        r0 := @this: org.h2.server.pg.PgServerThread;
+
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void startMessage(int)>(75);
+
+        $i0 = r0.<org.h2.server.pg.PgServerThread: int processId>;
+
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void writeInt(int)>($i0);
+
+        $i1 = r0.<org.h2.server.pg.PgServerThread: int secret>;
+
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void writeInt(int)>($i1);
+
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void sendMessage()>();
+
+        return;
+    }
+
+    private void writeString(java.lang.String) throws java.io.IOException
+    {
+        org.h2.server.pg.PgServerThread r0;
+        java.lang.String r1;
+
+        r0 := @this: org.h2.server.pg.PgServerThread;
+
+        r1 := @parameter0: java.lang.String;
+
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void writeStringPart(java.lang.String)>(r1);
+
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void write(int)>(0);
+
+        return;
+    }
+
+    private void writeStringPart(java.lang.String) throws java.io.IOException
+    {
+        byte[] $r3;
+        java.nio.charset.Charset $r2;
+        org.h2.server.pg.PgServerThread r0;
+        java.lang.String r1;
+
+        r0 := @this: org.h2.server.pg.PgServerThread;
+
+        r1 := @parameter0: java.lang.String;
+
+        $r2 = specialinvoke r0.<org.h2.server.pg.PgServerThread: java.nio.charset.Charset getEncoding()>();
+
+        $r3 = virtualinvoke r1.<java.lang.String: byte[] getBytes(java.nio.charset.Charset)>($r2);
+
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void write(byte[])>($r3);
+
+        return;
+    }
+
+    private void writeInt(int) throws java.io.IOException
+    {
+        int i0;
+        org.h2.server.pg.PgServerThread r0;
+        java.io.DataOutputStream $r1;
+
+        r0 := @this: org.h2.server.pg.PgServerThread;
+
+        i0 := @parameter0: int;
+
+        $r1 = r0.<org.h2.server.pg.PgServerThread: java.io.DataOutputStream dataOut>;
+
+        virtualinvoke $r1.<java.io.DataOutputStream: void writeInt(int)>(i0);
+
+        return;
+    }
+
+    private void writeShort(int) throws java.io.IOException
+    {
+        int i0;
+        org.h2.server.pg.PgServerThread r0;
+        java.io.DataOutputStream $r1;
+
+        r0 := @this: org.h2.server.pg.PgServerThread;
+
+        i0 := @parameter0: int;
+
+        $r1 = r0.<org.h2.server.pg.PgServerThread: java.io.DataOutputStream dataOut>;
+
+        virtualinvoke $r1.<java.io.DataOutputStream: void writeShort(int)>(i0);
+
+        return;
+    }
+
+    private void write(byte[]) throws java.io.IOException
+    {
+        org.h2.server.pg.PgServerThread r0;
+        byte[] r1;
+        java.io.DataOutputStream $r2;
+
+        r0 := @this: org.h2.server.pg.PgServerThread;
+
+        r1 := @parameter0: byte[];
+
+        $r2 = r0.<org.h2.server.pg.PgServerThread: java.io.DataOutputStream dataOut>;
+
+        virtualinvoke $r2.<java.io.DataOutputStream: void write(byte[])>(r1);
+
+        return;
+    }
+
+    private void write(java.io.ByteArrayOutputStream) throws java.io.IOException
+    {
+        org.h2.server.pg.PgServerThread r1;
+        java.io.ByteArrayOutputStream r0;
+        java.io.DataOutputStream $r2;
+
+        r1 := @this: org.h2.server.pg.PgServerThread;
+
+        r0 := @parameter0: java.io.ByteArrayOutputStream;
+
+        $r2 = r1.<org.h2.server.pg.PgServerThread: java.io.DataOutputStream dataOut>;
+
+        virtualinvoke r0.<java.io.ByteArrayOutputStream: void writeTo(java.io.OutputStream)>($r2);
+
+        return;
+    }
+
+    private void write(int) throws java.io.IOException
+    {
+        int i0;
+        org.h2.server.pg.PgServerThread r0;
+        java.io.DataOutputStream $r1;
+
+        r0 := @this: org.h2.server.pg.PgServerThread;
+
+        i0 := @parameter0: int;
+
+        $r1 = r0.<org.h2.server.pg.PgServerThread: java.io.DataOutputStream dataOut>;
+
+        virtualinvoke $r1.<java.io.DataOutputStream: void write(int)>(i0);
+
+        return;
+    }
+
+    private void startMessage(int)
+    {
+        java.io.ByteArrayOutputStream $r1, $r2, $r4, $r5;
+        org.h2.server.pg.PgServerThread r0;
+        java.io.DataOutputStream $r3;
+        int i0, $i1;
+
+        r0 := @this: org.h2.server.pg.PgServerThread;
+
+        i0 := @parameter0: int;
+
+        r0.<org.h2.server.pg.PgServerThread: int messageType> = i0;
+
+        $r1 = r0.<org.h2.server.pg.PgServerThread: java.io.ByteArrayOutputStream outBuffer>;
+
+        $i1 = virtualinvoke $r1.<java.io.ByteArrayOutputStream: int size()>();
+
+        if $i1 > 65536 goto label1;
+
+        $r5 = r0.<org.h2.server.pg.PgServerThread: java.io.ByteArrayOutputStream outBuffer>;
+
+        virtualinvoke $r5.<java.io.ByteArrayOutputStream: void reset()>();
+
+        goto label2;
+
+     label1:
+        $r2 = new java.io.ByteArrayOutputStream;
+
+        specialinvoke $r2.<java.io.ByteArrayOutputStream: void <init>()>();
+
+        r0.<org.h2.server.pg.PgServerThread: java.io.ByteArrayOutputStream outBuffer> = $r2;
+
+     label2:
+        $r3 = new java.io.DataOutputStream;
+
+        $r4 = r0.<org.h2.server.pg.PgServerThread: java.io.ByteArrayOutputStream outBuffer>;
+
+        specialinvoke $r3.<java.io.DataOutputStream: void <init>(java.io.OutputStream)>($r4);
+
+        r0.<org.h2.server.pg.PgServerThread: java.io.DataOutputStream dataOut> = $r3;
+
+        return;
+    }
+
+    private void sendMessage() throws java.io.IOException
+    {
+        java.io.OutputStream $r3;
+        java.io.ByteArrayOutputStream $r4, $r5;
+        org.h2.server.pg.PgServerThread r0;
+        java.io.DataOutputStream $r1, $r2, $r6;
+        int $i0, $i1, $i2;
+
+        r0 := @this: org.h2.server.pg.PgServerThread;
+
+        $r1 = r0.<org.h2.server.pg.PgServerThread: java.io.DataOutputStream dataOut>;
+
+        virtualinvoke $r1.<java.io.DataOutputStream: void flush()>();
+
+        $r2 = new java.io.DataOutputStream;
+
+        $r3 = r0.<org.h2.server.pg.PgServerThread: java.io.OutputStream out>;
+
+        specialinvoke $r2.<java.io.DataOutputStream: void <init>(java.io.OutputStream)>($r3);
+
+        r0.<org.h2.server.pg.PgServerThread: java.io.DataOutputStream dataOut> = $r2;
+
+        $i0 = r0.<org.h2.server.pg.PgServerThread: int messageType>;
+
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void write(int)>($i0);
+
+        $r4 = r0.<org.h2.server.pg.PgServerThread: java.io.ByteArrayOutputStream outBuffer>;
+
+        $i1 = virtualinvoke $r4.<java.io.ByteArrayOutputStream: int size()>();
+
+        $i2 = $i1 + 4;
+
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void writeInt(int)>($i2);
+
+        $r5 = r0.<org.h2.server.pg.PgServerThread: java.io.ByteArrayOutputStream outBuffer>;
+
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void write(java.io.ByteArrayOutputStream)>($r5);
+
+        $r6 = r0.<org.h2.server.pg.PgServerThread: java.io.DataOutputStream dataOut>;
+
+        virtualinvoke $r6.<java.io.DataOutputStream: void flush()>();
+
+        return;
+    }
+
+    private void sendParameterStatus(java.lang.String, java.lang.String) throws java.io.IOException
+    {
+        org.h2.server.pg.PgServerThread r0;
+        java.lang.String r1, r2;
+
+        r0 := @this: org.h2.server.pg.PgServerThread;
+
+        r1 := @parameter0: java.lang.String;
+
+        r2 := @parameter1: java.lang.String;
+
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void startMessage(int)>(83);
+
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void writeString(java.lang.String)>(r1);
+
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void writeString(java.lang.String)>(r2);
+
+        specialinvoke r0.<org.h2.server.pg.PgServerThread: void sendMessage()>();
+
+        return;
+    }
+
+    void setThread(java.lang.Thread)
+    {
+        org.h2.server.pg.PgServerThread r0;
+        java.lang.Thread r1;
+
+        r0 := @this: org.h2.server.pg.PgServerThread;
+
+        r1 := @parameter0: java.lang.Thread;
+
+        r0.<org.h2.server.pg.PgServerThread: java.lang.Thread thread> = r1;
+
+        return;
+    }
+
+    java.lang.Thread getThread()
+    {
+        org.h2.server.pg.PgServerThread r0;
+        java.lang.Thread $r1;
+
+        r0 := @this: org.h2.server.pg.PgServerThread;
+
+        $r1 = r0.<org.h2.server.pg.PgServerThread: java.lang.Thread thread>;
+
+        return $r1;
+    }
+
+    void setProcessId(int)
+    {
+        int i0;
+        org.h2.server.pg.PgServerThread r0;
+
+        r0 := @this: org.h2.server.pg.PgServerThread;
+
+        i0 := @parameter0: int;
+
+        r0.<org.h2.server.pg.PgServerThread: int processId> = i0;
+
+        return;
+    }
+
+    int getProcessId()
+    {
+        int $i0;
+        org.h2.server.pg.PgServerThread r0;
+
+        r0 := @this: org.h2.server.pg.PgServerThread;
+
+        $i0 = r0.<org.h2.server.pg.PgServerThread: int processId>;
+
+        return $i0;
+    }
+
+    private synchronized void setActiveRequest(org.h2.command.CommandInterface)
+    {
+        org.h2.server.pg.PgServerThread r0;
+        org.h2.command.CommandInterface r1;
+
+        r0 := @this: org.h2.server.pg.PgServerThread;
+
+        r1 := @parameter0: org.h2.command.CommandInterface;
+
+        r0.<org.h2.server.pg.PgServerThread: org.h2.command.CommandInterface activeRequest> = r1;
+
+        return;
+    }
+
+    private synchronized void cancelRequest()
+    {
+        org.h2.server.pg.PgServerThread r0;
+        org.h2.command.CommandInterface $r1, $r2;
+
+        r0 := @this: org.h2.server.pg.PgServerThread;
+
+        $r1 = r0.<org.h2.server.pg.PgServerThread: org.h2.command.CommandInterface activeRequest>;
+
+        if $r1 == null goto label1;
+
+        $r2 = r0.<org.h2.server.pg.PgServerThread: org.h2.command.CommandInterface activeRequest>;
+
+        interfaceinvoke $r2.<org.h2.command.CommandInterface: void cancel()>();
+
+        r0.<org.h2.server.pg.PgServerThread: org.h2.command.CommandInterface activeRequest> = null;
+
+     label1:
+        return;
+    }
+
+    static void <clinit>()
+    {
+        int[] $r1, $r2;
+        int $i0;
+        java.math.BigInteger $r3;
+        java.util.regex.Pattern $r0;
+
+        <org.h2.server.pg.PgServerThread: short NUMERIC_NAN> = -16384;
+
+        <org.h2.server.pg.PgServerThread: short NUMERIC_NEGATIVE> = 16384;
+
+        <org.h2.server.pg.PgServerThread: short NUMERIC_POSITIVE> = 0;
+
+        <org.h2.server.pg.PgServerThread: int MAX_GROUP_SCALE> = 4;
+
+        <org.h2.server.pg.PgServerThread: boolean INTEGER_DATE_TYPES> = 0;
+
+        $r0 = staticinvoke <java.util.regex.Pattern: java.util.regex.Pattern compile(java.lang.String)>(".*[\",\\\\{}].*");
+
+        <org.h2.server.pg.PgServerThread: java.util.regex.Pattern SHOULD_QUOTE> = $r0;
+
+        $r1 = newarray (int)[5];
+
+        $r1[0] = 1;
+
+        $r1[1] = 10;
+
+        $r1[2] = 100;
+
+        $r1[3] = 1000;
+
+        $r1[4] = 10000;
+
+        <org.h2.server.pg.PgServerThread: int[] POWERS10> = $r1;
+
+        $r2 = <org.h2.server.pg.PgServerThread: int[] POWERS10>;
+
+        $i0 = $r2[4];
+
+        <org.h2.server.pg.PgServerThread: int MAX_GROUP_SIZE> = $i0;
+
+        $r3 = staticinvoke <java.math.BigInteger: java.math.BigInteger valueOf(long)>(10000L);
+
+        <org.h2.server.pg.PgServerThread: java.math.BigInteger NUMERIC_CHUNK_MULTIPLIER> = $r3;
+
+        return;
+    }
+}

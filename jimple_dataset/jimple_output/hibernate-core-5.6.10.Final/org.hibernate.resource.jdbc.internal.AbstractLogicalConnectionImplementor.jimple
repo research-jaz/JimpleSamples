@@ -1,0 +1,419 @@
+public abstract class org.hibernate.resource.jdbc.internal.AbstractLogicalConnectionImplementor extends java.lang.Object implements org.hibernate.resource.jdbc.spi.LogicalConnectionImplementor, org.hibernate.resource.jdbc.spi.PhysicalJdbcTransaction
+{
+    private static final org.jboss.logging.Logger log;
+    private org.hibernate.resource.transaction.spi.TransactionStatus status;
+    protected org.hibernate.resource.jdbc.ResourceRegistry resourceRegistry;
+
+    public void <init>()
+    {
+        org.hibernate.resource.jdbc.internal.AbstractLogicalConnectionImplementor r0;
+        org.hibernate.resource.transaction.spi.TransactionStatus $r1;
+
+        r0 := @this: org.hibernate.resource.jdbc.internal.AbstractLogicalConnectionImplementor;
+
+        specialinvoke r0.<java.lang.Object: void <init>()>();
+
+        $r1 = <org.hibernate.resource.transaction.spi.TransactionStatus: org.hibernate.resource.transaction.spi.TransactionStatus NOT_ACTIVE>;
+
+        r0.<org.hibernate.resource.jdbc.internal.AbstractLogicalConnectionImplementor: org.hibernate.resource.transaction.spi.TransactionStatus status> = $r1;
+
+        return;
+    }
+
+    public org.hibernate.resource.jdbc.spi.PhysicalJdbcTransaction getPhysicalJdbcTransaction()
+    {
+        org.hibernate.resource.jdbc.internal.AbstractLogicalConnectionImplementor r0;
+
+        r0 := @this: org.hibernate.resource.jdbc.internal.AbstractLogicalConnectionImplementor;
+
+        virtualinvoke r0.<org.hibernate.resource.jdbc.internal.AbstractLogicalConnectionImplementor: void errorIfClosed()>();
+
+        return r0;
+    }
+
+    protected void errorIfClosed()
+    {
+        java.lang.IllegalStateException $r1;
+        org.hibernate.resource.jdbc.internal.AbstractLogicalConnectionImplementor r0;
+        java.lang.StringBuilder $r2, $r4, $r5;
+        java.lang.String $r3, $r6;
+        boolean $z0;
+
+        r0 := @this: org.hibernate.resource.jdbc.internal.AbstractLogicalConnectionImplementor;
+
+        $z0 = virtualinvoke r0.<org.hibernate.resource.jdbc.internal.AbstractLogicalConnectionImplementor: boolean isOpen()>();
+
+        if $z0 != 0 goto label1;
+
+        $r1 = new java.lang.IllegalStateException;
+
+        $r2 = new java.lang.StringBuilder;
+
+        specialinvoke $r2.<java.lang.StringBuilder: void <init>()>();
+
+        $r3 = virtualinvoke r0.<java.lang.Object: java.lang.String toString()>();
+
+        $r4 = virtualinvoke $r2.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r3);
+
+        $r5 = virtualinvoke $r4.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(" is closed");
+
+        $r6 = virtualinvoke $r5.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        specialinvoke $r1.<java.lang.IllegalStateException: void <init>(java.lang.String)>($r6);
+
+        throw $r1;
+
+     label1:
+        return;
+    }
+
+    public org.hibernate.resource.jdbc.ResourceRegistry getResourceRegistry()
+    {
+        org.hibernate.resource.jdbc.internal.AbstractLogicalConnectionImplementor r0;
+        org.hibernate.resource.jdbc.ResourceRegistry $r1;
+
+        r0 := @this: org.hibernate.resource.jdbc.internal.AbstractLogicalConnectionImplementor;
+
+        $r1 = r0.<org.hibernate.resource.jdbc.internal.AbstractLogicalConnectionImplementor: org.hibernate.resource.jdbc.ResourceRegistry resourceRegistry>;
+
+        return $r1;
+    }
+
+    public void afterStatement()
+    {
+        org.hibernate.resource.jdbc.internal.AbstractLogicalConnectionImplementor r1;
+        org.jboss.logging.Logger $r0;
+
+        r1 := @this: org.hibernate.resource.jdbc.internal.AbstractLogicalConnectionImplementor;
+
+        $r0 = <org.hibernate.resource.jdbc.internal.AbstractLogicalConnectionImplementor: org.jboss.logging.Logger log>;
+
+        virtualinvoke $r0.<org.jboss.logging.Logger: void trace(java.lang.Object)>("LogicalConnection#afterStatement");
+
+        return;
+    }
+
+    public void beforeTransactionCompletion()
+    {
+        org.hibernate.resource.jdbc.internal.AbstractLogicalConnectionImplementor r1;
+        org.jboss.logging.Logger $r0;
+
+        r1 := @this: org.hibernate.resource.jdbc.internal.AbstractLogicalConnectionImplementor;
+
+        $r0 = <org.hibernate.resource.jdbc.internal.AbstractLogicalConnectionImplementor: org.jboss.logging.Logger log>;
+
+        virtualinvoke $r0.<org.jboss.logging.Logger: void trace(java.lang.Object)>("LogicalConnection#beforeTransactionCompletion");
+
+        return;
+    }
+
+    public void afterTransaction()
+    {
+        org.hibernate.resource.jdbc.internal.AbstractLogicalConnectionImplementor r1;
+        org.hibernate.resource.jdbc.ResourceRegistry $r2;
+        org.jboss.logging.Logger $r0;
+
+        r1 := @this: org.hibernate.resource.jdbc.internal.AbstractLogicalConnectionImplementor;
+
+        $r0 = <org.hibernate.resource.jdbc.internal.AbstractLogicalConnectionImplementor: org.jboss.logging.Logger log>;
+
+        virtualinvoke $r0.<org.jboss.logging.Logger: void trace(java.lang.Object)>("LogicalConnection#afterTransaction");
+
+        $r2 = r1.<org.hibernate.resource.jdbc.internal.AbstractLogicalConnectionImplementor: org.hibernate.resource.jdbc.ResourceRegistry resourceRegistry>;
+
+        interfaceinvoke $r2.<org.hibernate.resource.jdbc.ResourceRegistry: void releaseResources()>();
+
+        return;
+    }
+
+    protected abstract java.sql.Connection getConnectionForTransactionManagement();
+
+    public void begin()
+    {
+        java.lang.Throwable $r8;
+        org.hibernate.resource.jdbc.internal.AbstractLogicalConnectionImplementor r0;
+        java.sql.Connection $r3;
+        org.jboss.logging.Logger $r2, $r4;
+        org.hibernate.resource.transaction.spi.TransactionStatus $r1;
+        org.hibernate.TransactionException $r7;
+        java.sql.SQLException $r5;
+        boolean $z0;
+
+        r0 := @this: org.hibernate.resource.jdbc.internal.AbstractLogicalConnectionImplementor;
+
+     label1:
+        $z0 = virtualinvoke r0.<org.hibernate.resource.jdbc.internal.AbstractLogicalConnectionImplementor: boolean doConnectionsFromProviderHaveAutoCommitDisabled()>();
+
+        if $z0 != 0 goto label2;
+
+        $r2 = <org.hibernate.resource.jdbc.internal.AbstractLogicalConnectionImplementor: org.jboss.logging.Logger log>;
+
+        virtualinvoke $r2.<org.jboss.logging.Logger: void trace(java.lang.Object)>("Preparing to begin transaction via JDBC Connection.setAutoCommit(false)");
+
+        $r3 = virtualinvoke r0.<org.hibernate.resource.jdbc.internal.AbstractLogicalConnectionImplementor: java.sql.Connection getConnectionForTransactionManagement()>();
+
+        interfaceinvoke $r3.<java.sql.Connection: void setAutoCommit(boolean)>(0);
+
+        $r4 = <org.hibernate.resource.jdbc.internal.AbstractLogicalConnectionImplementor: org.jboss.logging.Logger log>;
+
+        virtualinvoke $r4.<org.jboss.logging.Logger: void trace(java.lang.Object)>("Transaction begun via JDBC Connection.setAutoCommit(false)");
+
+     label2:
+        $r1 = <org.hibernate.resource.transaction.spi.TransactionStatus: org.hibernate.resource.transaction.spi.TransactionStatus ACTIVE>;
+
+        r0.<org.hibernate.resource.jdbc.internal.AbstractLogicalConnectionImplementor: org.hibernate.resource.transaction.spi.TransactionStatus status> = $r1;
+
+     label3:
+        goto label5;
+
+     label4:
+        $r5 := @caughtexception;
+
+        $r7 = new org.hibernate.TransactionException;
+
+        specialinvoke $r7.<org.hibernate.TransactionException: void <init>(java.lang.String,java.lang.Throwable)>("JDBC begin transaction failed: ", $r5);
+
+        $r8 = (java.lang.Throwable) $r7;
+
+        throw $r8;
+
+     label5:
+        return;
+
+        catch java.sql.SQLException from label1 to label3 with label4;
+    }
+
+    public void commit()
+    {
+        java.lang.Throwable $r9;
+        org.hibernate.resource.jdbc.internal.AbstractLogicalConnectionImplementor r1;
+        java.sql.Connection $r2;
+        org.jboss.logging.Logger $r0, $r4;
+        org.hibernate.resource.transaction.spi.TransactionStatus $r3, $r6;
+        org.hibernate.TransactionException $r8;
+        java.sql.SQLException $r5;
+
+        r1 := @this: org.hibernate.resource.jdbc.internal.AbstractLogicalConnectionImplementor;
+
+     label1:
+        $r0 = <org.hibernate.resource.jdbc.internal.AbstractLogicalConnectionImplementor: org.jboss.logging.Logger log>;
+
+        virtualinvoke $r0.<org.jboss.logging.Logger: void trace(java.lang.Object)>("Preparing to commit transaction via JDBC Connection.commit()");
+
+        $r2 = virtualinvoke r1.<org.hibernate.resource.jdbc.internal.AbstractLogicalConnectionImplementor: java.sql.Connection getConnectionForTransactionManagement()>();
+
+        interfaceinvoke $r2.<java.sql.Connection: void commit()>();
+
+        $r3 = <org.hibernate.resource.transaction.spi.TransactionStatus: org.hibernate.resource.transaction.spi.TransactionStatus COMMITTED>;
+
+        r1.<org.hibernate.resource.jdbc.internal.AbstractLogicalConnectionImplementor: org.hibernate.resource.transaction.spi.TransactionStatus status> = $r3;
+
+        $r4 = <org.hibernate.resource.jdbc.internal.AbstractLogicalConnectionImplementor: org.jboss.logging.Logger log>;
+
+        virtualinvoke $r4.<org.jboss.logging.Logger: void trace(java.lang.Object)>("Transaction committed via JDBC Connection.commit()");
+
+     label2:
+        goto label4;
+
+     label3:
+        $r5 := @caughtexception;
+
+        $r6 = <org.hibernate.resource.transaction.spi.TransactionStatus: org.hibernate.resource.transaction.spi.TransactionStatus FAILED_COMMIT>;
+
+        r1.<org.hibernate.resource.jdbc.internal.AbstractLogicalConnectionImplementor: org.hibernate.resource.transaction.spi.TransactionStatus status> = $r6;
+
+        $r8 = new org.hibernate.TransactionException;
+
+        specialinvoke $r8.<org.hibernate.TransactionException: void <init>(java.lang.String,java.lang.Throwable)>("Unable to commit against JDBC Connection", $r5);
+
+        $r9 = (java.lang.Throwable) $r8;
+
+        throw $r9;
+
+     label4:
+        virtualinvoke r1.<org.hibernate.resource.jdbc.internal.AbstractLogicalConnectionImplementor: void afterCompletion()>();
+
+        return;
+
+        catch java.sql.SQLException from label1 to label2 with label3;
+    }
+
+    protected void afterCompletion()
+    {
+        org.hibernate.resource.jdbc.internal.AbstractLogicalConnectionImplementor r0;
+
+        r0 := @this: org.hibernate.resource.jdbc.internal.AbstractLogicalConnectionImplementor;
+
+        return;
+    }
+
+    protected void resetConnection(boolean)
+    {
+        org.hibernate.resource.jdbc.internal.AbstractLogicalConnectionImplementor r1;
+        java.sql.Connection $r2;
+        org.jboss.logging.Logger $r0, $r6;
+        org.hibernate.resource.transaction.spi.TransactionStatus $r3;
+        java.lang.Exception $r4;
+        java.lang.StringBuilder $r5, $r7, $r8;
+        java.lang.String $r9;
+        boolean z0;
+
+        r1 := @this: org.hibernate.resource.jdbc.internal.AbstractLogicalConnectionImplementor;
+
+        z0 := @parameter0: boolean;
+
+     label1:
+        if z0 == false goto label2;
+
+        $r0 = <org.hibernate.resource.jdbc.internal.AbstractLogicalConnectionImplementor: org.jboss.logging.Logger log>;
+
+        virtualinvoke $r0.<org.jboss.logging.Logger: void trace(java.lang.Object)>("re-enabling auto-commit on JDBC Connection after completion of JDBC-based transaction");
+
+        $r2 = virtualinvoke r1.<org.hibernate.resource.jdbc.internal.AbstractLogicalConnectionImplementor: java.sql.Connection getConnectionForTransactionManagement()>();
+
+        interfaceinvoke $r2.<java.sql.Connection: void setAutoCommit(boolean)>(1);
+
+        $r3 = <org.hibernate.resource.transaction.spi.TransactionStatus: org.hibernate.resource.transaction.spi.TransactionStatus NOT_ACTIVE>;
+
+        r1.<org.hibernate.resource.jdbc.internal.AbstractLogicalConnectionImplementor: org.hibernate.resource.transaction.spi.TransactionStatus status> = $r3;
+
+     label2:
+        goto label4;
+
+     label3:
+        $r4 := @caughtexception;
+
+        $r6 = <org.hibernate.resource.jdbc.internal.AbstractLogicalConnectionImplementor: org.jboss.logging.Logger log>;
+
+        $r5 = new java.lang.StringBuilder;
+
+        specialinvoke $r5.<java.lang.StringBuilder: void <init>()>();
+
+        $r7 = virtualinvoke $r5.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("Could not re-enable auto-commit on JDBC Connection after completion of JDBC-based transaction : ");
+
+        $r8 = virtualinvoke $r7.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.Object)>($r4);
+
+        $r9 = virtualinvoke $r8.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        virtualinvoke $r6.<org.jboss.logging.Logger: void debug(java.lang.Object)>($r9);
+
+     label4:
+        return;
+
+        catch java.lang.Exception from label1 to label2 with label3;
+    }
+
+    public void rollback()
+    {
+        java.lang.Throwable $r9;
+        org.hibernate.resource.jdbc.internal.AbstractLogicalConnectionImplementor r1;
+        java.sql.Connection $r2;
+        org.jboss.logging.Logger $r0, $r4;
+        org.hibernate.resource.transaction.spi.TransactionStatus $r3, $r6;
+        org.hibernate.TransactionException $r8;
+        java.sql.SQLException $r5;
+
+        r1 := @this: org.hibernate.resource.jdbc.internal.AbstractLogicalConnectionImplementor;
+
+     label1:
+        $r0 = <org.hibernate.resource.jdbc.internal.AbstractLogicalConnectionImplementor: org.jboss.logging.Logger log>;
+
+        virtualinvoke $r0.<org.jboss.logging.Logger: void trace(java.lang.Object)>("Preparing to rollback transaction via JDBC Connection.rollback()");
+
+        $r2 = virtualinvoke r1.<org.hibernate.resource.jdbc.internal.AbstractLogicalConnectionImplementor: java.sql.Connection getConnectionForTransactionManagement()>();
+
+        interfaceinvoke $r2.<java.sql.Connection: void rollback()>();
+
+        $r3 = <org.hibernate.resource.transaction.spi.TransactionStatus: org.hibernate.resource.transaction.spi.TransactionStatus ROLLED_BACK>;
+
+        r1.<org.hibernate.resource.jdbc.internal.AbstractLogicalConnectionImplementor: org.hibernate.resource.transaction.spi.TransactionStatus status> = $r3;
+
+        $r4 = <org.hibernate.resource.jdbc.internal.AbstractLogicalConnectionImplementor: org.jboss.logging.Logger log>;
+
+        virtualinvoke $r4.<org.jboss.logging.Logger: void trace(java.lang.Object)>("Transaction rolled-back via JDBC Connection.rollback()");
+
+     label2:
+        goto label4;
+
+     label3:
+        $r5 := @caughtexception;
+
+        $r6 = <org.hibernate.resource.transaction.spi.TransactionStatus: org.hibernate.resource.transaction.spi.TransactionStatus FAILED_ROLLBACK>;
+
+        r1.<org.hibernate.resource.jdbc.internal.AbstractLogicalConnectionImplementor: org.hibernate.resource.transaction.spi.TransactionStatus status> = $r6;
+
+        $r8 = new org.hibernate.TransactionException;
+
+        specialinvoke $r8.<org.hibernate.TransactionException: void <init>(java.lang.String,java.lang.Throwable)>("Unable to rollback against JDBC Connection", $r5);
+
+        $r9 = (java.lang.Throwable) $r8;
+
+        throw $r9;
+
+     label4:
+        virtualinvoke r1.<org.hibernate.resource.jdbc.internal.AbstractLogicalConnectionImplementor: void afterCompletion()>();
+
+        return;
+
+        catch java.sql.SQLException from label1 to label2 with label3;
+    }
+
+    protected static boolean determineInitialAutoCommitMode(java.sql.Connection)
+    {
+        java.sql.SQLException $r1;
+        java.sql.Connection r0;
+        org.jboss.logging.Logger $r2;
+        boolean $z0;
+
+        r0 := @parameter0: java.sql.Connection;
+
+     label1:
+        $z0 = interfaceinvoke r0.<java.sql.Connection: boolean getAutoCommit()>();
+
+     label2:
+        return $z0;
+
+     label3:
+        $r1 := @caughtexception;
+
+        $r2 = <org.hibernate.resource.jdbc.internal.AbstractLogicalConnectionImplementor: org.jboss.logging.Logger log>;
+
+        virtualinvoke $r2.<org.jboss.logging.Logger: void debug(java.lang.Object)>("Unable to ascertain initial auto-commit state of provided connection; assuming auto-commit");
+
+        return 1;
+
+        catch java.sql.SQLException from label1 to label2 with label3;
+    }
+
+    public org.hibernate.resource.transaction.spi.TransactionStatus getStatus()
+    {
+        org.hibernate.resource.jdbc.internal.AbstractLogicalConnectionImplementor r0;
+        org.hibernate.resource.transaction.spi.TransactionStatus $r1;
+
+        r0 := @this: org.hibernate.resource.jdbc.internal.AbstractLogicalConnectionImplementor;
+
+        $r1 = r0.<org.hibernate.resource.jdbc.internal.AbstractLogicalConnectionImplementor: org.hibernate.resource.transaction.spi.TransactionStatus status>;
+
+        return $r1;
+    }
+
+    protected boolean doConnectionsFromProviderHaveAutoCommitDisabled()
+    {
+        org.hibernate.resource.jdbc.internal.AbstractLogicalConnectionImplementor r0;
+
+        r0 := @this: org.hibernate.resource.jdbc.internal.AbstractLogicalConnectionImplementor;
+
+        return 0;
+    }
+
+    static void <clinit>()
+    {
+        org.jboss.logging.Logger $r0;
+
+        $r0 = staticinvoke <org.jboss.logging.Logger: org.jboss.logging.Logger getLogger(java.lang.Class)>(class "Lorg/hibernate/resource/jdbc/internal/AbstractLogicalConnectionImplementor;");
+
+        <org.hibernate.resource.jdbc.internal.AbstractLogicalConnectionImplementor: org.jboss.logging.Logger log> = $r0;
+
+        return;
+    }
+}

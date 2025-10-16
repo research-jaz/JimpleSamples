@@ -1,0 +1,281 @@
+public class org.hibernate.context.internal.JTASessionContext extends org.hibernate.context.spi.AbstractCurrentSessionContext
+{
+    private static final org.hibernate.internal.CoreMessageLogger LOG;
+    private transient java.util.Map currentSessionMap;
+
+    public void <init>(org.hibernate.engine.spi.SessionFactoryImplementor)
+    {
+        java.util.concurrent.ConcurrentHashMap $r2;
+        org.hibernate.context.internal.JTASessionContext r0;
+        org.hibernate.engine.spi.SessionFactoryImplementor r1;
+
+        r0 := @this: org.hibernate.context.internal.JTASessionContext;
+
+        r1 := @parameter0: org.hibernate.engine.spi.SessionFactoryImplementor;
+
+        specialinvoke r0.<org.hibernate.context.spi.AbstractCurrentSessionContext: void <init>(org.hibernate.engine.spi.SessionFactoryImplementor)>(r1);
+
+        $r2 = new java.util.concurrent.ConcurrentHashMap;
+
+        specialinvoke $r2.<java.util.concurrent.ConcurrentHashMap: void <init>()>();
+
+        r0.<org.hibernate.context.internal.JTASessionContext: java.util.Map currentSessionMap> = $r2;
+
+        return;
+    }
+
+    public org.hibernate.Session currentSession() throws org.hibernate.HibernateException
+    {
+        java.lang.Throwable $r14, $r17, $r18, $r27, $r28, $r29, $r30, $r31;
+        org.hibernate.internal.CoreMessageLogger $r15;
+        org.hibernate.context.internal.JTASessionContext$CleanupSync $r9;
+        org.hibernate.Session r21;
+        org.hibernate.service.Service $r3;
+        java.util.Map $r7, $r10;
+        int $i0;
+        org.hibernate.service.spi.ServiceRegistryImplementor $r2;
+        org.hibernate.engine.spi.SessionFactoryImplementor $r1;
+        boolean $z0;
+        javax.transaction.Transaction r6;
+        org.hibernate.engine.transaction.jta.platform.spi.JtaPlatform r4;
+        org.hibernate.context.internal.JTASessionContext r0;
+        java.lang.Object $r8, r20;
+        javax.transaction.TransactionManager r5;
+        org.hibernate.HibernateException $r22, $r23, $r24, $r25, $r26;
+
+        r0 := @this: org.hibernate.context.internal.JTASessionContext;
+
+        $r1 = virtualinvoke r0.<org.hibernate.context.internal.JTASessionContext: org.hibernate.engine.spi.SessionFactoryImplementor factory()>();
+
+        $r2 = interfaceinvoke $r1.<org.hibernate.engine.spi.SessionFactoryImplementor: org.hibernate.service.spi.ServiceRegistryImplementor getServiceRegistry()>();
+
+        $r3 = interfaceinvoke $r2.<org.hibernate.service.spi.ServiceRegistryImplementor: org.hibernate.service.Service getService(java.lang.Class)>(class "Lorg/hibernate/engine/transaction/jta/platform/spi/JtaPlatform;");
+
+        r4 = (org.hibernate.engine.transaction.jta.platform.spi.JtaPlatform) $r3;
+
+        r5 = interfaceinvoke r4.<org.hibernate.engine.transaction.jta.platform.spi.JtaPlatform: javax.transaction.TransactionManager retrieveTransactionManager()>();
+
+        if r5 != null goto label01;
+
+        $r22 = new org.hibernate.HibernateException;
+
+        specialinvoke $r22.<org.hibernate.HibernateException: void <init>(java.lang.String)>("No TransactionManagerLookup specified");
+
+        $r27 = (java.lang.Throwable) $r22;
+
+        throw $r27;
+
+     label01:
+        r6 = interfaceinvoke r5.<javax.transaction.TransactionManager: javax.transaction.Transaction getTransaction()>();
+
+        if r6 != null goto label02;
+
+        $r23 = new org.hibernate.HibernateException;
+
+        specialinvoke $r23.<org.hibernate.HibernateException: void <init>(java.lang.String)>("Unable to locate current JTA transaction");
+
+        $r28 = (java.lang.Throwable) $r23;
+
+        throw $r28;
+
+     label02:
+        $i0 = interfaceinvoke r6.<javax.transaction.Transaction: int getStatus()>();
+
+        $z0 = staticinvoke <org.hibernate.engine.transaction.internal.jta.JtaStatusHelper: boolean isActive(int)>($i0);
+
+        if $z0 != 0 goto label03;
+
+        $r24 = new org.hibernate.HibernateException;
+
+        specialinvoke $r24.<org.hibernate.HibernateException: void <init>(java.lang.String)>("Current transaction is not in progress");
+
+        $r29 = (java.lang.Throwable) $r24;
+
+        throw $r29;
+
+     label03:
+        goto label05;
+
+     label04:
+        $r18 := @caughtexception;
+
+        $r25 = new org.hibernate.HibernateException;
+
+        specialinvoke $r25.<org.hibernate.HibernateException: void <init>(java.lang.String,java.lang.Throwable)>("Problem locating/validating JTA transaction", $r18);
+
+        $r30 = (java.lang.Throwable) $r25;
+
+        throw $r30;
+
+     label05:
+        r20 = interfaceinvoke r4.<org.hibernate.engine.transaction.jta.platform.spi.JtaPlatform: java.lang.Object getTransactionIdentifier(javax.transaction.Transaction)>(r6);
+
+        $r7 = r0.<org.hibernate.context.internal.JTASessionContext: java.util.Map currentSessionMap>;
+
+        $r8 = interfaceinvoke $r7.<java.util.Map: java.lang.Object get(java.lang.Object)>(r20);
+
+        r21 = (org.hibernate.Session) $r8;
+
+        if r21 != null goto label14;
+
+        r21 = virtualinvoke r0.<org.hibernate.context.internal.JTASessionContext: org.hibernate.Session buildOrObtainSession()>();
+
+     label06:
+        $r9 = specialinvoke r0.<org.hibernate.context.internal.JTASessionContext: org.hibernate.context.internal.JTASessionContext$CleanupSync buildCleanupSynch(java.lang.Object)>(r20);
+
+        interfaceinvoke r6.<javax.transaction.Transaction: void registerSynchronization(javax.transaction.Synchronization)>($r9);
+
+     label07:
+        goto label13;
+
+     label08:
+        $r17 := @caughtexception;
+
+     label09:
+        interfaceinvoke r21.<org.hibernate.Session: void close()>();
+
+     label10:
+        goto label12;
+
+     label11:
+        $r14 := @caughtexception;
+
+        $r15 = <org.hibernate.context.internal.JTASessionContext: org.hibernate.internal.CoreMessageLogger LOG>;
+
+        interfaceinvoke $r15.<org.hibernate.internal.CoreMessageLogger: void debug(java.lang.Object,java.lang.Throwable)>("Unable to release generated current-session on failed synch registration", $r14);
+
+     label12:
+        $r26 = new org.hibernate.HibernateException;
+
+        specialinvoke $r26.<org.hibernate.HibernateException: void <init>(java.lang.String)>("Unable to register cleanup Synchronization with TransactionManager");
+
+        $r31 = (java.lang.Throwable) $r26;
+
+        throw $r31;
+
+     label13:
+        $r10 = r0.<org.hibernate.context.internal.JTASessionContext: java.util.Map currentSessionMap>;
+
+        interfaceinvoke $r10.<java.util.Map: java.lang.Object put(java.lang.Object,java.lang.Object)>(r20, r21);
+
+        goto label15;
+
+     label14:
+        virtualinvoke r0.<org.hibernate.context.internal.JTASessionContext: void validateExistingSession(org.hibernate.Session)>(r21);
+
+     label15:
+        return r21;
+
+        catch java.lang.Throwable from label01 to label03 with label04;
+        catch java.lang.Throwable from label06 to label07 with label08;
+        catch java.lang.Throwable from label09 to label10 with label11;
+    }
+
+    private org.hibernate.context.internal.JTASessionContext$CleanupSync buildCleanupSynch(java.lang.Object)
+    {
+        java.lang.Object r1;
+        org.hibernate.context.internal.JTASessionContext r2;
+        org.hibernate.context.internal.JTASessionContext$CleanupSync $r0;
+
+        r2 := @this: org.hibernate.context.internal.JTASessionContext;
+
+        r1 := @parameter0: java.lang.Object;
+
+        $r0 = new org.hibernate.context.internal.JTASessionContext$CleanupSync;
+
+        specialinvoke $r0.<org.hibernate.context.internal.JTASessionContext$CleanupSync: void <init>(java.lang.Object,org.hibernate.context.internal.JTASessionContext)>(r1, r2);
+
+        return $r0;
+    }
+
+    protected org.hibernate.Session buildOrObtainSession()
+    {
+        org.hibernate.SessionBuilder $r1, $r3, $r4, $r5;
+        org.hibernate.Session $r6;
+        org.hibernate.ConnectionReleaseMode $r2;
+        org.hibernate.context.internal.JTASessionContext r0;
+        boolean $z0, $z1;
+
+        r0 := @this: org.hibernate.context.internal.JTASessionContext;
+
+        $r1 = virtualinvoke r0.<org.hibernate.context.internal.JTASessionContext: org.hibernate.SessionBuilder baseSessionBuilder()>();
+
+        $z0 = virtualinvoke r0.<org.hibernate.context.internal.JTASessionContext: boolean isAutoCloseEnabled()>();
+
+        $r3 = interfaceinvoke $r1.<org.hibernate.SessionBuilder: org.hibernate.SessionBuilder autoClose(boolean)>($z0);
+
+        $r2 = virtualinvoke r0.<org.hibernate.context.internal.JTASessionContext: org.hibernate.ConnectionReleaseMode getConnectionReleaseMode()>();
+
+        $r4 = interfaceinvoke $r3.<org.hibernate.SessionBuilder: org.hibernate.SessionBuilder connectionReleaseMode(org.hibernate.ConnectionReleaseMode)>($r2);
+
+        $z1 = virtualinvoke r0.<org.hibernate.context.internal.JTASessionContext: boolean isAutoFlushEnabled()>();
+
+        $r5 = interfaceinvoke $r4.<org.hibernate.SessionBuilder: org.hibernate.SessionBuilder flushBeforeCompletion(boolean)>($z1);
+
+        $r6 = interfaceinvoke $r5.<org.hibernate.SessionBuilder: org.hibernate.Session openSession()>();
+
+        return $r6;
+    }
+
+    protected boolean isAutoCloseEnabled()
+    {
+        org.hibernate.context.internal.JTASessionContext r0;
+
+        r0 := @this: org.hibernate.context.internal.JTASessionContext;
+
+        return 1;
+    }
+
+    protected boolean isAutoFlushEnabled()
+    {
+        org.hibernate.context.internal.JTASessionContext r0;
+
+        r0 := @this: org.hibernate.context.internal.JTASessionContext;
+
+        return 1;
+    }
+
+    protected org.hibernate.ConnectionReleaseMode getConnectionReleaseMode()
+    {
+        org.hibernate.ConnectionReleaseMode $r0;
+        org.hibernate.context.internal.JTASessionContext r1;
+
+        r1 := @this: org.hibernate.context.internal.JTASessionContext;
+
+        $r0 = <org.hibernate.ConnectionReleaseMode: org.hibernate.ConnectionReleaseMode AFTER_STATEMENT>;
+
+        return $r0;
+    }
+
+    static java.util.Map access$000(org.hibernate.context.internal.JTASessionContext)
+    {
+        org.hibernate.context.internal.JTASessionContext r0;
+        java.util.Map $r1;
+
+        r0 := @parameter0: org.hibernate.context.internal.JTASessionContext;
+
+        $r1 = r0.<org.hibernate.context.internal.JTASessionContext: java.util.Map currentSessionMap>;
+
+        return $r1;
+    }
+
+    static void <clinit>()
+    {
+        org.hibernate.internal.CoreMessageLogger $r3;
+        java.lang.Class $r0;
+        java.lang.Object $r2;
+        java.lang.String $r1;
+
+        $r0 = class "Lorg/hibernate/context/internal/JTASessionContext;";
+
+        $r1 = virtualinvoke $r0.<java.lang.Class: java.lang.String getName()>();
+
+        $r2 = staticinvoke <org.jboss.logging.Logger: java.lang.Object getMessageLogger(java.lang.Class,java.lang.String)>(class "Lorg/hibernate/internal/CoreMessageLogger;", $r1);
+
+        $r3 = (org.hibernate.internal.CoreMessageLogger) $r2;
+
+        <org.hibernate.context.internal.JTASessionContext: org.hibernate.internal.CoreMessageLogger LOG> = $r3;
+
+        return;
+    }
+}

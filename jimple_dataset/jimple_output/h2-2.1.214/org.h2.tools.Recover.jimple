@@ -1,0 +1,2603 @@
+public class org.h2.tools.Recover extends org.h2.util.Tool implements org.h2.store.DataHandler
+{
+    private java.lang.String databaseName;
+    private int storageId;
+    private java.lang.String storageName;
+    private int recordLength;
+    private int valueId;
+    private boolean trace;
+    private java.util.ArrayList schema;
+    private java.util.HashSet objectIdSet;
+    private java.util.HashMap tableMap;
+    private java.util.HashMap columnTypeMap;
+    private boolean lobMaps;
+
+    public void <init>()
+    {
+        org.h2.tools.Recover r0;
+
+        r0 := @this: org.h2.tools.Recover;
+
+        specialinvoke r0.<org.h2.util.Tool: void <init>()>();
+
+        return;
+    }
+
+    public static transient void main(java.lang.String[]) throws java.sql.SQLException
+    {
+        java.lang.String[] r1;
+        org.h2.tools.Recover $r0;
+
+        r1 := @parameter0: java.lang.String[];
+
+        $r0 = new org.h2.tools.Recover;
+
+        specialinvoke $r0.<org.h2.tools.Recover: void <init>()>();
+
+        virtualinvoke $r0.<org.h2.tools.Recover: void runTool(java.lang.String[])>(r1);
+
+        return;
+    }
+
+    public transient void runTool(java.lang.String[]) throws java.sql.SQLException
+    {
+        java.lang.String[] r0;
+        org.h2.tools.Recover r1;
+        int $i0, i1;
+        java.lang.String r2, $r3, $r4, $r5, r6, r7;
+        boolean $z0, $z1, $z2, $z3, $z4;
+
+        r1 := @this: org.h2.tools.Recover;
+
+        r0 := @parameter0: java.lang.String[];
+
+        r6 = ".";
+
+        r7 = null;
+
+        i1 = 0;
+
+     label1:
+        if r0 == null goto label8;
+
+        $i0 = lengthof r0;
+
+        if i1 >= $i0 goto label8;
+
+        r2 = r0[i1];
+
+        $r3 = "-dir";
+
+        $z0 = virtualinvoke $r3.<java.lang.String: boolean equals(java.lang.Object)>(r2);
+
+        if $z0 == false goto label2;
+
+        i1 = i1 + 1;
+
+        r6 = r0[i1];
+
+        goto label7;
+
+     label2:
+        $r4 = "-db";
+
+        $z1 = virtualinvoke $r4.<java.lang.String: boolean equals(java.lang.Object)>(r2);
+
+        if $z1 == false goto label3;
+
+        i1 = i1 + 1;
+
+        r7 = r0[i1];
+
+        goto label7;
+
+     label3:
+        $r5 = "-trace";
+
+        $z2 = virtualinvoke $r5.<java.lang.String: boolean equals(java.lang.Object)>(r2);
+
+        if $z2 == false goto label4;
+
+        r1.<org.h2.tools.Recover: boolean trace> = 1;
+
+        goto label7;
+
+     label4:
+        $z3 = virtualinvoke r2.<java.lang.String: boolean equals(java.lang.Object)>("-help");
+
+        if $z3 != 0 goto label5;
+
+        $z4 = virtualinvoke r2.<java.lang.String: boolean equals(java.lang.Object)>("-?");
+
+        if $z4 == false goto label6;
+
+     label5:
+        virtualinvoke r1.<org.h2.tools.Recover: void showUsage()>();
+
+        return;
+
+     label6:
+        virtualinvoke r1.<org.h2.tools.Recover: java.sql.SQLException showUsageAndThrowUnsupportedOption(java.lang.String)>(r2);
+
+     label7:
+        i1 = i1 + 1;
+
+        goto label1;
+
+     label8:
+        specialinvoke r1.<org.h2.tools.Recover: void process(java.lang.String,java.lang.String)>(r6, r7);
+
+        return;
+    }
+
+    public static java.io.InputStream readBlobMap(java.sql.Connection, long, long) throws java.sql.SQLException
+    {
+        org.h2.tools.Recover$1 $r3;
+        java.sql.Connection r0;
+        java.io.SequenceInputStream $r2;
+        long l0, l1;
+        java.sql.PreparedStatement r1;
+
+        r0 := @parameter0: java.sql.Connection;
+
+        l0 := @parameter1: long;
+
+        l1 := @parameter2: long;
+
+        r1 = interfaceinvoke r0.<java.sql.Connection: java.sql.PreparedStatement prepareStatement(java.lang.String)>("SELECT DATA FROM INFORMATION_SCHEMA.LOB_BLOCKS WHERE LOB_ID = ? AND SEQ = ? AND ? > 0");
+
+        interfaceinvoke r1.<java.sql.PreparedStatement: void setLong(int,long)>(1, l0);
+
+        interfaceinvoke r1.<java.sql.PreparedStatement: void setLong(int,long)>(3, l1);
+
+        $r2 = new java.io.SequenceInputStream;
+
+        $r3 = new org.h2.tools.Recover$1;
+
+        specialinvoke $r3.<org.h2.tools.Recover$1: void <init>(java.sql.PreparedStatement)>(r1);
+
+        specialinvoke $r2.<java.io.SequenceInputStream: void <init>(java.util.Enumeration)>($r3);
+
+        return $r2;
+    }
+
+    public static java.io.Reader readClobMap(java.sql.Connection, long, long) throws java.lang.Exception
+    {
+        java.sql.Connection r0;
+        java.nio.charset.Charset $r4;
+        long l0, l1;
+        java.io.BufferedReader $r2;
+        java.io.InputStreamReader $r3;
+        java.io.InputStream r1;
+
+        r0 := @parameter0: java.sql.Connection;
+
+        l0 := @parameter1: long;
+
+        l1 := @parameter2: long;
+
+        r1 = staticinvoke <org.h2.tools.Recover: java.io.InputStream readBlobMap(java.sql.Connection,long,long)>(r0, l0, l1);
+
+        $r2 = new java.io.BufferedReader;
+
+        $r3 = new java.io.InputStreamReader;
+
+        $r4 = <java.nio.charset.StandardCharsets: java.nio.charset.Charset UTF_8>;
+
+        specialinvoke $r3.<java.io.InputStreamReader: void <init>(java.io.InputStream,java.nio.charset.Charset)>(r1, $r4);
+
+        specialinvoke $r2.<java.io.BufferedReader: void <init>(java.io.Reader)>($r3);
+
+        return $r2;
+    }
+
+    private void trace(java.lang.String)
+    {
+        java.io.PrintStream $r2;
+        java.lang.String r1;
+        org.h2.tools.Recover r0;
+        boolean $z0;
+
+        r0 := @this: org.h2.tools.Recover;
+
+        r1 := @parameter0: java.lang.String;
+
+        $z0 = r0.<org.h2.tools.Recover: boolean trace>;
+
+        if $z0 == false goto label1;
+
+        $r2 = r0.<org.h2.tools.Recover: java.io.PrintStream out>;
+
+        virtualinvoke $r2.<java.io.PrintStream: void println(java.lang.String)>(r1);
+
+     label1:
+        return;
+    }
+
+    private void traceError(java.lang.String, java.lang.Throwable)
+    {
+        java.io.PrintStream $r2, $r10;
+        java.lang.Throwable r5;
+        org.h2.tools.Recover r0;
+        java.lang.StringBuilder $r1, $r4, $r7, $r8;
+        java.lang.String r3, $r6, $r9;
+        boolean $z0;
+
+        r0 := @this: org.h2.tools.Recover;
+
+        r3 := @parameter0: java.lang.String;
+
+        r5 := @parameter1: java.lang.Throwable;
+
+        $r2 = r0.<org.h2.tools.Recover: java.io.PrintStream out>;
+
+        $r1 = new java.lang.StringBuilder;
+
+        specialinvoke $r1.<java.lang.StringBuilder: void <init>()>();
+
+        $r4 = virtualinvoke $r1.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r3);
+
+        $r7 = virtualinvoke $r4.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(": ");
+
+        $r6 = virtualinvoke r5.<java.lang.Throwable: java.lang.String toString()>();
+
+        $r8 = virtualinvoke $r7.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r6);
+
+        $r9 = virtualinvoke $r8.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        virtualinvoke $r2.<java.io.PrintStream: void println(java.lang.String)>($r9);
+
+        $z0 = r0.<org.h2.tools.Recover: boolean trace>;
+
+        if $z0 == false goto label1;
+
+        $r10 = r0.<org.h2.tools.Recover: java.io.PrintStream out>;
+
+        virtualinvoke r5.<java.lang.Throwable: void printStackTrace(java.io.PrintStream)>($r10);
+
+     label1:
+        return;
+    }
+
+    public static void execute(java.lang.String, java.lang.String) throws java.sql.SQLException
+    {
+        java.sql.SQLException $r4;
+        org.h2.message.DbException $r3;
+        java.lang.String r1, r2;
+        org.h2.tools.Recover $r0;
+
+        r1 := @parameter0: java.lang.String;
+
+        r2 := @parameter1: java.lang.String;
+
+     label1:
+        $r0 = new org.h2.tools.Recover;
+
+        specialinvoke $r0.<org.h2.tools.Recover: void <init>()>();
+
+        specialinvoke $r0.<org.h2.tools.Recover: void process(java.lang.String,java.lang.String)>(r1, r2);
+
+     label2:
+        goto label4;
+
+     label3:
+        $r3 := @caughtexception;
+
+        $r4 = staticinvoke <org.h2.message.DbException: java.sql.SQLException toSQLException(java.lang.Throwable)>($r3);
+
+        throw $r4;
+
+     label4:
+        return;
+
+        catch org.h2.message.DbException from label1 to label2 with label3;
+    }
+
+    private void process(java.lang.String, java.lang.String)
+    {
+        java.lang.Throwable $r9, $r10, $r11, $r13, $r14, $r15, r18, r24;
+        java.util.ArrayList r2;
+        int $i0, $i1, $i2;
+        java.lang.String r0, r1, r4, $r5, r6, $r22;
+        boolean $z0, $z1, $z2;
+        java.io.PrintWriter r17, $r23;
+        java.util.Iterator $r8;
+        org.h2.tools.Recover r7;
+        java.lang.Object $r3;
+        java.lang.StringBuilder $r19, $r20, $r21;
+
+        r7 := @this: org.h2.tools.Recover;
+
+        r0 := @parameter0: java.lang.String;
+
+        r1 := @parameter1: java.lang.String;
+
+        r2 = staticinvoke <org.h2.store.FileLister: java.util.ArrayList getDatabaseFiles(java.lang.String,java.lang.String,boolean)>(r0, r1, 1);
+
+        $z0 = virtualinvoke r2.<java.util.ArrayList: boolean isEmpty()>();
+
+        if $z0 == false goto label01;
+
+        virtualinvoke r7.<org.h2.tools.Recover: void printNoDatabaseFilesFound(java.lang.String,java.lang.String)>(r0, r1);
+
+     label01:
+        $r8 = virtualinvoke r2.<java.util.ArrayList: java.util.Iterator iterator()>();
+
+     label02:
+        $z2 = interfaceinvoke $r8.<java.util.Iterator: boolean hasNext()>();
+
+        if $z2 == false goto label27;
+
+        $r3 = interfaceinvoke $r8.<java.util.Iterator: java.lang.Object next()>();
+
+        r4 = (java.lang.String) $r3;
+
+        $z1 = virtualinvoke r4.<java.lang.String: boolean endsWith(java.lang.String)>(".mv.db");
+
+        if $z1 == false goto label26;
+
+        $i1 = virtualinvoke r4.<java.lang.String: int length()>();
+
+        $r5 = ".mv.db";
+
+        $i0 = virtualinvoke $r5.<java.lang.String: int length()>();
+
+        $i2 = $i1 - $i0;
+
+        r6 = virtualinvoke r4.<java.lang.String: java.lang.String substring(int,int)>(0, $i2);
+
+        r17 = specialinvoke r7.<org.h2.tools.Recover: java.io.PrintWriter getWriter(java.lang.String,java.lang.String)>(r4, ".txt");
+
+        r18 = null;
+
+     label03:
+        staticinvoke <org.h2.mvstore.MVStoreTool: void dump(java.lang.String,java.io.Writer,boolean)>(r4, r17, 1);
+
+        staticinvoke <org.h2.mvstore.MVStoreTool: java.lang.String info(java.lang.String,java.io.Writer)>(r4, r17);
+
+     label04:
+        if r17 == null goto label14;
+
+        goto label05;
+
+     label05:
+        virtualinvoke r17.<java.io.PrintWriter: void close()>();
+
+        goto label14;
+
+     label06:
+        $r15 := @caughtexception;
+
+        r18 = $r15;
+
+        throw $r15;
+
+     label07:
+        $r14 := @caughtexception;
+
+     label08:
+        if r17 == null goto label13;
+
+        if r18 == null goto label12;
+
+     label09:
+        virtualinvoke r17.<java.io.PrintWriter: void close()>();
+
+     label10:
+        goto label13;
+
+     label11:
+        $r13 := @caughtexception;
+
+        virtualinvoke r18.<java.lang.Throwable: void addSuppressed(java.lang.Throwable)>($r13);
+
+        goto label13;
+
+     label12:
+        virtualinvoke r17.<java.io.PrintWriter: void close()>();
+
+     label13:
+        throw $r14;
+
+     label14:
+        $r19 = new java.lang.StringBuilder;
+
+        specialinvoke $r19.<java.lang.StringBuilder: void <init>()>();
+
+        $r20 = virtualinvoke $r19.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r6);
+
+        $r21 = virtualinvoke $r20.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(".h2.db");
+
+        $r22 = virtualinvoke $r21.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        $r23 = specialinvoke r7.<org.h2.tools.Recover: java.io.PrintWriter getWriter(java.lang.String,java.lang.String)>($r22, ".sql");
+
+        r24 = null;
+
+     label15:
+        specialinvoke r7.<org.h2.tools.Recover: void dumpMVStoreFile(java.io.PrintWriter,java.lang.String)>($r23, r4);
+
+     label16:
+        if $r23 == null goto label26;
+
+        goto label17;
+
+     label17:
+        virtualinvoke $r23.<java.io.PrintWriter: void close()>();
+
+        goto label26;
+
+     label18:
+        $r11 := @caughtexception;
+
+        r24 = $r11;
+
+        throw $r11;
+
+     label19:
+        $r10 := @caughtexception;
+
+     label20:
+        if $r23 == null goto label25;
+
+        if r24 == null goto label24;
+
+     label21:
+        virtualinvoke $r23.<java.io.PrintWriter: void close()>();
+
+     label22:
+        goto label25;
+
+     label23:
+        $r9 := @caughtexception;
+
+        virtualinvoke r24.<java.lang.Throwable: void addSuppressed(java.lang.Throwable)>($r9);
+
+        goto label25;
+
+     label24:
+        virtualinvoke $r23.<java.io.PrintWriter: void close()>();
+
+     label25:
+        throw $r10;
+
+     label26:
+        goto label02;
+
+     label27:
+        return;
+
+        catch java.lang.Throwable from label03 to label04 with label06;
+        catch java.lang.Throwable from label09 to label10 with label11;
+        catch java.lang.Throwable from label06 to label08 with label07;
+        catch java.lang.Throwable from label15 to label16 with label18;
+        catch java.lang.Throwable from label21 to label22 with label23;
+        catch java.lang.Throwable from label18 to label20 with label19;
+    }
+
+    private java.io.PrintWriter getWriter(java.lang.String, java.lang.String)
+    {
+        org.h2.message.DbException $r14;
+        int $i0, $i1;
+        java.lang.String r1, r4, $r9, r15, r16;
+        java.io.PrintWriter $r10;
+        java.io.OutputStream $r11;
+        java.io.IOException $r13;
+        org.h2.tools.Recover r5;
+        java.io.Writer $r12;
+        java.lang.StringBuilder $r0, $r2, $r3, $r6, $r7, $r8;
+
+        r5 := @this: org.h2.tools.Recover;
+
+        r15 := @parameter0: java.lang.String;
+
+        r1 := @parameter1: java.lang.String;
+
+        $i0 = virtualinvoke r15.<java.lang.String: int length()>();
+
+        $i1 = $i0 - 3;
+
+        r16 = virtualinvoke r15.<java.lang.String: java.lang.String substring(int,int)>(0, $i1);
+
+        $r0 = new java.lang.StringBuilder;
+
+        specialinvoke $r0.<java.lang.StringBuilder: void <init>()>();
+
+        $r2 = virtualinvoke $r0.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r16);
+
+        $r3 = virtualinvoke $r2.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r1);
+
+        r4 = virtualinvoke $r3.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        $r6 = new java.lang.StringBuilder;
+
+        specialinvoke $r6.<java.lang.StringBuilder: void <init>()>();
+
+        $r7 = virtualinvoke $r6.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("Created file: ");
+
+        $r8 = virtualinvoke $r7.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r4);
+
+        $r9 = virtualinvoke $r8.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        specialinvoke r5.<org.h2.tools.Recover: void trace(java.lang.String)>($r9);
+
+     label1:
+        $r10 = new java.io.PrintWriter;
+
+        $r11 = staticinvoke <org.h2.store.fs.FileUtils: java.io.OutputStream newOutputStream(java.lang.String,boolean)>(r4, 0);
+
+        $r12 = staticinvoke <org.h2.util.IOUtils: java.io.Writer getBufferedWriter(java.io.OutputStream)>($r11);
+
+        specialinvoke $r10.<java.io.PrintWriter: void <init>(java.io.Writer)>($r12);
+
+     label2:
+        return $r10;
+
+     label3:
+        $r13 := @caughtexception;
+
+        $r14 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException convertIOException(java.io.IOException,java.lang.String)>($r13, null);
+
+        throw $r14;
+
+        catch java.io.IOException from label1 to label2 with label3;
+    }
+
+    private void getSQL(java.lang.StringBuilder, java.lang.String, org.h2.value.Value)
+    {
+        org.h2.value.lob.LobData r3;
+        long l1, l2;
+        java.util.HashMap $r7;
+        org.h2.value.lob.LobDataDatabase r4;
+        int i0;
+        org.h2.value.ValueLob r2;
+        java.lang.String r6, r12;
+        org.h2.value.Value r0;
+        boolean $z0, $z1, $z2;
+        org.h2.tools.Recover r5;
+        java.lang.StringBuilder r1, $r8, $r9, $r10, $r11;
+
+        r5 := @this: org.h2.tools.Recover;
+
+        r1 := @parameter0: java.lang.StringBuilder;
+
+        r6 := @parameter1: java.lang.String;
+
+        r0 := @parameter2: org.h2.value.Value;
+
+        $z0 = r0 instanceof org.h2.value.ValueLob;
+
+        if $z0 == false goto label5;
+
+        r2 = (org.h2.value.ValueLob) r0;
+
+        r3 = virtualinvoke r2.<org.h2.value.ValueLob: org.h2.value.lob.LobData getLobData()>();
+
+        $z1 = r3 instanceof org.h2.value.lob.LobDataDatabase;
+
+        if $z1 == false goto label5;
+
+        r4 = (org.h2.value.lob.LobDataDatabase) r3;
+
+        i0 = virtualinvoke r0.<org.h2.value.Value: int getValueType()>();
+
+        l1 = virtualinvoke r4.<org.h2.value.lob.LobDataDatabase: long getLobId()>();
+
+        if i0 != 7 goto label1;
+
+        l2 = virtualinvoke r2.<org.h2.value.ValueLob: long octetLength()>();
+
+        r12 = "BLOB";
+
+        virtualinvoke r1.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("READ_BLOB");
+
+        goto label2;
+
+     label1:
+        l2 = virtualinvoke r2.<org.h2.value.ValueLob: long charLength()>();
+
+        r12 = "CLOB";
+
+        virtualinvoke r1.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("READ_CLOB");
+
+     label2:
+        $z2 = r5.<org.h2.tools.Recover: boolean lobMaps>;
+
+        if $z2 == false goto label3;
+
+        virtualinvoke r1.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("_MAP");
+
+        goto label4;
+
+     label3:
+        virtualinvoke r1.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("_DB");
+
+     label4:
+        $r7 = r5.<org.h2.tools.Recover: java.util.HashMap columnTypeMap>;
+
+        virtualinvoke $r7.<java.util.HashMap: java.lang.Object put(java.lang.Object,java.lang.Object)>(r6, r12);
+
+        $r8 = virtualinvoke r1.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(40);
+
+        $r9 = virtualinvoke $r8.<java.lang.StringBuilder: java.lang.StringBuilder append(long)>(l1);
+
+        $r10 = virtualinvoke $r9.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(", ");
+
+        $r11 = virtualinvoke $r10.<java.lang.StringBuilder: java.lang.StringBuilder append(long)>(l2);
+
+        virtualinvoke $r11.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(41);
+
+        return;
+
+     label5:
+        virtualinvoke r0.<org.h2.value.Value: java.lang.StringBuilder getSQL(java.lang.StringBuilder,int)>(r1, 4);
+
+        return;
+    }
+
+    private void setDatabaseName(java.lang.String)
+    {
+        java.lang.String r1;
+        org.h2.tools.Recover r0;
+
+        r0 := @this: org.h2.tools.Recover;
+
+        r1 := @parameter0: java.lang.String;
+
+        r0.<org.h2.tools.Recover: java.lang.String databaseName> = r1;
+
+        return;
+    }
+
+    private void dumpMVStoreFile(java.io.PrintWriter, java.lang.String)
+    {
+        org.h2.mvstore.tx.TransactionMap r65, r72;
+        org.h2.mvstore.tx.Transaction $r27, $r50;
+        java.lang.Long r67;
+        org.h2.result.Row $r47, r68;
+        java.io.PrintWriter r0;
+        java.util.Set $r23, $r24;
+        java.lang.StringBuilder $r4, $r5, $r6, $r7, $r9, $r10, $r11, $r12, $r29, $r30, $r31, $r33, $r35, $r36, $r37, $r40, $r41, $r43, $r44, $r45;
+        java.lang.Throwable $r53, $r54, $r55, $r56, $r58, $r59, r62;
+        org.h2.value.ValueCollectionBase $r28;
+        org.h2.mvstore.MVStore r61;
+        java.lang.String r3, $r8, $r13, r14, $r15, $r16, $r26, $r32, $r34, $r39, $r42, $r49, r63, r64, r70, r71, r77;
+        org.h2.value.Value $r38, $r46;
+        org.h2.mvstore.MVStore$Builder $r17, $r18, $r19, $r20;
+        org.h2.tools.Recover r1;
+        org.h2.mvstore.tx.TransactionStore $r21;
+        boolean $z0, $z1, $z2, $z3, $z4, $z5, $z6, z7;
+        org.h2.mvstore.db.ValueDataType $r22;
+        int $i0, $i1, $i2, $i3, $i4, $i5, $i6, $i7, $i8, $i9, $i10, $i11, $i12, $i13, $i14, $i15, $i16, $i17, $i18, $i19, $i20, $i21, $i22, $i23;
+        java.util.Iterator $r60, r66, r69, r73;
+        org.h2.value.Value[] r76;
+        java.lang.Class $r2;
+        java.lang.Object $r25, $r48, $r51, $r52, r74, r75;
+
+        r1 := @this: org.h2.tools.Recover;
+
+        r0 := @parameter0: java.io.PrintWriter;
+
+        r14 := @parameter1: java.lang.String;
+
+        virtualinvoke r0.<java.io.PrintWriter: void println(java.lang.String)>("-- MVStore");
+
+        $r2 = virtualinvoke r1.<java.lang.Object: java.lang.Class getClass()>();
+
+        r3 = virtualinvoke $r2.<java.lang.Class: java.lang.String getName()>();
+
+        $r4 = new java.lang.StringBuilder;
+
+        specialinvoke $r4.<java.lang.StringBuilder: void <init>()>();
+
+        $r5 = virtualinvoke $r4.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("CREATE ALIAS IF NOT EXISTS READ_BLOB_MAP FOR \'");
+
+        $r6 = virtualinvoke $r5.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r3);
+
+        $r7 = virtualinvoke $r6.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(".readBlobMap\';");
+
+        $r8 = virtualinvoke $r7.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        virtualinvoke r0.<java.io.PrintWriter: void println(java.lang.String)>($r8);
+
+        $r9 = new java.lang.StringBuilder;
+
+        specialinvoke $r9.<java.lang.StringBuilder: void <init>()>();
+
+        $r10 = virtualinvoke $r9.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("CREATE ALIAS IF NOT EXISTS READ_CLOB_MAP FOR \'");
+
+        $r11 = virtualinvoke $r10.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r3);
+
+        $r12 = virtualinvoke $r11.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(".readClobMap\';");
+
+        $r13 = virtualinvoke $r12.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        virtualinvoke r0.<java.io.PrintWriter: void println(java.lang.String)>($r13);
+
+        specialinvoke r1.<org.h2.tools.Recover: void resetSchema()>();
+
+        $i1 = virtualinvoke r14.<java.lang.String: int length()>();
+
+        $r15 = ".mv.db";
+
+        $i0 = virtualinvoke $r15.<java.lang.String: int length()>();
+
+        $i2 = $i1 - $i0;
+
+        $r16 = virtualinvoke r14.<java.lang.String: java.lang.String substring(int,int)>(0, $i2);
+
+        specialinvoke r1.<org.h2.tools.Recover: void setDatabaseName(java.lang.String)>($r16);
+
+     label01:
+        $r17 = new org.h2.mvstore.MVStore$Builder;
+
+        specialinvoke $r17.<org.h2.mvstore.MVStore$Builder: void <init>()>();
+
+        $r18 = virtualinvoke $r17.<org.h2.mvstore.MVStore$Builder: org.h2.mvstore.MVStore$Builder fileName(java.lang.String)>(r14);
+
+        $r19 = virtualinvoke $r18.<org.h2.mvstore.MVStore$Builder: org.h2.mvstore.MVStore$Builder recoveryMode()>();
+
+        $r20 = virtualinvoke $r19.<org.h2.mvstore.MVStore$Builder: org.h2.mvstore.MVStore$Builder readOnly()>();
+
+        r61 = virtualinvoke $r20.<org.h2.mvstore.MVStore$Builder: org.h2.mvstore.MVStore open()>();
+
+        r62 = null;
+
+     label02:
+        specialinvoke r1.<org.h2.tools.Recover: void dumpLobMaps(java.io.PrintWriter,org.h2.mvstore.MVStore)>(r0, r61);
+
+        virtualinvoke r0.<java.io.PrintWriter: void println(java.lang.String)>("-- Layout");
+
+        staticinvoke <org.h2.tools.Recover: void dumpLayout(java.io.PrintWriter,org.h2.mvstore.MVStore)>(r0, r61);
+
+        virtualinvoke r0.<java.io.PrintWriter: void println(java.lang.String)>("-- Meta");
+
+        staticinvoke <org.h2.tools.Recover: void dumpMeta(java.io.PrintWriter,org.h2.mvstore.MVStore)>(r0, r61);
+
+        virtualinvoke r0.<java.io.PrintWriter: void println(java.lang.String)>("-- Types");
+
+        staticinvoke <org.h2.tools.Recover: void dumpTypes(java.io.PrintWriter,org.h2.mvstore.MVStore)>(r0, r61);
+
+        virtualinvoke r0.<java.io.PrintWriter: void println(java.lang.String)>("-- Tables");
+
+        $r21 = new org.h2.mvstore.tx.TransactionStore;
+
+        $r22 = new org.h2.mvstore.db.ValueDataType;
+
+        specialinvoke $r22.<org.h2.mvstore.db.ValueDataType: void <init>()>();
+
+        specialinvoke $r21.<org.h2.mvstore.tx.TransactionStore: void <init>(org.h2.mvstore.MVStore,org.h2.mvstore.type.DataType)>(r61, $r22);
+
+     label03:
+        virtualinvoke $r21.<org.h2.mvstore.tx.TransactionStore: void init()>();
+
+     label04:
+        goto label06;
+
+     label05:
+        $r59 := @caughtexception;
+
+        specialinvoke r1.<org.h2.tools.Recover: void writeError(java.io.PrintWriter,java.lang.Throwable)>(r0, $r59);
+
+     label06:
+        $r23 = virtualinvoke r61.<org.h2.mvstore.MVStore: java.util.Set getMapNames()>();
+
+        $r60 = interfaceinvoke $r23.<java.util.Set: java.util.Iterator iterator()>();
+
+     label07:
+        $z5 = interfaceinvoke $r60.<java.util.Iterator: boolean hasNext()>();
+
+        if $z5 == false goto label15;
+
+        $r48 = interfaceinvoke $r60.<java.util.Iterator: java.lang.Object next()>();
+
+        r63 = (java.lang.String) $r48;
+
+        $z3 = virtualinvoke r63.<java.lang.String: boolean startsWith(java.lang.String)>("table.");
+
+        if $z3 != 0 goto label08;
+
+        goto label07;
+
+     label08:
+        $r49 = "table.";
+
+        $i20 = virtualinvoke $r49.<java.lang.String: int length()>();
+
+        r64 = virtualinvoke r63.<java.lang.String: java.lang.String substring(int)>($i20);
+
+        $i21 = staticinvoke <java.lang.Integer: int parseInt(java.lang.String)>(r64);
+
+        if $i21 != 0 goto label14;
+
+        $r50 = virtualinvoke $r21.<org.h2.mvstore.tx.TransactionStore: org.h2.mvstore.tx.Transaction begin()>();
+
+        r65 = virtualinvoke $r50.<org.h2.mvstore.tx.Transaction: org.h2.mvstore.tx.TransactionMap openMap(java.lang.String)>(r63);
+
+        r66 = virtualinvoke r65.<org.h2.mvstore.tx.TransactionMap: java.util.Iterator keyIterator(java.lang.Object)>(null);
+
+     label09:
+        $z4 = interfaceinvoke r66.<java.util.Iterator: boolean hasNext()>();
+
+        if $z4 == false goto label14;
+
+        $r51 = interfaceinvoke r66.<java.util.Iterator: java.lang.Object next()>();
+
+        r67 = (java.lang.Long) $r51;
+
+        $r52 = virtualinvoke r65.<org.h2.mvstore.tx.TransactionMap: java.lang.Object get(java.lang.Object)>(r67);
+
+        r68 = (org.h2.result.Row) $r52;
+
+     label10:
+        specialinvoke r1.<org.h2.tools.Recover: void writeMetaRow(org.h2.result.Row)>(r68);
+
+     label11:
+        goto label13;
+
+     label12:
+        $r58 := @caughtexception;
+
+        specialinvoke r1.<org.h2.tools.Recover: void writeError(java.io.PrintWriter,java.lang.Throwable)>(r0, $r58);
+
+     label13:
+        goto label09;
+
+     label14:
+        goto label07;
+
+     label15:
+        specialinvoke r1.<org.h2.tools.Recover: void writeSchemaSET(java.io.PrintWriter)>(r0);
+
+        virtualinvoke r0.<java.io.PrintWriter: void println(java.lang.String)>("---- Table Data ----");
+
+        $r24 = virtualinvoke r61.<org.h2.mvstore.MVStore: java.util.Set getMapNames()>();
+
+        r69 = interfaceinvoke $r24.<java.util.Set: java.util.Iterator iterator()>();
+
+     label16:
+        $z6 = interfaceinvoke r69.<java.util.Iterator: boolean hasNext()>();
+
+        if $z6 == false goto label29;
+
+        $r25 = interfaceinvoke r69.<java.util.Iterator: java.lang.Object next()>();
+
+        r70 = (java.lang.String) $r25;
+
+        $z0 = virtualinvoke r70.<java.lang.String: boolean startsWith(java.lang.String)>("table.");
+
+        if $z0 != 0 goto label17;
+
+        goto label16;
+
+     label17:
+        $r26 = "table.";
+
+        $i3 = virtualinvoke $r26.<java.lang.String: int length()>();
+
+        r71 = virtualinvoke r70.<java.lang.String: java.lang.String substring(int)>($i3);
+
+        $i4 = staticinvoke <java.lang.Integer: int parseInt(java.lang.String)>(r71);
+
+        if $i4 != 0 goto label18;
+
+        goto label16;
+
+     label18:
+        $r27 = virtualinvoke $r21.<org.h2.mvstore.tx.TransactionStore: org.h2.mvstore.tx.Transaction begin()>();
+
+        r72 = virtualinvoke $r27.<org.h2.mvstore.tx.Transaction: org.h2.mvstore.tx.TransactionMap openMap(java.lang.String)>(r70);
+
+        r73 = virtualinvoke r72.<org.h2.mvstore.tx.TransactionMap: java.util.Iterator keyIterator(java.lang.Object)>(null);
+
+        z7 = 0;
+
+     label19:
+        $z1 = interfaceinvoke r73.<java.util.Iterator: boolean hasNext()>();
+
+        if $z1 == false goto label28;
+
+        r74 = interfaceinvoke r73.<java.util.Iterator: java.lang.Object next()>();
+
+        r75 = virtualinvoke r72.<org.h2.mvstore.tx.TransactionMap: java.lang.Object get(java.lang.Object)>(r74);
+
+        $z2 = r75 instanceof org.h2.result.Row;
+
+        if $z2 == false goto label20;
+
+        $r47 = (org.h2.result.Row) r75;
+
+        r76 = virtualinvoke $r47.<org.h2.result.Row: org.h2.value.Value[] getValueList()>();
+
+        $i19 = lengthof r76;
+
+        r1.<org.h2.tools.Recover: int recordLength> = $i19;
+
+        goto label21;
+
+     label20:
+        $r28 = (org.h2.value.ValueCollectionBase) r75;
+
+        r76 = virtualinvoke $r28.<org.h2.value.ValueCollectionBase: org.h2.value.Value[] getList()>();
+
+        $i5 = lengthof r76;
+
+        $i6 = $i5 - 1;
+
+        r1.<org.h2.tools.Recover: int recordLength> = $i6;
+
+     label21:
+        if z7 != 0 goto label24;
+
+        $i12 = staticinvoke <java.lang.Integer: int parseInt(java.lang.String)>(r71);
+
+        specialinvoke r1.<org.h2.tools.Recover: java.lang.String setStorage(int)>($i12);
+
+        $r40 = new java.lang.StringBuilder;
+
+        specialinvoke $r40.<java.lang.StringBuilder: void <init>()>();
+
+        r1.<org.h2.tools.Recover: int valueId> = 0;
+
+     label22:
+        $i14 = r1.<org.h2.tools.Recover: int valueId>;
+
+        $i13 = r1.<org.h2.tools.Recover: int recordLength>;
+
+        if $i14 >= $i13 goto label23;
+
+        $r41 = new java.lang.StringBuilder;
+
+        specialinvoke $r41.<java.lang.StringBuilder: void <init>()>();
+
+        $r42 = r1.<org.h2.tools.Recover: java.lang.String storageName>;
+
+        $r43 = virtualinvoke $r41.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r42);
+
+        $r44 = virtualinvoke $r43.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(".");
+
+        $i15 = r1.<org.h2.tools.Recover: int valueId>;
+
+        $r45 = virtualinvoke $r44.<java.lang.StringBuilder: java.lang.StringBuilder append(int)>($i15);
+
+        r77 = virtualinvoke $r45.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        virtualinvoke $r40.<java.lang.StringBuilder: void setLength(int)>(0);
+
+        $i16 = r1.<org.h2.tools.Recover: int valueId>;
+
+        $r46 = r76[$i16];
+
+        specialinvoke r1.<org.h2.tools.Recover: void getSQL(java.lang.StringBuilder,java.lang.String,org.h2.value.Value)>($r40, r77, $r46);
+
+        $i17 = r1.<org.h2.tools.Recover: int valueId>;
+
+        $i18 = $i17 + 1;
+
+        r1.<org.h2.tools.Recover: int valueId> = $i18;
+
+        goto label22;
+
+     label23:
+        specialinvoke r1.<org.h2.tools.Recover: void createTemporaryTable(java.io.PrintWriter)>(r0);
+
+        z7 = 1;
+
+     label24:
+        $r29 = new java.lang.StringBuilder;
+
+        specialinvoke $r29.<java.lang.StringBuilder: void <init>()>();
+
+        $r30 = virtualinvoke $r29.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("INSERT INTO O_");
+
+        $r31 = virtualinvoke $r30.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r71);
+
+        virtualinvoke $r31.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(" VALUES(");
+
+        r1.<org.h2.tools.Recover: int valueId> = 0;
+
+     label25:
+        $i22 = r1.<org.h2.tools.Recover: int valueId>;
+
+        $i23 = r1.<org.h2.tools.Recover: int recordLength>;
+
+        if $i22 >= $i23 goto label27;
+
+        $i7 = r1.<org.h2.tools.Recover: int valueId>;
+
+        if $i7 <= 0 goto label26;
+
+        virtualinvoke $r29.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(", ");
+
+     label26:
+        $r33 = new java.lang.StringBuilder;
+
+        specialinvoke $r33.<java.lang.StringBuilder: void <init>()>();
+
+        $r34 = r1.<org.h2.tools.Recover: java.lang.String storageName>;
+
+        $r35 = virtualinvoke $r33.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r34);
+
+        $r36 = virtualinvoke $r35.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(".");
+
+        $i8 = r1.<org.h2.tools.Recover: int valueId>;
+
+        $r37 = virtualinvoke $r36.<java.lang.StringBuilder: java.lang.StringBuilder append(int)>($i8);
+
+        $r39 = virtualinvoke $r37.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        $i9 = r1.<org.h2.tools.Recover: int valueId>;
+
+        $r38 = r76[$i9];
+
+        specialinvoke r1.<org.h2.tools.Recover: void getSQL(java.lang.StringBuilder,java.lang.String,org.h2.value.Value)>($r29, $r39, $r38);
+
+        $i10 = r1.<org.h2.tools.Recover: int valueId>;
+
+        $i11 = $i10 + 1;
+
+        r1.<org.h2.tools.Recover: int valueId> = $i11;
+
+        goto label25;
+
+     label27:
+        virtualinvoke $r29.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(");");
+
+        $r32 = virtualinvoke $r29.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        virtualinvoke r0.<java.io.PrintWriter: void println(java.lang.String)>($r32);
+
+        goto label19;
+
+     label28:
+        goto label16;
+
+     label29:
+        specialinvoke r1.<org.h2.tools.Recover: void writeSchema(java.io.PrintWriter)>(r0);
+
+        virtualinvoke r0.<java.io.PrintWriter: void println(java.lang.String)>("DROP ALIAS READ_BLOB_MAP;");
+
+        virtualinvoke r0.<java.io.PrintWriter: void println(java.lang.String)>("DROP ALIAS READ_CLOB_MAP;");
+
+        virtualinvoke r0.<java.io.PrintWriter: void println(java.lang.String)>("DROP TABLE IF EXISTS INFORMATION_SCHEMA.LOB_BLOCKS;");
+
+     label30:
+        if r61 == null goto label40;
+
+        goto label31;
+
+     label31:
+        virtualinvoke r61.<org.h2.mvstore.MVStore: void close()>();
+
+        goto label40;
+
+     label32:
+        $r56 := @caughtexception;
+
+        r62 = $r56;
+
+        throw $r56;
+
+     label33:
+        $r55 := @caughtexception;
+
+     label34:
+        if r61 == null goto label39;
+
+        if r62 == null goto label38;
+
+     label35:
+        virtualinvoke r61.<org.h2.mvstore.MVStore: void close()>();
+
+     label36:
+        goto label39;
+
+     label37:
+        $r54 := @caughtexception;
+
+        virtualinvoke r62.<java.lang.Throwable: void addSuppressed(java.lang.Throwable)>($r54);
+
+        goto label39;
+
+     label38:
+        virtualinvoke r61.<org.h2.mvstore.MVStore: void close()>();
+
+     label39:
+        throw $r55;
+
+     label40:
+        goto label42;
+
+     label41:
+        $r53 := @caughtexception;
+
+        specialinvoke r1.<org.h2.tools.Recover: void writeError(java.io.PrintWriter,java.lang.Throwable)>(r0, $r53);
+
+     label42:
+        return;
+
+        catch java.lang.Throwable from label03 to label04 with label05;
+        catch java.lang.Throwable from label10 to label11 with label12;
+        catch java.lang.Throwable from label02 to label30 with label32;
+        catch java.lang.Throwable from label35 to label36 with label37;
+        catch java.lang.Throwable from label32 to label34 with label33;
+        catch java.lang.Throwable from label01 to label40 with label41;
+    }
+
+    private static void dumpLayout(java.io.PrintWriter, org.h2.mvstore.MVStore)
+    {
+        org.h2.mvstore.MVStore r0;
+        org.h2.mvstore.MVMap r1;
+        java.lang.String $r9, $r13, $r16;
+        boolean $z0;
+        java.io.PrintWriter r6;
+        java.util.Map$Entry r5;
+        java.util.Iterator r3;
+        java.util.Set $r2;
+        java.lang.Object $r4, $r8, $r12;
+        java.lang.StringBuilder $r7, $r10, $r11, $r14, $r15;
+
+        r6 := @parameter0: java.io.PrintWriter;
+
+        r0 := @parameter1: org.h2.mvstore.MVStore;
+
+        r1 = virtualinvoke r0.<org.h2.mvstore.MVStore: org.h2.mvstore.MVMap getLayoutMap()>();
+
+        $r2 = virtualinvoke r1.<org.h2.mvstore.MVMap: java.util.Set entrySet()>();
+
+        r3 = interfaceinvoke $r2.<java.util.Set: java.util.Iterator iterator()>();
+
+     label1:
+        $z0 = interfaceinvoke r3.<java.util.Iterator: boolean hasNext()>();
+
+        if $z0 == false goto label2;
+
+        $r4 = interfaceinvoke r3.<java.util.Iterator: java.lang.Object next()>();
+
+        r5 = (java.util.Map$Entry) $r4;
+
+        $r7 = new java.lang.StringBuilder;
+
+        specialinvoke $r7.<java.lang.StringBuilder: void <init>()>();
+
+        $r10 = virtualinvoke $r7.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("-- ");
+
+        $r8 = interfaceinvoke r5.<java.util.Map$Entry: java.lang.Object getKey()>();
+
+        $r9 = (java.lang.String) $r8;
+
+        $r11 = virtualinvoke $r10.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r9);
+
+        $r14 = virtualinvoke $r11.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(" = ");
+
+        $r12 = interfaceinvoke r5.<java.util.Map$Entry: java.lang.Object getValue()>();
+
+        $r13 = (java.lang.String) $r12;
+
+        $r15 = virtualinvoke $r14.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r13);
+
+        $r16 = virtualinvoke $r15.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        virtualinvoke r6.<java.io.PrintWriter: void println(java.lang.String)>($r16);
+
+        goto label1;
+
+     label2:
+        return;
+    }
+
+    private static void dumpMeta(java.io.PrintWriter, org.h2.mvstore.MVStore)
+    {
+        org.h2.mvstore.MVStore r0;
+        org.h2.mvstore.MVMap r1;
+        java.lang.String $r9, $r13, $r16;
+        boolean $z0;
+        java.io.PrintWriter r6;
+        java.util.Map$Entry r5;
+        java.util.Iterator r3;
+        java.util.Set $r2;
+        java.lang.Object $r4, $r8, $r12;
+        java.lang.StringBuilder $r7, $r10, $r11, $r14, $r15;
+
+        r6 := @parameter0: java.io.PrintWriter;
+
+        r0 := @parameter1: org.h2.mvstore.MVStore;
+
+        r1 = virtualinvoke r0.<org.h2.mvstore.MVStore: org.h2.mvstore.MVMap getMetaMap()>();
+
+        $r2 = virtualinvoke r1.<org.h2.mvstore.MVMap: java.util.Set entrySet()>();
+
+        r3 = interfaceinvoke $r2.<java.util.Set: java.util.Iterator iterator()>();
+
+     label1:
+        $z0 = interfaceinvoke r3.<java.util.Iterator: boolean hasNext()>();
+
+        if $z0 == false goto label2;
+
+        $r4 = interfaceinvoke r3.<java.util.Iterator: java.lang.Object next()>();
+
+        r5 = (java.util.Map$Entry) $r4;
+
+        $r7 = new java.lang.StringBuilder;
+
+        specialinvoke $r7.<java.lang.StringBuilder: void <init>()>();
+
+        $r10 = virtualinvoke $r7.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("-- ");
+
+        $r8 = interfaceinvoke r5.<java.util.Map$Entry: java.lang.Object getKey()>();
+
+        $r9 = (java.lang.String) $r8;
+
+        $r11 = virtualinvoke $r10.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r9);
+
+        $r14 = virtualinvoke $r11.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(" = ");
+
+        $r12 = interfaceinvoke r5.<java.util.Map$Entry: java.lang.Object getValue()>();
+
+        $r13 = (java.lang.String) $r12;
+
+        $r15 = virtualinvoke $r14.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r13);
+
+        $r16 = virtualinvoke $r15.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        virtualinvoke r6.<java.io.PrintWriter: void println(java.lang.String)>($r16);
+
+        goto label1;
+
+     label2:
+        return;
+    }
+
+    private static void dumpTypes(java.io.PrintWriter, org.h2.mvstore.MVStore)
+    {
+        org.h2.mvstore.type.MetaType $r2;
+        org.h2.mvstore.MVStore r5;
+        org.h2.mvstore.MVMap r6;
+        java.lang.String $r14, $r20;
+        boolean $z0;
+        java.io.PrintWriter r11;
+        java.util.Map$Entry r10;
+        java.util.Iterator r8;
+        org.h2.mvstore.type.StringDataType $r1;
+        java.util.Set $r7;
+        org.h2.mvstore.MVMap$Builder $r0, $r3, r4;
+        java.lang.Object $r9, $r13, $r17;
+        java.lang.StringBuilder $r12, $r15, $r16, $r18, $r19;
+
+        r11 := @parameter0: java.io.PrintWriter;
+
+        r5 := @parameter1: org.h2.mvstore.MVStore;
+
+        $r0 = new org.h2.mvstore.MVMap$Builder;
+
+        specialinvoke $r0.<org.h2.mvstore.MVMap$Builder: void <init>()>();
+
+        $r1 = <org.h2.mvstore.type.StringDataType: org.h2.mvstore.type.StringDataType INSTANCE>;
+
+        $r3 = virtualinvoke $r0.<org.h2.mvstore.MVMap$Builder: org.h2.mvstore.MVMap$Builder keyType(org.h2.mvstore.type.DataType)>($r1);
+
+        $r2 = new org.h2.mvstore.type.MetaType;
+
+        specialinvoke $r2.<org.h2.mvstore.type.MetaType: void <init>(java.lang.Object,java.lang.Thread$UncaughtExceptionHandler)>(null, null);
+
+        r4 = virtualinvoke $r3.<org.h2.mvstore.MVMap$Builder: org.h2.mvstore.MVMap$Builder valueType(org.h2.mvstore.type.DataType)>($r2);
+
+        r6 = virtualinvoke r5.<org.h2.mvstore.MVStore: org.h2.mvstore.MVMap openMap(java.lang.String,org.h2.mvstore.MVMap$MapBuilder)>("_", r4);
+
+        $r7 = virtualinvoke r6.<org.h2.mvstore.MVMap: java.util.Set entrySet()>();
+
+        r8 = interfaceinvoke $r7.<java.util.Set: java.util.Iterator iterator()>();
+
+     label1:
+        $z0 = interfaceinvoke r8.<java.util.Iterator: boolean hasNext()>();
+
+        if $z0 == false goto label2;
+
+        $r9 = interfaceinvoke r8.<java.util.Iterator: java.lang.Object next()>();
+
+        r10 = (java.util.Map$Entry) $r9;
+
+        $r12 = new java.lang.StringBuilder;
+
+        specialinvoke $r12.<java.lang.StringBuilder: void <init>()>();
+
+        $r15 = virtualinvoke $r12.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("-- ");
+
+        $r13 = interfaceinvoke r10.<java.util.Map$Entry: java.lang.Object getKey()>();
+
+        $r14 = (java.lang.String) $r13;
+
+        $r16 = virtualinvoke $r15.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r14);
+
+        $r18 = virtualinvoke $r16.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(" = ");
+
+        $r17 = interfaceinvoke r10.<java.util.Map$Entry: java.lang.Object getValue()>();
+
+        $r19 = virtualinvoke $r18.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.Object)>($r17);
+
+        $r20 = virtualinvoke $r19.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        virtualinvoke r11.<java.io.PrintWriter: void println(java.lang.String)>($r20);
+
+        goto label1;
+
+     label2:
+        return;
+    }
+
+    private void dumpLobMaps(java.io.PrintWriter, org.h2.mvstore.MVStore)
+    {
+        byte[] $r23, r29, r42, r44;
+        java.lang.Long $r39, r57, r60;
+        java.io.PrintWriter r6;
+        java.util.Set $r7;
+        org.h2.mvstore.db.LobStorageMap$BlobMeta r41, r58;
+        org.h2.mvstore.StreamStore $r4;
+        java.lang.StringBuilder $r8, $r9, $r10, $r12, $r13, $r14, $r19, $r20, $r21, $r24, $r25, $r30, $r31, $r32, $r34, $r35, $r45, $r46, $r47, $r48, $r49, $r50;
+        long $l0, $l1, l5;
+        org.h2.mvstore.MVStore r1;
+        java.lang.String $r11, $r15, $r26, $r33, $r36, $r51, $r52;
+        java.util.Map$Entry r55;
+        java.io.IOException $r53;
+        org.h2.tools.Recover r0;
+        org.h2.mvstore.tx.TransactionStore $r2;
+        org.h2.mvstore.MVMap r3, r5;
+        boolean $z0, $z1, $z2, $z3, $z4, z5;
+        java.util.List $r16, $r17;
+        int $i2, $i3, $i4, i6;
+        java.util.Iterator r54, r56, r59;
+        java.lang.Object $r18, $r22, $r27, $r28, $r37, $r38, $r40;
+        java.io.InputStream r43;
+
+        r0 := @this: org.h2.tools.Recover;
+
+        r6 := @parameter0: java.io.PrintWriter;
+
+        r1 := @parameter1: org.h2.mvstore.MVStore;
+
+        $z0 = virtualinvoke r1.<org.h2.mvstore.MVStore: boolean hasMap(java.lang.String)>("lobData");
+
+        r0.<org.h2.tools.Recover: boolean lobMaps> = $z0;
+
+        $z1 = r0.<org.h2.tools.Recover: boolean lobMaps>;
+
+        if $z1 != 0 goto label01;
+
+        return;
+
+     label01:
+        $r2 = new org.h2.mvstore.tx.TransactionStore;
+
+        specialinvoke $r2.<org.h2.mvstore.tx.TransactionStore: void <init>(org.h2.mvstore.MVStore)>(r1);
+
+        r3 = staticinvoke <org.h2.mvstore.db.LobStorageMap: org.h2.mvstore.MVMap openLobDataMap(org.h2.mvstore.tx.TransactionStore)>($r2);
+
+        $r4 = new org.h2.mvstore.StreamStore;
+
+        specialinvoke $r4.<org.h2.mvstore.StreamStore: void <init>(java.util.Map)>(r3);
+
+        r5 = staticinvoke <org.h2.mvstore.db.LobStorageMap: org.h2.mvstore.MVMap openLobMap(org.h2.mvstore.tx.TransactionStore)>($r2);
+
+        virtualinvoke r6.<java.io.PrintWriter: void println(java.lang.String)>("-- LOB");
+
+        virtualinvoke r6.<java.io.PrintWriter: void println(java.lang.String)>("CREATE TABLE IF NOT EXISTS INFORMATION_SCHEMA.LOB_BLOCKS(LOB_ID BIGINT, SEQ INT, DATA VARBINARY, PRIMARY KEY(LOB_ID, SEQ));");
+
+        z5 = 0;
+
+        $r7 = virtualinvoke r5.<org.h2.mvstore.MVMap: java.util.Set entrySet()>();
+
+        r54 = interfaceinvoke $r7.<java.util.Set: java.util.Iterator iterator()>();
+
+     label02:
+        $z2 = interfaceinvoke r54.<java.util.Iterator: boolean hasNext()>();
+
+        if $z2 == false goto label10;
+
+        $r37 = interfaceinvoke r54.<java.util.Iterator: java.lang.Object next()>();
+
+        r55 = (java.util.Map$Entry) $r37;
+
+        $r38 = interfaceinvoke r55.<java.util.Map$Entry: java.lang.Object getKey()>();
+
+        $r39 = (java.lang.Long) $r38;
+
+        l5 = virtualinvoke $r39.<java.lang.Long: long longValue()>();
+
+        $r40 = interfaceinvoke r55.<java.util.Map$Entry: java.lang.Object getValue()>();
+
+        r41 = (org.h2.mvstore.db.LobStorageMap$BlobMeta) $r40;
+
+        r42 = r41.<org.h2.mvstore.db.LobStorageMap$BlobMeta: byte[] streamStoreId>;
+
+        r43 = virtualinvoke $r4.<org.h2.mvstore.StreamStore: java.io.InputStream get(byte[])>(r42);
+
+        r44 = newarray (byte)[8192];
+
+     label03:
+        i6 = 0;
+
+     label04:
+        $i3 = lengthof r44;
+
+        $i4 = staticinvoke <org.h2.util.IOUtils: int readFully(java.io.InputStream,byte[],int)>(r43, r44, $i3);
+
+        if $i4 <= 0 goto label05;
+
+        $r45 = new java.lang.StringBuilder;
+
+        specialinvoke $r45.<java.lang.StringBuilder: void <init>()>();
+
+        $r46 = virtualinvoke $r45.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("INSERT INTO INFORMATION_SCHEMA.LOB_BLOCKS VALUES(");
+
+        $r47 = virtualinvoke $r46.<java.lang.StringBuilder: java.lang.StringBuilder append(long)>(l5);
+
+        $r48 = virtualinvoke $r47.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(", ");
+
+        $r49 = virtualinvoke $r48.<java.lang.StringBuilder: java.lang.StringBuilder append(int)>(i6);
+
+        $r50 = virtualinvoke $r49.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(", X\'");
+
+        $r51 = virtualinvoke $r50.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        virtualinvoke r6.<java.io.PrintWriter: void print(java.lang.String)>($r51);
+
+        $r52 = staticinvoke <org.h2.util.StringUtils: java.lang.String convertBytesToHex(byte[],int)>(r44, $i4);
+
+        virtualinvoke r6.<java.io.PrintWriter: void print(java.lang.String)>($r52);
+
+        virtualinvoke r6.<java.io.PrintWriter: void println(java.lang.String)>("\');");
+
+     label05:
+        if $i4 == 8192 goto label06;
+
+        goto label07;
+
+     label06:
+        i6 = i6 + 1;
+
+        goto label04;
+
+     label07:
+        goto label09;
+
+     label08:
+        $r53 := @caughtexception;
+
+        specialinvoke r0.<org.h2.tools.Recover: void writeError(java.io.PrintWriter,java.lang.Throwable)>(r6, $r53);
+
+        z5 = 1;
+
+     label09:
+        goto label02;
+
+     label10:
+        $r8 = new java.lang.StringBuilder;
+
+        specialinvoke $r8.<java.lang.StringBuilder: void <init>()>();
+
+        $r9 = virtualinvoke $r8.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("-- lobMap.size: ");
+
+        $l0 = virtualinvoke r5.<org.h2.mvstore.MVMap: long sizeAsLong()>();
+
+        $r10 = virtualinvoke $r9.<java.lang.StringBuilder: java.lang.StringBuilder append(long)>($l0);
+
+        $r11 = virtualinvoke $r10.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        virtualinvoke r6.<java.io.PrintWriter: void println(java.lang.String)>($r11);
+
+        $r12 = new java.lang.StringBuilder;
+
+        specialinvoke $r12.<java.lang.StringBuilder: void <init>()>();
+
+        $r13 = virtualinvoke $r12.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("-- lobData.size: ");
+
+        $l1 = virtualinvoke r3.<org.h2.mvstore.MVMap: long sizeAsLong()>();
+
+        $r14 = virtualinvoke $r13.<java.lang.StringBuilder: java.lang.StringBuilder append(long)>($l1);
+
+        $r15 = virtualinvoke $r14.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        virtualinvoke r6.<java.io.PrintWriter: void println(java.lang.String)>($r15);
+
+        if z5 == false goto label14;
+
+        virtualinvoke r6.<java.io.PrintWriter: void println(java.lang.String)>("-- lobMap");
+
+        $r16 = virtualinvoke r5.<org.h2.mvstore.MVMap: java.util.List keyList()>();
+
+        r56 = interfaceinvoke $r16.<java.util.List: java.util.Iterator iterator()>();
+
+     label11:
+        $z3 = interfaceinvoke r56.<java.util.Iterator: boolean hasNext()>();
+
+        if $z3 == false goto label12;
+
+        $r27 = interfaceinvoke r56.<java.util.Iterator: java.lang.Object next()>();
+
+        r57 = (java.lang.Long) $r27;
+
+        $r28 = virtualinvoke r5.<org.h2.mvstore.MVMap: java.lang.Object get(java.lang.Object)>(r57);
+
+        r58 = (org.h2.mvstore.db.LobStorageMap$BlobMeta) $r28;
+
+        r29 = r58.<org.h2.mvstore.db.LobStorageMap$BlobMeta: byte[] streamStoreId>;
+
+        $r30 = new java.lang.StringBuilder;
+
+        specialinvoke $r30.<java.lang.StringBuilder: void <init>()>();
+
+        $r31 = virtualinvoke $r30.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("--     ");
+
+        $r32 = virtualinvoke $r31.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.Object)>(r57);
+
+        $r34 = virtualinvoke $r32.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(" ");
+
+        $r33 = staticinvoke <org.h2.mvstore.StreamStore: java.lang.String toString(byte[])>(r29);
+
+        $r35 = virtualinvoke $r34.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r33);
+
+        $r36 = virtualinvoke $r35.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        virtualinvoke r6.<java.io.PrintWriter: void println(java.lang.String)>($r36);
+
+        goto label11;
+
+     label12:
+        virtualinvoke r6.<java.io.PrintWriter: void println(java.lang.String)>("-- lobData");
+
+        $r17 = virtualinvoke r3.<org.h2.mvstore.MVMap: java.util.List keyList()>();
+
+        r59 = interfaceinvoke $r17.<java.util.List: java.util.Iterator iterator()>();
+
+     label13:
+        $z4 = interfaceinvoke r59.<java.util.Iterator: boolean hasNext()>();
+
+        if $z4 == false goto label14;
+
+        $r18 = interfaceinvoke r59.<java.util.Iterator: java.lang.Object next()>();
+
+        r60 = (java.lang.Long) $r18;
+
+        $r19 = new java.lang.StringBuilder;
+
+        specialinvoke $r19.<java.lang.StringBuilder: void <init>()>();
+
+        $r20 = virtualinvoke $r19.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("--     ");
+
+        $r21 = virtualinvoke $r20.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.Object)>(r60);
+
+        $r24 = virtualinvoke $r21.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(" len ");
+
+        $r22 = virtualinvoke r3.<org.h2.mvstore.MVMap: java.lang.Object get(java.lang.Object)>(r60);
+
+        $r23 = (byte[]) $r22;
+
+        $i2 = lengthof $r23;
+
+        $r25 = virtualinvoke $r24.<java.lang.StringBuilder: java.lang.StringBuilder append(int)>($i2);
+
+        $r26 = virtualinvoke $r25.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        virtualinvoke r6.<java.io.PrintWriter: void println(java.lang.String)>($r26);
+
+        goto label13;
+
+     label14:
+        return;
+
+        catch java.io.IOException from label03 to label07 with label08;
+    }
+
+    private java.lang.String setStorage(int)
+    {
+        org.h2.tools.Recover r0;
+        int i0;
+        java.lang.StringBuilder $r1, $r4, $r5;
+        java.lang.String $r2, $r3, $r6, $r7;
+
+        r0 := @this: org.h2.tools.Recover;
+
+        i0 := @parameter0: int;
+
+        r0.<org.h2.tools.Recover: int storageId> = i0;
+
+        $r1 = new java.lang.StringBuilder;
+
+        specialinvoke $r1.<java.lang.StringBuilder: void <init>()>();
+
+        $r4 = virtualinvoke $r1.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("O_");
+
+        $r2 = staticinvoke <java.lang.Integer: java.lang.String toString(int)>(i0);
+
+        $r3 = virtualinvoke $r2.<java.lang.String: java.lang.String replace(char,char)>(45, 77);
+
+        $r5 = virtualinvoke $r4.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r3);
+
+        $r6 = virtualinvoke $r5.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        r0.<org.h2.tools.Recover: java.lang.String storageName> = $r6;
+
+        $r7 = r0.<org.h2.tools.Recover: java.lang.String storageName>;
+
+        return $r7;
+    }
+
+    private void writeMetaRow(org.h2.result.Row)
+    {
+        java.util.HashMap $r4;
+        java.lang.Integer $r7;
+        org.h2.tools.Recover r2;
+        java.util.ArrayList $r3;
+        org.h2.engine.MetaRecord $r0;
+        org.h2.result.Row r1;
+        int i0, $i1;
+        java.lang.String $r5, $r6, $r8;
+        boolean $z0;
+
+        r2 := @this: org.h2.tools.Recover;
+
+        r1 := @parameter0: org.h2.result.Row;
+
+        $r0 = new org.h2.engine.MetaRecord;
+
+        specialinvoke $r0.<org.h2.engine.MetaRecord: void <init>(org.h2.result.SearchRow)>(r1);
+
+        i0 = virtualinvoke $r0.<org.h2.engine.MetaRecord: int getObjectType()>();
+
+        if i0 != 1 goto label1;
+
+        $r8 = virtualinvoke $r0.<org.h2.engine.MetaRecord: java.lang.String getSQL()>();
+
+        $z0 = virtualinvoke $r8.<java.lang.String: boolean startsWith(java.lang.String)>("CREATE PRIMARY KEY ");
+
+        if $z0 == false goto label1;
+
+        return;
+
+     label1:
+        $r3 = r2.<org.h2.tools.Recover: java.util.ArrayList schema>;
+
+        virtualinvoke $r3.<java.util.ArrayList: boolean add(java.lang.Object)>($r0);
+
+        if i0 != 0 goto label2;
+
+        $r4 = r2.<org.h2.tools.Recover: java.util.HashMap tableMap>;
+
+        $i1 = virtualinvoke $r0.<org.h2.engine.MetaRecord: int getId()>();
+
+        $r7 = staticinvoke <java.lang.Integer: java.lang.Integer valueOf(int)>($i1);
+
+        $r5 = virtualinvoke $r0.<org.h2.engine.MetaRecord: java.lang.String getSQL()>();
+
+        $r6 = staticinvoke <org.h2.tools.Recover: java.lang.String extractTableOrViewName(java.lang.String)>($r5);
+
+        virtualinvoke $r4.<java.util.HashMap: java.lang.Object put(java.lang.Object,java.lang.Object)>($r7, $r6);
+
+     label2:
+        return;
+    }
+
+    private void resetSchema()
+    {
+        java.util.HashSet $r2;
+        java.util.HashMap $r3, $r4;
+        org.h2.tools.Recover r0;
+        java.util.ArrayList $r1;
+
+        r0 := @this: org.h2.tools.Recover;
+
+        $r1 = new java.util.ArrayList;
+
+        specialinvoke $r1.<java.util.ArrayList: void <init>()>();
+
+        r0.<org.h2.tools.Recover: java.util.ArrayList schema> = $r1;
+
+        $r2 = new java.util.HashSet;
+
+        specialinvoke $r2.<java.util.HashSet: void <init>()>();
+
+        r0.<org.h2.tools.Recover: java.util.HashSet objectIdSet> = $r2;
+
+        $r3 = new java.util.HashMap;
+
+        specialinvoke $r3.<java.util.HashMap: void <init>()>();
+
+        r0.<org.h2.tools.Recover: java.util.HashMap tableMap> = $r3;
+
+        $r4 = new java.util.HashMap;
+
+        specialinvoke $r4.<java.util.HashMap: void <init>()>();
+
+        r0.<org.h2.tools.Recover: java.util.HashMap columnTypeMap> = $r4;
+
+        return;
+    }
+
+    private void writeSchemaSET(java.io.PrintWriter)
+    {
+        java.io.PrintWriter r0;
+        java.util.Iterator r3;
+        org.h2.tools.Recover r1;
+        java.util.ArrayList $r2;
+        org.h2.engine.MetaRecord r5;
+        int $i0;
+        java.lang.Object $r4;
+        java.lang.StringBuilder $r7, $r8, $r9;
+        java.lang.String r6, $r10;
+        boolean $z0;
+
+        r1 := @this: org.h2.tools.Recover;
+
+        r0 := @parameter0: java.io.PrintWriter;
+
+        virtualinvoke r0.<java.io.PrintWriter: void println(java.lang.String)>("---- Schema SET ----");
+
+        $r2 = r1.<org.h2.tools.Recover: java.util.ArrayList schema>;
+
+        r3 = virtualinvoke $r2.<java.util.ArrayList: java.util.Iterator iterator()>();
+
+     label1:
+        $z0 = interfaceinvoke r3.<java.util.Iterator: boolean hasNext()>();
+
+        if $z0 == false goto label3;
+
+        $r4 = interfaceinvoke r3.<java.util.Iterator: java.lang.Object next()>();
+
+        r5 = (org.h2.engine.MetaRecord) $r4;
+
+        $i0 = virtualinvoke r5.<org.h2.engine.MetaRecord: int getObjectType()>();
+
+        if $i0 != 6 goto label2;
+
+        r6 = virtualinvoke r5.<org.h2.engine.MetaRecord: java.lang.String getSQL()>();
+
+        $r7 = new java.lang.StringBuilder;
+
+        specialinvoke $r7.<java.lang.StringBuilder: void <init>()>();
+
+        $r8 = virtualinvoke $r7.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r6);
+
+        $r9 = virtualinvoke $r8.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(";");
+
+        $r10 = virtualinvoke $r9.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        virtualinvoke r0.<java.io.PrintWriter: void println(java.lang.String)>($r10);
+
+     label2:
+        goto label1;
+
+     label3:
+        return;
+    }
+
+    private void writeSchema(java.io.PrintWriter)
+    {
+        java.lang.Integer r71, r75, r78;
+        org.h2.engine.MetaRecord r67, r79;
+        java.io.PrintWriter r0;
+        java.util.Set $r5, $r7;
+        java.lang.StringBuilder $r13, $r14, $r21, $r22, $r23, $r30, $r31, $r33, $r34, $r35, $r42, $r43, $r44, $r47, $r48, $r50, $r51, $r52, $r55, $r56, $r57, $r58, $r59, $r63, $r64, $r82, $r83, $r87, $r88, $r89, $r90, $r91, $r92, $r94, $r95;
+        java.util.ArrayList $r2, $r3, $r10, $r93;
+        java.lang.String $r15, $r20, $r24, $r32, $r36, $r45, $r49, $r53, $r60, $r65, r68, r72, r76, r80, $r84, r86;
+        java.util.Map$Entry r70, r74;
+        org.h2.tools.Recover r1;
+        boolean $z0, $z1, $z2, $z3, $z4, $z5, $z6, $z7, $z8, $z9, $z10, $z11, $z12, $z13, $z14, z15, $z16, $z17;
+        java.util.HashMap $r4, $r6;
+        java.util.HashSet $r8, $r28, $r40;
+        int $i0, $i1, $i2, $i3, $i4, $i6;
+        java.util.Iterator $r17, r66, r69, r73, r77, r85;
+        java.lang.Object $r11, $r16, $r18, $r25, $r26, $r27, $r37, $r38, $r39, $r61;
+
+        r1 := @this: org.h2.tools.Recover;
+
+        r0 := @parameter0: java.io.PrintWriter;
+
+        virtualinvoke r0.<java.io.PrintWriter: void println(java.lang.String)>("---- Schema ----");
+
+        $r2 = r1.<org.h2.tools.Recover: java.util.ArrayList schema>;
+
+        staticinvoke <java.util.Collections: void sort(java.util.List)>($r2);
+
+        $r3 = r1.<org.h2.tools.Recover: java.util.ArrayList schema>;
+
+        r66 = virtualinvoke $r3.<java.util.ArrayList: java.util.Iterator iterator()>();
+
+     label01:
+        $z0 = interfaceinvoke r66.<java.util.Iterator: boolean hasNext()>();
+
+        if $z0 == false goto label03;
+
+        $r61 = interfaceinvoke r66.<java.util.Iterator: java.lang.Object next()>();
+
+        r67 = (org.h2.engine.MetaRecord) $r61;
+
+        $i4 = virtualinvoke r67.<org.h2.engine.MetaRecord: int getObjectType()>();
+
+        if $i4 == 6 goto label02;
+
+        $z14 = staticinvoke <org.h2.tools.Recover: boolean isSchemaObjectTypeDelayed(org.h2.engine.MetaRecord)>(r67);
+
+        if $z14 != 0 goto label02;
+
+        r68 = virtualinvoke r67.<org.h2.engine.MetaRecord: java.lang.String getSQL()>();
+
+        $r87 = new java.lang.StringBuilder;
+
+        specialinvoke $r87.<java.lang.StringBuilder: void <init>()>();
+
+        $r63 = virtualinvoke $r87.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r68);
+
+        $r64 = virtualinvoke $r63.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(";");
+
+        $r65 = virtualinvoke $r64.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        virtualinvoke r0.<java.io.PrintWriter: void println(java.lang.String)>($r65);
+
+     label02:
+        goto label01;
+
+     label03:
+        z15 = 0;
+
+        $r4 = r1.<org.h2.tools.Recover: java.util.HashMap tableMap>;
+
+        $r5 = virtualinvoke $r4.<java.util.HashMap: java.util.Set entrySet()>();
+
+        r69 = interfaceinvoke $r5.<java.util.Set: java.util.Iterator iterator()>();
+
+     label04:
+        $z1 = interfaceinvoke r69.<java.util.Iterator: boolean hasNext()>();
+
+        if $z1 == false goto label07;
+
+        $r37 = interfaceinvoke r69.<java.util.Iterator: java.lang.Object next()>();
+
+        r70 = (java.util.Map$Entry) $r37;
+
+        $r38 = interfaceinvoke r70.<java.util.Map$Entry: java.lang.Object getKey()>();
+
+        r71 = (java.lang.Integer) $r38;
+
+        $r39 = interfaceinvoke r70.<java.util.Map$Entry: java.lang.Object getValue()>();
+
+        r72 = (java.lang.String) $r39;
+
+        $r40 = r1.<org.h2.tools.Recover: java.util.HashSet objectIdSet>;
+
+        $z10 = virtualinvoke $r40.<java.util.HashSet: boolean contains(java.lang.Object)>(r71);
+
+        if $z10 == false goto label06;
+
+        $z11 = staticinvoke <org.h2.tools.Recover: boolean isLobTable(java.lang.String)>(r72);
+
+        if $z11 == false goto label06;
+
+        $i3 = virtualinvoke r71.<java.lang.Integer: int intValue()>();
+
+        specialinvoke r1.<org.h2.tools.Recover: java.lang.String setStorage(int)>($i3);
+
+        $r88 = new java.lang.StringBuilder;
+
+        specialinvoke $r88.<java.lang.StringBuilder: void <init>()>();
+
+        $r42 = virtualinvoke $r88.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("DELETE FROM ");
+
+        $r43 = virtualinvoke $r42.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r72);
+
+        $r44 = virtualinvoke $r43.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(";");
+
+        $r45 = virtualinvoke $r44.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        virtualinvoke r0.<java.io.PrintWriter: void println(java.lang.String)>($r45);
+
+        $r89 = new java.lang.StringBuilder;
+
+        specialinvoke $r89.<java.lang.StringBuilder: void <init>()>();
+
+        $r47 = virtualinvoke $r89.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("INSERT INTO ");
+
+        $r48 = virtualinvoke $r47.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r72);
+
+        $r50 = virtualinvoke $r48.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(" SELECT * FROM ");
+
+        $r49 = r1.<org.h2.tools.Recover: java.lang.String storageName>;
+
+        $r51 = virtualinvoke $r50.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r49);
+
+        $r52 = virtualinvoke $r51.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(";");
+
+        $r53 = virtualinvoke $r52.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        virtualinvoke r0.<java.io.PrintWriter: void println(java.lang.String)>($r53);
+
+        $z12 = virtualinvoke r72.<java.lang.String: boolean equals(java.lang.Object)>("INFORMATION_SCHEMA.LOBS");
+
+        if $z12 != 0 goto label05;
+
+        $z13 = virtualinvoke r72.<java.lang.String: boolean equalsIgnoreCase(java.lang.String)>("\"INFORMATION_SCHEMA\".\"LOBS\"");
+
+        if $z13 == false goto label06;
+
+     label05:
+        $r90 = new java.lang.StringBuilder;
+
+        specialinvoke $r90.<java.lang.StringBuilder: void <init>()>();
+
+        $r55 = virtualinvoke $r90.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("UPDATE ");
+
+        $r56 = virtualinvoke $r55.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r72);
+
+        $r57 = virtualinvoke $r56.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(" SET `TABLE` = ");
+
+        $i6 = (int) -2;
+
+        $r58 = virtualinvoke $r57.<java.lang.StringBuilder: java.lang.StringBuilder append(int)>($i6);
+
+        $r59 = virtualinvoke $r58.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(";");
+
+        $r60 = virtualinvoke $r59.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        virtualinvoke r0.<java.io.PrintWriter: void println(java.lang.String)>($r60);
+
+        z15 = 1;
+
+     label06:
+        goto label04;
+
+     label07:
+        $r6 = r1.<org.h2.tools.Recover: java.util.HashMap tableMap>;
+
+        $r7 = virtualinvoke $r6.<java.util.HashMap: java.util.Set entrySet()>();
+
+        r73 = interfaceinvoke $r7.<java.util.Set: java.util.Iterator iterator()>();
+
+     label08:
+        $z16 = interfaceinvoke r73.<java.util.Iterator: boolean hasNext()>();
+
+        if $z16 == false goto label11;
+
+        $r25 = interfaceinvoke r73.<java.util.Iterator: java.lang.Object next()>();
+
+        r74 = (java.util.Map$Entry) $r25;
+
+        $r26 = interfaceinvoke r74.<java.util.Map$Entry: java.lang.Object getKey()>();
+
+        r75 = (java.lang.Integer) $r26;
+
+        $r27 = interfaceinvoke r74.<java.util.Map$Entry: java.lang.Object getValue()>();
+
+        r76 = (java.lang.String) $r27;
+
+        $r28 = r1.<org.h2.tools.Recover: java.util.HashSet objectIdSet>;
+
+        $z8 = virtualinvoke $r28.<java.util.HashSet: boolean contains(java.lang.Object)>(r75);
+
+        if $z8 == false goto label10;
+
+        $i2 = virtualinvoke r75.<java.lang.Integer: int intValue()>();
+
+        specialinvoke r1.<org.h2.tools.Recover: java.lang.String setStorage(int)>($i2);
+
+        $z9 = staticinvoke <org.h2.tools.Recover: boolean isLobTable(java.lang.String)>(r76);
+
+        if $z9 == false goto label09;
+
+        goto label08;
+
+     label09:
+        $r91 = new java.lang.StringBuilder;
+
+        specialinvoke $r91.<java.lang.StringBuilder: void <init>()>();
+
+        $r30 = virtualinvoke $r91.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("INSERT INTO ");
+
+        $r31 = virtualinvoke $r30.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r76);
+
+        $r33 = virtualinvoke $r31.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(" SELECT * FROM ");
+
+        $r32 = r1.<org.h2.tools.Recover: java.lang.String storageName>;
+
+        $r34 = virtualinvoke $r33.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r32);
+
+        $r35 = virtualinvoke $r34.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(";");
+
+        $r36 = virtualinvoke $r35.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        virtualinvoke r0.<java.io.PrintWriter: void println(java.lang.String)>($r36);
+
+     label10:
+        goto label08;
+
+     label11:
+        $r8 = r1.<org.h2.tools.Recover: java.util.HashSet objectIdSet>;
+
+        r77 = virtualinvoke $r8.<java.util.HashSet: java.util.Iterator iterator()>();
+
+     label12:
+        $z2 = interfaceinvoke r77.<java.util.Iterator: boolean hasNext()>();
+
+        if $z2 == false goto label13;
+
+        $r18 = interfaceinvoke r77.<java.util.Iterator: java.lang.Object next()>();
+
+        r78 = (java.lang.Integer) $r18;
+
+        $i1 = virtualinvoke r78.<java.lang.Integer: int intValue()>();
+
+        specialinvoke r1.<org.h2.tools.Recover: java.lang.String setStorage(int)>($i1);
+
+        $r92 = new java.lang.StringBuilder;
+
+        specialinvoke $r92.<java.lang.StringBuilder: void <init>()>();
+
+        $r21 = virtualinvoke $r92.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("DROP TABLE ");
+
+        $r20 = r1.<org.h2.tools.Recover: java.lang.String storageName>;
+
+        $r22 = virtualinvoke $r21.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r20);
+
+        $r23 = virtualinvoke $r22.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(";");
+
+        $r24 = virtualinvoke $r23.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        virtualinvoke r0.<java.io.PrintWriter: void println(java.lang.String)>($r24);
+
+        goto label12;
+
+     label13:
+        if z15 == false goto label14;
+
+        virtualinvoke r0.<java.io.PrintWriter: void println(java.lang.String)>("DELETE FROM INFORMATION_SCHEMA.LOBS WHERE `TABLE` = -2;");
+
+     label14:
+        $r93 = new java.util.ArrayList;
+
+        specialinvoke $r93.<java.util.ArrayList: void <init>()>();
+
+        $r10 = r1.<org.h2.tools.Recover: java.util.ArrayList schema>;
+
+        $r17 = virtualinvoke $r10.<java.util.ArrayList: java.util.Iterator iterator()>();
+
+     label15:
+        $z17 = interfaceinvoke $r17.<java.util.Iterator: boolean hasNext()>();
+
+        if $z17 == false goto label18;
+
+        $r16 = interfaceinvoke $r17.<java.util.Iterator: java.lang.Object next()>();
+
+        r79 = (org.h2.engine.MetaRecord) $r16;
+
+        $z4 = staticinvoke <org.h2.tools.Recover: boolean isSchemaObjectTypeDelayed(org.h2.engine.MetaRecord)>(r79);
+
+        if $z4 == false goto label17;
+
+        r80 = virtualinvoke r79.<org.h2.engine.MetaRecord: java.lang.String getSQL()>();
+
+        $i0 = virtualinvoke r79.<org.h2.engine.MetaRecord: int getObjectType()>();
+
+        if $i0 != 5 goto label16;
+
+        $z5 = virtualinvoke r80.<java.lang.String: boolean endsWith(java.lang.String)>("NOCHECK");
+
+        if $z5 == false goto label16;
+
+        $z6 = virtualinvoke r80.<java.lang.String: boolean contains(java.lang.CharSequence)>(" FOREIGN KEY");
+
+        if $z6 == false goto label16;
+
+        $z7 = virtualinvoke r80.<java.lang.String: boolean contains(java.lang.CharSequence)>("REFERENCES ");
+
+        if $z7 == false goto label16;
+
+        virtualinvoke $r93.<java.util.ArrayList: boolean add(java.lang.Object)>(r80);
+
+        goto label17;
+
+     label16:
+        $r94 = new java.lang.StringBuilder;
+
+        specialinvoke $r94.<java.lang.StringBuilder: void <init>()>();
+
+        $r82 = virtualinvoke $r94.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r80);
+
+        $r83 = virtualinvoke $r82.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(59);
+
+        $r84 = virtualinvoke $r83.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        virtualinvoke r0.<java.io.PrintWriter: void println(java.lang.String)>($r84);
+
+     label17:
+        goto label15;
+
+     label18:
+        r85 = virtualinvoke $r93.<java.util.ArrayList: java.util.Iterator iterator()>();
+
+     label19:
+        $z3 = interfaceinvoke r85.<java.util.Iterator: boolean hasNext()>();
+
+        if $z3 == false goto label20;
+
+        $r11 = interfaceinvoke r85.<java.util.Iterator: java.lang.Object next()>();
+
+        r86 = (java.lang.String) $r11;
+
+        $r95 = new java.lang.StringBuilder;
+
+        specialinvoke $r95.<java.lang.StringBuilder: void <init>()>();
+
+        $r13 = virtualinvoke $r95.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r86);
+
+        $r14 = virtualinvoke $r13.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(59);
+
+        $r15 = virtualinvoke $r14.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        virtualinvoke r0.<java.io.PrintWriter: void println(java.lang.String)>($r15);
+
+        goto label19;
+
+     label20:
+        return;
+    }
+
+    private static boolean isLobTable(java.lang.String)
+    {
+        java.lang.String r0;
+        boolean $z0, $z1, $z2, $z3;
+
+        r0 := @parameter0: java.lang.String;
+
+        $z0 = virtualinvoke r0.<java.lang.String: boolean startsWith(java.lang.String)>("INFORMATION_SCHEMA.LOB");
+
+        if $z0 != 0 goto label1;
+
+        $z1 = virtualinvoke r0.<java.lang.String: boolean startsWith(java.lang.String)>("\"INFORMATION_SCHEMA\".\"LOB");
+
+        if $z1 != 0 goto label1;
+
+        $z2 = virtualinvoke r0.<java.lang.String: boolean startsWith(java.lang.String)>("\"information_schema\".\"lob");
+
+        if $z2 == false goto label2;
+
+     label1:
+        $z3 = 1;
+
+        goto label3;
+
+     label2:
+        $z3 = 0;
+
+     label3:
+        return $z3;
+    }
+
+    private static boolean isSchemaObjectTypeDelayed(org.h2.engine.MetaRecord)
+    {
+        int $i0;
+        org.h2.engine.MetaRecord r0;
+
+        r0 := @parameter0: org.h2.engine.MetaRecord;
+
+        $i0 = virtualinvoke r0.<org.h2.engine.MetaRecord: int getObjectType()>();
+
+        tableswitch($i0)
+        {
+            case 1: goto label1;
+            case 2: goto label2;
+            case 3: goto label2;
+            case 4: goto label1;
+            case 5: goto label1;
+            default: goto label2;
+        };
+
+     label1:
+        return 1;
+
+     label2:
+        return 0;
+    }
+
+    private void createTemporaryTable(java.io.PrintWriter)
+    {
+        java.util.HashMap $r8;
+        java.lang.Integer $r2, $r4;
+        java.util.HashSet $r1, $r3;
+        int $i0, $i1, $i2, i3;
+        java.lang.String $r6, $r9, $r13, $r15, $r16;
+        boolean $z0;
+        java.io.PrintWriter r5;
+        org.h2.tools.Recover r0;
+        java.lang.StringBuilder $r7, $r10, $r11, $r12;
+        java.lang.Object $r14;
+
+        r0 := @this: org.h2.tools.Recover;
+
+        r5 := @parameter0: java.io.PrintWriter;
+
+        $r1 = r0.<org.h2.tools.Recover: java.util.HashSet objectIdSet>;
+
+        $i0 = r0.<org.h2.tools.Recover: int storageId>;
+
+        $r2 = staticinvoke <java.lang.Integer: java.lang.Integer valueOf(int)>($i0);
+
+        $z0 = virtualinvoke $r1.<java.util.HashSet: boolean contains(java.lang.Object)>($r2);
+
+        if $z0 != 0 goto label6;
+
+        $r3 = r0.<org.h2.tools.Recover: java.util.HashSet objectIdSet>;
+
+        $i1 = r0.<org.h2.tools.Recover: int storageId>;
+
+        $r4 = staticinvoke <java.lang.Integer: java.lang.Integer valueOf(int)>($i1);
+
+        virtualinvoke $r3.<java.util.HashSet: boolean add(java.lang.Object)>($r4);
+
+        virtualinvoke r5.<java.io.PrintWriter: void write(java.lang.String)>("CREATE TABLE ");
+
+        $r6 = r0.<org.h2.tools.Recover: java.lang.String storageName>;
+
+        virtualinvoke r5.<java.io.PrintWriter: void write(java.lang.String)>($r6);
+
+        virtualinvoke r5.<java.io.PrintWriter: void write(int)>(40);
+
+        i3 = 0;
+
+     label1:
+        $i2 = r0.<org.h2.tools.Recover: int recordLength>;
+
+        if i3 >= $i2 goto label5;
+
+        if i3 <= 0 goto label2;
+
+        virtualinvoke r5.<java.io.PrintWriter: void print(java.lang.String)>(", ");
+
+     label2:
+        virtualinvoke r5.<java.io.PrintWriter: void write(int)>(67);
+
+        virtualinvoke r5.<java.io.PrintWriter: void print(int)>(i3);
+
+        virtualinvoke r5.<java.io.PrintWriter: void write(int)>(32);
+
+        $r8 = r0.<org.h2.tools.Recover: java.util.HashMap columnTypeMap>;
+
+        $r7 = new java.lang.StringBuilder;
+
+        specialinvoke $r7.<java.lang.StringBuilder: void <init>()>();
+
+        $r9 = r0.<org.h2.tools.Recover: java.lang.String storageName>;
+
+        $r10 = virtualinvoke $r7.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r9);
+
+        $r11 = virtualinvoke $r10.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(".");
+
+        $r12 = virtualinvoke $r11.<java.lang.StringBuilder: java.lang.StringBuilder append(int)>(i3);
+
+        $r13 = virtualinvoke $r12.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        $r14 = virtualinvoke $r8.<java.util.HashMap: java.lang.Object get(java.lang.Object)>($r13);
+
+        $r15 = (java.lang.String) $r14;
+
+        if $r15 != null goto label3;
+
+        $r16 = "VARCHAR";
+
+        goto label4;
+
+     label3:
+        $r16 = $r15;
+
+     label4:
+        virtualinvoke r5.<java.io.PrintWriter: void write(java.lang.String)>($r16);
+
+        i3 = i3 + 1;
+
+        goto label1;
+
+     label5:
+        virtualinvoke r5.<java.io.PrintWriter: void println(java.lang.String)>(");");
+
+        virtualinvoke r5.<java.io.PrintWriter: void flush()>();
+
+     label6:
+        return;
+    }
+
+    private static java.lang.String extractTableOrViewName(java.lang.String)
+    {
+        int $i0, $i1, $i3, $i4, $i5, i6, i7, i8, $i9, $i11, $i13, $i14, $i15, $i16;
+        java.lang.String $r0, $r1, $r2, $r3, r4, r5;
+        boolean $z0, z1, $z2;
+        char c2;
+
+        r4 := @parameter0: java.lang.String;
+
+        i6 = virtualinvoke r4.<java.lang.String: int indexOf(java.lang.String)>(" TABLE ");
+
+        i7 = virtualinvoke r4.<java.lang.String: int indexOf(java.lang.String)>(" VIEW ");
+
+        if i6 <= 0 goto label02;
+
+        if i7 <= 0 goto label02;
+
+        if i6 >= i7 goto label01;
+
+        $i11 = (int) -1;
+
+        i7 = $i11;
+
+        goto label02;
+
+     label01:
+        $i13 = (int) -1;
+
+        i6 = $i13;
+
+     label02:
+        if i7 <= 0 goto label03;
+
+        $r3 = " VIEW ";
+
+        $i4 = virtualinvoke $r3.<java.lang.String: int length()>();
+
+        $i5 = i7 + $i4;
+
+        r5 = virtualinvoke r4.<java.lang.String: java.lang.String substring(int)>($i5);
+
+        goto label05;
+
+     label03:
+        if i6 <= 0 goto label04;
+
+        $r0 = " TABLE ";
+
+        $i0 = virtualinvoke $r0.<java.lang.String: int length()>();
+
+        $i1 = i6 + $i0;
+
+        r5 = virtualinvoke r4.<java.lang.String: java.lang.String substring(int)>($i1);
+
+        goto label05;
+
+     label04:
+        return "UNKNOWN";
+
+     label05:
+        $z0 = virtualinvoke r5.<java.lang.String: boolean startsWith(java.lang.String)>("IF NOT EXISTS ");
+
+        if $z0 == false goto label06;
+
+        $r2 = "IF NOT EXISTS ";
+
+        $i3 = virtualinvoke $r2.<java.lang.String: int length()>();
+
+        r5 = virtualinvoke r5.<java.lang.String: java.lang.String substring(int)>($i3);
+
+     label06:
+        z1 = 0;
+
+        i8 = 0;
+
+     label07:
+        $i9 = virtualinvoke r5.<java.lang.String: int length()>();
+
+        if i8 >= $i9 goto label13;
+
+        c2 = virtualinvoke r5.<java.lang.String: char charAt(int)>(i8);
+
+        $i14 = (int) c2;
+
+        if $i14 != 34 goto label10;
+
+        if z1 != 0 goto label08;
+
+        $z2 = 1;
+
+        goto label09;
+
+     label08:
+        $z2 = 0;
+
+     label09:
+        z1 = $z2;
+
+        goto label12;
+
+     label10:
+        if z1 != 0 goto label12;
+
+        $i15 = (int) c2;
+
+        if $i15 <= 32 goto label11;
+
+        $i16 = (int) c2;
+
+        if $i16 != 40 goto label12;
+
+     label11:
+        $r1 = virtualinvoke r5.<java.lang.String: java.lang.String substring(int,int)>(0, i8);
+
+        return $r1;
+
+     label12:
+        i8 = i8 + 1;
+
+        goto label07;
+
+     label13:
+        return "UNKNOWN";
+    }
+
+    private void writeError(java.io.PrintWriter, java.lang.Throwable)
+    {
+        java.io.PrintWriter r0;
+        java.lang.Throwable r2;
+        java.lang.StringBuilder $r3, $r4, $r5;
+        java.lang.String $r6;
+        org.h2.tools.Recover r1;
+
+        r1 := @this: org.h2.tools.Recover;
+
+        r0 := @parameter0: java.io.PrintWriter;
+
+        r2 := @parameter1: java.lang.Throwable;
+
+        if r0 == null goto label1;
+
+        $r3 = new java.lang.StringBuilder;
+
+        specialinvoke $r3.<java.lang.StringBuilder: void <init>()>();
+
+        $r4 = virtualinvoke $r3.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("// error: ");
+
+        $r5 = virtualinvoke $r4.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.Object)>(r2);
+
+        $r6 = virtualinvoke $r5.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        virtualinvoke r0.<java.io.PrintWriter: void println(java.lang.String)>($r6);
+
+     label1:
+        specialinvoke r1.<org.h2.tools.Recover: void traceError(java.lang.String,java.lang.Throwable)>("Error", r2);
+
+        return;
+    }
+
+    public java.lang.String getDatabasePath()
+    {
+        java.lang.String $r1;
+        org.h2.tools.Recover r0;
+
+        r0 := @this: org.h2.tools.Recover;
+
+        $r1 = r0.<org.h2.tools.Recover: java.lang.String databaseName>;
+
+        return $r1;
+    }
+
+    public org.h2.store.FileStore openFile(java.lang.String, java.lang.String, boolean)
+    {
+        org.h2.store.FileStore $r2;
+        java.lang.String r1, r3;
+        org.h2.tools.Recover r0;
+        boolean z0;
+
+        r0 := @this: org.h2.tools.Recover;
+
+        r1 := @parameter0: java.lang.String;
+
+        r3 := @parameter1: java.lang.String;
+
+        z0 := @parameter2: boolean;
+
+        $r2 = staticinvoke <org.h2.store.FileStore: org.h2.store.FileStore open(org.h2.store.DataHandler,java.lang.String,java.lang.String)>(r0, r1, "rw");
+
+        return $r2;
+    }
+
+    public void checkPowerOff()
+    {
+        org.h2.tools.Recover r0;
+
+        r0 := @this: org.h2.tools.Recover;
+
+        return;
+    }
+
+    public void checkWritingAllowed()
+    {
+        org.h2.tools.Recover r0;
+
+        r0 := @this: org.h2.tools.Recover;
+
+        return;
+    }
+
+    public int getMaxLengthInplaceLob()
+    {
+        java.lang.RuntimeException $r0;
+        org.h2.tools.Recover r1;
+
+        r1 := @this: org.h2.tools.Recover;
+
+        $r0 = staticinvoke <org.h2.message.DbException: java.lang.RuntimeException getInternalError()>();
+
+        throw $r0;
+    }
+
+    public java.lang.Object getLobSyncObject()
+    {
+        org.h2.tools.Recover r0;
+
+        r0 := @this: org.h2.tools.Recover;
+
+        return r0;
+    }
+
+    public org.h2.util.SmallLRUCache getLobFileListCache()
+    {
+        org.h2.tools.Recover r0;
+
+        r0 := @this: org.h2.tools.Recover;
+
+        return null;
+    }
+
+    public org.h2.util.TempFileDeleter getTempFileDeleter()
+    {
+        org.h2.util.TempFileDeleter $r0;
+        org.h2.tools.Recover r1;
+
+        r1 := @this: org.h2.tools.Recover;
+
+        $r0 = staticinvoke <org.h2.util.TempFileDeleter: org.h2.util.TempFileDeleter getInstance()>();
+
+        return $r0;
+    }
+
+    public org.h2.store.LobStorageInterface getLobStorage()
+    {
+        org.h2.tools.Recover r0;
+
+        r0 := @this: org.h2.tools.Recover;
+
+        return null;
+    }
+
+    public int readLob(long, byte[], long, byte[], int, int)
+    {
+        byte[] r2, r3;
+        long l0, l1;
+        java.lang.RuntimeException $r0;
+        org.h2.tools.Recover r1;
+        int i2, i3;
+
+        r1 := @this: org.h2.tools.Recover;
+
+        l0 := @parameter0: long;
+
+        r2 := @parameter1: byte[];
+
+        l1 := @parameter2: long;
+
+        r3 := @parameter3: byte[];
+
+        i2 := @parameter4: int;
+
+        i3 := @parameter5: int;
+
+        $r0 = staticinvoke <org.h2.message.DbException: java.lang.RuntimeException getInternalError()>();
+
+        throw $r0;
+    }
+
+    public org.h2.value.CompareMode getCompareMode()
+    {
+        org.h2.value.CompareMode $r0;
+        org.h2.tools.Recover r1;
+
+        r1 := @this: org.h2.tools.Recover;
+
+        $r0 = staticinvoke <org.h2.value.CompareMode: org.h2.value.CompareMode getInstance(java.lang.String,int)>(null, 0);
+
+        return $r0;
+    }
+}

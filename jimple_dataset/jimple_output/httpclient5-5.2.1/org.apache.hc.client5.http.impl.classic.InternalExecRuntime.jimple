@@ -1,0 +1,889 @@
+class org.apache.hc.client5.http.impl.classic.InternalExecRuntime extends java.lang.Object implements org.apache.hc.client5.http.classic.ExecRuntime, org.apache.hc.core5.concurrent.Cancellable
+{
+    private final org.slf4j.Logger log;
+    private final org.apache.hc.client5.http.io.HttpClientConnectionManager manager;
+    private final org.apache.hc.core5.http.impl.io.HttpRequestExecutor requestExecutor;
+    private final org.apache.hc.core5.concurrent.CancellableDependency cancellableDependency;
+    private final java.util.concurrent.atomic.AtomicReference endpointRef;
+    private volatile boolean reusable;
+    private volatile java.lang.Object state;
+    private volatile org.apache.hc.core5.util.TimeValue validDuration;
+
+    void <init>(org.slf4j.Logger, org.apache.hc.client5.http.io.HttpClientConnectionManager, org.apache.hc.core5.http.impl.io.HttpRequestExecutor, org.apache.hc.core5.concurrent.CancellableDependency)
+    {
+        org.apache.hc.core5.util.TimeValue $r6;
+        org.slf4j.Logger r1;
+        org.apache.hc.core5.http.impl.io.HttpRequestExecutor r3;
+        org.apache.hc.client5.http.io.HttpClientConnectionManager r2;
+        java.util.concurrent.atomic.AtomicReference $r5;
+        org.apache.hc.client5.http.impl.classic.InternalExecRuntime r0;
+        org.apache.hc.core5.concurrent.CancellableDependency r4;
+
+        r0 := @this: org.apache.hc.client5.http.impl.classic.InternalExecRuntime;
+
+        r1 := @parameter0: org.slf4j.Logger;
+
+        r2 := @parameter1: org.apache.hc.client5.http.io.HttpClientConnectionManager;
+
+        r3 := @parameter2: org.apache.hc.core5.http.impl.io.HttpRequestExecutor;
+
+        r4 := @parameter3: org.apache.hc.core5.concurrent.CancellableDependency;
+
+        specialinvoke r0.<java.lang.Object: void <init>()>();
+
+        r0.<org.apache.hc.client5.http.impl.classic.InternalExecRuntime: org.slf4j.Logger log> = r1;
+
+        r0.<org.apache.hc.client5.http.impl.classic.InternalExecRuntime: org.apache.hc.client5.http.io.HttpClientConnectionManager manager> = r2;
+
+        r0.<org.apache.hc.client5.http.impl.classic.InternalExecRuntime: org.apache.hc.core5.http.impl.io.HttpRequestExecutor requestExecutor> = r3;
+
+        r0.<org.apache.hc.client5.http.impl.classic.InternalExecRuntime: org.apache.hc.core5.concurrent.CancellableDependency cancellableDependency> = r4;
+
+        $r5 = new java.util.concurrent.atomic.AtomicReference;
+
+        specialinvoke $r5.<java.util.concurrent.atomic.AtomicReference: void <init>()>();
+
+        r0.<org.apache.hc.client5.http.impl.classic.InternalExecRuntime: java.util.concurrent.atomic.AtomicReference endpointRef> = $r5;
+
+        $r6 = <org.apache.hc.core5.util.TimeValue: org.apache.hc.core5.util.TimeValue NEG_ONE_MILLISECOND>;
+
+        r0.<org.apache.hc.client5.http.impl.classic.InternalExecRuntime: org.apache.hc.core5.util.TimeValue validDuration> = $r6;
+
+        return;
+    }
+
+    public boolean isExecutionAborted()
+    {
+        org.apache.hc.client5.http.impl.classic.InternalExecRuntime r0;
+        org.apache.hc.core5.concurrent.CancellableDependency $r1, $r2;
+        boolean $z0, $z1;
+
+        r0 := @this: org.apache.hc.client5.http.impl.classic.InternalExecRuntime;
+
+        $r1 = r0.<org.apache.hc.client5.http.impl.classic.InternalExecRuntime: org.apache.hc.core5.concurrent.CancellableDependency cancellableDependency>;
+
+        if $r1 == null goto label1;
+
+        $r2 = r0.<org.apache.hc.client5.http.impl.classic.InternalExecRuntime: org.apache.hc.core5.concurrent.CancellableDependency cancellableDependency>;
+
+        $z0 = interfaceinvoke $r2.<org.apache.hc.core5.concurrent.CancellableDependency: boolean isCancelled()>();
+
+        if $z0 == false goto label1;
+
+        $z1 = 1;
+
+        goto label2;
+
+     label1:
+        $z1 = 0;
+
+     label2:
+        return $z1;
+    }
+
+    public boolean isEndpointAcquired()
+    {
+        java.lang.Object $r2;
+        java.util.concurrent.atomic.AtomicReference $r1;
+        org.apache.hc.client5.http.impl.classic.InternalExecRuntime r0;
+        boolean $z0;
+
+        r0 := @this: org.apache.hc.client5.http.impl.classic.InternalExecRuntime;
+
+        $r1 = r0.<org.apache.hc.client5.http.impl.classic.InternalExecRuntime: java.util.concurrent.atomic.AtomicReference endpointRef>;
+
+        $r2 = virtualinvoke $r1.<java.util.concurrent.atomic.AtomicReference: java.lang.Object get()>();
+
+        if $r2 == null goto label1;
+
+        $z0 = 1;
+
+        goto label2;
+
+     label1:
+        $z0 = 0;
+
+     label2:
+        return $z0;
+    }
+
+    public void acquireEndpoint(java.lang.String, org.apache.hc.client5.http.HttpRoute, java.lang.Object, org.apache.hc.client5.http.protocol.HttpClientContext) throws java.io.IOException
+    {
+        java.lang.IllegalStateException $r35;
+        org.apache.hc.client5.http.impl.classic.RequestFailedException $r33, $r34;
+        java.util.concurrent.TimeoutException $r28;
+        org.apache.hc.client5.http.io.ConnectionEndpoint $r20;
+        java.lang.Thread $r26;
+        boolean $z0, $z1, $z2;
+        org.apache.hc.core5.http.ConnectionRequestTimeoutException $r32;
+        org.apache.hc.core5.util.Timeout r7;
+        org.apache.hc.client5.http.impl.classic.InternalExecRuntime r1;
+        org.apache.hc.client5.http.io.LeaseRequest $r22;
+        java.lang.Throwable r31, $r36;
+        org.apache.hc.client5.http.protocol.HttpClientContext r5;
+        org.apache.hc.client5.http.io.HttpClientConnectionManager $r11;
+        java.util.concurrent.atomic.AtomicReference $r2, $r13;
+        java.lang.String r9, $r17, $r30;
+        org.apache.hc.client5.http.config.RequestConfig r6;
+        org.slf4j.Logger $r8, $r15, $r16, $r21;
+        org.apache.hc.client5.http.HttpRoute r0;
+        java.util.concurrent.ExecutionException $r23;
+        java.lang.InterruptedException $r25;
+        java.lang.Object $r3, r10;
+        org.apache.hc.core5.concurrent.CancellableDependency $r12, $r14, $r18, $r19;
+
+        r1 := @this: org.apache.hc.client5.http.impl.classic.InternalExecRuntime;
+
+        r9 := @parameter0: java.lang.String;
+
+        r0 := @parameter1: org.apache.hc.client5.http.HttpRoute;
+
+        r10 := @parameter2: java.lang.Object;
+
+        r5 := @parameter3: org.apache.hc.client5.http.protocol.HttpClientContext;
+
+        staticinvoke <org.apache.hc.core5.util.Args: java.lang.Object notNull(java.lang.Object,java.lang.String)>(r0, "Route");
+
+        $r2 = r1.<org.apache.hc.client5.http.impl.classic.InternalExecRuntime: java.util.concurrent.atomic.AtomicReference endpointRef>;
+
+        $r3 = virtualinvoke $r2.<java.util.concurrent.atomic.AtomicReference: java.lang.Object get()>();
+
+        if $r3 != null goto label10;
+
+        r6 = virtualinvoke r5.<org.apache.hc.client5.http.protocol.HttpClientContext: org.apache.hc.client5.http.config.RequestConfig getRequestConfig()>();
+
+        r7 = virtualinvoke r6.<org.apache.hc.client5.http.config.RequestConfig: org.apache.hc.core5.util.Timeout getConnectionRequestTimeout()>();
+
+        $r8 = r1.<org.apache.hc.client5.http.impl.classic.InternalExecRuntime: org.slf4j.Logger log>;
+
+        $z0 = interfaceinvoke $r8.<org.slf4j.Logger: boolean isDebugEnabled()>();
+
+        if $z0 == false goto label01;
+
+        $r21 = r1.<org.apache.hc.client5.http.impl.classic.InternalExecRuntime: org.slf4j.Logger log>;
+
+        interfaceinvoke $r21.<org.slf4j.Logger: void debug(java.lang.String,java.lang.Object,java.lang.Object)>("{} acquiring endpoint ({})", r9, r7);
+
+     label01:
+        $r11 = r1.<org.apache.hc.client5.http.impl.classic.InternalExecRuntime: org.apache.hc.client5.http.io.HttpClientConnectionManager manager>;
+
+        $r22 = interfaceinvoke $r11.<org.apache.hc.client5.http.io.HttpClientConnectionManager: org.apache.hc.client5.http.io.LeaseRequest lease(java.lang.String,org.apache.hc.client5.http.HttpRoute,org.apache.hc.core5.util.Timeout,java.lang.Object)>(r9, r0, r7, r10);
+
+        r1.<org.apache.hc.client5.http.impl.classic.InternalExecRuntime: java.lang.Object state> = r10;
+
+        $r12 = r1.<org.apache.hc.client5.http.impl.classic.InternalExecRuntime: org.apache.hc.core5.concurrent.CancellableDependency cancellableDependency>;
+
+        if $r12 == null goto label02;
+
+        $r19 = r1.<org.apache.hc.client5.http.impl.classic.InternalExecRuntime: org.apache.hc.core5.concurrent.CancellableDependency cancellableDependency>;
+
+        interfaceinvoke $r19.<org.apache.hc.core5.concurrent.CancellableDependency: void setDependency(org.apache.hc.core5.concurrent.Cancellable)>($r22);
+
+     label02:
+        $r20 = interfaceinvoke $r22.<org.apache.hc.client5.http.io.LeaseRequest: org.apache.hc.client5.http.io.ConnectionEndpoint get(org.apache.hc.core5.util.Timeout)>(r7);
+
+        $r13 = r1.<org.apache.hc.client5.http.impl.classic.InternalExecRuntime: java.util.concurrent.atomic.AtomicReference endpointRef>;
+
+        virtualinvoke $r13.<java.util.concurrent.atomic.AtomicReference: void set(java.lang.Object)>($r20);
+
+        $z1 = virtualinvoke $r20.<org.apache.hc.client5.http.io.ConnectionEndpoint: boolean isConnected()>();
+
+        r1.<org.apache.hc.client5.http.impl.classic.InternalExecRuntime: boolean reusable> = $z1;
+
+        $r14 = r1.<org.apache.hc.client5.http.impl.classic.InternalExecRuntime: org.apache.hc.core5.concurrent.CancellableDependency cancellableDependency>;
+
+        if $r14 == null goto label03;
+
+        $r18 = r1.<org.apache.hc.client5.http.impl.classic.InternalExecRuntime: org.apache.hc.core5.concurrent.CancellableDependency cancellableDependency>;
+
+        interfaceinvoke $r18.<org.apache.hc.core5.concurrent.CancellableDependency: void setDependency(org.apache.hc.core5.concurrent.Cancellable)>(r1);
+
+     label03:
+        $r15 = r1.<org.apache.hc.client5.http.impl.classic.InternalExecRuntime: org.slf4j.Logger log>;
+
+        $z2 = interfaceinvoke $r15.<org.slf4j.Logger: boolean isDebugEnabled()>();
+
+        if $z2 == false goto label04;
+
+        $r16 = r1.<org.apache.hc.client5.http.impl.classic.InternalExecRuntime: org.slf4j.Logger log>;
+
+        $r17 = staticinvoke <org.apache.hc.client5.http.impl.ConnPoolSupport: java.lang.String getId(java.lang.Object)>($r20);
+
+        interfaceinvoke $r16.<org.slf4j.Logger: void debug(java.lang.String,java.lang.Object,java.lang.Object)>("{} acquired endpoint {}", r9, $r17);
+
+     label04:
+        goto label09;
+
+     label05:
+        $r28 := @caughtexception;
+
+        interfaceinvoke $r22.<org.apache.hc.client5.http.io.LeaseRequest: boolean cancel()>();
+
+        $r32 = new org.apache.hc.core5.http.ConnectionRequestTimeoutException;
+
+        $r30 = virtualinvoke $r28.<java.util.concurrent.TimeoutException: java.lang.String getMessage()>();
+
+        specialinvoke $r32.<org.apache.hc.core5.http.ConnectionRequestTimeoutException: void <init>(java.lang.String)>($r30);
+
+        $r36 = (java.lang.Throwable) $r32;
+
+        throw $r36;
+
+     label06:
+        $r25 := @caughtexception;
+
+        interfaceinvoke $r22.<org.apache.hc.client5.http.io.LeaseRequest: boolean cancel()>();
+
+        $r26 = staticinvoke <java.lang.Thread: java.lang.Thread currentThread()>();
+
+        virtualinvoke $r26.<java.lang.Thread: void interrupt()>();
+
+        $r33 = new org.apache.hc.client5.http.impl.classic.RequestFailedException;
+
+        specialinvoke $r33.<org.apache.hc.client5.http.impl.classic.RequestFailedException: void <init>(java.lang.String,java.lang.Throwable)>("Request aborted", $r25);
+
+        throw $r33;
+
+     label07:
+        $r23 := @caughtexception;
+
+        interfaceinvoke $r22.<org.apache.hc.client5.http.io.LeaseRequest: boolean cancel()>();
+
+        r31 = virtualinvoke $r23.<java.util.concurrent.ExecutionException: java.lang.Throwable getCause()>();
+
+        if r31 != null goto label08;
+
+        r31 = $r23;
+
+     label08:
+        $r34 = new org.apache.hc.client5.http.impl.classic.RequestFailedException;
+
+        specialinvoke $r34.<org.apache.hc.client5.http.impl.classic.RequestFailedException: void <init>(java.lang.String,java.lang.Throwable)>("Request execution failed", r31);
+
+        throw $r34;
+
+     label09:
+        goto label11;
+
+     label10:
+        $r35 = new java.lang.IllegalStateException;
+
+        specialinvoke $r35.<java.lang.IllegalStateException: void <init>(java.lang.String)>("Endpoint already acquired");
+
+        throw $r35;
+
+     label11:
+        return;
+
+        catch java.util.concurrent.TimeoutException from label02 to label04 with label05;
+        catch java.lang.InterruptedException from label02 to label04 with label06;
+        catch java.util.concurrent.ExecutionException from label02 to label04 with label07;
+    }
+
+    org.apache.hc.client5.http.io.ConnectionEndpoint ensureValid()
+    {
+        java.lang.IllegalStateException $r4;
+        org.apache.hc.client5.http.io.ConnectionEndpoint r3;
+        java.lang.Object $r2;
+        java.util.concurrent.atomic.AtomicReference $r1;
+        org.apache.hc.client5.http.impl.classic.InternalExecRuntime r0;
+
+        r0 := @this: org.apache.hc.client5.http.impl.classic.InternalExecRuntime;
+
+        $r1 = r0.<org.apache.hc.client5.http.impl.classic.InternalExecRuntime: java.util.concurrent.atomic.AtomicReference endpointRef>;
+
+        $r2 = virtualinvoke $r1.<java.util.concurrent.atomic.AtomicReference: java.lang.Object get()>();
+
+        r3 = (org.apache.hc.client5.http.io.ConnectionEndpoint) $r2;
+
+        if r3 != null goto label1;
+
+        $r4 = new java.lang.IllegalStateException;
+
+        specialinvoke $r4.<java.lang.IllegalStateException: void <init>(java.lang.String)>("Endpoint not acquired / already released");
+
+        throw $r4;
+
+     label1:
+        return r3;
+    }
+
+    public boolean isEndpointConnected()
+    {
+        org.apache.hc.client5.http.io.ConnectionEndpoint r3;
+        java.lang.Object $r2;
+        java.util.concurrent.atomic.AtomicReference $r1;
+        org.apache.hc.client5.http.impl.classic.InternalExecRuntime r0;
+        boolean $z0, $z1;
+
+        r0 := @this: org.apache.hc.client5.http.impl.classic.InternalExecRuntime;
+
+        $r1 = r0.<org.apache.hc.client5.http.impl.classic.InternalExecRuntime: java.util.concurrent.atomic.AtomicReference endpointRef>;
+
+        $r2 = virtualinvoke $r1.<java.util.concurrent.atomic.AtomicReference: java.lang.Object get()>();
+
+        r3 = (org.apache.hc.client5.http.io.ConnectionEndpoint) $r2;
+
+        if r3 == null goto label1;
+
+        $z0 = virtualinvoke r3.<org.apache.hc.client5.http.io.ConnectionEndpoint: boolean isConnected()>();
+
+        if $z0 == false goto label1;
+
+        $z1 = 1;
+
+        goto label2;
+
+     label1:
+        $z1 = 0;
+
+     label2:
+        return $z1;
+    }
+
+    private void connectEndpoint(org.apache.hc.client5.http.io.ConnectionEndpoint, org.apache.hc.client5.http.protocol.HttpClientContext) throws java.io.IOException
+    {
+        org.apache.hc.client5.http.protocol.HttpClientContext r1;
+        org.apache.hc.core5.http.protocol.HttpContext $r15;
+        org.apache.hc.client5.http.impl.classic.RequestFailedException $r13;
+        org.apache.hc.client5.http.io.HttpClientConnectionManager $r6;
+        org.apache.hc.client5.http.io.ConnectionEndpoint r5;
+        java.lang.String $r9, $r11;
+        org.apache.hc.client5.http.config.RequestConfig r2;
+        boolean $z0, $z1, $z2;
+        org.apache.hc.core5.util.TimeValue $r14;
+        org.slf4j.Logger $r4, $r7, $r8, $r10;
+        org.apache.hc.core5.util.Timeout r3;
+        org.apache.hc.client5.http.impl.classic.InternalExecRuntime r0;
+
+        r0 := @this: org.apache.hc.client5.http.impl.classic.InternalExecRuntime;
+
+        r5 := @parameter0: org.apache.hc.client5.http.io.ConnectionEndpoint;
+
+        r1 := @parameter1: org.apache.hc.client5.http.protocol.HttpClientContext;
+
+        $z0 = virtualinvoke r0.<org.apache.hc.client5.http.impl.classic.InternalExecRuntime: boolean isExecutionAborted()>();
+
+        if $z0 == false goto label1;
+
+        $r13 = new org.apache.hc.client5.http.impl.classic.RequestFailedException;
+
+        specialinvoke $r13.<org.apache.hc.client5.http.impl.classic.RequestFailedException: void <init>(java.lang.String)>("Request aborted");
+
+        throw $r13;
+
+     label1:
+        r2 = virtualinvoke r1.<org.apache.hc.client5.http.protocol.HttpClientContext: org.apache.hc.client5.http.config.RequestConfig getRequestConfig()>();
+
+        r3 = virtualinvoke r2.<org.apache.hc.client5.http.config.RequestConfig: org.apache.hc.core5.util.Timeout getConnectTimeout()>();
+
+        $r4 = r0.<org.apache.hc.client5.http.impl.classic.InternalExecRuntime: org.slf4j.Logger log>;
+
+        $z1 = interfaceinvoke $r4.<org.slf4j.Logger: boolean isDebugEnabled()>();
+
+        if $z1 == false goto label2;
+
+        $r10 = r0.<org.apache.hc.client5.http.impl.classic.InternalExecRuntime: org.slf4j.Logger log>;
+
+        $r11 = staticinvoke <org.apache.hc.client5.http.impl.ConnPoolSupport: java.lang.String getId(java.lang.Object)>(r5);
+
+        interfaceinvoke $r10.<org.slf4j.Logger: void debug(java.lang.String,java.lang.Object,java.lang.Object)>("{} connecting endpoint ({})", $r11, r3);
+
+     label2:
+        $r6 = r0.<org.apache.hc.client5.http.impl.classic.InternalExecRuntime: org.apache.hc.client5.http.io.HttpClientConnectionManager manager>;
+
+        $r14 = (org.apache.hc.core5.util.TimeValue) r3;
+
+        $r15 = (org.apache.hc.core5.http.protocol.HttpContext) r1;
+
+        interfaceinvoke $r6.<org.apache.hc.client5.http.io.HttpClientConnectionManager: void connect(org.apache.hc.client5.http.io.ConnectionEndpoint,org.apache.hc.core5.util.TimeValue,org.apache.hc.core5.http.protocol.HttpContext)>(r5, $r14, $r15);
+
+        $r7 = r0.<org.apache.hc.client5.http.impl.classic.InternalExecRuntime: org.slf4j.Logger log>;
+
+        $z2 = interfaceinvoke $r7.<org.slf4j.Logger: boolean isDebugEnabled()>();
+
+        if $z2 == false goto label3;
+
+        $r8 = r0.<org.apache.hc.client5.http.impl.classic.InternalExecRuntime: org.slf4j.Logger log>;
+
+        $r9 = staticinvoke <org.apache.hc.client5.http.impl.ConnPoolSupport: java.lang.String getId(java.lang.Object)>(r5);
+
+        interfaceinvoke $r8.<org.slf4j.Logger: void debug(java.lang.String,java.lang.Object)>("{} endpoint connected", $r9);
+
+     label3:
+        return;
+    }
+
+    public void connectEndpoint(org.apache.hc.client5.http.protocol.HttpClientContext) throws java.io.IOException
+    {
+        org.apache.hc.client5.http.protocol.HttpClientContext r2;
+        org.apache.hc.client5.http.io.ConnectionEndpoint r1;
+        org.apache.hc.client5.http.impl.classic.InternalExecRuntime r0;
+        boolean $z0;
+
+        r0 := @this: org.apache.hc.client5.http.impl.classic.InternalExecRuntime;
+
+        r2 := @parameter0: org.apache.hc.client5.http.protocol.HttpClientContext;
+
+        r1 = virtualinvoke r0.<org.apache.hc.client5.http.impl.classic.InternalExecRuntime: org.apache.hc.client5.http.io.ConnectionEndpoint ensureValid()>();
+
+        $z0 = virtualinvoke r1.<org.apache.hc.client5.http.io.ConnectionEndpoint: boolean isConnected()>();
+
+        if $z0 != 0 goto label1;
+
+        specialinvoke r0.<org.apache.hc.client5.http.impl.classic.InternalExecRuntime: void connectEndpoint(org.apache.hc.client5.http.io.ConnectionEndpoint,org.apache.hc.client5.http.protocol.HttpClientContext)>(r1, r2);
+
+     label1:
+        return;
+    }
+
+    public void disconnectEndpoint() throws java.io.IOException
+    {
+        org.slf4j.Logger $r4, $r5;
+        java.util.concurrent.atomic.AtomicReference $r1;
+        org.apache.hc.client5.http.impl.classic.InternalExecRuntime r0;
+        org.apache.hc.client5.http.io.ConnectionEndpoint r3;
+        java.lang.Object $r2;
+        java.lang.String $r6;
+        boolean $z0;
+
+        r0 := @this: org.apache.hc.client5.http.impl.classic.InternalExecRuntime;
+
+        $r1 = r0.<org.apache.hc.client5.http.impl.classic.InternalExecRuntime: java.util.concurrent.atomic.AtomicReference endpointRef>;
+
+        $r2 = virtualinvoke $r1.<java.util.concurrent.atomic.AtomicReference: java.lang.Object get()>();
+
+        r3 = (org.apache.hc.client5.http.io.ConnectionEndpoint) $r2;
+
+        if r3 == null goto label1;
+
+        virtualinvoke r3.<org.apache.hc.client5.http.io.ConnectionEndpoint: void close()>();
+
+        $r4 = r0.<org.apache.hc.client5.http.impl.classic.InternalExecRuntime: org.slf4j.Logger log>;
+
+        $z0 = interfaceinvoke $r4.<org.slf4j.Logger: boolean isDebugEnabled()>();
+
+        if $z0 == false goto label1;
+
+        $r5 = r0.<org.apache.hc.client5.http.impl.classic.InternalExecRuntime: org.slf4j.Logger log>;
+
+        $r6 = staticinvoke <org.apache.hc.client5.http.impl.ConnPoolSupport: java.lang.String getId(java.lang.Object)>(r3);
+
+        interfaceinvoke $r5.<org.slf4j.Logger: void debug(java.lang.String,java.lang.Object)>("{} endpoint closed", $r6);
+
+     label1:
+        return;
+    }
+
+    public void upgradeTls(org.apache.hc.client5.http.protocol.HttpClientContext) throws java.io.IOException
+    {
+        org.slf4j.Logger $r2, $r5;
+        org.apache.hc.client5.http.protocol.HttpClientContext r3;
+        org.apache.hc.core5.http.protocol.HttpContext $r7;
+        org.apache.hc.client5.http.io.HttpClientConnectionManager $r4;
+        org.apache.hc.client5.http.impl.classic.InternalExecRuntime r0;
+        org.apache.hc.client5.http.io.ConnectionEndpoint r1;
+        java.lang.String $r6;
+        boolean $z0;
+
+        r0 := @this: org.apache.hc.client5.http.impl.classic.InternalExecRuntime;
+
+        r3 := @parameter0: org.apache.hc.client5.http.protocol.HttpClientContext;
+
+        r1 = virtualinvoke r0.<org.apache.hc.client5.http.impl.classic.InternalExecRuntime: org.apache.hc.client5.http.io.ConnectionEndpoint ensureValid()>();
+
+        $r2 = r0.<org.apache.hc.client5.http.impl.classic.InternalExecRuntime: org.slf4j.Logger log>;
+
+        $z0 = interfaceinvoke $r2.<org.slf4j.Logger: boolean isDebugEnabled()>();
+
+        if $z0 == false goto label1;
+
+        $r5 = r0.<org.apache.hc.client5.http.impl.classic.InternalExecRuntime: org.slf4j.Logger log>;
+
+        $r6 = staticinvoke <org.apache.hc.client5.http.impl.ConnPoolSupport: java.lang.String getId(java.lang.Object)>(r1);
+
+        interfaceinvoke $r5.<org.slf4j.Logger: void debug(java.lang.String,java.lang.Object)>("{} upgrading endpoint", $r6);
+
+     label1:
+        $r4 = r0.<org.apache.hc.client5.http.impl.classic.InternalExecRuntime: org.apache.hc.client5.http.io.HttpClientConnectionManager manager>;
+
+        $r7 = (org.apache.hc.core5.http.protocol.HttpContext) r3;
+
+        interfaceinvoke $r4.<org.apache.hc.client5.http.io.HttpClientConnectionManager: void upgrade(org.apache.hc.client5.http.io.ConnectionEndpoint,org.apache.hc.core5.http.protocol.HttpContext)>(r1, $r7);
+
+        return;
+    }
+
+    public org.apache.hc.core5.http.ClassicHttpResponse execute(java.lang.String, org.apache.hc.core5.http.ClassicHttpRequest, org.apache.hc.client5.http.protocol.HttpClientContext) throws java.io.IOException, org.apache.hc.core5.http.HttpException
+    {
+        org.apache.hc.client5.http.protocol.HttpClientContext r2;
+        org.apache.hc.core5.http.protocol.HttpContext $r14;
+        org.apache.hc.client5.http.impl.classic.RequestFailedException $r13;
+        org.apache.hc.client5.http.io.ConnectionEndpoint r1;
+        org.apache.hc.core5.http.ClassicHttpResponse $r9;
+        java.lang.String r6, $r11;
+        org.apache.hc.client5.http.config.RequestConfig r3;
+        boolean $z0, $z1, $z2;
+        org.slf4j.Logger $r5, $r10;
+        org.apache.hc.core5.http.impl.io.HttpRequestExecutor $r8;
+        org.apache.hc.core5.util.Timeout r4;
+        org.apache.hc.client5.http.impl.classic.InternalExecRuntime r0;
+        org.apache.hc.core5.http.ClassicHttpRequest r7;
+
+        r0 := @this: org.apache.hc.client5.http.impl.classic.InternalExecRuntime;
+
+        r6 := @parameter0: java.lang.String;
+
+        r7 := @parameter1: org.apache.hc.core5.http.ClassicHttpRequest;
+
+        r2 := @parameter2: org.apache.hc.client5.http.protocol.HttpClientContext;
+
+        r1 = virtualinvoke r0.<org.apache.hc.client5.http.impl.classic.InternalExecRuntime: org.apache.hc.client5.http.io.ConnectionEndpoint ensureValid()>();
+
+        $z0 = virtualinvoke r1.<org.apache.hc.client5.http.io.ConnectionEndpoint: boolean isConnected()>();
+
+        if $z0 != 0 goto label1;
+
+        specialinvoke r0.<org.apache.hc.client5.http.impl.classic.InternalExecRuntime: void connectEndpoint(org.apache.hc.client5.http.io.ConnectionEndpoint,org.apache.hc.client5.http.protocol.HttpClientContext)>(r1, r2);
+
+     label1:
+        $z1 = virtualinvoke r0.<org.apache.hc.client5.http.impl.classic.InternalExecRuntime: boolean isExecutionAborted()>();
+
+        if $z1 == false goto label2;
+
+        $r13 = new org.apache.hc.client5.http.impl.classic.RequestFailedException;
+
+        specialinvoke $r13.<org.apache.hc.client5.http.impl.classic.RequestFailedException: void <init>(java.lang.String)>("Request aborted");
+
+        throw $r13;
+
+     label2:
+        r3 = virtualinvoke r2.<org.apache.hc.client5.http.protocol.HttpClientContext: org.apache.hc.client5.http.config.RequestConfig getRequestConfig()>();
+
+        r4 = virtualinvoke r3.<org.apache.hc.client5.http.config.RequestConfig: org.apache.hc.core5.util.Timeout getResponseTimeout()>();
+
+        if r4 == null goto label3;
+
+        virtualinvoke r1.<org.apache.hc.client5.http.io.ConnectionEndpoint: void setSocketTimeout(org.apache.hc.core5.util.Timeout)>(r4);
+
+     label3:
+        $r5 = r0.<org.apache.hc.client5.http.impl.classic.InternalExecRuntime: org.slf4j.Logger log>;
+
+        $z2 = interfaceinvoke $r5.<org.slf4j.Logger: boolean isDebugEnabled()>();
+
+        if $z2 == false goto label4;
+
+        $r10 = r0.<org.apache.hc.client5.http.impl.classic.InternalExecRuntime: org.slf4j.Logger log>;
+
+        $r11 = staticinvoke <org.apache.hc.client5.http.impl.ConnPoolSupport: java.lang.String getId(java.lang.Object)>(r1);
+
+        interfaceinvoke $r10.<org.slf4j.Logger: void debug(java.lang.String,java.lang.Object,java.lang.Object)>("{} start execution {}", $r11, r6);
+
+     label4:
+        $r8 = r0.<org.apache.hc.client5.http.impl.classic.InternalExecRuntime: org.apache.hc.core5.http.impl.io.HttpRequestExecutor requestExecutor>;
+
+        $r14 = (org.apache.hc.core5.http.protocol.HttpContext) r2;
+
+        $r9 = virtualinvoke r1.<org.apache.hc.client5.http.io.ConnectionEndpoint: org.apache.hc.core5.http.ClassicHttpResponse execute(java.lang.String,org.apache.hc.core5.http.ClassicHttpRequest,org.apache.hc.core5.http.impl.io.HttpRequestExecutor,org.apache.hc.core5.http.protocol.HttpContext)>(r6, r7, $r8, $r14);
+
+        return $r9;
+    }
+
+    public boolean isConnectionReusable()
+    {
+        org.apache.hc.client5.http.impl.classic.InternalExecRuntime r0;
+        boolean $z0;
+
+        r0 := @this: org.apache.hc.client5.http.impl.classic.InternalExecRuntime;
+
+        $z0 = r0.<org.apache.hc.client5.http.impl.classic.InternalExecRuntime: boolean reusable>;
+
+        return $z0;
+    }
+
+    public void markConnectionReusable(java.lang.Object, org.apache.hc.core5.util.TimeValue)
+    {
+        java.lang.Object r1;
+        org.apache.hc.core5.util.TimeValue r2;
+        org.apache.hc.client5.http.impl.classic.InternalExecRuntime r0;
+
+        r0 := @this: org.apache.hc.client5.http.impl.classic.InternalExecRuntime;
+
+        r1 := @parameter0: java.lang.Object;
+
+        r2 := @parameter1: org.apache.hc.core5.util.TimeValue;
+
+        r0.<org.apache.hc.client5.http.impl.classic.InternalExecRuntime: boolean reusable> = 1;
+
+        r0.<org.apache.hc.client5.http.impl.classic.InternalExecRuntime: java.lang.Object state> = r1;
+
+        r0.<org.apache.hc.client5.http.impl.classic.InternalExecRuntime: org.apache.hc.core5.util.TimeValue validDuration> = r2;
+
+        return;
+    }
+
+    public void markConnectionNonReusable()
+    {
+        org.apache.hc.client5.http.impl.classic.InternalExecRuntime r0;
+
+        r0 := @this: org.apache.hc.client5.http.impl.classic.InternalExecRuntime;
+
+        r0.<org.apache.hc.client5.http.impl.classic.InternalExecRuntime: boolean reusable> = 0;
+
+        return;
+    }
+
+    private void discardEndpoint(org.apache.hc.client5.http.io.ConnectionEndpoint)
+    {
+        java.lang.Throwable $r11;
+        org.apache.hc.client5.http.io.HttpClientConnectionManager $r6, $r14;
+        org.apache.hc.client5.http.io.ConnectionEndpoint r0;
+        org.apache.hc.core5.io.CloseMode $r1;
+        java.lang.String $r8, $r10, $r16;
+        boolean $z0, $z1, $z2;
+        org.apache.hc.core5.util.TimeValue $r5, $r13;
+        org.slf4j.Logger $r3, $r4, $r7, $r9, $r12, $r15;
+        org.apache.hc.client5.http.impl.classic.InternalExecRuntime r2;
+
+        r2 := @this: org.apache.hc.client5.http.impl.classic.InternalExecRuntime;
+
+        r0 := @parameter0: org.apache.hc.client5.http.io.ConnectionEndpoint;
+
+     label1:
+        $r1 = <org.apache.hc.core5.io.CloseMode: org.apache.hc.core5.io.CloseMode IMMEDIATE>;
+
+        virtualinvoke r0.<org.apache.hc.client5.http.io.ConnectionEndpoint: void close(org.apache.hc.core5.io.CloseMode)>($r1);
+
+        $r3 = r2.<org.apache.hc.client5.http.impl.classic.InternalExecRuntime: org.slf4j.Logger log>;
+
+        $z0 = interfaceinvoke $r3.<org.slf4j.Logger: boolean isDebugEnabled()>();
+
+        if $z0 == false goto label2;
+
+        $r9 = r2.<org.apache.hc.client5.http.impl.classic.InternalExecRuntime: org.slf4j.Logger log>;
+
+        $r10 = staticinvoke <org.apache.hc.client5.http.impl.ConnPoolSupport: java.lang.String getId(java.lang.Object)>(r0);
+
+        interfaceinvoke $r9.<org.slf4j.Logger: void debug(java.lang.String,java.lang.Object)>("{} endpoint closed", $r10);
+
+     label2:
+        $r4 = r2.<org.apache.hc.client5.http.impl.classic.InternalExecRuntime: org.slf4j.Logger log>;
+
+        $z1 = interfaceinvoke $r4.<org.slf4j.Logger: boolean isDebugEnabled()>();
+
+        if $z1 == false goto label3;
+
+        $r7 = r2.<org.apache.hc.client5.http.impl.classic.InternalExecRuntime: org.slf4j.Logger log>;
+
+        $r8 = staticinvoke <org.apache.hc.client5.http.impl.ConnPoolSupport: java.lang.String getId(java.lang.Object)>(r0);
+
+        interfaceinvoke $r7.<org.slf4j.Logger: void debug(java.lang.String,java.lang.Object)>("{} discarding endpoint", $r8);
+
+     label3:
+        $r6 = r2.<org.apache.hc.client5.http.impl.classic.InternalExecRuntime: org.apache.hc.client5.http.io.HttpClientConnectionManager manager>;
+
+        $r5 = <org.apache.hc.core5.util.TimeValue: org.apache.hc.core5.util.TimeValue ZERO_MILLISECONDS>;
+
+        interfaceinvoke $r6.<org.apache.hc.client5.http.io.HttpClientConnectionManager: void release(org.apache.hc.client5.http.io.ConnectionEndpoint,java.lang.Object,org.apache.hc.core5.util.TimeValue)>(r0, null, $r5);
+
+        goto label6;
+
+     label4:
+        $r11 := @caughtexception;
+
+        $r12 = r2.<org.apache.hc.client5.http.impl.classic.InternalExecRuntime: org.slf4j.Logger log>;
+
+        $z2 = interfaceinvoke $r12.<org.slf4j.Logger: boolean isDebugEnabled()>();
+
+        if $z2 == false goto label5;
+
+        $r15 = r2.<org.apache.hc.client5.http.impl.classic.InternalExecRuntime: org.slf4j.Logger log>;
+
+        $r16 = staticinvoke <org.apache.hc.client5.http.impl.ConnPoolSupport: java.lang.String getId(java.lang.Object)>(r0);
+
+        interfaceinvoke $r15.<org.slf4j.Logger: void debug(java.lang.String,java.lang.Object)>("{} discarding endpoint", $r16);
+
+     label5:
+        $r14 = r2.<org.apache.hc.client5.http.impl.classic.InternalExecRuntime: org.apache.hc.client5.http.io.HttpClientConnectionManager manager>;
+
+        $r13 = <org.apache.hc.core5.util.TimeValue: org.apache.hc.core5.util.TimeValue ZERO_MILLISECONDS>;
+
+        interfaceinvoke $r14.<org.apache.hc.client5.http.io.HttpClientConnectionManager: void release(org.apache.hc.client5.http.io.ConnectionEndpoint,java.lang.Object,org.apache.hc.core5.util.TimeValue)>(r0, null, $r13);
+
+        throw $r11;
+
+     label6:
+        return;
+
+        catch java.lang.Throwable from label1 to label2 with label4;
+    }
+
+    public void releaseEndpoint()
+    {
+        org.apache.hc.core5.util.TimeValue $r5;
+        org.slf4j.Logger $r4, $r8;
+        org.apache.hc.client5.http.io.HttpClientConnectionManager $r7;
+        java.util.concurrent.atomic.AtomicReference $r1;
+        org.apache.hc.client5.http.impl.classic.InternalExecRuntime r0;
+        org.apache.hc.client5.http.io.ConnectionEndpoint r3;
+        java.lang.Object $r2, $r6;
+        java.lang.String $r9;
+        boolean $z0, $z1;
+
+        r0 := @this: org.apache.hc.client5.http.impl.classic.InternalExecRuntime;
+
+        $r1 = r0.<org.apache.hc.client5.http.impl.classic.InternalExecRuntime: java.util.concurrent.atomic.AtomicReference endpointRef>;
+
+        $r2 = virtualinvoke $r1.<java.util.concurrent.atomic.AtomicReference: java.lang.Object getAndSet(java.lang.Object)>(null);
+
+        r3 = (org.apache.hc.client5.http.io.ConnectionEndpoint) $r2;
+
+        if r3 == null goto label3;
+
+        $z0 = r0.<org.apache.hc.client5.http.impl.classic.InternalExecRuntime: boolean reusable>;
+
+        if $z0 == false goto label2;
+
+        $r4 = r0.<org.apache.hc.client5.http.impl.classic.InternalExecRuntime: org.slf4j.Logger log>;
+
+        $z1 = interfaceinvoke $r4.<org.slf4j.Logger: boolean isDebugEnabled()>();
+
+        if $z1 == false goto label1;
+
+        $r8 = r0.<org.apache.hc.client5.http.impl.classic.InternalExecRuntime: org.slf4j.Logger log>;
+
+        $r9 = staticinvoke <org.apache.hc.client5.http.impl.ConnPoolSupport: java.lang.String getId(java.lang.Object)>(r3);
+
+        interfaceinvoke $r8.<org.slf4j.Logger: void debug(java.lang.String,java.lang.Object)>("{} releasing valid endpoint", $r9);
+
+     label1:
+        $r7 = r0.<org.apache.hc.client5.http.impl.classic.InternalExecRuntime: org.apache.hc.client5.http.io.HttpClientConnectionManager manager>;
+
+        $r6 = r0.<org.apache.hc.client5.http.impl.classic.InternalExecRuntime: java.lang.Object state>;
+
+        $r5 = r0.<org.apache.hc.client5.http.impl.classic.InternalExecRuntime: org.apache.hc.core5.util.TimeValue validDuration>;
+
+        interfaceinvoke $r7.<org.apache.hc.client5.http.io.HttpClientConnectionManager: void release(org.apache.hc.client5.http.io.ConnectionEndpoint,java.lang.Object,org.apache.hc.core5.util.TimeValue)>(r3, $r6, $r5);
+
+        goto label3;
+
+     label2:
+        specialinvoke r0.<org.apache.hc.client5.http.impl.classic.InternalExecRuntime: void discardEndpoint(org.apache.hc.client5.http.io.ConnectionEndpoint)>(r3);
+
+     label3:
+        return;
+    }
+
+    public void discardEndpoint()
+    {
+        org.apache.hc.client5.http.io.ConnectionEndpoint r3;
+        java.lang.Object $r2;
+        java.util.concurrent.atomic.AtomicReference $r1;
+        org.apache.hc.client5.http.impl.classic.InternalExecRuntime r0;
+
+        r0 := @this: org.apache.hc.client5.http.impl.classic.InternalExecRuntime;
+
+        $r1 = r0.<org.apache.hc.client5.http.impl.classic.InternalExecRuntime: java.util.concurrent.atomic.AtomicReference endpointRef>;
+
+        $r2 = virtualinvoke $r1.<java.util.concurrent.atomic.AtomicReference: java.lang.Object getAndSet(java.lang.Object)>(null);
+
+        r3 = (org.apache.hc.client5.http.io.ConnectionEndpoint) $r2;
+
+        if r3 == null goto label1;
+
+        specialinvoke r0.<org.apache.hc.client5.http.impl.classic.InternalExecRuntime: void discardEndpoint(org.apache.hc.client5.http.io.ConnectionEndpoint)>(r3);
+
+     label1:
+        return;
+    }
+
+    public boolean cancel()
+    {
+        org.slf4j.Logger $r5, $r6;
+        java.util.concurrent.atomic.AtomicReference $r1, $r3;
+        org.apache.hc.client5.http.impl.classic.InternalExecRuntime r0;
+        org.apache.hc.client5.http.io.ConnectionEndpoint $r8;
+        java.lang.Object $r2, $r4;
+        java.lang.String $r7;
+        boolean z0, $z1, $z2, $z3;
+
+        r0 := @this: org.apache.hc.client5.http.impl.classic.InternalExecRuntime;
+
+        $r1 = r0.<org.apache.hc.client5.http.impl.classic.InternalExecRuntime: java.util.concurrent.atomic.AtomicReference endpointRef>;
+
+        $r2 = virtualinvoke $r1.<java.util.concurrent.atomic.AtomicReference: java.lang.Object get()>();
+
+        if $r2 != null goto label1;
+
+        $z2 = 1;
+
+        goto label2;
+
+     label1:
+        $z2 = 0;
+
+     label2:
+        z0 = $z2;
+
+        $r3 = r0.<org.apache.hc.client5.http.impl.classic.InternalExecRuntime: java.util.concurrent.atomic.AtomicReference endpointRef>;
+
+        $r4 = virtualinvoke $r3.<java.util.concurrent.atomic.AtomicReference: java.lang.Object getAndSet(java.lang.Object)>(null);
+
+        $r8 = (org.apache.hc.client5.http.io.ConnectionEndpoint) $r4;
+
+        if $r8 == null goto label4;
+
+        $r5 = r0.<org.apache.hc.client5.http.impl.classic.InternalExecRuntime: org.slf4j.Logger log>;
+
+        $z1 = interfaceinvoke $r5.<org.slf4j.Logger: boolean isDebugEnabled()>();
+
+        if $z1 == false goto label3;
+
+        $r6 = r0.<org.apache.hc.client5.http.impl.classic.InternalExecRuntime: org.slf4j.Logger log>;
+
+        $r7 = staticinvoke <org.apache.hc.client5.http.impl.ConnPoolSupport: java.lang.String getId(java.lang.Object)>($r8);
+
+        interfaceinvoke $r6.<org.slf4j.Logger: void debug(java.lang.String,java.lang.Object)>("{} cancel", $r7);
+
+     label3:
+        specialinvoke r0.<org.apache.hc.client5.http.impl.classic.InternalExecRuntime: void discardEndpoint(org.apache.hc.client5.http.io.ConnectionEndpoint)>($r8);
+
+     label4:
+        if z0 != 0 goto label5;
+
+        $z3 = 1;
+
+        goto label6;
+
+     label5:
+        $z3 = 0;
+
+     label6:
+        return $z3;
+    }
+
+    public org.apache.hc.client5.http.classic.ExecRuntime fork(org.apache.hc.core5.concurrent.CancellableDependency)
+    {
+        org.slf4j.Logger $r5;
+        org.apache.hc.core5.http.impl.io.HttpRequestExecutor $r3;
+        org.apache.hc.client5.http.io.HttpClientConnectionManager $r4;
+        org.apache.hc.client5.http.impl.classic.InternalExecRuntime $r0, r1;
+        org.apache.hc.core5.concurrent.CancellableDependency r2;
+
+        r1 := @this: org.apache.hc.client5.http.impl.classic.InternalExecRuntime;
+
+        r2 := @parameter0: org.apache.hc.core5.concurrent.CancellableDependency;
+
+        $r0 = new org.apache.hc.client5.http.impl.classic.InternalExecRuntime;
+
+        $r5 = r1.<org.apache.hc.client5.http.impl.classic.InternalExecRuntime: org.slf4j.Logger log>;
+
+        $r4 = r1.<org.apache.hc.client5.http.impl.classic.InternalExecRuntime: org.apache.hc.client5.http.io.HttpClientConnectionManager manager>;
+
+        $r3 = r1.<org.apache.hc.client5.http.impl.classic.InternalExecRuntime: org.apache.hc.core5.http.impl.io.HttpRequestExecutor requestExecutor>;
+
+        specialinvoke $r0.<org.apache.hc.client5.http.impl.classic.InternalExecRuntime: void <init>(org.slf4j.Logger,org.apache.hc.client5.http.io.HttpClientConnectionManager,org.apache.hc.core5.http.impl.io.HttpRequestExecutor,org.apache.hc.core5.concurrent.CancellableDependency)>($r5, $r4, $r3, r2);
+
+        return $r0;
+    }
+}

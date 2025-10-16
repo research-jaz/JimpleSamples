@@ -1,0 +1,1677 @@
+public class org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine extends java.lang.Object implements org.testcontainers.shaded.org.bouncycastle.crypto.SkippingStreamCipher
+{
+    public static final int DEFAULT_ROUNDS;
+    private static final int STATE_SIZE;
+    private static final int[] TAU_SIGMA;
+    protected static final byte[] sigma;
+    protected static final byte[] tau;
+    protected int rounds;
+    private int index;
+    protected int[] engineState;
+    protected int[] x;
+    private byte[] keyStream;
+    private boolean initialised;
+    private int cW0;
+    private int cW1;
+    private int cW2;
+
+    protected void packTauOrSigma(int, int[], int)
+    {
+        org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine r5;
+        int[] r0, $r1, $r2, $r3, $r4;
+        int i0, $i1, i2, i3, $i4, $i5, $i6, $i7, $i8, $i9, $i10, $i11, $i12, $i13;
+
+        r5 := @this: org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine;
+
+        i0 := @parameter0: int;
+
+        r0 := @parameter1: int[];
+
+        i3 := @parameter2: int;
+
+        $i1 = i0 - 16;
+
+        i2 = $i1 / 4;
+
+        $r1 = <org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int[] TAU_SIGMA>;
+
+        $i4 = $r1[i2];
+
+        r0[i3] = $i4;
+
+        $i7 = i3 + 1;
+
+        $r2 = <org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int[] TAU_SIGMA>;
+
+        $i5 = i2 + 1;
+
+        $i6 = $r2[$i5];
+
+        r0[$i7] = $i6;
+
+        $i10 = i3 + 2;
+
+        $r3 = <org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int[] TAU_SIGMA>;
+
+        $i8 = i2 + 2;
+
+        $i9 = $r3[$i8];
+
+        r0[$i10] = $i9;
+
+        $i13 = i3 + 3;
+
+        $r4 = <org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int[] TAU_SIGMA>;
+
+        $i11 = i2 + 3;
+
+        $i12 = $r4[$i11];
+
+        r0[$i13] = $i12;
+
+        return;
+    }
+
+    public void <init>()
+    {
+        org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine r0;
+
+        r0 := @this: org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine;
+
+        specialinvoke r0.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: void <init>(int)>(20);
+
+        return;
+    }
+
+    public void <init>(int)
+    {
+        byte[] $r3;
+        int[] $r1, $r2;
+        int i0, $i1;
+        java.lang.IllegalArgumentException $r4;
+        org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine r0;
+
+        r0 := @this: org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine;
+
+        i0 := @parameter0: int;
+
+        specialinvoke r0.<java.lang.Object: void <init>()>();
+
+        r0.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int index> = 0;
+
+        $r1 = newarray (int)[16];
+
+        r0.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int[] engineState> = $r1;
+
+        $r2 = newarray (int)[16];
+
+        r0.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int[] x> = $r2;
+
+        $r3 = newarray (byte)[64];
+
+        r0.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: byte[] keyStream> = $r3;
+
+        r0.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: boolean initialised> = 0;
+
+        if i0 <= 0 goto label1;
+
+        $i1 = i0 & 1;
+
+        if $i1 == false goto label2;
+
+     label1:
+        $r4 = new java.lang.IllegalArgumentException;
+
+        specialinvoke $r4.<java.lang.IllegalArgumentException: void <init>(java.lang.String)>("\'rounds\' must be a positive, even number");
+
+        throw $r4;
+
+     label2:
+        r0.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int rounds> = i0;
+
+        return;
+    }
+
+    public void init(boolean, org.testcontainers.shaded.org.bouncycastle.crypto.CipherParameters)
+    {
+        byte[] r2, $r20;
+        java.lang.IllegalStateException $r21;
+        org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine r5;
+        org.testcontainers.shaded.org.bouncycastle.crypto.params.KeyParameter $r19;
+        boolean $z0, $z1, $z2, z3;
+        java.lang.StringBuilder $r4, $r7, $r8, $r9, $r10, $r14, $r16, $r17, $r22, $r24, $r25, $r28, $r30, $r31;
+        org.testcontainers.shaded.org.bouncycastle.crypto.params.ParametersWithIV r1;
+        org.testcontainers.shaded.org.bouncycastle.crypto.CipherParameters r0, r12;
+        int $i0, $i1, $i2;
+        java.lang.String $r6, $r11, $r15, $r18, $r23, $r26, $r29, $r32;
+        java.lang.IllegalArgumentException $r3, $r13, $r27;
+
+        r5 := @this: org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine;
+
+        z3 := @parameter0: boolean;
+
+        r0 := @parameter1: org.testcontainers.shaded.org.bouncycastle.crypto.CipherParameters;
+
+        $z0 = r0 instanceof org.testcontainers.shaded.org.bouncycastle.crypto.params.ParametersWithIV;
+
+        if $z0 != 0 goto label1;
+
+        $r27 = new java.lang.IllegalArgumentException;
+
+        $r28 = new java.lang.StringBuilder;
+
+        specialinvoke $r28.<java.lang.StringBuilder: void <init>()>();
+
+        $r29 = virtualinvoke r5.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: java.lang.String getAlgorithmName()>();
+
+        $r30 = virtualinvoke $r28.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r29);
+
+        $r31 = virtualinvoke $r30.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(" Init parameters must include an IV");
+
+        $r32 = virtualinvoke $r31.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        specialinvoke $r27.<java.lang.IllegalArgumentException: void <init>(java.lang.String)>($r32);
+
+        throw $r27;
+
+     label1:
+        r1 = (org.testcontainers.shaded.org.bouncycastle.crypto.params.ParametersWithIV) r0;
+
+        r2 = virtualinvoke r1.<org.testcontainers.shaded.org.bouncycastle.crypto.params.ParametersWithIV: byte[] getIV()>();
+
+        if r2 == null goto label2;
+
+        $i2 = lengthof r2;
+
+        $i1 = virtualinvoke r5.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int getNonceSize()>();
+
+        if $i2 == $i1 goto label3;
+
+     label2:
+        $r3 = new java.lang.IllegalArgumentException;
+
+        $r4 = new java.lang.StringBuilder;
+
+        specialinvoke $r4.<java.lang.StringBuilder: void <init>()>();
+
+        $r6 = virtualinvoke r5.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: java.lang.String getAlgorithmName()>();
+
+        $r7 = virtualinvoke $r4.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r6);
+
+        $r8 = virtualinvoke $r7.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(" requires exactly ");
+
+        $i0 = virtualinvoke r5.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int getNonceSize()>();
+
+        $r9 = virtualinvoke $r8.<java.lang.StringBuilder: java.lang.StringBuilder append(int)>($i0);
+
+        $r10 = virtualinvoke $r9.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(" bytes of IV");
+
+        $r11 = virtualinvoke $r10.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        specialinvoke $r3.<java.lang.IllegalArgumentException: void <init>(java.lang.String)>($r11);
+
+        throw $r3;
+
+     label3:
+        r12 = virtualinvoke r1.<org.testcontainers.shaded.org.bouncycastle.crypto.params.ParametersWithIV: org.testcontainers.shaded.org.bouncycastle.crypto.CipherParameters getParameters()>();
+
+        if r12 != null goto label5;
+
+        $z2 = r5.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: boolean initialised>;
+
+        if $z2 != 0 goto label4;
+
+        $r21 = new java.lang.IllegalStateException;
+
+        $r22 = new java.lang.StringBuilder;
+
+        specialinvoke $r22.<java.lang.StringBuilder: void <init>()>();
+
+        $r23 = virtualinvoke r5.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: java.lang.String getAlgorithmName()>();
+
+        $r24 = virtualinvoke $r22.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r23);
+
+        $r25 = virtualinvoke $r24.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(" KeyParameter can not be null for first initialisation");
+
+        $r26 = virtualinvoke $r25.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        specialinvoke $r21.<java.lang.IllegalStateException: void <init>(java.lang.String)>($r26);
+
+        throw $r21;
+
+     label4:
+        virtualinvoke r5.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: void setKey(byte[],byte[])>(null, r2);
+
+        goto label7;
+
+     label5:
+        $z1 = r12 instanceof org.testcontainers.shaded.org.bouncycastle.crypto.params.KeyParameter;
+
+        if $z1 == false goto label6;
+
+        $r19 = (org.testcontainers.shaded.org.bouncycastle.crypto.params.KeyParameter) r12;
+
+        $r20 = virtualinvoke $r19.<org.testcontainers.shaded.org.bouncycastle.crypto.params.KeyParameter: byte[] getKey()>();
+
+        virtualinvoke r5.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: void setKey(byte[],byte[])>($r20, r2);
+
+        goto label7;
+
+     label6:
+        $r13 = new java.lang.IllegalArgumentException;
+
+        $r14 = new java.lang.StringBuilder;
+
+        specialinvoke $r14.<java.lang.StringBuilder: void <init>()>();
+
+        $r15 = virtualinvoke r5.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: java.lang.String getAlgorithmName()>();
+
+        $r16 = virtualinvoke $r14.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r15);
+
+        $r17 = virtualinvoke $r16.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(" Init parameters must contain a KeyParameter (or null for re-init)");
+
+        $r18 = virtualinvoke $r17.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        specialinvoke $r13.<java.lang.IllegalArgumentException: void <init>(java.lang.String)>($r18);
+
+        throw $r13;
+
+     label7:
+        virtualinvoke r5.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: void reset()>();
+
+        r5.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: boolean initialised> = 1;
+
+        return;
+    }
+
+    protected int getNonceSize()
+    {
+        org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine r0;
+
+        r0 := @this: org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine;
+
+        return 8;
+    }
+
+    public java.lang.String getAlgorithmName()
+    {
+        org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine r0;
+        int $i0, $i1;
+        java.lang.StringBuilder $r1, $r2, $r3, $r4;
+        java.lang.String r5;
+
+        r0 := @this: org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine;
+
+        r5 = "Salsa20";
+
+        $i0 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int rounds>;
+
+        if $i0 == 20 goto label1;
+
+        $r1 = new java.lang.StringBuilder;
+
+        specialinvoke $r1.<java.lang.StringBuilder: void <init>()>();
+
+        $r2 = virtualinvoke $r1.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("Salsa20");
+
+        $r3 = virtualinvoke $r2.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("/");
+
+        $i1 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int rounds>;
+
+        $r4 = virtualinvoke $r3.<java.lang.StringBuilder: java.lang.StringBuilder append(int)>($i1);
+
+        r5 = virtualinvoke $r4.<java.lang.StringBuilder: java.lang.String toString()>();
+
+     label1:
+        return r5;
+    }
+
+    public byte returnByte(byte)
+    {
+        byte[] $r1, $r2;
+        org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine r0;
+        org.testcontainers.shaded.org.bouncycastle.crypto.MaxBytesExceededException $r3;
+        byte b1, $b2, $b3, b4;
+        int $i0, $i5, $i6, $i7, $i8;
+        boolean $z0;
+
+        r0 := @this: org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine;
+
+        b1 := @parameter0: byte;
+
+        $z0 = specialinvoke r0.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: boolean limitExceeded()>();
+
+        if $z0 == false goto label1;
+
+        $r3 = new org.testcontainers.shaded.org.bouncycastle.crypto.MaxBytesExceededException;
+
+        specialinvoke $r3.<org.testcontainers.shaded.org.bouncycastle.crypto.MaxBytesExceededException: void <init>(java.lang.String)>("2^70 byte limit per IV; Change IV");
+
+        throw $r3;
+
+     label1:
+        $r1 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: byte[] keyStream>;
+
+        $i0 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int index>;
+
+        $b2 = $r1[$i0];
+
+        $b3 = $b2 ^ b1;
+
+        b4 = (byte) $b3;
+
+        $i5 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int index>;
+
+        $i6 = $i5 + 1;
+
+        $i7 = $i6 & 63;
+
+        r0.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int index> = $i7;
+
+        $i8 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int index>;
+
+        if $i8 != 0 goto label2;
+
+        virtualinvoke r0.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: void advanceCounter()>();
+
+        $r2 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: byte[] keyStream>;
+
+        virtualinvoke r0.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: void generateKeyStream(byte[])>($r2);
+
+     label2:
+        return b4;
+    }
+
+    protected void advanceCounter(long)
+    {
+        long l0, $l1;
+        org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine r0;
+        int[] $r1, $r2, $r3, $r4, $r5;
+        int i2, i3, $i4, $i5, $i6, $i7, $i8, $i9, $i10, $i11;
+
+        r0 := @this: org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine;
+
+        l0 := @parameter0: long;
+
+        $l1 = l0 >>> 32;
+
+        i2 = (int) $l1;
+
+        i3 = (int) l0;
+
+        if i2 <= 0 goto label1;
+
+        $r5 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int[] engineState>;
+
+        $i9 = $r5[9];
+
+        $i10 = $i9 + i2;
+
+        $r5[9] = $i10;
+
+     label1:
+        $r1 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int[] engineState>;
+
+        $i11 = $r1[8];
+
+        $r2 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int[] engineState>;
+
+        $i4 = $r2[8];
+
+        $i5 = $i4 + i3;
+
+        $r2[8] = $i5;
+
+        if $i11 == false goto label2;
+
+        $r3 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int[] engineState>;
+
+        $i6 = $r3[8];
+
+        if $i6 >= $i11 goto label2;
+
+        $r4 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int[] engineState>;
+
+        $i7 = $r4[9];
+
+        $i8 = $i7 + 1;
+
+        $r4[9] = $i8;
+
+     label2:
+        return;
+    }
+
+    protected void advanceCounter()
+    {
+        int[] $r1, $r2;
+        int $i0, $i1, $i2, $i3;
+        org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine r0;
+
+        r0 := @this: org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine;
+
+        $r1 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int[] engineState>;
+
+        $i0 = $r1[8];
+
+        $i1 = $i0 + 1;
+
+        $r1[8] = $i1;
+
+        if $i1 != 0 goto label1;
+
+        $r2 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int[] engineState>;
+
+        $i2 = $r2[9];
+
+        $i3 = $i2 + 1;
+
+        $r2[9] = $i3;
+
+     label1:
+        return;
+    }
+
+    protected void retreatCounter(long)
+    {
+        java.lang.IllegalStateException $r10, $r11;
+        org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine r0;
+        byte $b9, $b22;
+        int[] $r1, $r2, $r4, $r5, $r6, $r7, $r9;
+        long l0, $l1, $l5, $l6, $l7, $l8, $l18, $l19, $l20, $l21;
+        int i2, i3, $i4, $i10, $i11, $i12, $i13, $i14, $i15, $i16, $i17, $i23, $i24, $i25, $i26;
+
+        r0 := @this: org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine;
+
+        l0 := @parameter0: long;
+
+        $l1 = l0 >>> 32;
+
+        i2 = (int) $l1;
+
+        i3 = (int) l0;
+
+        if i2 == false goto label2;
+
+        $r7 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int[] engineState>;
+
+        $i17 = $r7[9];
+
+        $l18 = (long) $i17;
+
+        $l21 = $l18 & 4294967295L;
+
+        $l19 = (long) i2;
+
+        $l20 = $l19 & 4294967295L;
+
+        $b22 = $l21 cmp $l20;
+
+        $i25 = (int) $b22;
+
+        if $i25 < 0 goto label1;
+
+        $r9 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int[] engineState>;
+
+        $i23 = $r9[9];
+
+        $i24 = $i23 - i2;
+
+        $r9[9] = $i24;
+
+        goto label2;
+
+     label1:
+        $r10 = new java.lang.IllegalStateException;
+
+        specialinvoke $r10.<java.lang.IllegalStateException: void <init>(java.lang.String)>("attempt to reduce counter past zero.");
+
+        throw $r10;
+
+     label2:
+        $r1 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int[] engineState>;
+
+        $i4 = $r1[8];
+
+        $l5 = (long) $i4;
+
+        $l8 = $l5 & 4294967295L;
+
+        $l6 = (long) i3;
+
+        $l7 = $l6 & 4294967295L;
+
+        $b9 = $l8 cmp $l7;
+
+        $i26 = (int) $b9;
+
+        if $i26 < 0 goto label3;
+
+        $r6 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int[] engineState>;
+
+        $i15 = $r6[8];
+
+        $i16 = $i15 - i3;
+
+        $r6[8] = $i16;
+
+        goto label5;
+
+     label3:
+        $r2 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int[] engineState>;
+
+        $i10 = $r2[9];
+
+        if $i10 == false goto label4;
+
+        $r4 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int[] engineState>;
+
+        $i11 = $r4[9];
+
+        $i12 = $i11 - 1;
+
+        $r4[9] = $i12;
+
+        $r5 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int[] engineState>;
+
+        $i13 = $r5[8];
+
+        $i14 = $i13 - i3;
+
+        $r5[8] = $i14;
+
+        goto label5;
+
+     label4:
+        $r11 = new java.lang.IllegalStateException;
+
+        specialinvoke $r11.<java.lang.IllegalStateException: void <init>(java.lang.String)>("attempt to reduce counter past zero.");
+
+        throw $r11;
+
+     label5:
+        return;
+    }
+
+    protected void retreatCounter()
+    {
+        java.lang.IllegalStateException $r6;
+        org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine r0;
+        int[] $r1, $r2, $r3, $r4;
+        int $i0, $i1, $i2, $i3, $i4, $i5, $i7;
+
+        r0 := @this: org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine;
+
+        $r1 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int[] engineState>;
+
+        $i0 = $r1[8];
+
+        if $i0 != 0 goto label1;
+
+        $r4 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int[] engineState>;
+
+        $i5 = $r4[9];
+
+        if $i5 != 0 goto label1;
+
+        $r6 = new java.lang.IllegalStateException;
+
+        specialinvoke $r6.<java.lang.IllegalStateException: void <init>(java.lang.String)>("attempt to reduce counter past zero.");
+
+        throw $r6;
+
+     label1:
+        $r2 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int[] engineState>;
+
+        $i1 = $r2[8];
+
+        $i2 = $i1 - 1;
+
+        $r2[8] = $i2;
+
+        $i7 = (int) -1;
+
+        if $i2 != $i7 goto label2;
+
+        $r3 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int[] engineState>;
+
+        $i3 = $r3[9];
+
+        $i4 = $i3 - 1;
+
+        $r3[9] = $i4;
+
+     label2:
+        return;
+    }
+
+    public int processBytes(byte[], int, int, byte[], int)
+    {
+        byte[] r1, r2, $r3, $r4;
+        java.lang.IllegalStateException $r8;
+        org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine r0;
+        byte $b9, $b10, $b11, $b12;
+        boolean $z0, $z1;
+        java.lang.StringBuilder $r9, $r11, $r12;
+        org.testcontainers.shaded.org.bouncycastle.crypto.OutputLengthException $r6;
+        int i0, i1, $i2, $i3, i4, $i5, $i6, $i7, $i8, $i13, $i14, $i15, $i16, $i17, i18;
+        java.lang.String $r10, $r13;
+        org.testcontainers.shaded.org.bouncycastle.crypto.DataLengthException $r7;
+        org.testcontainers.shaded.org.bouncycastle.crypto.MaxBytesExceededException $r5;
+
+        r0 := @this: org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine;
+
+        r1 := @parameter0: byte[];
+
+        i0 := @parameter1: int;
+
+        i1 := @parameter2: int;
+
+        r2 := @parameter3: byte[];
+
+        i4 := @parameter4: int;
+
+        $z0 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: boolean initialised>;
+
+        if $z0 != 0 goto label1;
+
+        $r8 = new java.lang.IllegalStateException;
+
+        $r9 = new java.lang.StringBuilder;
+
+        specialinvoke $r9.<java.lang.StringBuilder: void <init>()>();
+
+        $r10 = virtualinvoke r0.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: java.lang.String getAlgorithmName()>();
+
+        $r11 = virtualinvoke $r9.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r10);
+
+        $r12 = virtualinvoke $r11.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(" not initialised");
+
+        $r13 = virtualinvoke $r12.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        specialinvoke $r8.<java.lang.IllegalStateException: void <init>(java.lang.String)>($r13);
+
+        throw $r8;
+
+     label1:
+        $i3 = i0 + i1;
+
+        $i2 = lengthof r1;
+
+        if $i3 <= $i2 goto label2;
+
+        $r7 = new org.testcontainers.shaded.org.bouncycastle.crypto.DataLengthException;
+
+        specialinvoke $r7.<org.testcontainers.shaded.org.bouncycastle.crypto.DataLengthException: void <init>(java.lang.String)>("input buffer too short");
+
+        throw $r7;
+
+     label2:
+        $i6 = i4 + i1;
+
+        $i5 = lengthof r2;
+
+        if $i6 <= $i5 goto label3;
+
+        $r6 = new org.testcontainers.shaded.org.bouncycastle.crypto.OutputLengthException;
+
+        specialinvoke $r6.<org.testcontainers.shaded.org.bouncycastle.crypto.OutputLengthException: void <init>(java.lang.String)>("output buffer too short");
+
+        throw $r6;
+
+     label3:
+        $z1 = specialinvoke r0.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: boolean limitExceeded(int)>(i1);
+
+        if $z1 == false goto label4;
+
+        $r5 = new org.testcontainers.shaded.org.bouncycastle.crypto.MaxBytesExceededException;
+
+        specialinvoke $r5.<org.testcontainers.shaded.org.bouncycastle.crypto.MaxBytesExceededException: void <init>(java.lang.String)>("2^70 byte limit per IV would be exceeded; Change IV");
+
+        throw $r5;
+
+     label4:
+        i18 = 0;
+
+     label5:
+        if i18 >= i1 goto label7;
+
+        $i13 = i18 + i4;
+
+        $r3 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: byte[] keyStream>;
+
+        $i7 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int index>;
+
+        $b10 = $r3[$i7];
+
+        $i8 = i18 + i0;
+
+        $b9 = r1[$i8];
+
+        $b11 = $b10 ^ $b9;
+
+        $b12 = (byte) $b11;
+
+        r2[$i13] = $b12;
+
+        $i14 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int index>;
+
+        $i15 = $i14 + 1;
+
+        $i16 = $i15 & 63;
+
+        r0.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int index> = $i16;
+
+        $i17 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int index>;
+
+        if $i17 != 0 goto label6;
+
+        virtualinvoke r0.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: void advanceCounter()>();
+
+        $r4 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: byte[] keyStream>;
+
+        virtualinvoke r0.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: void generateKeyStream(byte[])>($r4);
+
+     label6:
+        i18 = i18 + 1;
+
+        goto label5;
+
+     label7:
+        return i1;
+    }
+
+    public long skip(long)
+    {
+        byte[] $r1;
+        long l0, $l7, $l14, l16, l17, l18, l19, l20;
+        org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine r0;
+        byte $b1, $b2, $b8, $b21;
+        int $i3, $i4, $i5, $i6, $i9, $i10, $i11, $i12, $i13, $i15, $i22, $i23, $i24, $i25;
+
+        r0 := @this: org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine;
+
+        l0 := @parameter0: long;
+
+        $b1 = l0 cmp 0L;
+
+        $i22 = (int) $b1;
+
+        if $i22 < 0 goto label3;
+
+        l16 = l0;
+
+        $b8 = l0 cmp 64L;
+
+        $i23 = (int) $b8;
+
+        if $i23 < 0 goto label1;
+
+        l17 = l0 / 64L;
+
+        virtualinvoke r0.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: void advanceCounter(long)>(l17);
+
+        $l14 = l17 * 64L;
+
+        l16 = l0 - $l14;
+
+     label1:
+        $i15 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int index>;
+
+        $i10 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int index>;
+
+        $i9 = (int) l16;
+
+        $i11 = $i10 + $i9;
+
+        $i12 = $i11 & 63;
+
+        r0.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int index> = $i12;
+
+        $i13 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int index>;
+
+        if $i13 >= $i15 goto label2;
+
+        virtualinvoke r0.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: void advanceCounter()>();
+
+     label2:
+        goto label7;
+
+     label3:
+        l18 = neg l0;
+
+        $b2 = l18 cmp 64L;
+
+        $i24 = (int) $b2;
+
+        if $i24 < 0 goto label4;
+
+        l19 = l18 / 64L;
+
+        virtualinvoke r0.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: void retreatCounter(long)>(l19);
+
+        $l7 = l19 * 64L;
+
+        l18 = l18 - $l7;
+
+     label4:
+        l20 = 0L;
+
+     label5:
+        $b21 = l20 cmp l18;
+
+        $i25 = (int) $b21;
+
+        if $i25 >= 0 goto label7;
+
+        $i3 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int index>;
+
+        if $i3 != 0 goto label6;
+
+        virtualinvoke r0.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: void retreatCounter()>();
+
+     label6:
+        $i4 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int index>;
+
+        $i5 = $i4 - 1;
+
+        $i6 = $i5 & 63;
+
+        r0.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int index> = $i6;
+
+        l20 = l20 + 1L;
+
+        goto label5;
+
+     label7:
+        $r1 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: byte[] keyStream>;
+
+        virtualinvoke r0.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: void generateKeyStream(byte[])>($r1);
+
+        return l0;
+    }
+
+    public long seekTo(long)
+    {
+        long l0, $l1;
+        org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine r0;
+
+        r0 := @this: org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine;
+
+        l0 := @parameter0: long;
+
+        virtualinvoke r0.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: void reset()>();
+
+        $l1 = virtualinvoke r0.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: long skip(long)>(l0);
+
+        return $l1;
+    }
+
+    public long getPosition()
+    {
+        int $i1;
+        long $l0, $l2, $l3, $l4;
+        org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine r0;
+
+        r0 := @this: org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine;
+
+        $l0 = virtualinvoke r0.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: long getCounter()>();
+
+        $l3 = $l0 * 64L;
+
+        $i1 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int index>;
+
+        $l2 = (long) $i1;
+
+        $l4 = $l3 + $l2;
+
+        return $l4;
+    }
+
+    public void reset()
+    {
+        byte[] $r1;
+        org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine r0;
+
+        r0 := @this: org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine;
+
+        r0.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int index> = 0;
+
+        specialinvoke r0.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: void resetLimitCounter()>();
+
+        virtualinvoke r0.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: void resetCounter()>();
+
+        $r1 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: byte[] keyStream>;
+
+        virtualinvoke r0.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: void generateKeyStream(byte[])>($r1);
+
+        return;
+    }
+
+    protected long getCounter()
+    {
+        long $l1, $l3, $l4, $l5, $l6;
+        org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine r0;
+        int[] $r1, $r2;
+        int $i0, $i2;
+
+        r0 := @this: org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine;
+
+        $r1 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int[] engineState>;
+
+        $i0 = $r1[9];
+
+        $l1 = (long) $i0;
+
+        $l5 = $l1 << 32;
+
+        $r2 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int[] engineState>;
+
+        $i2 = $r2[8];
+
+        $l3 = (long) $i2;
+
+        $l4 = $l3 & 4294967295L;
+
+        $l6 = $l5 | $l4;
+
+        return $l6;
+    }
+
+    protected void resetCounter()
+    {
+        int[] $r1, $r2;
+        org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine r0;
+
+        r0 := @this: org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine;
+
+        $r2 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int[] engineState>;
+
+        $r1 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int[] engineState>;
+
+        $r1[9] = 0;
+
+        $r2[8] = 0;
+
+        return;
+    }
+
+    protected void setKey(byte[], byte[])
+    {
+        byte[] r0, r1;
+        org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine r2;
+        int[] $r3, $r4, $r5, $r6, $r7, $r8, $r9, $r10, $r11, $r12, $r19;
+        java.lang.StringBuilder $r14, $r16, $r17;
+        int $i0, $i1, $i2, $i3, $i4, $i5, $i6, $i7, $i8, $i9, $i10, $i11, $i12, $i13;
+        java.lang.String $r15, $r18;
+        java.lang.IllegalArgumentException $r13;
+
+        r2 := @this: org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine;
+
+        r0 := @parameter0: byte[];
+
+        r1 := @parameter1: byte[];
+
+        if r0 == null goto label2;
+
+        $i0 = lengthof r0;
+
+        if $i0 == 16 goto label1;
+
+        $i12 = lengthof r0;
+
+        if $i12 == 32 goto label1;
+
+        $r13 = new java.lang.IllegalArgumentException;
+
+        $r14 = new java.lang.StringBuilder;
+
+        specialinvoke $r14.<java.lang.StringBuilder: void <init>()>();
+
+        $r15 = virtualinvoke r2.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: java.lang.String getAlgorithmName()>();
+
+        $r16 = virtualinvoke $r14.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r15);
+
+        $r17 = virtualinvoke $r16.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(" requires 128 bit or 256 bit key");
+
+        $r18 = virtualinvoke $r17.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        specialinvoke $r13.<java.lang.IllegalArgumentException: void <init>(java.lang.String)>($r18);
+
+        throw $r13;
+
+     label1:
+        $i1 = lengthof r0;
+
+        $i2 = $i1 - 16;
+
+        $i13 = $i2 / 4;
+
+        $r4 = r2.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int[] engineState>;
+
+        $r3 = <org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int[] TAU_SIGMA>;
+
+        $i3 = $r3[$i13];
+
+        $r4[0] = $i3;
+
+        $r6 = r2.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int[] engineState>;
+
+        $r5 = <org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int[] TAU_SIGMA>;
+
+        $i4 = $i13 + 1;
+
+        $i5 = $r5[$i4];
+
+        $r6[5] = $i5;
+
+        $r8 = r2.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int[] engineState>;
+
+        $r7 = <org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int[] TAU_SIGMA>;
+
+        $i6 = $i13 + 2;
+
+        $i7 = $r7[$i6];
+
+        $r8[10] = $i7;
+
+        $r10 = r2.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int[] engineState>;
+
+        $r9 = <org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int[] TAU_SIGMA>;
+
+        $i8 = $i13 + 3;
+
+        $i9 = $r9[$i8];
+
+        $r10[15] = $i9;
+
+        $r11 = r2.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int[] engineState>;
+
+        staticinvoke <org.testcontainers.shaded.org.bouncycastle.util.Pack: void littleEndianToInt(byte[],int,int[],int,int)>(r0, 0, $r11, 1, 4);
+
+        $i10 = lengthof r0;
+
+        $i11 = $i10 - 16;
+
+        $r12 = r2.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int[] engineState>;
+
+        staticinvoke <org.testcontainers.shaded.org.bouncycastle.util.Pack: void littleEndianToInt(byte[],int,int[],int,int)>(r0, $i11, $r12, 11, 4);
+
+     label2:
+        $r19 = r2.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int[] engineState>;
+
+        staticinvoke <org.testcontainers.shaded.org.bouncycastle.util.Pack: void littleEndianToInt(byte[],int,int[],int,int)>(r1, 0, $r19, 6, 2);
+
+        return;
+    }
+
+    protected void generateKeyStream(byte[])
+    {
+        byte[] r3;
+        int[] $r1, $r2, $r4;
+        int $i0;
+        org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine r0;
+
+        r0 := @this: org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine;
+
+        r3 := @parameter0: byte[];
+
+        $i0 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int rounds>;
+
+        $r2 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int[] engineState>;
+
+        $r1 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int[] x>;
+
+        staticinvoke <org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: void salsaCore(int,int[],int[])>($i0, $r2, $r1);
+
+        $r4 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int[] x>;
+
+        staticinvoke <org.testcontainers.shaded.org.bouncycastle.util.Pack: void intToLittleEndian(int[],byte[],int)>($r4, r3, 0);
+
+        return;
+    }
+
+    public static void salsaCore(int, int[], int[])
+    {
+        int[] r0, r1;
+        int $i0, $i1, i2, $i3, $i4, $i5, $i6, $i7, $i8, $i9, $i10, $i11, $i12, $i13, $i14, $i15, $i16, $i17, $i18, $i19, $i20, $i21, $i22, $i23, $i24, $i25, $i26, $i27, $i28, $i29, $i30, $i31, $i32, $i33, $i34, $i35, $i36, $i37, $i38, $i39, $i40, $i41, $i42, $i43, $i44, $i45, $i46, $i47, $i48, $i49, $i50, $i51, $i52, $i53, $i54, $i55, $i56, $i57, $i58, $i59, $i60, $i61, $i62, $i63, $i64, $i65, $i66, $i67, $i68, $i69, $i70, $i71, $i72, $i73, $i74, $i75, $i76, $i77, $i78, $i79, $i80, $i81, $i82, $i83, $i84, $i85, $i86, $i87, $i88, $i89, $i90, $i91, $i92, $i93, $i94, $i95, $i96, $i97, $i98, $i99, i100, i101, i102, i103, i104, i105, i106, i107, i108, i109, i110, i111, i112, i113, i114, i115, i116, i117, i118, i119, i120, i121, i122, i123, i124, i125, i126, i127, i128, i129, i130, i131, i132, $i134;
+        java.lang.IllegalArgumentException $r5, $r6, $r7;
+
+        i2 := @parameter0: int;
+
+        r0 := @parameter1: int[];
+
+        r1 := @parameter2: int[];
+
+        $i0 = lengthof r0;
+
+        if $i0 == 16 goto label1;
+
+        $r5 = new java.lang.IllegalArgumentException;
+
+        specialinvoke $r5.<java.lang.IllegalArgumentException: void <init>()>();
+
+        throw $r5;
+
+     label1:
+        $i1 = lengthof r1;
+
+        if $i1 == 16 goto label2;
+
+        $r6 = new java.lang.IllegalArgumentException;
+
+        specialinvoke $r6.<java.lang.IllegalArgumentException: void <init>()>();
+
+        throw $r6;
+
+     label2:
+        $i3 = i2 % 2;
+
+        if $i3 == false goto label3;
+
+        $r7 = new java.lang.IllegalArgumentException;
+
+        specialinvoke $r7.<java.lang.IllegalArgumentException: void <init>(java.lang.String)>("Number of rounds must be even");
+
+        throw $r7;
+
+     label3:
+        i100 = r0[0];
+
+        i101 = r0[1];
+
+        i102 = r0[2];
+
+        i103 = r0[3];
+
+        i104 = r0[4];
+
+        i105 = r0[5];
+
+        i106 = r0[6];
+
+        i107 = r0[7];
+
+        i108 = r0[8];
+
+        i109 = r0[9];
+
+        i110 = r0[10];
+
+        i111 = r0[11];
+
+        i112 = r0[12];
+
+        i113 = r0[13];
+
+        i114 = r0[14];
+
+        i115 = r0[15];
+
+        i116 = i2;
+
+     label4:
+        if i116 <= 0 goto label5;
+
+        $i36 = i100 + i112;
+
+        $i37 = staticinvoke <org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int rotl(int,int)>($i36, 7);
+
+        i117 = i104 ^ $i37;
+
+        $i38 = i117 + i100;
+
+        $i39 = staticinvoke <org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int rotl(int,int)>($i38, 9);
+
+        i118 = i108 ^ $i39;
+
+        $i40 = i118 + i117;
+
+        $i41 = staticinvoke <org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int rotl(int,int)>($i40, 13);
+
+        i119 = i112 ^ $i41;
+
+        $i42 = i119 + i118;
+
+        $i43 = staticinvoke <org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int rotl(int,int)>($i42, 18);
+
+        i120 = i100 ^ $i43;
+
+        $i44 = i105 + i101;
+
+        $i45 = staticinvoke <org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int rotl(int,int)>($i44, 7);
+
+        i121 = i109 ^ $i45;
+
+        $i46 = i121 + i105;
+
+        $i47 = staticinvoke <org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int rotl(int,int)>($i46, 9);
+
+        i122 = i113 ^ $i47;
+
+        $i48 = i122 + i121;
+
+        $i49 = staticinvoke <org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int rotl(int,int)>($i48, 13);
+
+        i123 = i101 ^ $i49;
+
+        $i50 = i123 + i122;
+
+        $i51 = staticinvoke <org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int rotl(int,int)>($i50, 18);
+
+        i124 = i105 ^ $i51;
+
+        $i52 = i110 + i106;
+
+        $i53 = staticinvoke <org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int rotl(int,int)>($i52, 7);
+
+        i125 = i114 ^ $i53;
+
+        $i54 = i125 + i110;
+
+        $i55 = staticinvoke <org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int rotl(int,int)>($i54, 9);
+
+        i126 = i102 ^ $i55;
+
+        $i56 = i126 + i125;
+
+        $i57 = staticinvoke <org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int rotl(int,int)>($i56, 13);
+
+        i127 = i106 ^ $i57;
+
+        $i58 = i127 + i126;
+
+        $i59 = staticinvoke <org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int rotl(int,int)>($i58, 18);
+
+        i128 = i110 ^ $i59;
+
+        $i60 = i115 + i111;
+
+        $i61 = staticinvoke <org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int rotl(int,int)>($i60, 7);
+
+        i129 = i103 ^ $i61;
+
+        $i62 = i129 + i115;
+
+        $i63 = staticinvoke <org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int rotl(int,int)>($i62, 9);
+
+        i130 = i107 ^ $i63;
+
+        $i64 = i130 + i129;
+
+        $i65 = staticinvoke <org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int rotl(int,int)>($i64, 13);
+
+        i131 = i111 ^ $i65;
+
+        $i66 = i131 + i130;
+
+        $i67 = staticinvoke <org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int rotl(int,int)>($i66, 18);
+
+        i132 = i115 ^ $i67;
+
+        $i68 = i120 + i129;
+
+        $i69 = staticinvoke <org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int rotl(int,int)>($i68, 7);
+
+        i101 = i123 ^ $i69;
+
+        $i70 = i101 + i120;
+
+        $i71 = staticinvoke <org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int rotl(int,int)>($i70, 9);
+
+        i102 = i126 ^ $i71;
+
+        $i72 = i102 + i101;
+
+        $i73 = staticinvoke <org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int rotl(int,int)>($i72, 13);
+
+        i103 = i129 ^ $i73;
+
+        $i74 = i103 + i102;
+
+        $i75 = staticinvoke <org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int rotl(int,int)>($i74, 18);
+
+        i100 = i120 ^ $i75;
+
+        $i76 = i124 + i117;
+
+        $i77 = staticinvoke <org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int rotl(int,int)>($i76, 7);
+
+        i106 = i127 ^ $i77;
+
+        $i78 = i106 + i124;
+
+        $i79 = staticinvoke <org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int rotl(int,int)>($i78, 9);
+
+        i107 = i130 ^ $i79;
+
+        $i80 = i107 + i106;
+
+        $i81 = staticinvoke <org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int rotl(int,int)>($i80, 13);
+
+        i104 = i117 ^ $i81;
+
+        $i82 = i104 + i107;
+
+        $i83 = staticinvoke <org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int rotl(int,int)>($i82, 18);
+
+        i105 = i124 ^ $i83;
+
+        $i84 = i128 + i121;
+
+        $i85 = staticinvoke <org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int rotl(int,int)>($i84, 7);
+
+        i111 = i131 ^ $i85;
+
+        $i86 = i111 + i128;
+
+        $i87 = staticinvoke <org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int rotl(int,int)>($i86, 9);
+
+        i108 = i118 ^ $i87;
+
+        $i88 = i108 + i111;
+
+        $i89 = staticinvoke <org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int rotl(int,int)>($i88, 13);
+
+        i109 = i121 ^ $i89;
+
+        $i90 = i109 + i108;
+
+        $i91 = staticinvoke <org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int rotl(int,int)>($i90, 18);
+
+        i110 = i128 ^ $i91;
+
+        $i92 = i132 + i125;
+
+        $i93 = staticinvoke <org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int rotl(int,int)>($i92, 7);
+
+        i112 = i119 ^ $i93;
+
+        $i94 = i112 + i132;
+
+        $i95 = staticinvoke <org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int rotl(int,int)>($i94, 9);
+
+        i113 = i122 ^ $i95;
+
+        $i96 = i113 + i112;
+
+        $i97 = staticinvoke <org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int rotl(int,int)>($i96, 13);
+
+        i114 = i125 ^ $i97;
+
+        $i98 = i114 + i113;
+
+        $i99 = staticinvoke <org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int rotl(int,int)>($i98, 18);
+
+        i115 = i132 ^ $i99;
+
+        $i134 = (int) -2;
+
+        i116 = i116 + $i134;
+
+        goto label4;
+
+     label5:
+        $i4 = r0[0];
+
+        $i5 = i100 + $i4;
+
+        r1[0] = $i5;
+
+        $i6 = r0[1];
+
+        $i7 = i101 + $i6;
+
+        r1[1] = $i7;
+
+        $i8 = r0[2];
+
+        $i9 = i102 + $i8;
+
+        r1[2] = $i9;
+
+        $i10 = r0[3];
+
+        $i11 = i103 + $i10;
+
+        r1[3] = $i11;
+
+        $i12 = r0[4];
+
+        $i13 = i104 + $i12;
+
+        r1[4] = $i13;
+
+        $i14 = r0[5];
+
+        $i15 = i105 + $i14;
+
+        r1[5] = $i15;
+
+        $i16 = r0[6];
+
+        $i17 = i106 + $i16;
+
+        r1[6] = $i17;
+
+        $i18 = r0[7];
+
+        $i19 = i107 + $i18;
+
+        r1[7] = $i19;
+
+        $i20 = r0[8];
+
+        $i21 = i108 + $i20;
+
+        r1[8] = $i21;
+
+        $i22 = r0[9];
+
+        $i23 = i109 + $i22;
+
+        r1[9] = $i23;
+
+        $i24 = r0[10];
+
+        $i25 = i110 + $i24;
+
+        r1[10] = $i25;
+
+        $i26 = r0[11];
+
+        $i27 = i111 + $i26;
+
+        r1[11] = $i27;
+
+        $i28 = r0[12];
+
+        $i29 = i112 + $i28;
+
+        r1[12] = $i29;
+
+        $i30 = r0[13];
+
+        $i31 = i113 + $i30;
+
+        r1[13] = $i31;
+
+        $i32 = r0[14];
+
+        $i33 = i114 + $i32;
+
+        r1[14] = $i33;
+
+        $i34 = r0[15];
+
+        $i35 = i115 + $i34;
+
+        r1[15] = $i35;
+
+        return;
+    }
+
+    protected static int rotl(int, int)
+    {
+        int i0, i1, $i2, $i3, $i4, $i5;
+
+        i0 := @parameter0: int;
+
+        i1 := @parameter1: int;
+
+        $i4 = i0 << i1;
+
+        $i2 = neg i1;
+
+        $i3 = i0 >>> $i2;
+
+        $i5 = $i4 | $i3;
+
+        return $i5;
+    }
+
+    private void resetLimitCounter()
+    {
+        org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine r0;
+
+        r0 := @this: org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine;
+
+        r0.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int cW0> = 0;
+
+        r0.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int cW1> = 0;
+
+        r0.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int cW2> = 0;
+
+        return;
+    }
+
+    private boolean limitExceeded()
+    {
+        org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine r0;
+        int $i0, $i1, $i2, $i3, $i4, $i5, $i6;
+        boolean $z0;
+
+        r0 := @this: org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine;
+
+        $i0 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int cW0>;
+
+        $i1 = $i0 + 1;
+
+        r0.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int cW0> = $i1;
+
+        if $i1 != 0 goto label3;
+
+        $i2 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int cW1>;
+
+        $i3 = $i2 + 1;
+
+        r0.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int cW1> = $i3;
+
+        if $i3 != 0 goto label3;
+
+        $i4 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int cW2>;
+
+        $i5 = $i4 + 1;
+
+        r0.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int cW2> = $i5;
+
+        $i6 = $i5 & 32;
+
+        if $i6 == false goto label1;
+
+        $z0 = 1;
+
+        goto label2;
+
+     label1:
+        $z0 = 0;
+
+     label2:
+        return $z0;
+
+     label3:
+        return 0;
+    }
+
+    private boolean limitExceeded(int)
+    {
+        org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine r0;
+        int i0, $i1, $i2, $i3, $i4, $i5, $i6, $i7, $i8, $i9;
+        boolean $z0;
+
+        r0 := @this: org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine;
+
+        i0 := @parameter0: int;
+
+        $i1 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int cW0>;
+
+        $i2 = $i1 + i0;
+
+        r0.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int cW0> = $i2;
+
+        $i3 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int cW0>;
+
+        if $i3 >= i0 goto label3;
+
+        $i4 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int cW0>;
+
+        if $i4 < 0 goto label3;
+
+        $i5 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int cW1>;
+
+        $i6 = $i5 + 1;
+
+        r0.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int cW1> = $i6;
+
+        if $i6 != 0 goto label3;
+
+        $i7 = r0.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int cW2>;
+
+        $i8 = $i7 + 1;
+
+        r0.<org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int cW2> = $i8;
+
+        $i9 = $i8 & 32;
+
+        if $i9 == false goto label1;
+
+        $z0 = 1;
+
+        goto label2;
+
+     label1:
+        $z0 = 0;
+
+     label2:
+        return $z0;
+
+     label3:
+        return 0;
+    }
+
+    static void <clinit>()
+    {
+        byte[] $r0, $r2, $r3;
+        int[] $r1;
+
+        <org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int STATE_SIZE> = 16;
+
+        <org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int DEFAULT_ROUNDS> = 20;
+
+        $r0 = staticinvoke <org.testcontainers.shaded.org.bouncycastle.util.Strings: byte[] toByteArray(java.lang.String)>("expand 16-byte kexpand 32-byte k");
+
+        $r1 = staticinvoke <org.testcontainers.shaded.org.bouncycastle.util.Pack: int[] littleEndianToInt(byte[],int,int)>($r0, 0, 8);
+
+        <org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: int[] TAU_SIGMA> = $r1;
+
+        $r2 = staticinvoke <org.testcontainers.shaded.org.bouncycastle.util.Strings: byte[] toByteArray(java.lang.String)>("expand 32-byte k");
+
+        <org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: byte[] sigma> = $r2;
+
+        $r3 = staticinvoke <org.testcontainers.shaded.org.bouncycastle.util.Strings: byte[] toByteArray(java.lang.String)>("expand 16-byte k");
+
+        <org.testcontainers.shaded.org.bouncycastle.crypto.engines.Salsa20Engine: byte[] tau> = $r3;
+
+        return;
+    }
+}

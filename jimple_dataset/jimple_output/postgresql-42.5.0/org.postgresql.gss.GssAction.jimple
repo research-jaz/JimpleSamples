@@ -1,0 +1,464 @@
+class org.postgresql.gss.GssAction extends java.lang.Object implements java.security.PrivilegedAction, java.util.concurrent.Callable
+{
+    private static final java.util.logging.Logger LOGGER;
+    private final org.postgresql.core.PGStream pgStream;
+    private final java.lang.String host;
+    private final java.lang.String kerberosServerName;
+    private final java.lang.String user;
+    private final boolean useSpnego;
+    private final javax.security.auth.Subject subject;
+    private final boolean logServerErrorDetail;
+
+    void <init>(org.postgresql.core.PGStream, javax.security.auth.Subject, java.lang.String, java.lang.String, java.lang.String, boolean, boolean)
+    {
+        org.postgresql.core.PGStream r1;
+        org.postgresql.gss.GssAction r0;
+        javax.security.auth.Subject r2;
+        java.lang.String r3, r4, r5;
+        boolean z0, z1;
+
+        r0 := @this: org.postgresql.gss.GssAction;
+
+        r1 := @parameter0: org.postgresql.core.PGStream;
+
+        r2 := @parameter1: javax.security.auth.Subject;
+
+        r3 := @parameter2: java.lang.String;
+
+        r4 := @parameter3: java.lang.String;
+
+        r5 := @parameter4: java.lang.String;
+
+        z0 := @parameter5: boolean;
+
+        z1 := @parameter6: boolean;
+
+        specialinvoke r0.<java.lang.Object: void <init>()>();
+
+        r0.<org.postgresql.gss.GssAction: org.postgresql.core.PGStream pgStream> = r1;
+
+        r0.<org.postgresql.gss.GssAction: javax.security.auth.Subject subject> = r2;
+
+        r0.<org.postgresql.gss.GssAction: java.lang.String host> = r3;
+
+        r0.<org.postgresql.gss.GssAction: java.lang.String user> = r4;
+
+        r0.<org.postgresql.gss.GssAction: java.lang.String kerberosServerName> = r5;
+
+        r0.<org.postgresql.gss.GssAction: boolean useSpnego> = z0;
+
+        r0.<org.postgresql.gss.GssAction: boolean logServerErrorDetail> = z1;
+
+        return;
+    }
+
+    private static boolean hasSpnegoSupport(org.ietf.jgss.GSSManager) throws org.ietf.jgss.GSSException
+    {
+        org.ietf.jgss.Oid[] r2;
+        org.ietf.jgss.Oid $r0, r3;
+        int i0, i1;
+        org.ietf.jgss.GSSManager r1;
+        boolean $z0;
+
+        r1 := @parameter0: org.ietf.jgss.GSSManager;
+
+        $r0 = new org.ietf.jgss.Oid;
+
+        specialinvoke $r0.<org.ietf.jgss.Oid: void <init>(java.lang.String)>("1.3.6.1.5.5.2");
+
+        r2 = virtualinvoke r1.<org.ietf.jgss.GSSManager: org.ietf.jgss.Oid[] getMechs()>();
+
+        i0 = lengthof r2;
+
+        i1 = 0;
+
+     label1:
+        if i1 >= i0 goto label3;
+
+        r3 = r2[i1];
+
+        $z0 = virtualinvoke r3.<org.ietf.jgss.Oid: boolean equals(java.lang.Object)>($r0);
+
+        if $z0 == false goto label2;
+
+        return 1;
+
+     label2:
+        i1 = i1 + 1;
+
+        goto label1;
+
+     label3:
+        return 0;
+    }
+
+    public java.lang.Exception run()
+    {
+        byte[] r62, r63;
+        org.ietf.jgss.GSSCredential r52, r61;
+        org.postgresql.core.PGStream $r13, $r16, $r17, $r18, $r19, $r21, $r32, $r33, $r34, $r35;
+        org.ietf.jgss.Oid $r3, $r10, $r12, $r36, $r41, $r59;
+        java.util.Set r53, r56;
+        org.postgresql.gss.GssAction r1;
+        org.postgresql.core.EncodingPredictor$DecodeResult $r22;
+        java.lang.StringBuilder $r4, $r6, $r8, $r9;
+        java.lang.Object[] $r27, $r47;
+        org.postgresql.util.ServerErrorMessage $r20;
+        org.postgresql.util.PSQLException $r25, $r26, $r46;
+        java.lang.String $r5, $r7, $r11, $r29, $r49, r54;
+        org.postgresql.util.PSQLState $r28, $r48;
+        java.io.IOException $r50;
+        org.ietf.jgss.GSSManager r51;
+        boolean $z0, $z1, $z2, $z3, $z4, $z5, z6;
+        org.ietf.jgss.GSSContext $r38;
+        org.ietf.jgss.GSSException $r45;
+        java.util.logging.Logger $r15, $r24, $r31;
+        java.security.Principal r58;
+        org.ietf.jgss.Oid[] r0;
+        java.util.logging.Level $r14, $r23, $r30;
+        int $i0, i1, i2, $i3, i4, $i5, $i6, $i7;
+        java.util.Iterator $r43, r57;
+        javax.security.auth.Subject $r2, $r39, $r42, $r55;
+        org.ietf.jgss.GSSName $r37, $r60;
+        java.lang.Object $r40, $r44;
+
+        r1 := @this: org.postgresql.gss.GssAction;
+
+     label01:
+        r51 = staticinvoke <org.ietf.jgss.GSSManager: org.ietf.jgss.GSSManager getInstance()>();
+
+        r0 = newarray (org.ietf.jgss.Oid)[1];
+
+        r52 = null;
+
+        $r2 = r1.<org.postgresql.gss.GssAction: javax.security.auth.Subject subject>;
+
+        if $r2 == null goto label02;
+
+        $r42 = r1.<org.postgresql.gss.GssAction: javax.security.auth.Subject subject>;
+
+        r53 = virtualinvoke $r42.<javax.security.auth.Subject: java.util.Set getPrivateCredentials(java.lang.Class)>(class "Lorg/ietf/jgss/GSSCredential;");
+
+        if r53 == null goto label02;
+
+        $z5 = interfaceinvoke r53.<java.util.Set: boolean isEmpty()>();
+
+        if $z5 != 0 goto label02;
+
+        $r43 = interfaceinvoke r53.<java.util.Set: java.util.Iterator iterator()>();
+
+        $r44 = interfaceinvoke $r43.<java.util.Iterator: java.lang.Object next()>();
+
+        r52 = (org.ietf.jgss.GSSCredential) $r44;
+
+     label02:
+        if r52 != null goto label06;
+
+        $z2 = r1.<org.postgresql.gss.GssAction: boolean useSpnego>;
+
+        if $z2 == false goto label03;
+
+        $z4 = staticinvoke <org.postgresql.gss.GssAction: boolean hasSpnegoSupport(org.ietf.jgss.GSSManager)>(r51);
+
+        if $z4 == false goto label03;
+
+        $r41 = new org.ietf.jgss.Oid;
+
+        specialinvoke $r41.<org.ietf.jgss.Oid: void <init>(java.lang.String)>("1.3.6.1.5.5.2");
+
+        r0[0] = $r41;
+
+        goto label04;
+
+     label03:
+        $r36 = new org.ietf.jgss.Oid;
+
+        specialinvoke $r36.<org.ietf.jgss.Oid: void <init>(java.lang.String)>("1.2.840.113554.1.2.2");
+
+        r0[0] = $r36;
+
+     label04:
+        r54 = r1.<org.postgresql.gss.GssAction: java.lang.String user>;
+
+        $r55 = r1.<org.postgresql.gss.GssAction: javax.security.auth.Subject subject>;
+
+        if $r55 == null goto label05;
+
+        $r39 = r1.<org.postgresql.gss.GssAction: javax.security.auth.Subject subject>;
+
+        r56 = virtualinvoke $r39.<javax.security.auth.Subject: java.util.Set getPrincipals()>();
+
+        r57 = interfaceinvoke r56.<java.util.Set: java.util.Iterator iterator()>();
+
+        $z3 = interfaceinvoke r57.<java.util.Iterator: boolean hasNext()>();
+
+        if $z3 == false goto label05;
+
+        $r40 = interfaceinvoke r57.<java.util.Iterator: java.lang.Object next()>();
+
+        r58 = (java.security.Principal) $r40;
+
+        r54 = interfaceinvoke r58.<java.security.Principal: java.lang.String getName()>();
+
+     label05:
+        $r59 = <org.ietf.jgss.GSSName: org.ietf.jgss.Oid NT_USER_NAME>;
+
+        $r60 = virtualinvoke r51.<org.ietf.jgss.GSSManager: org.ietf.jgss.GSSName createName(java.lang.String,org.ietf.jgss.Oid)>(r54, $r59);
+
+        r61 = virtualinvoke r51.<org.ietf.jgss.GSSManager: org.ietf.jgss.GSSCredential createCredential(org.ietf.jgss.GSSName,int,org.ietf.jgss.Oid[],int)>($r60, 28800, r0, 1);
+
+        goto label07;
+
+     label06:
+        $r3 = new org.ietf.jgss.Oid;
+
+        specialinvoke $r3.<org.ietf.jgss.Oid: void <init>(java.lang.String)>("1.2.840.113554.1.2.2");
+
+        r0[0] = $r3;
+
+        r61 = r52;
+
+     label07:
+        $r4 = new java.lang.StringBuilder;
+
+        specialinvoke $r4.<java.lang.StringBuilder: void <init>()>();
+
+        $r5 = r1.<org.postgresql.gss.GssAction: java.lang.String kerberosServerName>;
+
+        $r6 = virtualinvoke $r4.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r5);
+
+        $r8 = virtualinvoke $r6.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("@");
+
+        $r7 = r1.<org.postgresql.gss.GssAction: java.lang.String host>;
+
+        $r9 = virtualinvoke $r8.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r7);
+
+        $r11 = virtualinvoke $r9.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        $r10 = <org.ietf.jgss.GSSName: org.ietf.jgss.Oid NT_HOSTBASED_SERVICE>;
+
+        $r37 = virtualinvoke r51.<org.ietf.jgss.GSSManager: org.ietf.jgss.GSSName createName(java.lang.String,org.ietf.jgss.Oid)>($r11, $r10);
+
+        $r12 = r0[0];
+
+        $r38 = virtualinvoke r51.<org.ietf.jgss.GSSManager: org.ietf.jgss.GSSContext createContext(org.ietf.jgss.GSSName,org.ietf.jgss.Oid,org.ietf.jgss.GSSCredential,int)>($r37, $r12, r61, 0);
+
+        interfaceinvoke $r38.<org.ietf.jgss.GSSContext: void requestMutualAuth(boolean)>(1);
+
+        r62 = newarray (byte)[0];
+
+        z6 = 0;
+
+     label08:
+        if z6 != 0 goto label17;
+
+        $i0 = lengthof r62;
+
+        r63 = interfaceinvoke $r38.<org.ietf.jgss.GSSContext: byte[] initSecContext(byte[],int,int)>(r62, 0, $i0);
+
+        if r63 == null goto label09;
+
+        $r31 = <org.postgresql.gss.GssAction: java.util.logging.Logger LOGGER>;
+
+        $r30 = <java.util.logging.Level: java.util.logging.Level FINEST>;
+
+        virtualinvoke $r31.<java.util.logging.Logger: void log(java.util.logging.Level,java.lang.String)>($r30, " FE=> Password(GSS Authentication Token)");
+
+        $r32 = r1.<org.postgresql.gss.GssAction: org.postgresql.core.PGStream pgStream>;
+
+        virtualinvoke $r32.<org.postgresql.core.PGStream: void sendChar(int)>(112);
+
+        $r33 = r1.<org.postgresql.gss.GssAction: org.postgresql.core.PGStream pgStream>;
+
+        $i6 = lengthof r63;
+
+        $i7 = 4 + $i6;
+
+        virtualinvoke $r33.<org.postgresql.core.PGStream: void sendInteger4(int)>($i7);
+
+        $r34 = r1.<org.postgresql.gss.GssAction: org.postgresql.core.PGStream pgStream>;
+
+        virtualinvoke $r34.<org.postgresql.core.PGStream: void send(byte[])>(r63);
+
+        $r35 = r1.<org.postgresql.gss.GssAction: org.postgresql.core.PGStream pgStream>;
+
+        virtualinvoke $r35.<org.postgresql.core.PGStream: void flush()>();
+
+     label09:
+        $z0 = interfaceinvoke $r38.<org.ietf.jgss.GSSContext: boolean isEstablished()>();
+
+        if $z0 != 0 goto label16;
+
+        $r13 = r1.<org.postgresql.gss.GssAction: org.postgresql.core.PGStream pgStream>;
+
+        i1 = virtualinvoke $r13.<org.postgresql.core.PGStream: int receiveChar()>();
+
+        lookupswitch(i1)
+        {
+            case 69: goto label10;
+            case 82: goto label12;
+            default: goto label13;
+        };
+
+     label10:
+        $r19 = r1.<org.postgresql.gss.GssAction: org.postgresql.core.PGStream pgStream>;
+
+        i4 = virtualinvoke $r19.<org.postgresql.core.PGStream: int receiveInteger4()>();
+
+        $r20 = new org.postgresql.util.ServerErrorMessage;
+
+        $r21 = r1.<org.postgresql.gss.GssAction: org.postgresql.core.PGStream pgStream>;
+
+        $i5 = i4 - 4;
+
+        $r22 = virtualinvoke $r21.<org.postgresql.core.PGStream: org.postgresql.core.EncodingPredictor$DecodeResult receiveErrorString(int)>($i5);
+
+        specialinvoke $r20.<org.postgresql.util.ServerErrorMessage: void <init>(org.postgresql.core.EncodingPredictor$DecodeResult)>($r22);
+
+        $r24 = <org.postgresql.gss.GssAction: java.util.logging.Logger LOGGER>;
+
+        $r23 = <java.util.logging.Level: java.util.logging.Level FINEST>;
+
+        virtualinvoke $r24.<java.util.logging.Logger: void log(java.util.logging.Level,java.lang.String,java.lang.Object)>($r23, " <=BE ErrorMessage({0})", $r20);
+
+        $r25 = new org.postgresql.util.PSQLException;
+
+        $z1 = r1.<org.postgresql.gss.GssAction: boolean logServerErrorDetail>;
+
+        specialinvoke $r25.<org.postgresql.util.PSQLException: void <init>(org.postgresql.util.ServerErrorMessage,boolean)>($r20, $z1);
+
+     label11:
+        return $r25;
+
+     label12:
+        $r15 = <org.postgresql.gss.GssAction: java.util.logging.Logger LOGGER>;
+
+        $r14 = <java.util.logging.Level: java.util.logging.Level FINEST>;
+
+        virtualinvoke $r15.<java.util.logging.Logger: void log(java.util.logging.Level,java.lang.String)>($r14, " <=BE AuthenticationGSSContinue");
+
+        $r16 = r1.<org.postgresql.gss.GssAction: org.postgresql.core.PGStream pgStream>;
+
+        i2 = virtualinvoke $r16.<org.postgresql.core.PGStream: int receiveInteger4()>();
+
+        $r17 = r1.<org.postgresql.gss.GssAction: org.postgresql.core.PGStream pgStream>;
+
+        virtualinvoke $r17.<org.postgresql.core.PGStream: int receiveInteger4()>();
+
+        $r18 = r1.<org.postgresql.gss.GssAction: org.postgresql.core.PGStream pgStream>;
+
+        $i3 = i2 - 8;
+
+        r62 = virtualinvoke $r18.<org.postgresql.core.PGStream: byte[] receive(int)>($i3);
+
+        goto label15;
+
+     label13:
+        $r26 = new org.postgresql.util.PSQLException;
+
+        $r27 = newarray (java.lang.Object)[0];
+
+        $r29 = staticinvoke <org.postgresql.util.GT: java.lang.String tr(java.lang.String,java.lang.Object[])>("Protocol error.  Session setup failed.", $r27);
+
+        $r28 = <org.postgresql.util.PSQLState: org.postgresql.util.PSQLState CONNECTION_UNABLE_TO_CONNECT>;
+
+        specialinvoke $r26.<org.postgresql.util.PSQLException: void <init>(java.lang.String,org.postgresql.util.PSQLState)>($r29, $r28);
+
+     label14:
+        return $r26;
+
+     label15:
+        goto label08;
+
+     label16:
+        z6 = 1;
+
+        goto label08;
+
+     label17:
+        goto label20;
+
+     label18:
+        $r50 := @caughtexception;
+
+        return $r50;
+
+     label19:
+        $r45 := @caughtexception;
+
+        $r46 = new org.postgresql.util.PSQLException;
+
+        $r47 = newarray (java.lang.Object)[0];
+
+        $r49 = staticinvoke <org.postgresql.util.GT: java.lang.String tr(java.lang.String,java.lang.Object[])>("GSS Authentication failed", $r47);
+
+        $r48 = <org.postgresql.util.PSQLState: org.postgresql.util.PSQLState CONNECTION_FAILURE>;
+
+        specialinvoke $r46.<org.postgresql.util.PSQLException: void <init>(java.lang.String,org.postgresql.util.PSQLState,java.lang.Throwable)>($r49, $r48, $r45);
+
+        return $r46;
+
+     label20:
+        return null;
+
+        catch java.io.IOException from label01 to label11 with label18;
+        catch java.io.IOException from label12 to label14 with label18;
+        catch java.io.IOException from label15 to label17 with label18;
+        catch org.ietf.jgss.GSSException from label01 to label11 with label19;
+        catch org.ietf.jgss.GSSException from label12 to label14 with label19;
+        catch org.ietf.jgss.GSSException from label15 to label17 with label19;
+    }
+
+    public java.lang.Exception call() throws java.lang.Exception
+    {
+        org.postgresql.gss.GssAction r0;
+        java.lang.Exception $r1;
+
+        r0 := @this: org.postgresql.gss.GssAction;
+
+        $r1 = virtualinvoke r0.<org.postgresql.gss.GssAction: java.lang.Exception run()>();
+
+        return $r1;
+    }
+
+    public volatile java.lang.Object run()
+    {
+        org.postgresql.gss.GssAction r0;
+        java.lang.Exception $r1;
+
+        r0 := @this: org.postgresql.gss.GssAction;
+
+        $r1 = virtualinvoke r0.<org.postgresql.gss.GssAction: java.lang.Exception run()>();
+
+        return $r1;
+    }
+
+    public volatile java.lang.Object call() throws java.lang.Exception
+    {
+        org.postgresql.gss.GssAction r0;
+        java.lang.Exception $r1;
+
+        r0 := @this: org.postgresql.gss.GssAction;
+
+        $r1 = virtualinvoke r0.<org.postgresql.gss.GssAction: java.lang.Exception call()>();
+
+        return $r1;
+    }
+
+    static void <clinit>()
+    {
+        java.lang.Class $r0;
+        java.lang.String $r1;
+        java.util.logging.Logger $r2;
+
+        $r0 = class "Lorg/postgresql/gss/GssAction;";
+
+        $r1 = virtualinvoke $r0.<java.lang.Class: java.lang.String getName()>();
+
+        $r2 = staticinvoke <java.util.logging.Logger: java.util.logging.Logger getLogger(java.lang.String)>($r1);
+
+        <org.postgresql.gss.GssAction: java.util.logging.Logger LOGGER> = $r2;
+
+        return;
+    }
+}

@@ -1,0 +1,1298 @@
+public class org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl extends java.lang.Object implements org.hibernate.engine.jdbc.spi.JdbcCoordinator
+{
+    private static final org.hibernate.internal.CoreMessageLogger LOG;
+    private transient org.hibernate.resource.jdbc.spi.LogicalConnectionImplementor logicalConnection;
+    private transient org.hibernate.resource.jdbc.spi.JdbcSessionOwner owner;
+    private transient org.hibernate.engine.jdbc.spi.JdbcServices jdbcServices;
+    private transient org.hibernate.engine.jdbc.batch.spi.Batch currentBatch;
+    private transient long transactionTimeOutInstant;
+    private java.sql.Statement lastQuery;
+    private final boolean isUserSuppliedConnection;
+    private boolean releasesEnabled;
+    private int flushDepth;
+    private transient org.hibernate.engine.jdbc.spi.StatementPreparer statementPreparer;
+    private transient org.hibernate.engine.jdbc.spi.ResultSetReturn resultSetExtractor;
+
+    public void <init>(java.sql.Connection, org.hibernate.resource.jdbc.spi.JdbcSessionOwner, org.hibernate.engine.jdbc.spi.JdbcServices)
+    {
+        org.hibernate.engine.jdbc.connections.spi.JdbcConnectionAccess $r9;
+        java.sql.Connection r1;
+        org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl r0;
+        org.hibernate.resource.jdbc.spi.JdbcSessionContext $r4, $r8;
+        org.hibernate.engine.jdbc.spi.JdbcServices r7;
+        org.hibernate.resource.jdbc.internal.LogicalConnectionManagedImpl $r6;
+        org.hibernate.resource.jdbc.spi.JdbcSessionOwner r3;
+        org.hibernate.resource.jdbc.internal.LogicalConnectionProvidedImpl $r10;
+        org.hibernate.resource.jdbc.spi.JdbcObserver $r5;
+        org.hibernate.resource.jdbc.internal.ResourceRegistryStandardImpl $r2;
+        boolean $z0, $z1;
+
+        r0 := @this: org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl;
+
+        r1 := @parameter0: java.sql.Connection;
+
+        r3 := @parameter1: org.hibernate.resource.jdbc.spi.JdbcSessionOwner;
+
+        r7 := @parameter2: org.hibernate.engine.jdbc.spi.JdbcServices;
+
+        specialinvoke r0.<java.lang.Object: void <init>()>();
+
+        r0.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: long transactionTimeOutInstant> = -1L;
+
+        r0.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: boolean releasesEnabled> = 1;
+
+        if r1 == null goto label1;
+
+        $z1 = 1;
+
+        goto label2;
+
+     label1:
+        $z1 = 0;
+
+     label2:
+        r0.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: boolean isUserSuppliedConnection> = $z1;
+
+        $r2 = new org.hibernate.resource.jdbc.internal.ResourceRegistryStandardImpl;
+
+        $r4 = interfaceinvoke r3.<org.hibernate.resource.jdbc.spi.JdbcSessionOwner: org.hibernate.resource.jdbc.spi.JdbcSessionContext getJdbcSessionContext()>();
+
+        $r5 = interfaceinvoke $r4.<org.hibernate.resource.jdbc.spi.JdbcSessionContext: org.hibernate.resource.jdbc.spi.JdbcObserver getObserver()>();
+
+        specialinvoke $r2.<org.hibernate.resource.jdbc.internal.ResourceRegistryStandardImpl: void <init>(org.hibernate.resource.jdbc.spi.JdbcObserver)>($r5);
+
+        $z0 = r0.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: boolean isUserSuppliedConnection>;
+
+        if $z0 == false goto label3;
+
+        $r10 = new org.hibernate.resource.jdbc.internal.LogicalConnectionProvidedImpl;
+
+        specialinvoke $r10.<org.hibernate.resource.jdbc.internal.LogicalConnectionProvidedImpl: void <init>(java.sql.Connection,org.hibernate.resource.jdbc.ResourceRegistry)>(r1, $r2);
+
+        r0.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: org.hibernate.resource.jdbc.spi.LogicalConnectionImplementor logicalConnection> = $r10;
+
+        goto label4;
+
+     label3:
+        $r6 = new org.hibernate.resource.jdbc.internal.LogicalConnectionManagedImpl;
+
+        $r9 = interfaceinvoke r3.<org.hibernate.resource.jdbc.spi.JdbcSessionOwner: org.hibernate.engine.jdbc.connections.spi.JdbcConnectionAccess getJdbcConnectionAccess()>();
+
+        $r8 = interfaceinvoke r3.<org.hibernate.resource.jdbc.spi.JdbcSessionOwner: org.hibernate.resource.jdbc.spi.JdbcSessionContext getJdbcSessionContext()>();
+
+        specialinvoke $r6.<org.hibernate.resource.jdbc.internal.LogicalConnectionManagedImpl: void <init>(org.hibernate.engine.jdbc.connections.spi.JdbcConnectionAccess,org.hibernate.resource.jdbc.spi.JdbcSessionContext,org.hibernate.resource.jdbc.ResourceRegistry,org.hibernate.engine.jdbc.spi.JdbcServices)>($r9, $r8, $r2, r7);
+
+        r0.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: org.hibernate.resource.jdbc.spi.LogicalConnectionImplementor logicalConnection> = $r6;
+
+     label4:
+        r0.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: org.hibernate.resource.jdbc.spi.JdbcSessionOwner owner> = r3;
+
+        r0.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: org.hibernate.engine.jdbc.spi.JdbcServices jdbcServices> = r7;
+
+        return;
+    }
+
+    private void <init>(org.hibernate.resource.jdbc.spi.LogicalConnectionImplementor, boolean, org.hibernate.resource.jdbc.spi.JdbcSessionOwner)
+    {
+        org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl r0;
+        org.hibernate.resource.jdbc.spi.JdbcSessionContext $r3;
+        org.hibernate.engine.jdbc.spi.JdbcServices $r6;
+        org.hibernate.service.ServiceRegistry $r4;
+        org.hibernate.resource.jdbc.spi.JdbcSessionOwner r2;
+        org.hibernate.service.Service $r5;
+        org.hibernate.resource.jdbc.spi.LogicalConnectionImplementor r1;
+        boolean z0;
+
+        r0 := @this: org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl;
+
+        r1 := @parameter0: org.hibernate.resource.jdbc.spi.LogicalConnectionImplementor;
+
+        z0 := @parameter1: boolean;
+
+        r2 := @parameter2: org.hibernate.resource.jdbc.spi.JdbcSessionOwner;
+
+        specialinvoke r0.<java.lang.Object: void <init>()>();
+
+        r0.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: long transactionTimeOutInstant> = -1L;
+
+        r0.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: boolean releasesEnabled> = 1;
+
+        r0.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: org.hibernate.resource.jdbc.spi.LogicalConnectionImplementor logicalConnection> = r1;
+
+        r0.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: boolean isUserSuppliedConnection> = z0;
+
+        r0.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: org.hibernate.resource.jdbc.spi.JdbcSessionOwner owner> = r2;
+
+        $r3 = interfaceinvoke r2.<org.hibernate.resource.jdbc.spi.JdbcSessionOwner: org.hibernate.resource.jdbc.spi.JdbcSessionContext getJdbcSessionContext()>();
+
+        $r4 = interfaceinvoke $r3.<org.hibernate.resource.jdbc.spi.JdbcSessionContext: org.hibernate.service.ServiceRegistry getServiceRegistry()>();
+
+        $r5 = interfaceinvoke $r4.<org.hibernate.service.ServiceRegistry: org.hibernate.service.Service getService(java.lang.Class)>(class "Lorg/hibernate/engine/jdbc/spi/JdbcServices;");
+
+        $r6 = (org.hibernate.engine.jdbc.spi.JdbcServices) $r5;
+
+        r0.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: org.hibernate.engine.jdbc.spi.JdbcServices jdbcServices> = $r6;
+
+        return;
+    }
+
+    public org.hibernate.resource.jdbc.spi.LogicalConnectionImplementor getLogicalConnection()
+    {
+        org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl r0;
+        org.hibernate.resource.jdbc.spi.LogicalConnectionImplementor $r1;
+
+        r0 := @this: org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl;
+
+        $r1 = r0.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: org.hibernate.resource.jdbc.spi.LogicalConnectionImplementor logicalConnection>;
+
+        return $r1;
+    }
+
+    protected org.hibernate.engine.spi.SessionFactoryImplementor sessionFactory()
+    {
+        org.hibernate.resource.jdbc.spi.JdbcSessionOwner $r1;
+        org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl r0;
+        org.hibernate.resource.jdbc.spi.JdbcSessionContext $r2;
+        org.hibernate.engine.spi.SessionFactoryImplementor $r3;
+
+        r0 := @this: org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl;
+
+        $r1 = r0.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: org.hibernate.resource.jdbc.spi.JdbcSessionOwner owner>;
+
+        $r2 = interfaceinvoke $r1.<org.hibernate.resource.jdbc.spi.JdbcSessionOwner: org.hibernate.resource.jdbc.spi.JdbcSessionContext getJdbcSessionContext()>();
+
+        $r3 = interfaceinvoke $r2.<org.hibernate.resource.jdbc.spi.JdbcSessionContext: org.hibernate.engine.spi.SessionFactoryImplementor getSessionFactory()>();
+
+        return $r3;
+    }
+
+    protected org.hibernate.engine.jdbc.batch.spi.BatchBuilder batchBuilder()
+    {
+        org.hibernate.service.Service $r3;
+        org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl r0;
+        org.hibernate.engine.jdbc.batch.spi.BatchBuilder $r4;
+        org.hibernate.service.spi.ServiceRegistryImplementor $r2;
+        org.hibernate.engine.spi.SessionFactoryImplementor $r1;
+
+        r0 := @this: org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl;
+
+        $r1 = virtualinvoke r0.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: org.hibernate.engine.spi.SessionFactoryImplementor sessionFactory()>();
+
+        $r2 = interfaceinvoke $r1.<org.hibernate.engine.spi.SessionFactoryImplementor: org.hibernate.service.spi.ServiceRegistryImplementor getServiceRegistry()>();
+
+        $r3 = interfaceinvoke $r2.<org.hibernate.service.spi.ServiceRegistryImplementor: org.hibernate.service.Service getService(java.lang.Class)>(class "Lorg/hibernate/engine/jdbc/batch/spi/BatchBuilder;");
+
+        $r4 = (org.hibernate.engine.jdbc.batch.spi.BatchBuilder) $r3;
+
+        return $r4;
+    }
+
+    public org.hibernate.engine.jdbc.spi.SqlExceptionHelper sqlExceptionHelper()
+    {
+        org.hibernate.engine.jdbc.spi.SqlExceptionHelper $r2;
+        org.hibernate.engine.jdbc.spi.JdbcServices $r1;
+        org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl r0;
+
+        r0 := @this: org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl;
+
+        $r1 = r0.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: org.hibernate.engine.jdbc.spi.JdbcServices jdbcServices>;
+
+        $r2 = interfaceinvoke $r1.<org.hibernate.engine.jdbc.spi.JdbcServices: org.hibernate.engine.jdbc.spi.SqlExceptionHelper getSqlExceptionHelper()>();
+
+        return $r2;
+    }
+
+    public void flushBeginning()
+    {
+        org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl r0;
+        int $i0, $i1, $i2;
+
+        r0 := @this: org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl;
+
+        $i0 = r0.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: int flushDepth>;
+
+        if $i0 != 0 goto label1;
+
+        r0.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: boolean releasesEnabled> = 0;
+
+     label1:
+        $i1 = r0.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: int flushDepth>;
+
+        $i2 = $i1 + 1;
+
+        r0.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: int flushDepth> = $i2;
+
+        return;
+    }
+
+    public void flushEnding()
+    {
+        java.lang.Throwable $r3;
+        org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl r0;
+        int $i0, $i1, $i2, $i3;
+        org.hibernate.HibernateException $r2;
+
+        r0 := @this: org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl;
+
+        $i0 = r0.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: int flushDepth>;
+
+        $i1 = $i0 - 1;
+
+        r0.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: int flushDepth> = $i1;
+
+        $i2 = r0.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: int flushDepth>;
+
+        if $i2 >= 0 goto label1;
+
+        $r2 = new org.hibernate.HibernateException;
+
+        specialinvoke $r2.<org.hibernate.HibernateException: void <init>(java.lang.String)>("Mismatched flush handling");
+
+        $r3 = (java.lang.Throwable) $r2;
+
+        throw $r3;
+
+     label1:
+        $i3 = r0.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: int flushDepth>;
+
+        if $i3 != 0 goto label2;
+
+        r0.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: boolean releasesEnabled> = 1;
+
+     label2:
+        virtualinvoke r0.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: void afterStatementExecution()>();
+
+        return;
+    }
+
+    public java.sql.Connection close()
+    {
+        java.lang.Throwable $r7;
+        org.hibernate.engine.jdbc.batch.spi.Batch $r2, $r5;
+        org.hibernate.internal.CoreMessageLogger $r1, $r4;
+        java.sql.Connection $r6;
+        org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl r0;
+        org.hibernate.resource.jdbc.spi.LogicalConnectionImplementor $r3, $r8;
+
+        r0 := @this: org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl;
+
+        $r1 = <org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: org.hibernate.internal.CoreMessageLogger LOG>;
+
+        interfaceinvoke $r1.<org.hibernate.internal.CoreMessageLogger: void tracev(java.lang.String,java.lang.Object)>("Closing JDBC container [{0}]", r0);
+
+     label1:
+        $r2 = r0.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: org.hibernate.engine.jdbc.batch.spi.Batch currentBatch>;
+
+        if $r2 == null goto label2;
+
+        $r4 = <org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: org.hibernate.internal.CoreMessageLogger LOG>;
+
+        interfaceinvoke $r4.<org.hibernate.internal.CoreMessageLogger: void closingUnreleasedBatch()>();
+
+        $r5 = r0.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: org.hibernate.engine.jdbc.batch.spi.Batch currentBatch>;
+
+        interfaceinvoke $r5.<org.hibernate.engine.jdbc.batch.spi.Batch: void release()>();
+
+     label2:
+        $r3 = r0.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: org.hibernate.resource.jdbc.spi.LogicalConnectionImplementor logicalConnection>;
+
+        $r6 = interfaceinvoke $r3.<org.hibernate.resource.jdbc.spi.LogicalConnectionImplementor: java.sql.Connection close()>();
+
+        goto label4;
+
+     label3:
+        $r7 := @caughtexception;
+
+        $r8 = r0.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: org.hibernate.resource.jdbc.spi.LogicalConnectionImplementor logicalConnection>;
+
+        interfaceinvoke $r8.<org.hibernate.resource.jdbc.spi.LogicalConnectionImplementor: java.sql.Connection close()>();
+
+        throw $r7;
+
+     label4:
+        return $r6;
+
+        catch java.lang.Throwable from label1 to label2 with label3;
+    }
+
+    public org.hibernate.engine.jdbc.batch.spi.Batch getBatch(org.hibernate.engine.jdbc.batch.spi.BatchKey)
+    {
+        org.hibernate.engine.jdbc.batch.spi.Batch $r1, $r4, $r5, $r6, $r8, $r9, $r10;
+        org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl r0;
+        org.hibernate.engine.jdbc.batch.spi.BatchBuilder $r3;
+        org.hibernate.engine.jdbc.batch.spi.BatchKey r2, $r7;
+        boolean $z0;
+
+        r0 := @this: org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl;
+
+        r2 := @parameter0: org.hibernate.engine.jdbc.batch.spi.BatchKey;
+
+        $r1 = r0.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: org.hibernate.engine.jdbc.batch.spi.Batch currentBatch>;
+
+        if $r1 == null goto label2;
+
+        $r6 = r0.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: org.hibernate.engine.jdbc.batch.spi.Batch currentBatch>;
+
+        $r7 = interfaceinvoke $r6.<org.hibernate.engine.jdbc.batch.spi.Batch: org.hibernate.engine.jdbc.batch.spi.BatchKey getKey()>();
+
+        $z0 = virtualinvoke $r7.<java.lang.Object: boolean equals(java.lang.Object)>(r2);
+
+        if $z0 == false goto label1;
+
+        $r10 = r0.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: org.hibernate.engine.jdbc.batch.spi.Batch currentBatch>;
+
+        return $r10;
+
+     label1:
+        $r8 = r0.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: org.hibernate.engine.jdbc.batch.spi.Batch currentBatch>;
+
+        interfaceinvoke $r8.<org.hibernate.engine.jdbc.batch.spi.Batch: void execute()>();
+
+        $r9 = r0.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: org.hibernate.engine.jdbc.batch.spi.Batch currentBatch>;
+
+        interfaceinvoke $r9.<org.hibernate.engine.jdbc.batch.spi.Batch: void release()>();
+
+     label2:
+        $r3 = virtualinvoke r0.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: org.hibernate.engine.jdbc.batch.spi.BatchBuilder batchBuilder()>();
+
+        $r4 = interfaceinvoke $r3.<org.hibernate.engine.jdbc.batch.spi.BatchBuilder: org.hibernate.engine.jdbc.batch.spi.Batch buildBatch(org.hibernate.engine.jdbc.batch.spi.BatchKey,org.hibernate.engine.jdbc.spi.JdbcCoordinator)>(r2, r0);
+
+        r0.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: org.hibernate.engine.jdbc.batch.spi.Batch currentBatch> = $r4;
+
+        $r5 = r0.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: org.hibernate.engine.jdbc.batch.spi.Batch currentBatch>;
+
+        return $r5;
+    }
+
+    public void executeBatch()
+    {
+        org.hibernate.engine.jdbc.batch.spi.Batch $r1, $r2, $r3;
+        org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl r0;
+
+        r0 := @this: org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl;
+
+        $r1 = r0.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: org.hibernate.engine.jdbc.batch.spi.Batch currentBatch>;
+
+        if $r1 == null goto label1;
+
+        $r2 = r0.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: org.hibernate.engine.jdbc.batch.spi.Batch currentBatch>;
+
+        interfaceinvoke $r2.<org.hibernate.engine.jdbc.batch.spi.Batch: void execute()>();
+
+        $r3 = r0.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: org.hibernate.engine.jdbc.batch.spi.Batch currentBatch>;
+
+        interfaceinvoke $r3.<org.hibernate.engine.jdbc.batch.spi.Batch: void release()>();
+
+     label1:
+        return;
+    }
+
+    public void abortBatch()
+    {
+        org.hibernate.engine.jdbc.batch.spi.Batch $r1, $r2;
+        org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl r0;
+
+        r0 := @this: org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl;
+
+        $r1 = r0.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: org.hibernate.engine.jdbc.batch.spi.Batch currentBatch>;
+
+        if $r1 == null goto label1;
+
+        $r2 = r0.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: org.hibernate.engine.jdbc.batch.spi.Batch currentBatch>;
+
+        interfaceinvoke $r2.<org.hibernate.engine.jdbc.batch.spi.Batch: void release()>();
+
+     label1:
+        return;
+    }
+
+    public org.hibernate.engine.jdbc.spi.StatementPreparer getStatementPreparer()
+    {
+        org.hibernate.engine.jdbc.internal.StatementPreparerImpl $r3;
+        org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl r0;
+        org.hibernate.engine.jdbc.spi.StatementPreparer $r1, $r2;
+        org.hibernate.engine.jdbc.spi.JdbcServices $r4;
+
+        r0 := @this: org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl;
+
+        $r1 = r0.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: org.hibernate.engine.jdbc.spi.StatementPreparer statementPreparer>;
+
+        if $r1 != null goto label1;
+
+        $r3 = new org.hibernate.engine.jdbc.internal.StatementPreparerImpl;
+
+        $r4 = r0.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: org.hibernate.engine.jdbc.spi.JdbcServices jdbcServices>;
+
+        specialinvoke $r3.<org.hibernate.engine.jdbc.internal.StatementPreparerImpl: void <init>(org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl,org.hibernate.engine.jdbc.spi.JdbcServices)>(r0, $r4);
+
+        r0.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: org.hibernate.engine.jdbc.spi.StatementPreparer statementPreparer> = $r3;
+
+     label1:
+        $r2 = r0.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: org.hibernate.engine.jdbc.spi.StatementPreparer statementPreparer>;
+
+        return $r2;
+    }
+
+    public org.hibernate.engine.jdbc.spi.ResultSetReturn getResultSetReturn()
+    {
+        org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl r0;
+        org.hibernate.engine.jdbc.spi.ResultSetReturn $r1, $r2;
+        org.hibernate.engine.jdbc.spi.JdbcServices $r4;
+        org.hibernate.engine.jdbc.internal.ResultSetReturnImpl $r3;
+
+        r0 := @this: org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl;
+
+        $r1 = r0.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: org.hibernate.engine.jdbc.spi.ResultSetReturn resultSetExtractor>;
+
+        if $r1 != null goto label1;
+
+        $r3 = new org.hibernate.engine.jdbc.internal.ResultSetReturnImpl;
+
+        $r4 = r0.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: org.hibernate.engine.jdbc.spi.JdbcServices jdbcServices>;
+
+        specialinvoke $r3.<org.hibernate.engine.jdbc.internal.ResultSetReturnImpl: void <init>(org.hibernate.engine.jdbc.spi.JdbcCoordinator,org.hibernate.engine.jdbc.spi.JdbcServices)>(r0, $r4);
+
+        r0.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: org.hibernate.engine.jdbc.spi.ResultSetReturn resultSetExtractor> = $r3;
+
+     label1:
+        $r2 = r0.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: org.hibernate.engine.jdbc.spi.ResultSetReturn resultSetExtractor>;
+
+        return $r2;
+    }
+
+    public void setTransactionTimeOut(int)
+    {
+        org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl r0;
+        int i0, $i1;
+        long $l2, $l3, $l4;
+
+        r0 := @this: org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl;
+
+        i0 := @parameter0: int;
+
+        $l3 = staticinvoke <java.lang.System: long currentTimeMillis()>();
+
+        $i1 = i0 * 1000;
+
+        $l2 = (long) $i1;
+
+        $l4 = $l3 + $l2;
+
+        r0.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: long transactionTimeOutInstant> = $l4;
+
+        return;
+    }
+
+    public void flushBeforeTransactionCompletion()
+    {
+        org.hibernate.resource.jdbc.spi.JdbcSessionOwner $r1;
+        org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl r0;
+
+        r0 := @this: org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl;
+
+        $r1 = virtualinvoke r0.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: org.hibernate.resource.jdbc.spi.JdbcSessionOwner getJdbcSessionOwner()>();
+
+        interfaceinvoke $r1.<org.hibernate.resource.jdbc.spi.JdbcSessionOwner: void flushBeforeTransactionCompletion()>();
+
+        return;
+    }
+
+    public int determineRemainingTransactionTimeOutPeriod()
+    {
+        java.lang.Throwable $r3;
+        org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl r0;
+        long $l0, $l2, $l3, $l4, $l5;
+        org.hibernate.TransactionException $r2;
+        byte $b1;
+        int i6, $i7, $i9;
+
+        r0 := @this: org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl;
+
+        $l0 = r0.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: long transactionTimeOutInstant>;
+
+        $b1 = $l0 cmp 0L;
+
+        $i7 = (int) $b1;
+
+        if $i7 >= 0 goto label1;
+
+        $i9 = (int) -1;
+
+        return $i9;
+
+     label1:
+        $l2 = r0.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: long transactionTimeOutInstant>;
+
+        $l3 = staticinvoke <java.lang.System: long currentTimeMillis()>();
+
+        $l4 = $l2 - $l3;
+
+        $l5 = $l4 / 1000L;
+
+        i6 = (int) $l5;
+
+        if i6 > 0 goto label2;
+
+        $r2 = new org.hibernate.TransactionException;
+
+        specialinvoke $r2.<org.hibernate.TransactionException: void <init>(java.lang.String)>("transaction timeout expired");
+
+        $r3 = (java.lang.Throwable) $r2;
+
+        throw $r3;
+
+     label2:
+        return i6;
+    }
+
+    public void afterStatementExecution()
+    {
+        org.hibernate.internal.CoreMessageLogger $r2, $r5, $r6;
+        org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl r0;
+        org.hibernate.ConnectionReleaseMode r1, $r3;
+        org.hibernate.resource.jdbc.spi.LogicalConnectionImplementor $r4;
+        boolean $z0, $z1;
+
+        r0 := @this: org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl;
+
+        r1 = virtualinvoke r0.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: org.hibernate.ConnectionReleaseMode getConnectionReleaseMode()>();
+
+        $r2 = <org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: org.hibernate.internal.CoreMessageLogger LOG>;
+
+        interfaceinvoke $r2.<org.hibernate.internal.CoreMessageLogger: void tracev(java.lang.String,java.lang.Object)>("Starting after statement execution processing [{0}]", r1);
+
+        $r3 = <org.hibernate.ConnectionReleaseMode: org.hibernate.ConnectionReleaseMode AFTER_STATEMENT>;
+
+        if r1 != $r3 goto label3;
+
+        $z0 = r0.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: boolean releasesEnabled>;
+
+        if $z0 != 0 goto label1;
+
+        $r6 = <org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: org.hibernate.internal.CoreMessageLogger LOG>;
+
+        interfaceinvoke $r6.<org.hibernate.internal.CoreMessageLogger: void debug(java.lang.Object)>("Skipping aggressive release due to manual disabling");
+
+        return;
+
+     label1:
+        $z1 = specialinvoke r0.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: boolean hasRegisteredResources()>();
+
+        if $z1 == false goto label2;
+
+        $r5 = <org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: org.hibernate.internal.CoreMessageLogger LOG>;
+
+        interfaceinvoke $r5.<org.hibernate.internal.CoreMessageLogger: void debug(java.lang.Object)>("Skipping aggressive release due to registered resources");
+
+        return;
+
+     label2:
+        $r4 = virtualinvoke r0.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: org.hibernate.resource.jdbc.spi.LogicalConnectionImplementor getLogicalConnection()>();
+
+        interfaceinvoke $r4.<org.hibernate.resource.jdbc.spi.LogicalConnectionImplementor: void afterStatement()>();
+
+     label3:
+        return;
+    }
+
+    public void afterTransaction()
+    {
+        org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl r0;
+        org.hibernate.ConnectionReleaseMode $r1, $r2, $r3, $r4, $r5, $r6;
+        org.hibernate.resource.jdbc.spi.LogicalConnectionImplementor $r7;
+
+        r0 := @this: org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl;
+
+        r0.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: long transactionTimeOutInstant> = -1L;
+
+        $r2 = virtualinvoke r0.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: org.hibernate.ConnectionReleaseMode getConnectionReleaseMode()>();
+
+        $r1 = <org.hibernate.ConnectionReleaseMode: org.hibernate.ConnectionReleaseMode AFTER_STATEMENT>;
+
+        if $r2 == $r1 goto label1;
+
+        $r4 = virtualinvoke r0.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: org.hibernate.ConnectionReleaseMode getConnectionReleaseMode()>();
+
+        $r3 = <org.hibernate.ConnectionReleaseMode: org.hibernate.ConnectionReleaseMode AFTER_TRANSACTION>;
+
+        if $r4 == $r3 goto label1;
+
+        $r6 = virtualinvoke r0.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: org.hibernate.ConnectionReleaseMode getConnectionReleaseMode()>();
+
+        $r5 = <org.hibernate.ConnectionReleaseMode: org.hibernate.ConnectionReleaseMode BEFORE_TRANSACTION_COMPLETION>;
+
+        if $r6 != $r5 goto label2;
+
+     label1:
+        $r7 = r0.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: org.hibernate.resource.jdbc.spi.LogicalConnectionImplementor logicalConnection>;
+
+        interfaceinvoke $r7.<org.hibernate.resource.jdbc.spi.LogicalConnectionImplementor: void afterTransaction()>();
+
+     label2:
+        return;
+    }
+
+    private void releaseResources()
+    {
+        org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl r0;
+        org.hibernate.resource.jdbc.ResourceRegistry $r1;
+
+        r0 := @this: org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl;
+
+        $r1 = virtualinvoke r0.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: org.hibernate.resource.jdbc.ResourceRegistry getResourceRegistry()>();
+
+        interfaceinvoke $r1.<org.hibernate.resource.jdbc.ResourceRegistry: void releaseResources()>();
+
+        return;
+    }
+
+    private boolean hasRegisteredResources()
+    {
+        org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl r0;
+        org.hibernate.resource.jdbc.ResourceRegistry $r1;
+        boolean $z0;
+
+        r0 := @this: org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl;
+
+        $r1 = virtualinvoke r0.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: org.hibernate.resource.jdbc.ResourceRegistry getResourceRegistry()>();
+
+        $z0 = interfaceinvoke $r1.<org.hibernate.resource.jdbc.ResourceRegistry: boolean hasRegisteredResources()>();
+
+        return $z0;
+    }
+
+    private org.hibernate.ConnectionReleaseMode determineConnectionReleaseMode(org.hibernate.engine.jdbc.connections.spi.JdbcConnectionAccess, boolean, org.hibernate.ConnectionReleaseMode)
+    {
+        org.hibernate.engine.jdbc.connections.spi.JdbcConnectionAccess r2;
+        org.hibernate.internal.CoreMessageLogger $r3;
+        org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl r6;
+        org.hibernate.ConnectionReleaseMode r0, $r1, $r4, $r5;
+        boolean z0, $z1;
+
+        r6 := @this: org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl;
+
+        r2 := @parameter0: org.hibernate.engine.jdbc.connections.spi.JdbcConnectionAccess;
+
+        z0 := @parameter1: boolean;
+
+        r0 := @parameter2: org.hibernate.ConnectionReleaseMode;
+
+        if z0 == false goto label1;
+
+        $r5 = <org.hibernate.ConnectionReleaseMode: org.hibernate.ConnectionReleaseMode ON_CLOSE>;
+
+        return $r5;
+
+     label1:
+        $r1 = <org.hibernate.ConnectionReleaseMode: org.hibernate.ConnectionReleaseMode AFTER_STATEMENT>;
+
+        if r0 != $r1 goto label2;
+
+        $z1 = interfaceinvoke r2.<org.hibernate.engine.jdbc.connections.spi.JdbcConnectionAccess: boolean supportsAggressiveRelease()>();
+
+        if $z1 != 0 goto label2;
+
+        $r3 = <org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: org.hibernate.internal.CoreMessageLogger LOG>;
+
+        interfaceinvoke $r3.<org.hibernate.internal.CoreMessageLogger: void debug(java.lang.Object)>("Connection provider reports to not support aggressive release; overriding");
+
+        $r4 = <org.hibernate.ConnectionReleaseMode: org.hibernate.ConnectionReleaseMode AFTER_TRANSACTION>;
+
+        return $r4;
+
+     label2:
+        return r0;
+    }
+
+    public java.lang.Object coordinateWork(org.hibernate.jdbc.WorkExecutorVisitable)
+    {
+        org.hibernate.jdbc.WorkExecutor $r9;
+        java.lang.Throwable $r10;
+        java.sql.Connection r2;
+        org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl r0;
+        org.hibernate.jdbc.WorkExecutorVisitable r3;
+        java.sql.SQLException $r5;
+        org.hibernate.resource.jdbc.spi.LogicalConnectionImplementor $r1;
+        org.hibernate.JDBCException $r7;
+        org.hibernate.engine.jdbc.spi.SqlExceptionHelper $r6;
+        java.lang.Object r8;
+
+        r0 := @this: org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl;
+
+        r3 := @parameter0: org.hibernate.jdbc.WorkExecutorVisitable;
+
+        $r1 = virtualinvoke r0.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: org.hibernate.resource.jdbc.spi.LogicalConnectionImplementor getLogicalConnection()>();
+
+        r2 = interfaceinvoke $r1.<org.hibernate.resource.jdbc.spi.LogicalConnectionImplementor: java.sql.Connection getPhysicalConnection()>();
+
+     label1:
+        $r9 = new org.hibernate.jdbc.WorkExecutor;
+
+        specialinvoke $r9.<org.hibernate.jdbc.WorkExecutor: void <init>()>();
+
+        r8 = interfaceinvoke r3.<org.hibernate.jdbc.WorkExecutorVisitable: java.lang.Object accept(org.hibernate.jdbc.WorkExecutor,java.sql.Connection)>($r9, r2);
+
+        virtualinvoke r0.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: void afterStatementExecution()>();
+
+     label2:
+        return r8;
+
+     label3:
+        $r5 := @caughtexception;
+
+        $r6 = virtualinvoke r0.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: org.hibernate.engine.jdbc.spi.SqlExceptionHelper sqlExceptionHelper()>();
+
+        $r7 = virtualinvoke $r6.<org.hibernate.engine.jdbc.spi.SqlExceptionHelper: org.hibernate.JDBCException convert(java.sql.SQLException,java.lang.String)>($r5, "error executing work");
+
+        $r10 = (java.lang.Throwable) $r7;
+
+        throw $r10;
+
+        catch java.sql.SQLException from label1 to label2 with label3;
+    }
+
+    public boolean isReadyForSerialization()
+    {
+        org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl r0;
+        org.hibernate.resource.jdbc.spi.LogicalConnectionImplementor $r1;
+        boolean $z0, $z1, $z2, $z3;
+
+        r0 := @this: org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl;
+
+        $z0 = r0.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: boolean isUserSuppliedConnection>;
+
+        if $z0 == false goto label2;
+
+        $r1 = virtualinvoke r0.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: org.hibernate.resource.jdbc.spi.LogicalConnectionImplementor getLogicalConnection()>();
+
+        $z2 = interfaceinvoke $r1.<org.hibernate.resource.jdbc.spi.LogicalConnectionImplementor: boolean isPhysicallyConnected()>();
+
+        if $z2 != 0 goto label1;
+
+        $z3 = 1;
+
+        goto label4;
+
+     label1:
+        $z3 = 0;
+
+        goto label4;
+
+     label2:
+        $z1 = specialinvoke r0.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: boolean hasRegisteredResources()>();
+
+        if $z1 != 0 goto label3;
+
+        $z3 = 1;
+
+        goto label4;
+
+     label3:
+        $z3 = 0;
+
+     label4:
+        return $z3;
+    }
+
+    public void registerLastQuery(java.sql.Statement)
+    {
+        org.hibernate.internal.CoreMessageLogger $r1;
+        org.hibernate.engine.jdbc.spi.JdbcWrapper r3;
+        org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl r2;
+        java.sql.Statement r0, $r5;
+        java.lang.Object $r4;
+        boolean $z0;
+
+        r2 := @this: org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl;
+
+        r0 := @parameter0: java.sql.Statement;
+
+        $r1 = <org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: org.hibernate.internal.CoreMessageLogger LOG>;
+
+        interfaceinvoke $r1.<org.hibernate.internal.CoreMessageLogger: void tracev(java.lang.String,java.lang.Object)>("Registering last query statement [{0}]", r0);
+
+        $z0 = r0 instanceof org.hibernate.engine.jdbc.spi.JdbcWrapper;
+
+        if $z0 == false goto label1;
+
+        r3 = (org.hibernate.engine.jdbc.spi.JdbcWrapper) r0;
+
+        $r4 = interfaceinvoke r3.<org.hibernate.engine.jdbc.spi.JdbcWrapper: java.lang.Object getWrappedObject()>();
+
+        $r5 = (java.sql.Statement) $r4;
+
+        virtualinvoke r2.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: void registerLastQuery(java.sql.Statement)>($r5);
+
+        return;
+
+     label1:
+        r2.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: java.sql.Statement lastQuery> = r0;
+
+        return;
+    }
+
+    public void cancelLastQuery()
+    {
+        java.lang.Throwable $r3, $r10;
+        org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl r0;
+        org.hibernate.engine.jdbc.spi.JdbcServices $r5;
+        java.sql.SQLException $r4;
+        org.hibernate.JDBCException $r6;
+        java.sql.Statement $r1, $r2;
+        org.hibernate.engine.jdbc.spi.SqlExceptionHelper r8, $r9;
+
+        r0 := @this: org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl;
+
+     label1:
+        $r1 = r0.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: java.sql.Statement lastQuery>;
+
+        if $r1 == null goto label2;
+
+        $r2 = r0.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: java.sql.Statement lastQuery>;
+
+        interfaceinvoke $r2.<java.sql.Statement: void cancel()>();
+
+     label2:
+        r0.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: java.sql.Statement lastQuery> = null;
+
+        goto label7;
+
+     label3:
+        $r4 := @caughtexception;
+
+        $r5 = r0.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: org.hibernate.engine.jdbc.spi.JdbcServices jdbcServices>;
+
+        r8 = interfaceinvoke $r5.<org.hibernate.engine.jdbc.spi.JdbcServices: org.hibernate.engine.jdbc.spi.SqlExceptionHelper getSqlExceptionHelper()>();
+
+        if r8 == null goto label4;
+
+        $r9 = new org.hibernate.engine.jdbc.spi.SqlExceptionHelper;
+
+        specialinvoke $r9.<org.hibernate.engine.jdbc.spi.SqlExceptionHelper: void <init>(boolean)>(0);
+
+        r8 = $r9;
+
+     label4:
+        $r6 = virtualinvoke r8.<org.hibernate.engine.jdbc.spi.SqlExceptionHelper: org.hibernate.JDBCException convert(java.sql.SQLException,java.lang.String)>($r4, "Cannot cancel query");
+
+        $r10 = (java.lang.Throwable) $r6;
+
+        throw $r10;
+
+     label5:
+        $r3 := @caughtexception;
+
+     label6:
+        r0.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: java.sql.Statement lastQuery> = null;
+
+        throw $r3;
+
+     label7:
+        return;
+
+        catch java.sql.SQLException from label1 to label2 with label3;
+        catch java.lang.Throwable from label1 to label2 with label5;
+        catch java.lang.Throwable from label3 to label6 with label5;
+    }
+
+    public void enableReleases()
+    {
+        org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl r0;
+
+        r0 := @this: org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl;
+
+        r0.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: boolean releasesEnabled> = 1;
+
+        return;
+    }
+
+    public void disableReleases()
+    {
+        org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl r0;
+
+        r0 := @this: org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl;
+
+        r0.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: boolean releasesEnabled> = 0;
+
+        return;
+    }
+
+    protected void close(java.sql.Statement)
+    {
+        org.hibernate.internal.CoreMessageLogger $r1, $r8, $r11, $r14, $r15;
+        java.sql.SQLException $r10, $r13;
+        org.hibernate.engine.jdbc.spi.InvalidatableWrapper r17;
+        int $i0, $i1;
+        java.lang.String $r9, $r12, $r16;
+        boolean $z0, $z1;
+        org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl r2;
+        java.lang.Exception $r7;
+        java.sql.Statement r0, $r4, $r6;
+        org.hibernate.engine.jdbc.spi.SqlExceptionHelper $r3;
+        java.lang.Object $r5;
+
+        r2 := @this: org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl;
+
+        r0 := @parameter0: java.sql.Statement;
+
+        $r1 = <org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: org.hibernate.internal.CoreMessageLogger LOG>;
+
+        interfaceinvoke $r1.<org.hibernate.internal.CoreMessageLogger: void tracev(java.lang.String,java.lang.Object)>("Closing prepared statement [{0}]", r0);
+
+        $r3 = virtualinvoke r2.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: org.hibernate.engine.jdbc.spi.SqlExceptionHelper sqlExceptionHelper()>();
+
+        virtualinvoke $r3.<org.hibernate.engine.jdbc.spi.SqlExceptionHelper: void logAndClearWarnings(java.sql.Statement)>(r0);
+
+        $z0 = r0 instanceof org.hibernate.engine.jdbc.spi.InvalidatableWrapper;
+
+        if $z0 == false goto label01;
+
+        r17 = (org.hibernate.engine.jdbc.spi.InvalidatableWrapper) r0;
+
+        $r5 = interfaceinvoke r17.<org.hibernate.engine.jdbc.spi.InvalidatableWrapper: java.lang.Object getWrappedObject()>();
+
+        $r6 = (java.sql.Statement) $r5;
+
+        virtualinvoke r2.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: void close(java.sql.Statement)>($r6);
+
+        interfaceinvoke r17.<org.hibernate.engine.jdbc.spi.InvalidatableWrapper: void invalidate()>();
+
+        return;
+
+     label01:
+        $i0 = interfaceinvoke r0.<java.sql.Statement: int getMaxRows()>();
+
+        if $i0 == false goto label02;
+
+        interfaceinvoke r0.<java.sql.Statement: void setMaxRows(int)>(0);
+
+     label02:
+        $i1 = interfaceinvoke r0.<java.sql.Statement: int getQueryTimeout()>();
+
+        if $i1 == false goto label03;
+
+        interfaceinvoke r0.<java.sql.Statement: void setQueryTimeout(int)>(0);
+
+     label03:
+        goto label06;
+
+     label04:
+        $r13 := @caughtexception;
+
+        $r14 = <org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: org.hibernate.internal.CoreMessageLogger LOG>;
+
+        $z1 = interfaceinvoke $r14.<org.hibernate.internal.CoreMessageLogger: boolean isDebugEnabled()>();
+
+        if $z1 == false goto label05;
+
+        $r15 = <org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: org.hibernate.internal.CoreMessageLogger LOG>;
+
+        $r16 = virtualinvoke $r13.<java.sql.SQLException: java.lang.String getMessage()>();
+
+        interfaceinvoke $r15.<org.hibernate.internal.CoreMessageLogger: void debugf(java.lang.String,java.lang.Object)>("Exception clearing maxRows/queryTimeout [%s]", $r16);
+
+     label05:
+        return;
+
+     label06:
+        interfaceinvoke r0.<java.sql.Statement: void close()>();
+
+        $r4 = r2.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: java.sql.Statement lastQuery>;
+
+        if $r4 != r0 goto label07;
+
+        r2.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: java.sql.Statement lastQuery> = null;
+
+     label07:
+        goto label10;
+
+     label08:
+        $r10 := @caughtexception;
+
+        $r11 = <org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: org.hibernate.internal.CoreMessageLogger LOG>;
+
+        $r12 = virtualinvoke $r10.<java.sql.SQLException: java.lang.String getMessage()>();
+
+        interfaceinvoke $r11.<org.hibernate.internal.CoreMessageLogger: void debugf(java.lang.String,java.lang.Object)>("Unable to release JDBC statement [%s]", $r12);
+
+        goto label10;
+
+     label09:
+        $r7 := @caughtexception;
+
+        $r8 = <org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: org.hibernate.internal.CoreMessageLogger LOG>;
+
+        $r9 = virtualinvoke $r7.<java.lang.Exception: java.lang.String getMessage()>();
+
+        interfaceinvoke $r8.<org.hibernate.internal.CoreMessageLogger: void debugf(java.lang.String,java.lang.Object)>("Unable to release JDBC statement [%s]", $r9);
+
+     label10:
+        return;
+
+        catch java.sql.SQLException from label01 to label03 with label04;
+        catch java.sql.SQLException from label01 to label05 with label08;
+        catch java.sql.SQLException from label06 to label07 with label08;
+        catch java.lang.Exception from label01 to label05 with label09;
+        catch java.lang.Exception from label06 to label07 with label09;
+    }
+
+    protected void close(java.sql.ResultSet)
+    {
+        org.hibernate.internal.CoreMessageLogger $r1, $r6, $r9;
+        org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl r2;
+        java.lang.Exception $r5;
+        java.sql.SQLException $r8;
+        org.hibernate.engine.jdbc.spi.InvalidatableWrapper r11;
+        java.sql.ResultSet r0, $r4;
+        java.lang.Object $r3;
+        java.lang.String $r7, $r10;
+        boolean $z0;
+
+        r2 := @this: org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl;
+
+        r0 := @parameter0: java.sql.ResultSet;
+
+        $r1 = <org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: org.hibernate.internal.CoreMessageLogger LOG>;
+
+        interfaceinvoke $r1.<org.hibernate.internal.CoreMessageLogger: void tracev(java.lang.String,java.lang.Object)>("Closing result set [{0}]", r0);
+
+        $z0 = r0 instanceof org.hibernate.engine.jdbc.spi.InvalidatableWrapper;
+
+        if $z0 == false goto label1;
+
+        r11 = (org.hibernate.engine.jdbc.spi.InvalidatableWrapper) r0;
+
+        $r3 = interfaceinvoke r11.<org.hibernate.engine.jdbc.spi.InvalidatableWrapper: java.lang.Object getWrappedObject()>();
+
+        $r4 = (java.sql.ResultSet) $r3;
+
+        virtualinvoke r2.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: void close(java.sql.ResultSet)>($r4);
+
+        interfaceinvoke r11.<org.hibernate.engine.jdbc.spi.InvalidatableWrapper: void invalidate()>();
+
+        return;
+
+     label1:
+        interfaceinvoke r0.<java.sql.ResultSet: void close()>();
+
+     label2:
+        goto label5;
+
+     label3:
+        $r8 := @caughtexception;
+
+        $r9 = <org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: org.hibernate.internal.CoreMessageLogger LOG>;
+
+        $r10 = virtualinvoke $r8.<java.sql.SQLException: java.lang.String getMessage()>();
+
+        interfaceinvoke $r9.<org.hibernate.internal.CoreMessageLogger: void debugf(java.lang.String,java.lang.Object)>("Unable to release JDBC result set [%s]", $r10);
+
+        goto label5;
+
+     label4:
+        $r5 := @caughtexception;
+
+        $r6 = <org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: org.hibernate.internal.CoreMessageLogger LOG>;
+
+        $r7 = virtualinvoke $r5.<java.lang.Exception: java.lang.String getMessage()>();
+
+        interfaceinvoke $r6.<org.hibernate.internal.CoreMessageLogger: void debugf(java.lang.String,java.lang.Object)>("Unable to release JDBC result set [%s]", $r7);
+
+     label5:
+        return;
+
+        catch java.sql.SQLException from label1 to label2 with label3;
+        catch java.lang.Exception from label1 to label2 with label4;
+    }
+
+    public boolean isActive()
+    {
+        org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl r0;
+        org.hibernate.engine.spi.SessionFactoryImplementor $r1;
+        boolean $z0, $z1;
+
+        r0 := @this: org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl;
+
+        $r1 = virtualinvoke r0.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: org.hibernate.engine.spi.SessionFactoryImplementor sessionFactory()>();
+
+        $z0 = interfaceinvoke $r1.<org.hibernate.engine.spi.SessionFactoryImplementor: boolean isClosed()>();
+
+        if $z0 != 0 goto label1;
+
+        $z1 = 1;
+
+        goto label2;
+
+     label1:
+        $z1 = 0;
+
+     label2:
+        return $z1;
+    }
+
+    public void afterTransactionBegin()
+    {
+        org.hibernate.resource.jdbc.spi.JdbcSessionOwner $r1;
+        org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl r0;
+
+        r0 := @this: org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl;
+
+        $r1 = r0.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: org.hibernate.resource.jdbc.spi.JdbcSessionOwner owner>;
+
+        interfaceinvoke $r1.<org.hibernate.resource.jdbc.spi.JdbcSessionOwner: void afterTransactionBegin()>();
+
+        return;
+    }
+
+    public void beforeTransactionCompletion()
+    {
+        org.hibernate.resource.jdbc.spi.JdbcSessionOwner $r1;
+        org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl r0;
+        org.hibernate.resource.jdbc.spi.LogicalConnectionImplementor $r2;
+
+        r0 := @this: org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl;
+
+        $r1 = r0.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: org.hibernate.resource.jdbc.spi.JdbcSessionOwner owner>;
+
+        interfaceinvoke $r1.<org.hibernate.resource.jdbc.spi.JdbcSessionOwner: void beforeTransactionCompletion()>();
+
+        $r2 = r0.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: org.hibernate.resource.jdbc.spi.LogicalConnectionImplementor logicalConnection>;
+
+        interfaceinvoke $r2.<org.hibernate.resource.jdbc.spi.LogicalConnectionImplementor: void beforeTransactionCompletion()>();
+
+        return;
+    }
+
+    public void afterTransactionCompletion(boolean, boolean)
+    {
+        org.hibernate.resource.jdbc.spi.JdbcSessionOwner $r1;
+        org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl r0;
+        boolean z0, z1;
+
+        r0 := @this: org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl;
+
+        z0 := @parameter0: boolean;
+
+        z1 := @parameter1: boolean;
+
+        virtualinvoke r0.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: void afterTransaction()>();
+
+        $r1 = r0.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: org.hibernate.resource.jdbc.spi.JdbcSessionOwner owner>;
+
+        interfaceinvoke $r1.<org.hibernate.resource.jdbc.spi.JdbcSessionOwner: void afterTransactionCompletion(boolean,boolean)>(z0, z1);
+
+        return;
+    }
+
+    public org.hibernate.resource.jdbc.spi.JdbcSessionOwner getJdbcSessionOwner()
+    {
+        org.hibernate.resource.jdbc.spi.JdbcSessionOwner $r1;
+        org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl r0;
+
+        r0 := @this: org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl;
+
+        $r1 = r0.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: org.hibernate.resource.jdbc.spi.JdbcSessionOwner owner>;
+
+        return $r1;
+    }
+
+    public org.hibernate.resource.transaction.backend.jdbc.spi.JdbcResourceTransaction getResourceLocalTransaction()
+    {
+        org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl r0;
+        org.hibernate.resource.jdbc.spi.LogicalConnectionImplementor $r1;
+        org.hibernate.resource.jdbc.spi.PhysicalJdbcTransaction $r2;
+
+        r0 := @this: org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl;
+
+        $r1 = r0.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: org.hibernate.resource.jdbc.spi.LogicalConnectionImplementor logicalConnection>;
+
+        $r2 = interfaceinvoke $r1.<org.hibernate.resource.jdbc.spi.LogicalConnectionImplementor: org.hibernate.resource.jdbc.spi.PhysicalJdbcTransaction getPhysicalJdbcTransaction()>();
+
+        return $r2;
+    }
+
+    public void serialize(java.io.ObjectOutputStream) throws java.io.IOException
+    {
+        java.lang.Throwable $r5;
+        org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl r0;
+        org.hibernate.resource.jdbc.spi.LogicalConnectionImplementor $r2;
+        java.io.ObjectOutputStream r1;
+        org.hibernate.HibernateException $r4;
+        boolean $z0, $z1;
+
+        r0 := @this: org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl;
+
+        r1 := @parameter0: java.io.ObjectOutputStream;
+
+        $z0 = virtualinvoke r0.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: boolean isReadyForSerialization()>();
+
+        if $z0 != 0 goto label1;
+
+        $r4 = new org.hibernate.HibernateException;
+
+        specialinvoke $r4.<org.hibernate.HibernateException: void <init>(java.lang.String)>("Cannot serialize Session while connected");
+
+        $r5 = (java.lang.Throwable) $r4;
+
+        throw $r5;
+
+     label1:
+        $z1 = r0.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: boolean isUserSuppliedConnection>;
+
+        virtualinvoke r1.<java.io.ObjectOutputStream: void writeBoolean(boolean)>($z1);
+
+        $r2 = r0.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: org.hibernate.resource.jdbc.spi.LogicalConnectionImplementor logicalConnection>;
+
+        interfaceinvoke $r2.<org.hibernate.resource.jdbc.spi.LogicalConnectionImplementor: void serialize(java.io.ObjectOutputStream)>(r1);
+
+        return;
+    }
+
+    public static org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl deserialize(java.io.ObjectInputStream, org.hibernate.resource.jdbc.spi.JdbcSessionOwner) throws java.io.IOException, java.lang.ClassNotFoundException
+    {
+        org.hibernate.engine.jdbc.connections.spi.JdbcConnectionAccess $r3;
+        org.hibernate.resource.jdbc.spi.JdbcSessionOwner r1;
+        org.hibernate.resource.jdbc.internal.AbstractLogicalConnectionImplementor r5;
+        org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl $r4;
+        java.io.ObjectInputStream r0;
+        org.hibernate.resource.jdbc.spi.JdbcSessionContext $r2;
+        boolean z0;
+
+        r0 := @parameter0: java.io.ObjectInputStream;
+
+        r1 := @parameter1: org.hibernate.resource.jdbc.spi.JdbcSessionOwner;
+
+        z0 = virtualinvoke r0.<java.io.ObjectInputStream: boolean readBoolean()>();
+
+        if z0 == false goto label1;
+
+        r5 = staticinvoke <org.hibernate.resource.jdbc.internal.LogicalConnectionProvidedImpl: org.hibernate.resource.jdbc.internal.LogicalConnectionProvidedImpl deserialize(java.io.ObjectInputStream)>(r0);
+
+        goto label2;
+
+     label1:
+        $r3 = interfaceinvoke r1.<org.hibernate.resource.jdbc.spi.JdbcSessionOwner: org.hibernate.engine.jdbc.connections.spi.JdbcConnectionAccess getJdbcConnectionAccess()>();
+
+        $r2 = interfaceinvoke r1.<org.hibernate.resource.jdbc.spi.JdbcSessionOwner: org.hibernate.resource.jdbc.spi.JdbcSessionContext getJdbcSessionContext()>();
+
+        r5 = staticinvoke <org.hibernate.resource.jdbc.internal.LogicalConnectionManagedImpl: org.hibernate.resource.jdbc.internal.LogicalConnectionManagedImpl deserialize(java.io.ObjectInputStream,org.hibernate.engine.jdbc.connections.spi.JdbcConnectionAccess,org.hibernate.resource.jdbc.spi.JdbcSessionContext)>(r0, $r3, $r2);
+
+     label2:
+        $r4 = new org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl;
+
+        specialinvoke $r4.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: void <init>(org.hibernate.resource.jdbc.spi.LogicalConnectionImplementor,boolean,org.hibernate.resource.jdbc.spi.JdbcSessionOwner)>(r5, z0, r1);
+
+        return $r4;
+    }
+
+    static void <clinit>()
+    {
+        org.hibernate.internal.CoreMessageLogger $r0;
+
+        $r0 = staticinvoke <org.hibernate.internal.CoreLogging: org.hibernate.internal.CoreMessageLogger messageLogger(java.lang.Class)>(class "Lorg/hibernate/engine/jdbc/internal/JdbcCoordinatorImpl;");
+
+        <org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: org.hibernate.internal.CoreMessageLogger LOG> = $r0;
+
+        return;
+    }
+}

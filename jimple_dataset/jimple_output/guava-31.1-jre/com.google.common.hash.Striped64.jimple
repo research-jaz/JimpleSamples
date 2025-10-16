@@ -1,0 +1,562 @@
+abstract class com.google.common.hash.Striped64 extends java.lang.Number
+{
+    static final java.lang.ThreadLocal threadHashCode;
+    static final java.util.Random rng;
+    static final int NCPU;
+    transient volatile com.google.common.hash.Striped64$Cell[] cells;
+    transient volatile long base;
+    transient volatile int busy;
+    private static final sun.misc.Unsafe UNSAFE;
+    private static final long baseOffset;
+    private static final long busyOffset;
+
+    void <init>()
+    {
+        com.google.common.hash.Striped64 r0;
+
+        r0 := @this: com.google.common.hash.Striped64;
+
+        specialinvoke r0.<java.lang.Number: void <init>()>();
+
+        return;
+    }
+
+    final boolean casBase(long, long)
+    {
+        sun.misc.Unsafe $r1;
+        long l0, l1, $l2;
+        com.google.common.hash.Striped64 r0;
+        boolean $z0;
+
+        r0 := @this: com.google.common.hash.Striped64;
+
+        l0 := @parameter0: long;
+
+        l1 := @parameter1: long;
+
+        $r1 = <com.google.common.hash.Striped64: sun.misc.Unsafe UNSAFE>;
+
+        $l2 = <com.google.common.hash.Striped64: long baseOffset>;
+
+        $z0 = virtualinvoke $r1.<sun.misc.Unsafe: boolean compareAndSwapLong(java.lang.Object,long,long,long)>(r0, $l2, l0, l1);
+
+        return $z0;
+    }
+
+    final boolean casBusy()
+    {
+        sun.misc.Unsafe $r1;
+        long $l0;
+        com.google.common.hash.Striped64 r0;
+        boolean $z0;
+
+        r0 := @this: com.google.common.hash.Striped64;
+
+        $r1 = <com.google.common.hash.Striped64: sun.misc.Unsafe UNSAFE>;
+
+        $l0 = <com.google.common.hash.Striped64: long busyOffset>;
+
+        $z0 = virtualinvoke $r1.<sun.misc.Unsafe: boolean compareAndSwapInt(java.lang.Object,long,int,int)>(r0, $l0, 0, 1);
+
+        return $z0;
+    }
+
+    abstract long fn(long, long);
+
+    final void retryUpdate(long, int[], boolean)
+    {
+        java.util.Random $r13;
+        int[] $r11, r17;
+        boolean $z0, $z1, $z2, $z3, z4, z5, z6, z7, $z8;
+        java.lang.ThreadLocal $r12;
+        com.google.common.hash.Striped64 r0;
+        java.lang.Throwable $r14, $r15, $r16;
+        long l1, $l6, $l7, $l26, $l27;
+        com.google.common.hash.Striped64$Cell $r3, $r4, $r7, $r8, $r10;
+        int $i0, $i2, $i3, $i4, $i5, $i8, $i9, $i10, $i11, $i12, $i13, $i14, $i15, i16, $i17, i18, i19, $i20, $i21, $i22, $i23, $i24, $i25;
+        com.google.common.hash.Striped64$Cell[] $r1, $r2, $r5, $r6, $r9, $r18, r19, r20;
+
+        r0 := @this: com.google.common.hash.Striped64;
+
+        l1 := @parameter0: long;
+
+        r17 := @parameter1: int[];
+
+        z4 := @parameter2: boolean;
+
+        if r17 != null goto label03;
+
+        $r12 = <com.google.common.hash.Striped64: java.lang.ThreadLocal threadHashCode>;
+
+        $r11 = newarray (int)[1];
+
+        r17 = $r11;
+
+        virtualinvoke $r12.<java.lang.ThreadLocal: void set(java.lang.Object)>($r11);
+
+        $r13 = <com.google.common.hash.Striped64: java.util.Random rng>;
+
+        i16 = virtualinvoke $r13.<java.util.Random: int nextInt()>();
+
+        if i16 != 0 goto label01;
+
+        $i17 = 1;
+
+        goto label02;
+
+     label01:
+        $i17 = i16;
+
+     label02:
+        $r11[0] = $i17;
+
+        i18 = $i17;
+
+        goto label04;
+
+     label03:
+        i18 = r17[0];
+
+     label04:
+        z5 = 0;
+
+     label05:
+        $r18 = r0.<com.google.common.hash.Striped64: com.google.common.hash.Striped64$Cell[] cells>;
+
+        if $r18 == null goto label26;
+
+        $i3 = lengthof $r18;
+
+        if $i3 <= 0 goto label26;
+
+        $i4 = $i3 - 1;
+
+        $i5 = $i4 & i18;
+
+        $r4 = $r18[$i5];
+
+        if $r4 != null goto label12;
+
+        $i11 = r0.<com.google.common.hash.Striped64: int busy>;
+
+        if $i11 != 0 goto label11;
+
+        $r8 = new com.google.common.hash.Striped64$Cell;
+
+        specialinvoke $r8.<com.google.common.hash.Striped64$Cell: void <init>(long)>(l1);
+
+        $i12 = r0.<com.google.common.hash.Striped64: int busy>;
+
+        if $i12 != 0 goto label11;
+
+        $z3 = virtualinvoke r0.<com.google.common.hash.Striped64: boolean casBusy()>();
+
+        if $z3 == false goto label11;
+
+        z6 = 0;
+
+     label06:
+        $r9 = r0.<com.google.common.hash.Striped64: com.google.common.hash.Striped64$Cell[] cells>;
+
+        if $r9 == null goto label07;
+
+        $i13 = lengthof $r9;
+
+        if $i13 <= 0 goto label07;
+
+        $i14 = $i13 - 1;
+
+        $i15 = $i14 & i18;
+
+        $r10 = $r9[$i15];
+
+        if $r10 != null goto label07;
+
+        $r9[$i15] = $r8;
+
+        z6 = 1;
+
+     label07:
+        r0.<com.google.common.hash.Striped64: int busy> = 0;
+
+        goto label10;
+
+     label08:
+        $r16 := @caughtexception;
+
+     label09:
+        r0.<com.google.common.hash.Striped64: int busy> = 0;
+
+        throw $r16;
+
+     label10:
+        if z6 == false goto label05;
+
+        goto label35;
+
+     label11:
+        z5 = 0;
+
+        goto label25;
+
+     label12:
+        if z4 != 0 goto label13;
+
+        z4 = 1;
+
+        goto label25;
+
+     label13:
+        $l6 = $r4.<com.google.common.hash.Striped64$Cell: long value>;
+
+        $l7 = virtualinvoke r0.<com.google.common.hash.Striped64: long fn(long,long)>($l6, l1);
+
+        $z1 = virtualinvoke $r4.<com.google.common.hash.Striped64$Cell: boolean cas(long,long)>($l6, $l7);
+
+        if $z1 == false goto label14;
+
+        goto label35;
+
+     label14:
+        $i8 = <com.google.common.hash.Striped64: int NCPU>;
+
+        if $i3 >= $i8 goto label15;
+
+        $r5 = r0.<com.google.common.hash.Striped64: com.google.common.hash.Striped64$Cell[] cells>;
+
+        if $r5 == $r18 goto label16;
+
+     label15:
+        z5 = 0;
+
+        goto label25;
+
+     label16:
+        if z5 != 0 goto label17;
+
+        z5 = 1;
+
+        goto label25;
+
+     label17:
+        $i9 = r0.<com.google.common.hash.Striped64: int busy>;
+
+        if $i9 != 0 goto label25;
+
+        $z2 = virtualinvoke r0.<com.google.common.hash.Striped64: boolean casBusy()>();
+
+        if $z2 == false goto label25;
+
+     label18:
+        $r6 = r0.<com.google.common.hash.Striped64: com.google.common.hash.Striped64$Cell[] cells>;
+
+        if $r6 != $r18 goto label21;
+
+        $i10 = $i3 << 1;
+
+        r19 = newarray (com.google.common.hash.Striped64$Cell)[$i10];
+
+        i19 = 0;
+
+     label19:
+        if i19 >= $i3 goto label20;
+
+        $r7 = $r18[i19];
+
+        r19[i19] = $r7;
+
+        i19 = i19 + 1;
+
+        goto label19;
+
+     label20:
+        r0.<com.google.common.hash.Striped64: com.google.common.hash.Striped64$Cell[] cells> = r19;
+
+     label21:
+        r0.<com.google.common.hash.Striped64: int busy> = 0;
+
+        goto label24;
+
+     label22:
+        $r15 := @caughtexception;
+
+     label23:
+        r0.<com.google.common.hash.Striped64: int busy> = 0;
+
+        throw $r15;
+
+     label24:
+        z5 = 0;
+
+        goto label05;
+
+     label25:
+        $i20 = i18 << 13;
+
+        $i21 = i18 ^ $i20;
+
+        $i22 = $i21 >>> 17;
+
+        $i23 = $i21 ^ $i22;
+
+        $i24 = $i23 << 5;
+
+        $i25 = $i23 ^ $i24;
+
+        i18 = $i25;
+
+        r17[0] = $i25;
+
+        goto label34;
+
+     label26:
+        $i0 = r0.<com.google.common.hash.Striped64: int busy>;
+
+        if $i0 != 0 goto label33;
+
+        $r1 = r0.<com.google.common.hash.Striped64: com.google.common.hash.Striped64$Cell[] cells>;
+
+        if $r1 != $r18 goto label33;
+
+        $z0 = virtualinvoke r0.<com.google.common.hash.Striped64: boolean casBusy()>();
+
+        if $z0 == false goto label33;
+
+        z7 = 0;
+
+     label27:
+        $r2 = r0.<com.google.common.hash.Striped64: com.google.common.hash.Striped64$Cell[] cells>;
+
+        if $r2 != $r18 goto label28;
+
+        r20 = newarray (com.google.common.hash.Striped64$Cell)[2];
+
+        $i2 = i18 & 1;
+
+        $r3 = new com.google.common.hash.Striped64$Cell;
+
+        specialinvoke $r3.<com.google.common.hash.Striped64$Cell: void <init>(long)>(l1);
+
+        r20[$i2] = $r3;
+
+        r0.<com.google.common.hash.Striped64: com.google.common.hash.Striped64$Cell[] cells> = r20;
+
+        z7 = 1;
+
+     label28:
+        r0.<com.google.common.hash.Striped64: int busy> = 0;
+
+        goto label31;
+
+     label29:
+        $r14 := @caughtexception;
+
+     label30:
+        r0.<com.google.common.hash.Striped64: int busy> = 0;
+
+        throw $r14;
+
+     label31:
+        if z7 == false goto label32;
+
+        goto label35;
+
+     label32:
+        goto label34;
+
+     label33:
+        $l26 = r0.<com.google.common.hash.Striped64: long base>;
+
+        $l27 = virtualinvoke r0.<com.google.common.hash.Striped64: long fn(long,long)>($l26, l1);
+
+        $z8 = virtualinvoke r0.<com.google.common.hash.Striped64: boolean casBase(long,long)>($l26, $l27);
+
+        if $z8 == false goto label34;
+
+        goto label35;
+
+     label34:
+        goto label05;
+
+     label35:
+        return;
+
+        catch java.lang.Throwable from label06 to label07 with label08;
+        catch java.lang.Throwable from label08 to label09 with label08;
+        catch java.lang.Throwable from label18 to label21 with label22;
+        catch java.lang.Throwable from label22 to label23 with label22;
+        catch java.lang.Throwable from label27 to label28 with label29;
+        catch java.lang.Throwable from label29 to label30 with label29;
+    }
+
+    final void internalReset(long)
+    {
+        com.google.common.hash.Striped64$Cell r2;
+        com.google.common.hash.Striped64$Cell[] r1;
+        int i1, i2;
+        long l0;
+        com.google.common.hash.Striped64 r0;
+
+        r0 := @this: com.google.common.hash.Striped64;
+
+        l0 := @parameter0: long;
+
+        r1 = r0.<com.google.common.hash.Striped64: com.google.common.hash.Striped64$Cell[] cells>;
+
+        r0.<com.google.common.hash.Striped64: long base> = l0;
+
+        if r1 == null goto label3;
+
+        i1 = lengthof r1;
+
+        i2 = 0;
+
+     label1:
+        if i2 >= i1 goto label3;
+
+        r2 = r1[i2];
+
+        if r2 == null goto label2;
+
+        r2.<com.google.common.hash.Striped64$Cell: long value> = l0;
+
+     label2:
+        i2 = i2 + 1;
+
+        goto label1;
+
+     label3:
+        return;
+    }
+
+    private static sun.misc.Unsafe getUnsafe()
+    {
+        sun.misc.Unsafe $r0, $r7;
+        java.lang.Throwable $r3;
+        java.security.PrivilegedActionException $r1;
+        com.google.common.hash.Striped64$1 $r5;
+        java.lang.RuntimeException $r2;
+        java.lang.SecurityException $r4;
+        java.lang.Object $r6;
+
+     label1:
+        $r0 = staticinvoke <sun.misc.Unsafe: sun.misc.Unsafe getUnsafe()>();
+
+     label2:
+        return $r0;
+
+     label3:
+        $r4 := @caughtexception;
+
+     label4:
+        $r5 = new com.google.common.hash.Striped64$1;
+
+        specialinvoke $r5.<com.google.common.hash.Striped64$1: void <init>()>();
+
+        $r6 = staticinvoke <java.security.AccessController: java.lang.Object doPrivileged(java.security.PrivilegedExceptionAction)>($r5);
+
+        $r7 = (sun.misc.Unsafe) $r6;
+
+     label5:
+        return $r7;
+
+     label6:
+        $r1 := @caughtexception;
+
+        $r2 = new java.lang.RuntimeException;
+
+        $r3 = virtualinvoke $r1.<java.security.PrivilegedActionException: java.lang.Throwable getCause()>();
+
+        specialinvoke $r2.<java.lang.RuntimeException: void <init>(java.lang.String,java.lang.Throwable)>("Could not initialize intrinsics", $r3);
+
+        throw $r2;
+
+        catch java.lang.SecurityException from label1 to label2 with label3;
+        catch java.security.PrivilegedActionException from label4 to label5 with label6;
+    }
+
+    static sun.misc.Unsafe access$000()
+    {
+        sun.misc.Unsafe $r0;
+
+        $r0 = staticinvoke <com.google.common.hash.Striped64: sun.misc.Unsafe getUnsafe()>();
+
+        return $r0;
+    }
+
+    static void <clinit>()
+    {
+        sun.misc.Unsafe $r3, $r4, $r6;
+        java.lang.Error $r9;
+        java.util.Random $r1;
+        long $l1, $l2;
+        int $i0;
+        java.lang.ThreadLocal $r0;
+        java.lang.Runtime $r2;
+        java.lang.reflect.Field $r5, $r7;
+        java.lang.Exception $r8;
+        java.lang.Class r10, r11, r12;
+
+        $r0 = new java.lang.ThreadLocal;
+
+        specialinvoke $r0.<java.lang.ThreadLocal: void <init>()>();
+
+        <com.google.common.hash.Striped64: java.lang.ThreadLocal threadHashCode> = $r0;
+
+        $r1 = new java.util.Random;
+
+        specialinvoke $r1.<java.util.Random: void <init>()>();
+
+        <com.google.common.hash.Striped64: java.util.Random rng> = $r1;
+
+        $r2 = staticinvoke <java.lang.Runtime: java.lang.Runtime getRuntime()>();
+
+        $i0 = virtualinvoke $r2.<java.lang.Runtime: int availableProcessors()>();
+
+        <com.google.common.hash.Striped64: int NCPU> = $i0;
+
+     label1:
+        $r3 = staticinvoke <com.google.common.hash.Striped64: sun.misc.Unsafe getUnsafe()>();
+
+        <com.google.common.hash.Striped64: sun.misc.Unsafe UNSAFE> = $r3;
+
+        r10 = class "Lcom/google/common/hash/Striped64;";
+
+        r12 = class "Lcom/google/common/hash/Striped64;";
+
+        r11 = class "Lcom/google/common/hash/Striped64;";
+
+        $r4 = <com.google.common.hash.Striped64: sun.misc.Unsafe UNSAFE>;
+
+        $r5 = virtualinvoke r12.<java.lang.Class: java.lang.reflect.Field getDeclaredField(java.lang.String)>("base");
+
+        $l1 = virtualinvoke $r4.<sun.misc.Unsafe: long objectFieldOffset(java.lang.reflect.Field)>($r5);
+
+        <com.google.common.hash.Striped64: long baseOffset> = $l1;
+
+        $r6 = <com.google.common.hash.Striped64: sun.misc.Unsafe UNSAFE>;
+
+        $r7 = virtualinvoke r11.<java.lang.Class: java.lang.reflect.Field getDeclaredField(java.lang.String)>("busy");
+
+        $l2 = virtualinvoke $r6.<sun.misc.Unsafe: long objectFieldOffset(java.lang.reflect.Field)>($r7);
+
+        <com.google.common.hash.Striped64: long busyOffset> = $l2;
+
+     label2:
+        goto label4;
+
+     label3:
+        $r8 := @caughtexception;
+
+        $r9 = new java.lang.Error;
+
+        specialinvoke $r9.<java.lang.Error: void <init>(java.lang.Throwable)>($r8);
+
+        throw $r9;
+
+     label4:
+        return;
+
+        catch java.lang.Exception from label1 to label2 with label3;
+    }
+}

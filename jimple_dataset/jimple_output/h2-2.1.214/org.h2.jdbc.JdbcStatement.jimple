@@ -1,0 +1,3275 @@
+public class org.h2.jdbc.JdbcStatement extends org.h2.message.TraceObject implements java.sql.Statement, org.h2.jdbc.JdbcStatementBackwardsCompat
+{
+    protected org.h2.jdbc.JdbcConnection conn;
+    protected org.h2.engine.Session session;
+    protected org.h2.jdbc.JdbcResultSet resultSet;
+    protected long maxRows;
+    protected int fetchSize;
+    protected long updateCount;
+    protected org.h2.jdbc.JdbcResultSet generatedKeys;
+    protected final int resultSetType;
+    protected final int resultSetConcurrency;
+    private volatile org.h2.command.CommandInterface executingCommand;
+    private java.util.ArrayList batchCommands;
+    private boolean escapeProcessing;
+    private volatile boolean cancelled;
+    private boolean closeOnCompletion;
+
+    void <init>(org.h2.jdbc.JdbcConnection, int, int, int)
+    {
+        org.h2.message.Trace $r4;
+        org.h2.jdbc.JdbcStatement r0;
+        org.h2.engine.Session $r2, $r3;
+        int $i0, i1, i2, i3;
+        org.h2.jdbc.JdbcConnection r1;
+
+        r0 := @this: org.h2.jdbc.JdbcStatement;
+
+        r1 := @parameter0: org.h2.jdbc.JdbcConnection;
+
+        i1 := @parameter1: int;
+
+        i2 := @parameter2: int;
+
+        i3 := @parameter3: int;
+
+        specialinvoke r0.<org.h2.message.TraceObject: void <init>()>();
+
+        $i0 = <org.h2.engine.SysProperties: int SERVER_RESULT_SET_FETCH_SIZE>;
+
+        r0.<org.h2.jdbc.JdbcStatement: int fetchSize> = $i0;
+
+        r0.<org.h2.jdbc.JdbcStatement: boolean escapeProcessing> = 1;
+
+        r0.<org.h2.jdbc.JdbcStatement: org.h2.jdbc.JdbcConnection conn> = r1;
+
+        $r2 = virtualinvoke r1.<org.h2.jdbc.JdbcConnection: org.h2.engine.Session getSession()>();
+
+        r0.<org.h2.jdbc.JdbcStatement: org.h2.engine.Session session> = $r2;
+
+        $r3 = r0.<org.h2.jdbc.JdbcStatement: org.h2.engine.Session session>;
+
+        $r4 = virtualinvoke $r3.<org.h2.engine.Session: org.h2.message.Trace getTrace()>();
+
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void setTrace(org.h2.message.Trace,int,int)>($r4, 8, i1);
+
+        r0.<org.h2.jdbc.JdbcStatement: int resultSetType> = i2;
+
+        r0.<org.h2.jdbc.JdbcStatement: int resultSetConcurrency> = i3;
+
+        return;
+    }
+
+    public java.sql.ResultSet executeQuery(java.lang.String) throws java.sql.SQLException
+    {
+        org.h2.jdbc.JdbcConnection $r2, $r4;
+        boolean $z0, $z1, z2, z3, $z4, $z5, $z6;
+        org.h2.command.CommandInterface $r14;
+        org.h2.result.ResultInterface $r6;
+        java.lang.Exception $r15;
+        java.lang.StringBuilder $r7, $r9, $r10, $r11;
+        java.lang.Throwable $r17, $r18;
+        long $l3;
+        org.h2.jdbc.JdbcStatement r0;
+        org.h2.engine.Session $r1;
+        java.sql.SQLException $r16;
+        int $i0, $i1, $i2, i4;
+        java.lang.String $r8, $r12, $r13, r19;
+        org.h2.jdbc.JdbcResultSet $r3, $r5;
+
+        r0 := @this: org.h2.jdbc.JdbcStatement;
+
+        r19 := @parameter0: java.lang.String;
+
+     label01:
+        i4 = staticinvoke <org.h2.jdbc.JdbcStatement: int getNextId(int)>(4);
+
+        $z0 = virtualinvoke r0.<org.h2.jdbc.JdbcStatement: boolean isDebugEnabled()>();
+
+        if $z0 == false goto label02;
+
+        $r7 = new java.lang.StringBuilder;
+
+        specialinvoke $r7.<java.lang.StringBuilder: void <init>()>();
+
+        $r9 = virtualinvoke $r7.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("executeQuery(");
+
+        $r8 = staticinvoke <org.h2.jdbc.JdbcStatement: java.lang.String quote(java.lang.String)>(r19);
+
+        $r10 = virtualinvoke $r9.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r8);
+
+        $r11 = virtualinvoke $r10.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(41);
+
+        $r12 = virtualinvoke $r11.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void debugCodeAssign(java.lang.String,int,int,java.lang.String)>("ResultSet", 4, i4, $r12);
+
+     label02:
+        $r1 = r0.<org.h2.jdbc.JdbcStatement: org.h2.engine.Session session>;
+
+        entermonitor $r1;
+
+     label03:
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void checkClosed()>();
+
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void closeOldResultSet()>();
+
+        $z1 = r0.<org.h2.jdbc.JdbcStatement: boolean escapeProcessing>;
+
+        $r13 = staticinvoke <org.h2.jdbc.JdbcConnection: java.lang.String translateSQL(java.lang.String,boolean)>(r19, $z1);
+
+        $r2 = r0.<org.h2.jdbc.JdbcStatement: org.h2.jdbc.JdbcConnection conn>;
+
+        $i0 = r0.<org.h2.jdbc.JdbcStatement: int fetchSize>;
+
+        $r14 = virtualinvoke $r2.<org.h2.jdbc.JdbcConnection: org.h2.command.CommandInterface prepareCommand(java.lang.String,int)>($r13, $i0);
+
+        $i1 = r0.<org.h2.jdbc.JdbcStatement: int resultSetType>;
+
+        if $i1 == 1003 goto label04;
+
+        $z5 = 1;
+
+        goto label05;
+
+     label04:
+        $z5 = 0;
+
+     label05:
+        z2 = $z5;
+
+        $i2 = r0.<org.h2.jdbc.JdbcStatement: int resultSetConcurrency>;
+
+        if $i2 != 1008 goto label06;
+
+        $z6 = 1;
+
+        goto label07;
+
+     label06:
+        $z6 = 0;
+
+     label07:
+        z3 = $z6;
+
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void setExecutingStatement(org.h2.command.CommandInterface)>($r14);
+
+     label08:
+        $l3 = r0.<org.h2.jdbc.JdbcStatement: long maxRows>;
+
+        $r6 = interfaceinvoke $r14.<org.h2.command.CommandInterface: org.h2.result.ResultInterface executeQuery(long,boolean)>($l3, z2);
+
+        $z4 = interfaceinvoke $r6.<org.h2.result.ResultInterface: boolean isLazy()>();
+
+     label09:
+        if $z4 != 0 goto label12;
+
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void setExecutingStatement(org.h2.command.CommandInterface)>(null);
+
+        goto label12;
+
+     label10:
+        $r18 := @caughtexception;
+
+     label11:
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void setExecutingStatement(org.h2.command.CommandInterface)>(null);
+
+        throw $r18;
+
+     label12:
+        if $z4 != 0 goto label13;
+
+        interfaceinvoke $r14.<org.h2.command.CommandInterface: void close()>();
+
+     label13:
+        $r3 = new org.h2.jdbc.JdbcResultSet;
+
+        $r4 = r0.<org.h2.jdbc.JdbcStatement: org.h2.jdbc.JdbcConnection conn>;
+
+        specialinvoke $r3.<org.h2.jdbc.JdbcResultSet: void <init>(org.h2.jdbc.JdbcConnection,org.h2.jdbc.JdbcStatement,org.h2.command.CommandInterface,org.h2.result.ResultInterface,int,boolean,boolean,boolean)>($r4, r0, $r14, $r6, i4, z2, z3, 0);
+
+        r0.<org.h2.jdbc.JdbcStatement: org.h2.jdbc.JdbcResultSet resultSet> = $r3;
+
+        exitmonitor $r1;
+
+     label14:
+        goto label17;
+
+     label15:
+        $r17 := @caughtexception;
+
+        exitmonitor $r1;
+
+     label16:
+        throw $r17;
+
+     label17:
+        $r5 = r0.<org.h2.jdbc.JdbcStatement: org.h2.jdbc.JdbcResultSet resultSet>;
+
+     label18:
+        return $r5;
+
+     label19:
+        $r15 := @caughtexception;
+
+        $r16 = virtualinvoke r0.<org.h2.jdbc.JdbcStatement: java.sql.SQLException logAndConvert(java.lang.Throwable)>($r15);
+
+        throw $r16;
+
+        catch java.lang.Throwable from label08 to label09 with label10;
+        catch java.lang.Throwable from label10 to label11 with label10;
+        catch java.lang.Throwable from label03 to label14 with label15;
+        catch java.lang.Throwable from label15 to label16 with label15;
+        catch java.lang.Exception from label01 to label18 with label19;
+    }
+
+    public final int executeUpdate(java.lang.String) throws java.sql.SQLException
+    {
+        long l1;
+        java.lang.Exception $r2;
+        org.h2.jdbc.JdbcStatement r0;
+        java.sql.SQLException $r3;
+        byte $b0;
+        int $i2, $i3, $i5;
+        java.lang.String r1;
+
+        r0 := @this: org.h2.jdbc.JdbcStatement;
+
+        r1 := @parameter0: java.lang.String;
+
+     label1:
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void debugCodeCall(java.lang.String,java.lang.String)>("executeUpdate", r1);
+
+        l1 = specialinvoke r0.<org.h2.jdbc.JdbcStatement: long executeUpdateInternal(java.lang.String,java.lang.Object)>(r1, null);
+
+        $b0 = l1 cmp 2147483647L;
+
+        $i3 = (int) $b0;
+
+        if $i3 > 0 goto label2;
+
+        $i2 = (int) l1;
+
+        goto label3;
+
+     label2:
+        $i5 = (int) -2;
+
+        $i2 = $i5;
+
+     label3:
+        return $i2;
+
+     label4:
+        $r2 := @caughtexception;
+
+        $r3 = virtualinvoke r0.<org.h2.jdbc.JdbcStatement: java.sql.SQLException logAndConvert(java.lang.Throwable)>($r2);
+
+        throw $r3;
+
+        catch java.lang.Exception from label1 to label3 with label4;
+    }
+
+    public final long executeLargeUpdate(java.lang.String) throws java.sql.SQLException
+    {
+        org.h2.jdbc.JdbcStatement r0;
+        java.sql.SQLException $r3;
+        long $l0;
+        java.lang.String r1;
+        java.lang.Exception $r2;
+
+        r0 := @this: org.h2.jdbc.JdbcStatement;
+
+        r1 := @parameter0: java.lang.String;
+
+     label1:
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void debugCodeCall(java.lang.String,java.lang.String)>("executeLargeUpdate", r1);
+
+        $l0 = specialinvoke r0.<org.h2.jdbc.JdbcStatement: long executeUpdateInternal(java.lang.String,java.lang.Object)>(r1, null);
+
+     label2:
+        return $l0;
+
+     label3:
+        $r2 := @caughtexception;
+
+        $r3 = virtualinvoke r0.<org.h2.jdbc.JdbcStatement: java.sql.SQLException logAndConvert(java.lang.Throwable)>($r2);
+
+        throw $r3;
+
+        catch java.lang.Exception from label1 to label2 with label3;
+    }
+
+    private long executeUpdateInternal(java.lang.String, java.lang.Object)
+    {
+        java.lang.Throwable $r11, $r12;
+        long $l1, $l2;
+        org.h2.message.DbException $r10;
+        org.h2.jdbc.JdbcStatement r0;
+        org.h2.engine.Session $r4;
+        org.h2.result.ResultWithGeneratedKeys r6;
+        int $i0, i3;
+        org.h2.jdbc.JdbcConnection $r2, $r9;
+        java.lang.String r13, r14;
+        boolean $z0;
+        org.h2.command.CommandInterface r3;
+        org.h2.result.ResultInterface r7;
+        org.h2.jdbc.JdbcResultSet $r8;
+        java.lang.Class $r1;
+        java.lang.Object r5;
+
+        r0 := @this: org.h2.jdbc.JdbcStatement;
+
+        r13 := @parameter0: java.lang.String;
+
+        r5 := @parameter1: java.lang.Object;
+
+        $r1 = virtualinvoke r0.<java.lang.Object: java.lang.Class getClass()>();
+
+        if $r1 == class "Lorg/h2/jdbc/JdbcStatement;" goto label01;
+
+        $r10 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException get(int)>(90130);
+
+        throw $r10;
+
+     label01:
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void checkClosed()>();
+
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void closeOldResultSet()>();
+
+        $z0 = r0.<org.h2.jdbc.JdbcStatement: boolean escapeProcessing>;
+
+        r14 = staticinvoke <org.h2.jdbc.JdbcConnection: java.lang.String translateSQL(java.lang.String,boolean)>(r13, $z0);
+
+        $r2 = r0.<org.h2.jdbc.JdbcStatement: org.h2.jdbc.JdbcConnection conn>;
+
+        $i0 = r0.<org.h2.jdbc.JdbcStatement: int fetchSize>;
+
+        r3 = virtualinvoke $r2.<org.h2.jdbc.JdbcConnection: org.h2.command.CommandInterface prepareCommand(java.lang.String,int)>(r14, $i0);
+
+        $r4 = r0.<org.h2.jdbc.JdbcStatement: org.h2.engine.Session session>;
+
+        entermonitor $r4;
+
+     label02:
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void setExecutingStatement(org.h2.command.CommandInterface)>(r3);
+
+     label03:
+        r6 = interfaceinvoke r3.<org.h2.command.CommandInterface: org.h2.result.ResultWithGeneratedKeys executeUpdate(java.lang.Object)>(r5);
+
+        $l1 = virtualinvoke r6.<org.h2.result.ResultWithGeneratedKeys: long getUpdateCount()>();
+
+        r0.<org.h2.jdbc.JdbcStatement: long updateCount> = $l1;
+
+        r7 = virtualinvoke r6.<org.h2.result.ResultWithGeneratedKeys: org.h2.result.ResultInterface getGeneratedKeys()>();
+
+        if r7 == null goto label04;
+
+        i3 = staticinvoke <org.h2.jdbc.JdbcStatement: int getNextId(int)>(4);
+
+        $r8 = new org.h2.jdbc.JdbcResultSet;
+
+        $r9 = r0.<org.h2.jdbc.JdbcStatement: org.h2.jdbc.JdbcConnection conn>;
+
+        specialinvoke $r8.<org.h2.jdbc.JdbcResultSet: void <init>(org.h2.jdbc.JdbcConnection,org.h2.jdbc.JdbcStatement,org.h2.command.CommandInterface,org.h2.result.ResultInterface,int,boolean,boolean,boolean)>($r9, r0, r3, r7, i3, 1, 0, 0);
+
+        r0.<org.h2.jdbc.JdbcStatement: org.h2.jdbc.JdbcResultSet generatedKeys> = $r8;
+
+     label04:
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void setExecutingStatement(org.h2.command.CommandInterface)>(null);
+
+        goto label07;
+
+     label05:
+        $r12 := @caughtexception;
+
+     label06:
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void setExecutingStatement(org.h2.command.CommandInterface)>(null);
+
+        throw $r12;
+
+     label07:
+        exitmonitor $r4;
+
+     label08:
+        goto label11;
+
+     label09:
+        $r11 := @caughtexception;
+
+        exitmonitor $r4;
+
+     label10:
+        throw $r11;
+
+     label11:
+        interfaceinvoke r3.<org.h2.command.CommandInterface: void close()>();
+
+        $l2 = r0.<org.h2.jdbc.JdbcStatement: long updateCount>;
+
+        return $l2;
+
+        catch java.lang.Throwable from label03 to label04 with label05;
+        catch java.lang.Throwable from label05 to label06 with label05;
+        catch java.lang.Throwable from label02 to label08 with label09;
+        catch java.lang.Throwable from label09 to label10 with label09;
+    }
+
+    public final boolean execute(java.lang.String) throws java.sql.SQLException
+    {
+        org.h2.jdbc.JdbcStatement r0;
+        java.sql.SQLException $r4;
+        java.lang.Boolean $r2;
+        java.lang.String r1;
+        java.lang.Exception $r3;
+        boolean $z0;
+
+        r0 := @this: org.h2.jdbc.JdbcStatement;
+
+        r1 := @parameter0: java.lang.String;
+
+     label1:
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void debugCodeCall(java.lang.String,java.lang.String)>("execute", r1);
+
+        $r2 = staticinvoke <java.lang.Boolean: java.lang.Boolean valueOf(boolean)>(0);
+
+        $z0 = specialinvoke r0.<org.h2.jdbc.JdbcStatement: boolean executeInternal(java.lang.String,java.lang.Object)>(r1, $r2);
+
+     label2:
+        return $z0;
+
+     label3:
+        $r3 := @caughtexception;
+
+        $r4 = virtualinvoke r0.<org.h2.jdbc.JdbcStatement: java.sql.SQLException logAndConvert(java.lang.Throwable)>($r3);
+
+        throw $r4;
+
+        catch java.lang.Exception from label1 to label2 with label3;
+    }
+
+    private boolean executeInternal(java.lang.String, java.lang.Object)
+    {
+        java.lang.Throwable $r12, $r13;
+        long $l2, $l5;
+        org.h2.message.DbException $r11;
+        org.h2.jdbc.JdbcStatement r0;
+        org.h2.engine.Session $r4;
+        org.h2.result.ResultWithGeneratedKeys r16;
+        int i0, $i1, $i3, $i4;
+        org.h2.jdbc.JdbcConnection $r2, $r7, $r9;
+        java.lang.String r14, r15;
+        boolean $z0, $z1, z2, z3, $z4, z5, $z6;
+        org.h2.command.CommandInterface r3;
+        org.h2.jdbc.JdbcResultSet $r6, $r8;
+        org.h2.result.ResultInterface $r10, r17;
+        java.lang.Class $r1;
+        java.lang.Object r5;
+
+        r0 := @this: org.h2.jdbc.JdbcStatement;
+
+        r14 := @parameter0: java.lang.String;
+
+        r5 := @parameter1: java.lang.Object;
+
+        $r1 = virtualinvoke r0.<java.lang.Object: java.lang.Class getClass()>();
+
+        if $r1 == class "Lorg/h2/jdbc/JdbcStatement;" goto label01;
+
+        $r11 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException get(int)>(90130);
+
+        throw $r11;
+
+     label01:
+        i0 = staticinvoke <org.h2.jdbc.JdbcStatement: int getNextId(int)>(4);
+
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void checkClosed()>();
+
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void closeOldResultSet()>();
+
+        $z0 = r0.<org.h2.jdbc.JdbcStatement: boolean escapeProcessing>;
+
+        r15 = staticinvoke <org.h2.jdbc.JdbcConnection: java.lang.String translateSQL(java.lang.String,boolean)>(r14, $z0);
+
+        $r2 = r0.<org.h2.jdbc.JdbcStatement: org.h2.jdbc.JdbcConnection conn>;
+
+        $i1 = r0.<org.h2.jdbc.JdbcStatement: int fetchSize>;
+
+        r3 = virtualinvoke $r2.<org.h2.jdbc.JdbcConnection: org.h2.command.CommandInterface prepareCommand(java.lang.String,int)>(r15, $i1);
+
+        z2 = 0;
+
+        $r4 = r0.<org.h2.jdbc.JdbcStatement: org.h2.engine.Session session>;
+
+        entermonitor $r4;
+
+     label02:
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void setExecutingStatement(org.h2.command.CommandInterface)>(r3);
+
+     label03:
+        $z1 = interfaceinvoke r3.<org.h2.command.CommandInterface: boolean isQuery()>();
+
+        if $z1 == false goto label08;
+
+        z3 = 1;
+
+        $i3 = r0.<org.h2.jdbc.JdbcStatement: int resultSetType>;
+
+        if $i3 == 1003 goto label04;
+
+        $z4 = 1;
+
+        goto label05;
+
+     label04:
+        $z4 = 0;
+
+     label05:
+        z5 = $z4;
+
+        $i4 = r0.<org.h2.jdbc.JdbcStatement: int resultSetConcurrency>;
+
+        if $i4 != 1008 goto label06;
+
+        $z6 = 1;
+
+        goto label07;
+
+     label06:
+        $z6 = 0;
+
+     label07:
+        $l5 = r0.<org.h2.jdbc.JdbcStatement: long maxRows>;
+
+        $r10 = interfaceinvoke r3.<org.h2.command.CommandInterface: org.h2.result.ResultInterface executeQuery(long,boolean)>($l5, z5);
+
+        z2 = interfaceinvoke $r10.<org.h2.result.ResultInterface: boolean isLazy()>();
+
+        $r8 = new org.h2.jdbc.JdbcResultSet;
+
+        $r9 = r0.<org.h2.jdbc.JdbcStatement: org.h2.jdbc.JdbcConnection conn>;
+
+        specialinvoke $r8.<org.h2.jdbc.JdbcResultSet: void <init>(org.h2.jdbc.JdbcConnection,org.h2.jdbc.JdbcStatement,org.h2.command.CommandInterface,org.h2.result.ResultInterface,int,boolean,boolean,boolean)>($r9, r0, r3, $r10, i0, z5, $z6, 0);
+
+        r0.<org.h2.jdbc.JdbcStatement: org.h2.jdbc.JdbcResultSet resultSet> = $r8;
+
+        goto label09;
+
+     label08:
+        z3 = 0;
+
+        r16 = interfaceinvoke r3.<org.h2.command.CommandInterface: org.h2.result.ResultWithGeneratedKeys executeUpdate(java.lang.Object)>(r5);
+
+        $l2 = virtualinvoke r16.<org.h2.result.ResultWithGeneratedKeys: long getUpdateCount()>();
+
+        r0.<org.h2.jdbc.JdbcStatement: long updateCount> = $l2;
+
+        r17 = virtualinvoke r16.<org.h2.result.ResultWithGeneratedKeys: org.h2.result.ResultInterface getGeneratedKeys()>();
+
+        if r17 == null goto label09;
+
+        $r6 = new org.h2.jdbc.JdbcResultSet;
+
+        $r7 = r0.<org.h2.jdbc.JdbcStatement: org.h2.jdbc.JdbcConnection conn>;
+
+        specialinvoke $r6.<org.h2.jdbc.JdbcResultSet: void <init>(org.h2.jdbc.JdbcConnection,org.h2.jdbc.JdbcStatement,org.h2.command.CommandInterface,org.h2.result.ResultInterface,int,boolean,boolean,boolean)>($r7, r0, r3, r17, i0, 1, 0, 0);
+
+        r0.<org.h2.jdbc.JdbcStatement: org.h2.jdbc.JdbcResultSet generatedKeys> = $r6;
+
+     label09:
+        if z2 != 0 goto label13;
+
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void setExecutingStatement(org.h2.command.CommandInterface)>(null);
+
+        goto label13;
+
+     label10:
+        $r13 := @caughtexception;
+
+     label11:
+        if z2 != 0 goto label12;
+
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void setExecutingStatement(org.h2.command.CommandInterface)>(null);
+
+     label12:
+        throw $r13;
+
+     label13:
+        exitmonitor $r4;
+
+     label14:
+        goto label17;
+
+     label15:
+        $r12 := @caughtexception;
+
+        exitmonitor $r4;
+
+     label16:
+        throw $r12;
+
+     label17:
+        if z2 != 0 goto label18;
+
+        interfaceinvoke r3.<org.h2.command.CommandInterface: void close()>();
+
+     label18:
+        return z3;
+
+        catch java.lang.Throwable from label03 to label09 with label10;
+        catch java.lang.Throwable from label10 to label11 with label10;
+        catch java.lang.Throwable from label02 to label14 with label15;
+        catch java.lang.Throwable from label15 to label16 with label15;
+    }
+
+    public java.sql.ResultSet getResultSet() throws java.sql.SQLException
+    {
+        org.h2.jdbc.JdbcStatement r0;
+        java.sql.SQLException $r5;
+        int i0;
+        org.h2.jdbc.JdbcResultSet $r1, $r2, $r3;
+        java.lang.Exception $r4;
+
+        r0 := @this: org.h2.jdbc.JdbcStatement;
+
+     label1:
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void checkClosed()>();
+
+        $r1 = r0.<org.h2.jdbc.JdbcStatement: org.h2.jdbc.JdbcResultSet resultSet>;
+
+        if $r1 == null goto label2;
+
+        $r3 = r0.<org.h2.jdbc.JdbcStatement: org.h2.jdbc.JdbcResultSet resultSet>;
+
+        i0 = virtualinvoke $r3.<org.h2.jdbc.JdbcResultSet: int getTraceId()>();
+
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void debugCodeAssign(java.lang.String,int,int,java.lang.String)>("ResultSet", 4, i0, "getResultSet()");
+
+        goto label3;
+
+     label2:
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void debugCodeCall(java.lang.String)>("getResultSet");
+
+     label3:
+        $r2 = r0.<org.h2.jdbc.JdbcStatement: org.h2.jdbc.JdbcResultSet resultSet>;
+
+     label4:
+        return $r2;
+
+     label5:
+        $r4 := @caughtexception;
+
+        $r5 = virtualinvoke r0.<org.h2.jdbc.JdbcStatement: java.sql.SQLException logAndConvert(java.lang.Throwable)>($r4);
+
+        throw $r5;
+
+        catch java.lang.Exception from label1 to label4 with label5;
+    }
+
+    public final int getUpdateCount() throws java.sql.SQLException
+    {
+        long $l0, $l2;
+        java.lang.Exception $r1;
+        org.h2.jdbc.JdbcStatement r0;
+        java.sql.SQLException $r2;
+        byte $b1;
+        int $i3, $i4, $i6;
+
+        r0 := @this: org.h2.jdbc.JdbcStatement;
+
+     label1:
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void debugCodeCall(java.lang.String)>("getUpdateCount");
+
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void checkClosed()>();
+
+        $l0 = r0.<org.h2.jdbc.JdbcStatement: long updateCount>;
+
+        $b1 = $l0 cmp 2147483647L;
+
+        $i4 = (int) $b1;
+
+        if $i4 > 0 goto label2;
+
+        $l2 = r0.<org.h2.jdbc.JdbcStatement: long updateCount>;
+
+        $i3 = (int) $l2;
+
+        goto label3;
+
+     label2:
+        $i6 = (int) -2;
+
+        $i3 = $i6;
+
+     label3:
+        return $i3;
+
+     label4:
+        $r1 := @caughtexception;
+
+        $r2 = virtualinvoke r0.<org.h2.jdbc.JdbcStatement: java.sql.SQLException logAndConvert(java.lang.Throwable)>($r1);
+
+        throw $r2;
+
+        catch java.lang.Exception from label1 to label3 with label4;
+    }
+
+    public final long getLargeUpdateCount() throws java.sql.SQLException
+    {
+        org.h2.jdbc.JdbcStatement r0;
+        java.sql.SQLException $r2;
+        long $l0;
+        java.lang.Exception $r1;
+
+        r0 := @this: org.h2.jdbc.JdbcStatement;
+
+     label1:
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void debugCodeCall(java.lang.String)>("getLargeUpdateCount");
+
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void checkClosed()>();
+
+        $l0 = r0.<org.h2.jdbc.JdbcStatement: long updateCount>;
+
+     label2:
+        return $l0;
+
+     label3:
+        $r1 := @caughtexception;
+
+        $r2 = virtualinvoke r0.<org.h2.jdbc.JdbcStatement: java.sql.SQLException logAndConvert(java.lang.Throwable)>($r1);
+
+        throw $r2;
+
+        catch java.lang.Exception from label1 to label2 with label3;
+    }
+
+    public void close() throws java.sql.SQLException
+    {
+        org.h2.jdbc.JdbcStatement r0;
+        java.sql.SQLException $r2;
+        java.lang.Exception $r1;
+
+        r0 := @this: org.h2.jdbc.JdbcStatement;
+
+     label1:
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void debugCodeCall(java.lang.String)>("close");
+
+        specialinvoke r0.<org.h2.jdbc.JdbcStatement: void closeInternal()>();
+
+     label2:
+        goto label4;
+
+     label3:
+        $r1 := @caughtexception;
+
+        $r2 = virtualinvoke r0.<org.h2.jdbc.JdbcStatement: java.sql.SQLException logAndConvert(java.lang.Throwable)>($r1);
+
+        throw $r2;
+
+     label4:
+        return;
+
+        catch java.lang.Exception from label1 to label2 with label3;
+    }
+
+    private void closeInternal()
+    {
+        java.lang.Throwable $r3;
+        org.h2.jdbc.JdbcStatement r0;
+        org.h2.engine.Session $r1;
+        org.h2.jdbc.JdbcConnection $r2;
+
+        r0 := @this: org.h2.jdbc.JdbcStatement;
+
+        $r1 = r0.<org.h2.jdbc.JdbcStatement: org.h2.engine.Session session>;
+
+        entermonitor $r1;
+
+     label1:
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void closeOldResultSet()>();
+
+        $r2 = r0.<org.h2.jdbc.JdbcStatement: org.h2.jdbc.JdbcConnection conn>;
+
+        if $r2 == null goto label2;
+
+        r0.<org.h2.jdbc.JdbcStatement: org.h2.jdbc.JdbcConnection conn> = null;
+
+     label2:
+        exitmonitor $r1;
+
+     label3:
+        goto label6;
+
+     label4:
+        $r3 := @caughtexception;
+
+        exitmonitor $r1;
+
+     label5:
+        throw $r3;
+
+     label6:
+        return;
+
+        catch java.lang.Throwable from label1 to label3 with label4;
+        catch java.lang.Throwable from label4 to label5 with label4;
+    }
+
+    public java.sql.Connection getConnection()
+    {
+        org.h2.jdbc.JdbcStatement r0;
+        org.h2.jdbc.JdbcConnection $r1;
+
+        r0 := @this: org.h2.jdbc.JdbcStatement;
+
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void debugCodeCall(java.lang.String)>("getConnection");
+
+        $r1 = r0.<org.h2.jdbc.JdbcStatement: org.h2.jdbc.JdbcConnection conn>;
+
+        return $r1;
+    }
+
+    public java.sql.SQLWarning getWarnings() throws java.sql.SQLException
+    {
+        org.h2.jdbc.JdbcStatement r0;
+        java.sql.SQLException $r2;
+        java.lang.Exception $r1;
+
+        r0 := @this: org.h2.jdbc.JdbcStatement;
+
+     label1:
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void debugCodeCall(java.lang.String)>("getWarnings");
+
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void checkClosed()>();
+
+     label2:
+        return null;
+
+     label3:
+        $r1 := @caughtexception;
+
+        $r2 = virtualinvoke r0.<org.h2.jdbc.JdbcStatement: java.sql.SQLException logAndConvert(java.lang.Throwable)>($r1);
+
+        throw $r2;
+
+        catch java.lang.Exception from label1 to label2 with label3;
+    }
+
+    public void clearWarnings() throws java.sql.SQLException
+    {
+        org.h2.jdbc.JdbcStatement r0;
+        java.sql.SQLException $r2;
+        java.lang.Exception $r1;
+
+        r0 := @this: org.h2.jdbc.JdbcStatement;
+
+     label1:
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void debugCodeCall(java.lang.String)>("clearWarnings");
+
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void checkClosed()>();
+
+     label2:
+        goto label4;
+
+     label3:
+        $r1 := @caughtexception;
+
+        $r2 = virtualinvoke r0.<org.h2.jdbc.JdbcStatement: java.sql.SQLException logAndConvert(java.lang.Throwable)>($r1);
+
+        throw $r2;
+
+     label4:
+        return;
+
+        catch java.lang.Exception from label1 to label2 with label3;
+    }
+
+    public void setCursorName(java.lang.String) throws java.sql.SQLException
+    {
+        org.h2.jdbc.JdbcStatement r0;
+        java.sql.SQLException $r3;
+        java.lang.String r1;
+        java.lang.Exception $r2;
+
+        r0 := @this: org.h2.jdbc.JdbcStatement;
+
+        r1 := @parameter0: java.lang.String;
+
+     label1:
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void debugCodeCall(java.lang.String,java.lang.String)>("setCursorName", r1);
+
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void checkClosed()>();
+
+     label2:
+        goto label4;
+
+     label3:
+        $r2 := @caughtexception;
+
+        $r3 = virtualinvoke r0.<org.h2.jdbc.JdbcStatement: java.sql.SQLException logAndConvert(java.lang.Throwable)>($r2);
+
+        throw $r3;
+
+     label4:
+        return;
+
+        catch java.lang.Exception from label1 to label2 with label3;
+    }
+
+    public void setFetchDirection(int) throws java.sql.SQLException
+    {
+        org.h2.jdbc.JdbcStatement r0;
+        java.sql.SQLException $r2;
+        int i0;
+        long $l1;
+        java.lang.Exception $r1;
+
+        r0 := @this: org.h2.jdbc.JdbcStatement;
+
+        i0 := @parameter0: int;
+
+     label1:
+        $l1 = (long) i0;
+
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void debugCodeCall(java.lang.String,long)>("setFetchDirection", $l1);
+
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void checkClosed()>();
+
+     label2:
+        goto label4;
+
+     label3:
+        $r1 := @caughtexception;
+
+        $r2 = virtualinvoke r0.<org.h2.jdbc.JdbcStatement: java.sql.SQLException logAndConvert(java.lang.Throwable)>($r1);
+
+        throw $r2;
+
+     label4:
+        return;
+
+        catch java.lang.Exception from label1 to label2 with label3;
+    }
+
+    public int getFetchDirection() throws java.sql.SQLException
+    {
+        org.h2.jdbc.JdbcStatement r0;
+        java.sql.SQLException $r2;
+        java.lang.Exception $r1;
+
+        r0 := @this: org.h2.jdbc.JdbcStatement;
+
+     label1:
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void debugCodeCall(java.lang.String)>("getFetchDirection");
+
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void checkClosed()>();
+
+     label2:
+        return 1000;
+
+     label3:
+        $r1 := @caughtexception;
+
+        $r2 = virtualinvoke r0.<org.h2.jdbc.JdbcStatement: java.sql.SQLException logAndConvert(java.lang.Throwable)>($r1);
+
+        throw $r2;
+
+        catch java.lang.Exception from label1 to label2 with label3;
+    }
+
+    public int getMaxRows() throws java.sql.SQLException
+    {
+        long $l0, $l2;
+        java.lang.Exception $r1;
+        org.h2.jdbc.JdbcStatement r0;
+        java.sql.SQLException $r2;
+        byte $b1;
+        int $i3, $i4;
+
+        r0 := @this: org.h2.jdbc.JdbcStatement;
+
+     label1:
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void debugCodeCall(java.lang.String)>("getMaxRows");
+
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void checkClosed()>();
+
+        $l0 = r0.<org.h2.jdbc.JdbcStatement: long maxRows>;
+
+        $b1 = $l0 cmp 2147483647L;
+
+        $i4 = (int) $b1;
+
+        if $i4 > 0 goto label2;
+
+        $l2 = r0.<org.h2.jdbc.JdbcStatement: long maxRows>;
+
+        $i3 = (int) $l2;
+
+        goto label3;
+
+     label2:
+        $i3 = 0;
+
+     label3:
+        return $i3;
+
+     label4:
+        $r1 := @caughtexception;
+
+        $r2 = virtualinvoke r0.<org.h2.jdbc.JdbcStatement: java.sql.SQLException logAndConvert(java.lang.Throwable)>($r1);
+
+        throw $r2;
+
+        catch java.lang.Exception from label1 to label3 with label4;
+    }
+
+    public long getLargeMaxRows() throws java.sql.SQLException
+    {
+        org.h2.jdbc.JdbcStatement r0;
+        java.sql.SQLException $r2;
+        long $l0;
+        java.lang.Exception $r1;
+
+        r0 := @this: org.h2.jdbc.JdbcStatement;
+
+     label1:
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void debugCodeCall(java.lang.String)>("getLargeMaxRows");
+
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void checkClosed()>();
+
+        $l0 = r0.<org.h2.jdbc.JdbcStatement: long maxRows>;
+
+     label2:
+        return $l0;
+
+     label3:
+        $r1 := @caughtexception;
+
+        $r2 = virtualinvoke r0.<org.h2.jdbc.JdbcStatement: java.sql.SQLException logAndConvert(java.lang.Throwable)>($r1);
+
+        throw $r2;
+
+        catch java.lang.Exception from label1 to label2 with label3;
+    }
+
+    public void setMaxRows(int) throws java.sql.SQLException
+    {
+        long $l1, $l2;
+        org.h2.message.DbException $r2;
+        java.lang.Integer $r1;
+        java.lang.Exception $r3;
+        org.h2.jdbc.JdbcStatement r0;
+        java.sql.SQLException $r4;
+        int i0;
+
+        r0 := @this: org.h2.jdbc.JdbcStatement;
+
+        i0 := @parameter0: int;
+
+     label1:
+        $l1 = (long) i0;
+
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void debugCodeCall(java.lang.String,long)>("setMaxRows", $l1);
+
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void checkClosed()>();
+
+        if i0 >= 0 goto label2;
+
+        $r1 = staticinvoke <java.lang.Integer: java.lang.Integer valueOf(int)>(i0);
+
+        $r2 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException getInvalidValueException(java.lang.String,java.lang.Object)>("maxRows", $r1);
+
+        throw $r2;
+
+     label2:
+        $l2 = (long) i0;
+
+        r0.<org.h2.jdbc.JdbcStatement: long maxRows> = $l2;
+
+     label3:
+        goto label5;
+
+     label4:
+        $r3 := @caughtexception;
+
+        $r4 = virtualinvoke r0.<org.h2.jdbc.JdbcStatement: java.sql.SQLException logAndConvert(java.lang.Throwable)>($r3);
+
+        throw $r4;
+
+     label5:
+        return;
+
+        catch java.lang.Exception from label1 to label3 with label4;
+    }
+
+    public void setLargeMaxRows(long) throws java.sql.SQLException
+    {
+        long l0;
+        org.h2.message.DbException $r2;
+        java.lang.Exception $r3;
+        org.h2.jdbc.JdbcStatement r0;
+        java.sql.SQLException $r4;
+        byte $b1;
+        java.lang.Long $r1;
+        int $i2;
+
+        r0 := @this: org.h2.jdbc.JdbcStatement;
+
+        l0 := @parameter0: long;
+
+     label1:
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void debugCodeCall(java.lang.String,long)>("setLargeMaxRows", l0);
+
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void checkClosed()>();
+
+        $b1 = l0 cmp 0L;
+
+        $i2 = (int) $b1;
+
+        if $i2 >= 0 goto label2;
+
+        $r1 = staticinvoke <java.lang.Long: java.lang.Long valueOf(long)>(l0);
+
+        $r2 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException getInvalidValueException(java.lang.String,java.lang.Object)>("maxRows", $r1);
+
+        throw $r2;
+
+     label2:
+        r0.<org.h2.jdbc.JdbcStatement: long maxRows> = l0;
+
+     label3:
+        goto label5;
+
+     label4:
+        $r3 := @caughtexception;
+
+        $r4 = virtualinvoke r0.<org.h2.jdbc.JdbcStatement: java.sql.SQLException logAndConvert(java.lang.Throwable)>($r3);
+
+        throw $r4;
+
+     label5:
+        return;
+
+        catch java.lang.Exception from label1 to label3 with label4;
+    }
+
+    public void setFetchSize(int) throws java.sql.SQLException
+    {
+        long $l0, $l1, $l3, $l4;
+        org.h2.message.DbException $r2;
+        java.lang.Integer $r1;
+        java.lang.Exception $r3;
+        org.h2.jdbc.JdbcStatement r0;
+        java.sql.SQLException $r4;
+        byte $b2, $b5;
+        int i6, $i7, $i8;
+
+        r0 := @this: org.h2.jdbc.JdbcStatement;
+
+        i6 := @parameter0: int;
+
+     label1:
+        $l0 = (long) i6;
+
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void debugCodeCall(java.lang.String,long)>("setFetchSize", $l0);
+
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void checkClosed()>();
+
+        if i6 < 0 goto label2;
+
+        if i6 <= 0 goto label3;
+
+        $l1 = r0.<org.h2.jdbc.JdbcStatement: long maxRows>;
+
+        $b2 = $l1 cmp 0L;
+
+        $i7 = (int) $b2;
+
+        if $i7 <= 0 goto label3;
+
+        $l4 = (long) i6;
+
+        $l3 = r0.<org.h2.jdbc.JdbcStatement: long maxRows>;
+
+        $b5 = $l4 cmp $l3;
+
+        $i8 = (int) $b5;
+
+        if $i8 <= 0 goto label3;
+
+     label2:
+        $r1 = staticinvoke <java.lang.Integer: java.lang.Integer valueOf(int)>(i6);
+
+        $r2 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException getInvalidValueException(java.lang.String,java.lang.Object)>("rows", $r1);
+
+        throw $r2;
+
+     label3:
+        if i6 != 0 goto label4;
+
+        i6 = <org.h2.engine.SysProperties: int SERVER_RESULT_SET_FETCH_SIZE>;
+
+     label4:
+        r0.<org.h2.jdbc.JdbcStatement: int fetchSize> = i6;
+
+     label5:
+        goto label7;
+
+     label6:
+        $r3 := @caughtexception;
+
+        $r4 = virtualinvoke r0.<org.h2.jdbc.JdbcStatement: java.sql.SQLException logAndConvert(java.lang.Throwable)>($r3);
+
+        throw $r4;
+
+     label7:
+        return;
+
+        catch java.lang.Exception from label1 to label5 with label6;
+    }
+
+    public int getFetchSize() throws java.sql.SQLException
+    {
+        org.h2.jdbc.JdbcStatement r0;
+        java.sql.SQLException $r2;
+        int $i0;
+        java.lang.Exception $r1;
+
+        r0 := @this: org.h2.jdbc.JdbcStatement;
+
+     label1:
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void debugCodeCall(java.lang.String)>("getFetchSize");
+
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void checkClosed()>();
+
+        $i0 = r0.<org.h2.jdbc.JdbcStatement: int fetchSize>;
+
+     label2:
+        return $i0;
+
+     label3:
+        $r1 := @caughtexception;
+
+        $r2 = virtualinvoke r0.<org.h2.jdbc.JdbcStatement: java.sql.SQLException logAndConvert(java.lang.Throwable)>($r1);
+
+        throw $r2;
+
+        catch java.lang.Exception from label1 to label2 with label3;
+    }
+
+    public int getResultSetConcurrency() throws java.sql.SQLException
+    {
+        org.h2.jdbc.JdbcStatement r0;
+        java.sql.SQLException $r2;
+        int $i0;
+        java.lang.Exception $r1;
+
+        r0 := @this: org.h2.jdbc.JdbcStatement;
+
+     label1:
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void debugCodeCall(java.lang.String)>("getResultSetConcurrency");
+
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void checkClosed()>();
+
+        $i0 = r0.<org.h2.jdbc.JdbcStatement: int resultSetConcurrency>;
+
+     label2:
+        return $i0;
+
+     label3:
+        $r1 := @caughtexception;
+
+        $r2 = virtualinvoke r0.<org.h2.jdbc.JdbcStatement: java.sql.SQLException logAndConvert(java.lang.Throwable)>($r1);
+
+        throw $r2;
+
+        catch java.lang.Exception from label1 to label2 with label3;
+    }
+
+    public int getResultSetType() throws java.sql.SQLException
+    {
+        org.h2.jdbc.JdbcStatement r0;
+        java.sql.SQLException $r2;
+        int $i0;
+        java.lang.Exception $r1;
+
+        r0 := @this: org.h2.jdbc.JdbcStatement;
+
+     label1:
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void debugCodeCall(java.lang.String)>("getResultSetType");
+
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void checkClosed()>();
+
+        $i0 = r0.<org.h2.jdbc.JdbcStatement: int resultSetType>;
+
+     label2:
+        return $i0;
+
+     label3:
+        $r1 := @caughtexception;
+
+        $r2 = virtualinvoke r0.<org.h2.jdbc.JdbcStatement: java.sql.SQLException logAndConvert(java.lang.Throwable)>($r1);
+
+        throw $r2;
+
+        catch java.lang.Exception from label1 to label2 with label3;
+    }
+
+    public int getMaxFieldSize() throws java.sql.SQLException
+    {
+        org.h2.jdbc.JdbcStatement r0;
+        java.sql.SQLException $r2;
+        java.lang.Exception $r1;
+
+        r0 := @this: org.h2.jdbc.JdbcStatement;
+
+     label1:
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void debugCodeCall(java.lang.String)>("getMaxFieldSize");
+
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void checkClosed()>();
+
+     label2:
+        return 0;
+
+     label3:
+        $r1 := @caughtexception;
+
+        $r2 = virtualinvoke r0.<org.h2.jdbc.JdbcStatement: java.sql.SQLException logAndConvert(java.lang.Throwable)>($r1);
+
+        throw $r2;
+
+        catch java.lang.Exception from label1 to label2 with label3;
+    }
+
+    public void setMaxFieldSize(int) throws java.sql.SQLException
+    {
+        org.h2.jdbc.JdbcStatement r0;
+        java.sql.SQLException $r2;
+        int i0;
+        long $l1;
+        java.lang.Exception $r1;
+
+        r0 := @this: org.h2.jdbc.JdbcStatement;
+
+        i0 := @parameter0: int;
+
+     label1:
+        $l1 = (long) i0;
+
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void debugCodeCall(java.lang.String,long)>("setMaxFieldSize", $l1);
+
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void checkClosed()>();
+
+     label2:
+        goto label4;
+
+     label3:
+        $r1 := @caughtexception;
+
+        $r2 = virtualinvoke r0.<org.h2.jdbc.JdbcStatement: java.sql.SQLException logAndConvert(java.lang.Throwable)>($r1);
+
+        throw $r2;
+
+     label4:
+        return;
+
+        catch java.lang.Exception from label1 to label2 with label3;
+    }
+
+    public void setEscapeProcessing(boolean) throws java.sql.SQLException
+    {
+        java.lang.Exception $r6;
+        org.h2.jdbc.JdbcStatement r0;
+        java.sql.SQLException $r7;
+        java.lang.StringBuilder $r1, $r2, $r3, $r4;
+        java.lang.String $r5;
+        boolean $z0, z1;
+
+        r0 := @this: org.h2.jdbc.JdbcStatement;
+
+        z1 := @parameter0: boolean;
+
+     label1:
+        $z0 = virtualinvoke r0.<org.h2.jdbc.JdbcStatement: boolean isDebugEnabled()>();
+
+        if $z0 == false goto label2;
+
+        $r1 = new java.lang.StringBuilder;
+
+        specialinvoke $r1.<java.lang.StringBuilder: void <init>()>();
+
+        $r2 = virtualinvoke $r1.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("setEscapeProcessing(");
+
+        $r3 = virtualinvoke $r2.<java.lang.StringBuilder: java.lang.StringBuilder append(boolean)>(z1);
+
+        $r4 = virtualinvoke $r3.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(41);
+
+        $r5 = virtualinvoke $r4.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void debugCode(java.lang.String)>($r5);
+
+     label2:
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void checkClosed()>();
+
+        r0.<org.h2.jdbc.JdbcStatement: boolean escapeProcessing> = z1;
+
+     label3:
+        goto label5;
+
+     label4:
+        $r6 := @caughtexception;
+
+        $r7 = virtualinvoke r0.<org.h2.jdbc.JdbcStatement: java.sql.SQLException logAndConvert(java.lang.Throwable)>($r6);
+
+        throw $r7;
+
+     label5:
+        return;
+
+        catch java.lang.Exception from label1 to label3 with label4;
+    }
+
+    public void cancel() throws java.sql.SQLException
+    {
+        java.lang.Throwable $r3;
+        org.h2.jdbc.JdbcStatement r0;
+        java.sql.SQLException $r2;
+        org.h2.command.CommandInterface r4;
+        java.lang.Exception $r1;
+
+        r0 := @this: org.h2.jdbc.JdbcStatement;
+
+     label1:
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void debugCodeCall(java.lang.String)>("cancel");
+
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void checkClosed()>();
+
+        r4 = r0.<org.h2.jdbc.JdbcStatement: org.h2.command.CommandInterface executingCommand>;
+
+     label2:
+        if r4 == null goto label3;
+
+        interfaceinvoke r4.<org.h2.command.CommandInterface: void cancel()>();
+
+        r0.<org.h2.jdbc.JdbcStatement: boolean cancelled> = 1;
+
+     label3:
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void setExecutingStatement(org.h2.command.CommandInterface)>(null);
+
+        goto label5;
+
+     label4:
+        $r3 := @caughtexception;
+
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void setExecutingStatement(org.h2.command.CommandInterface)>(null);
+
+        throw $r3;
+
+     label5:
+        goto label7;
+
+     label6:
+        $r1 := @caughtexception;
+
+        $r2 = virtualinvoke r0.<org.h2.jdbc.JdbcStatement: java.sql.SQLException logAndConvert(java.lang.Throwable)>($r1);
+
+        throw $r2;
+
+     label7:
+        return;
+
+        catch java.lang.Throwable from label2 to label3 with label4;
+        catch java.lang.Exception from label1 to label5 with label6;
+    }
+
+    public boolean isCancelled()
+    {
+        org.h2.jdbc.JdbcStatement r0;
+        boolean $z0;
+
+        r0 := @this: org.h2.jdbc.JdbcStatement;
+
+        $z0 = r0.<org.h2.jdbc.JdbcStatement: boolean cancelled>;
+
+        return $z0;
+    }
+
+    public int getQueryTimeout() throws java.sql.SQLException
+    {
+        org.h2.jdbc.JdbcStatement r0;
+        java.sql.SQLException $r3;
+        int $i0;
+        org.h2.jdbc.JdbcConnection $r1;
+        java.lang.Exception $r2;
+
+        r0 := @this: org.h2.jdbc.JdbcStatement;
+
+     label1:
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void debugCodeCall(java.lang.String)>("getQueryTimeout");
+
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void checkClosed()>();
+
+        $r1 = r0.<org.h2.jdbc.JdbcStatement: org.h2.jdbc.JdbcConnection conn>;
+
+        $i0 = virtualinvoke $r1.<org.h2.jdbc.JdbcConnection: int getQueryTimeout()>();
+
+     label2:
+        return $i0;
+
+     label3:
+        $r2 := @caughtexception;
+
+        $r3 = virtualinvoke r0.<org.h2.jdbc.JdbcStatement: java.sql.SQLException logAndConvert(java.lang.Throwable)>($r2);
+
+        throw $r3;
+
+        catch java.lang.Exception from label1 to label2 with label3;
+    }
+
+    public void setQueryTimeout(int) throws java.sql.SQLException
+    {
+        long $l1;
+        org.h2.message.DbException $r3;
+        java.lang.Integer $r2;
+        java.lang.Exception $r4;
+        org.h2.jdbc.JdbcStatement r0;
+        java.sql.SQLException $r5;
+        int i0;
+        org.h2.jdbc.JdbcConnection $r1;
+
+        r0 := @this: org.h2.jdbc.JdbcStatement;
+
+        i0 := @parameter0: int;
+
+     label1:
+        $l1 = (long) i0;
+
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void debugCodeCall(java.lang.String,long)>("setQueryTimeout", $l1);
+
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void checkClosed()>();
+
+        if i0 >= 0 goto label2;
+
+        $r2 = staticinvoke <java.lang.Integer: java.lang.Integer valueOf(int)>(i0);
+
+        $r3 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException getInvalidValueException(java.lang.String,java.lang.Object)>("seconds", $r2);
+
+        throw $r3;
+
+     label2:
+        $r1 = r0.<org.h2.jdbc.JdbcStatement: org.h2.jdbc.JdbcConnection conn>;
+
+        virtualinvoke $r1.<org.h2.jdbc.JdbcConnection: void setQueryTimeout(int)>(i0);
+
+     label3:
+        goto label5;
+
+     label4:
+        $r4 := @caughtexception;
+
+        $r5 = virtualinvoke r0.<org.h2.jdbc.JdbcStatement: java.sql.SQLException logAndConvert(java.lang.Throwable)>($r4);
+
+        throw $r5;
+
+     label5:
+        return;
+
+        catch java.lang.Exception from label1 to label3 with label4;
+    }
+
+    public void addBatch(java.lang.String) throws java.sql.SQLException
+    {
+        java.lang.Exception $r4;
+        java.util.ArrayList $r1, $r2, $r3;
+        org.h2.jdbc.JdbcStatement r0;
+        java.sql.SQLException $r5;
+        java.lang.String r6, r7;
+        boolean $z0;
+
+        r0 := @this: org.h2.jdbc.JdbcStatement;
+
+        r6 := @parameter0: java.lang.String;
+
+     label1:
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void debugCodeCall(java.lang.String,java.lang.String)>("addBatch", r6);
+
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void checkClosed()>();
+
+        $z0 = r0.<org.h2.jdbc.JdbcStatement: boolean escapeProcessing>;
+
+        r7 = staticinvoke <org.h2.jdbc.JdbcConnection: java.lang.String translateSQL(java.lang.String,boolean)>(r6, $z0);
+
+        $r1 = r0.<org.h2.jdbc.JdbcStatement: java.util.ArrayList batchCommands>;
+
+        if $r1 != null goto label2;
+
+        $r3 = staticinvoke <org.h2.util.Utils: java.util.ArrayList newSmallArrayList()>();
+
+        r0.<org.h2.jdbc.JdbcStatement: java.util.ArrayList batchCommands> = $r3;
+
+     label2:
+        $r2 = r0.<org.h2.jdbc.JdbcStatement: java.util.ArrayList batchCommands>;
+
+        virtualinvoke $r2.<java.util.ArrayList: boolean add(java.lang.Object)>(r7);
+
+     label3:
+        goto label5;
+
+     label4:
+        $r4 := @caughtexception;
+
+        $r5 = virtualinvoke r0.<org.h2.jdbc.JdbcStatement: java.sql.SQLException logAndConvert(java.lang.Throwable)>($r4);
+
+        throw $r5;
+
+     label5:
+        return;
+
+        catch java.lang.Exception from label1 to label3 with label4;
+    }
+
+    public void clearBatch() throws java.sql.SQLException
+    {
+        org.h2.jdbc.JdbcStatement r0;
+        java.sql.SQLException $r2;
+        java.lang.Exception $r1;
+
+        r0 := @this: org.h2.jdbc.JdbcStatement;
+
+     label1:
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void debugCodeCall(java.lang.String)>("clearBatch");
+
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void checkClosed()>();
+
+        r0.<org.h2.jdbc.JdbcStatement: java.util.ArrayList batchCommands> = null;
+
+     label2:
+        goto label4;
+
+     label3:
+        $r1 := @caughtexception;
+
+        $r2 = virtualinvoke r0.<org.h2.jdbc.JdbcStatement: java.sql.SQLException logAndConvert(java.lang.Throwable)>($r1);
+
+        throw $r2;
+
+     label4:
+        return;
+
+        catch java.lang.Exception from label1 to label2 with label3;
+    }
+
+    public int[] executeBatch() throws java.sql.SQLException
+    {
+        long l0;
+        java.util.ArrayList $r1, $r2, $r5, $r13;
+        org.h2.jdbc.JdbcStatement r0;
+        java.sql.SQLException $r11, r12, $r14;
+        byte $b1;
+        int[] $r9;
+        int $i2, $i3, i4, $i5, $i6, $i8;
+        java.lang.String $r7;
+        org.h2.jdbc.JdbcBatchUpdateException $r15;
+        java.lang.Exception $r10;
+        java.lang.Object $r6;
+
+        r0 := @this: org.h2.jdbc.JdbcStatement;
+
+     label1:
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void debugCodeCall(java.lang.String)>("executeBatch");
+
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void checkClosed()>();
+
+        $r1 = r0.<org.h2.jdbc.JdbcStatement: java.util.ArrayList batchCommands>;
+
+        if $r1 != null goto label2;
+
+        $r13 = new java.util.ArrayList;
+
+        specialinvoke $r13.<java.util.ArrayList: void <init>()>();
+
+        r0.<org.h2.jdbc.JdbcStatement: java.util.ArrayList batchCommands> = $r13;
+
+     label2:
+        $r2 = r0.<org.h2.jdbc.JdbcStatement: java.util.ArrayList batchCommands>;
+
+        $i3 = virtualinvoke $r2.<java.util.ArrayList: int size()>();
+
+        $r9 = newarray (int)[$i3];
+
+        $r14 = new java.sql.SQLException;
+
+        specialinvoke $r14.<java.sql.SQLException: void <init>()>();
+
+        i4 = 0;
+
+     label3:
+        if i4 >= $i3 goto label6;
+
+        $r5 = r0.<org.h2.jdbc.JdbcStatement: java.util.ArrayList batchCommands>;
+
+        $r6 = virtualinvoke $r5.<java.util.ArrayList: java.lang.Object get(int)>(i4);
+
+        $r7 = (java.lang.String) $r6;
+
+        l0 = specialinvoke r0.<org.h2.jdbc.JdbcStatement: long executeBatchElement(java.lang.String,java.sql.SQLException)>($r7, $r14);
+
+        $i2 = i4;
+
+        $b1 = l0 cmp 2147483647L;
+
+        $i6 = (int) $b1;
+
+        if $i6 > 0 goto label4;
+
+        $i5 = (int) l0;
+
+        goto label5;
+
+     label4:
+        $i8 = (int) -2;
+
+        $i5 = $i8;
+
+     label5:
+        $r9[$i2] = $i5;
+
+        i4 = i4 + 1;
+
+        goto label3;
+
+     label6:
+        r0.<org.h2.jdbc.JdbcStatement: java.util.ArrayList batchCommands> = null;
+
+        r12 = virtualinvoke $r14.<java.sql.SQLException: java.sql.SQLException getNextException()>();
+
+        if r12 == null goto label7;
+
+        $r15 = new org.h2.jdbc.JdbcBatchUpdateException;
+
+        specialinvoke $r15.<org.h2.jdbc.JdbcBatchUpdateException: void <init>(java.sql.SQLException,int[])>(r12, $r9);
+
+        throw $r15;
+
+     label7:
+        return $r9;
+
+     label8:
+        $r10 := @caughtexception;
+
+        $r11 = virtualinvoke r0.<org.h2.jdbc.JdbcStatement: java.sql.SQLException logAndConvert(java.lang.Throwable)>($r10);
+
+        throw $r11;
+
+        catch java.lang.Exception from label1 to label7 with label8;
+    }
+
+    public long[] executeLargeBatch() throws java.sql.SQLException
+    {
+        long $l0;
+        java.util.ArrayList $r1, $r2, $r5, $r8;
+        org.h2.jdbc.JdbcStatement r0;
+        java.sql.SQLException $r3, $r11, r12;
+        long[] $r9;
+        int $i1, i2;
+        java.lang.String $r7;
+        org.h2.jdbc.JdbcBatchUpdateException $r4;
+        java.lang.Exception $r10;
+        java.lang.Object $r6;
+
+        r0 := @this: org.h2.jdbc.JdbcStatement;
+
+     label1:
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void debugCodeCall(java.lang.String)>("executeLargeBatch");
+
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void checkClosed()>();
+
+        $r1 = r0.<org.h2.jdbc.JdbcStatement: java.util.ArrayList batchCommands>;
+
+        if $r1 != null goto label2;
+
+        $r8 = new java.util.ArrayList;
+
+        specialinvoke $r8.<java.util.ArrayList: void <init>()>();
+
+        r0.<org.h2.jdbc.JdbcStatement: java.util.ArrayList batchCommands> = $r8;
+
+     label2:
+        $r2 = r0.<org.h2.jdbc.JdbcStatement: java.util.ArrayList batchCommands>;
+
+        $i1 = virtualinvoke $r2.<java.util.ArrayList: int size()>();
+
+        $r9 = newarray (long)[$i1];
+
+        $r3 = new java.sql.SQLException;
+
+        specialinvoke $r3.<java.sql.SQLException: void <init>()>();
+
+        i2 = 0;
+
+     label3:
+        if i2 >= $i1 goto label4;
+
+        $r5 = r0.<org.h2.jdbc.JdbcStatement: java.util.ArrayList batchCommands>;
+
+        $r6 = virtualinvoke $r5.<java.util.ArrayList: java.lang.Object get(int)>(i2);
+
+        $r7 = (java.lang.String) $r6;
+
+        $l0 = specialinvoke r0.<org.h2.jdbc.JdbcStatement: long executeBatchElement(java.lang.String,java.sql.SQLException)>($r7, $r3);
+
+        $r9[i2] = $l0;
+
+        i2 = i2 + 1;
+
+        goto label3;
+
+     label4:
+        r0.<org.h2.jdbc.JdbcStatement: java.util.ArrayList batchCommands> = null;
+
+        r12 = virtualinvoke $r3.<java.sql.SQLException: java.sql.SQLException getNextException()>();
+
+        if r12 == null goto label5;
+
+        $r4 = new org.h2.jdbc.JdbcBatchUpdateException;
+
+        specialinvoke $r4.<org.h2.jdbc.JdbcBatchUpdateException: void <init>(java.sql.SQLException,long[])>(r12, $r9);
+
+        throw $r4;
+
+     label5:
+        return $r9;
+
+     label6:
+        $r10 := @caughtexception;
+
+        $r11 = virtualinvoke r0.<org.h2.jdbc.JdbcStatement: java.sql.SQLException logAndConvert(java.lang.Throwable)>($r10);
+
+        throw $r11;
+
+        catch java.lang.Exception from label1 to label5 with label6;
+    }
+
+    private long executeBatchElement(java.lang.String, java.sql.SQLException)
+    {
+        org.h2.jdbc.JdbcStatement r0;
+        java.sql.SQLException r3, $r4;
+        long l0;
+        java.lang.String r1;
+        java.lang.Exception $r2;
+
+        r0 := @this: org.h2.jdbc.JdbcStatement;
+
+        r1 := @parameter0: java.lang.String;
+
+        r3 := @parameter1: java.sql.SQLException;
+
+     label1:
+        l0 = specialinvoke r0.<org.h2.jdbc.JdbcStatement: long executeUpdateInternal(java.lang.String,java.lang.Object)>(r1, null);
+
+     label2:
+        goto label4;
+
+     label3:
+        $r2 := @caughtexception;
+
+        $r4 = virtualinvoke r0.<org.h2.jdbc.JdbcStatement: java.sql.SQLException logAndConvert(java.lang.Throwable)>($r2);
+
+        virtualinvoke r3.<java.sql.SQLException: void setNextException(java.sql.SQLException)>($r4);
+
+        l0 = -3L;
+
+     label4:
+        return l0;
+
+        catch java.lang.Exception from label1 to label2 with label3;
+    }
+
+    public java.sql.ResultSet getGeneratedKeys() throws java.sql.SQLException
+    {
+        org.h2.jdbc.JdbcResultSet $r1, $r2, $r3, $r4, $r7;
+        java.lang.Exception $r8;
+        org.h2.jdbc.JdbcStatement r0;
+        org.h2.result.SimpleResult $r5;
+        java.sql.SQLException $r9;
+        int $i0, i1;
+        org.h2.jdbc.JdbcConnection $r6;
+        boolean $z0;
+
+        r0 := @this: org.h2.jdbc.JdbcStatement;
+
+     label1:
+        $r1 = r0.<org.h2.jdbc.JdbcStatement: org.h2.jdbc.JdbcResultSet generatedKeys>;
+
+        if $r1 == null goto label2;
+
+        $r7 = r0.<org.h2.jdbc.JdbcStatement: org.h2.jdbc.JdbcResultSet generatedKeys>;
+
+        $i0 = virtualinvoke $r7.<org.h2.jdbc.JdbcResultSet: int getTraceId()>();
+
+        goto label3;
+
+     label2:
+        $i0 = staticinvoke <org.h2.jdbc.JdbcStatement: int getNextId(int)>(4);
+
+     label3:
+        i1 = $i0;
+
+        $z0 = virtualinvoke r0.<org.h2.jdbc.JdbcStatement: boolean isDebugEnabled()>();
+
+        if $z0 == false goto label4;
+
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void debugCodeAssign(java.lang.String,int,int,java.lang.String)>("ResultSet", 4, $i0, "getGeneratedKeys()");
+
+     label4:
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void checkClosed()>();
+
+        $r2 = r0.<org.h2.jdbc.JdbcStatement: org.h2.jdbc.JdbcResultSet generatedKeys>;
+
+        if $r2 != null goto label5;
+
+        $r4 = new org.h2.jdbc.JdbcResultSet;
+
+        $r6 = r0.<org.h2.jdbc.JdbcStatement: org.h2.jdbc.JdbcConnection conn>;
+
+        $r5 = new org.h2.result.SimpleResult;
+
+        specialinvoke $r5.<org.h2.result.SimpleResult: void <init>()>();
+
+        specialinvoke $r4.<org.h2.jdbc.JdbcResultSet: void <init>(org.h2.jdbc.JdbcConnection,org.h2.jdbc.JdbcStatement,org.h2.command.CommandInterface,org.h2.result.ResultInterface,int,boolean,boolean,boolean)>($r6, r0, null, $r5, i1, 1, 0, 0);
+
+        r0.<org.h2.jdbc.JdbcStatement: org.h2.jdbc.JdbcResultSet generatedKeys> = $r4;
+
+     label5:
+        $r3 = r0.<org.h2.jdbc.JdbcStatement: org.h2.jdbc.JdbcResultSet generatedKeys>;
+
+     label6:
+        return $r3;
+
+     label7:
+        $r8 := @caughtexception;
+
+        $r9 = virtualinvoke r0.<org.h2.jdbc.JdbcStatement: java.sql.SQLException logAndConvert(java.lang.Throwable)>($r8);
+
+        throw $r9;
+
+        catch java.lang.Exception from label1 to label6 with label7;
+    }
+
+    public boolean getMoreResults() throws java.sql.SQLException
+    {
+        org.h2.jdbc.JdbcStatement r0;
+        java.sql.SQLException $r2;
+        java.lang.Exception $r1;
+
+        r0 := @this: org.h2.jdbc.JdbcStatement;
+
+     label1:
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void debugCodeCall(java.lang.String)>("getMoreResults");
+
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void checkClosed()>();
+
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void closeOldResultSet()>();
+
+     label2:
+        return 0;
+
+     label3:
+        $r1 := @caughtexception;
+
+        $r2 = virtualinvoke r0.<org.h2.jdbc.JdbcStatement: java.sql.SQLException logAndConvert(java.lang.Throwable)>($r1);
+
+        throw $r2;
+
+        catch java.lang.Exception from label1 to label2 with label3;
+    }
+
+    public boolean getMoreResults(int) throws java.sql.SQLException
+    {
+        org.h2.jdbc.JdbcStatement r0;
+        java.sql.SQLException $r4;
+        int i0;
+        long $l1;
+        org.h2.message.DbException $r2;
+        java.lang.Integer $r1;
+        java.lang.Exception $r3;
+
+        r0 := @this: org.h2.jdbc.JdbcStatement;
+
+        i0 := @parameter0: int;
+
+     label1:
+        $l1 = (long) i0;
+
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void debugCodeCall(java.lang.String,long)>("getMoreResults", $l1);
+
+        tableswitch(i0)
+        {
+            case 1: goto label2;
+            case 2: goto label3;
+            case 3: goto label2;
+            default: goto label4;
+        };
+
+     label2:
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void checkClosed()>();
+
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void closeOldResultSet()>();
+
+        goto label5;
+
+     label3:
+        goto label5;
+
+     label4:
+        $r1 = staticinvoke <java.lang.Integer: java.lang.Integer valueOf(int)>(i0);
+
+        $r2 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException getInvalidValueException(java.lang.String,java.lang.Object)>("current", $r1);
+
+        throw $r2;
+
+     label5:
+        return 0;
+
+     label6:
+        $r3 := @caughtexception;
+
+        $r4 = virtualinvoke r0.<org.h2.jdbc.JdbcStatement: java.sql.SQLException logAndConvert(java.lang.Throwable)>($r3);
+
+        throw $r4;
+
+        catch java.lang.Exception from label1 to label5 with label6;
+    }
+
+    public final int executeUpdate(java.lang.String, int) throws java.sql.SQLException
+    {
+        long $l2;
+        org.h2.jdbc.JdbcStatement r0;
+        java.sql.SQLException $r12;
+        byte $b1;
+        int i0, $i3, $i4, $i6;
+        java.lang.Boolean $r2;
+        java.lang.String r1, $r4, $r10;
+        boolean $z0, $z1;
+        java.lang.Exception $r11;
+        java.lang.StringBuilder $r5, $r6, $r7, $r8, $r9, $r13;
+
+        r0 := @this: org.h2.jdbc.JdbcStatement;
+
+        r1 := @parameter0: java.lang.String;
+
+        i0 := @parameter1: int;
+
+     label1:
+        $z0 = virtualinvoke r0.<org.h2.jdbc.JdbcStatement: boolean isDebugEnabled()>();
+
+        if $z0 == false goto label2;
+
+        $r13 = new java.lang.StringBuilder;
+
+        specialinvoke $r13.<java.lang.StringBuilder: void <init>()>();
+
+        $r5 = virtualinvoke $r13.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("executeUpdate(");
+
+        $r4 = staticinvoke <org.h2.jdbc.JdbcStatement: java.lang.String quote(java.lang.String)>(r1);
+
+        $r6 = virtualinvoke $r5.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r4);
+
+        $r7 = virtualinvoke $r6.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(", ");
+
+        $r8 = virtualinvoke $r7.<java.lang.StringBuilder: java.lang.StringBuilder append(int)>(i0);
+
+        $r9 = virtualinvoke $r8.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(41);
+
+        $r10 = virtualinvoke $r9.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void debugCode(java.lang.String)>($r10);
+
+     label2:
+        if i0 != 1 goto label3;
+
+        $z1 = 1;
+
+        goto label4;
+
+     label3:
+        $z1 = 0;
+
+     label4:
+        $r2 = staticinvoke <java.lang.Boolean: java.lang.Boolean valueOf(boolean)>($z1);
+
+        $l2 = specialinvoke r0.<org.h2.jdbc.JdbcStatement: long executeUpdateInternal(java.lang.String,java.lang.Object)>(r1, $r2);
+
+        $b1 = $l2 cmp 2147483647L;
+
+        $i4 = (int) $b1;
+
+        if $i4 > 0 goto label5;
+
+        $i3 = (int) $l2;
+
+        goto label6;
+
+     label5:
+        $i6 = (int) -2;
+
+        $i3 = $i6;
+
+     label6:
+        return $i3;
+
+     label7:
+        $r11 := @caughtexception;
+
+        $r12 = virtualinvoke r0.<org.h2.jdbc.JdbcStatement: java.sql.SQLException logAndConvert(java.lang.Throwable)>($r11);
+
+        throw $r12;
+
+        catch java.lang.Exception from label1 to label6 with label7;
+    }
+
+    public final long executeLargeUpdate(java.lang.String, int) throws java.sql.SQLException
+    {
+        long $l1;
+        org.h2.jdbc.JdbcStatement r0;
+        java.sql.SQLException $r12;
+        int i0;
+        java.lang.Boolean $r2;
+        java.lang.String r1, $r4, $r10;
+        boolean $z0, $z1;
+        java.lang.Exception $r11;
+        java.lang.StringBuilder $r3, $r5, $r6, $r7, $r8, $r9;
+
+        r0 := @this: org.h2.jdbc.JdbcStatement;
+
+        r1 := @parameter0: java.lang.String;
+
+        i0 := @parameter1: int;
+
+     label1:
+        $z0 = virtualinvoke r0.<org.h2.jdbc.JdbcStatement: boolean isDebugEnabled()>();
+
+        if $z0 == false goto label2;
+
+        $r3 = new java.lang.StringBuilder;
+
+        specialinvoke $r3.<java.lang.StringBuilder: void <init>()>();
+
+        $r5 = virtualinvoke $r3.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("executeLargeUpdate(");
+
+        $r4 = staticinvoke <org.h2.jdbc.JdbcStatement: java.lang.String quote(java.lang.String)>(r1);
+
+        $r6 = virtualinvoke $r5.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r4);
+
+        $r7 = virtualinvoke $r6.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(", ");
+
+        $r8 = virtualinvoke $r7.<java.lang.StringBuilder: java.lang.StringBuilder append(int)>(i0);
+
+        $r9 = virtualinvoke $r8.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(41);
+
+        $r10 = virtualinvoke $r9.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void debugCode(java.lang.String)>($r10);
+
+     label2:
+        if i0 != 1 goto label3;
+
+        $z1 = 1;
+
+        goto label4;
+
+     label3:
+        $z1 = 0;
+
+     label4:
+        $r2 = staticinvoke <java.lang.Boolean: java.lang.Boolean valueOf(boolean)>($z1);
+
+        $l1 = specialinvoke r0.<org.h2.jdbc.JdbcStatement: long executeUpdateInternal(java.lang.String,java.lang.Object)>(r1, $r2);
+
+     label5:
+        return $l1;
+
+     label6:
+        $r11 := @caughtexception;
+
+        $r12 = virtualinvoke r0.<org.h2.jdbc.JdbcStatement: java.sql.SQLException logAndConvert(java.lang.Throwable)>($r11);
+
+        throw $r12;
+
+        catch java.lang.Exception from label1 to label5 with label6;
+    }
+
+    public final int executeUpdate(java.lang.String, int[]) throws java.sql.SQLException
+    {
+        long $l1;
+        org.h2.jdbc.JdbcStatement r0;
+        java.sql.SQLException $r13;
+        byte $b0;
+        int[] r2;
+        int $i2, $i3, $i5;
+        java.lang.String r1, $r4, $r7, $r11;
+        boolean $z0;
+        java.lang.Exception $r12;
+        java.lang.StringBuilder $r5, $r6, $r8, $r9, $r10, $r14;
+
+        r0 := @this: org.h2.jdbc.JdbcStatement;
+
+        r1 := @parameter0: java.lang.String;
+
+        r2 := @parameter1: int[];
+
+     label1:
+        $z0 = virtualinvoke r0.<org.h2.jdbc.JdbcStatement: boolean isDebugEnabled()>();
+
+        if $z0 == false goto label2;
+
+        $r14 = new java.lang.StringBuilder;
+
+        specialinvoke $r14.<java.lang.StringBuilder: void <init>()>();
+
+        $r5 = virtualinvoke $r14.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("executeUpdate(");
+
+        $r4 = staticinvoke <org.h2.jdbc.JdbcStatement: java.lang.String quote(java.lang.String)>(r1);
+
+        $r6 = virtualinvoke $r5.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r4);
+
+        $r8 = virtualinvoke $r6.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(", ");
+
+        $r7 = staticinvoke <org.h2.jdbc.JdbcStatement: java.lang.String quoteIntArray(int[])>(r2);
+
+        $r9 = virtualinvoke $r8.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r7);
+
+        $r10 = virtualinvoke $r9.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(41);
+
+        $r11 = virtualinvoke $r10.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void debugCode(java.lang.String)>($r11);
+
+     label2:
+        $l1 = specialinvoke r0.<org.h2.jdbc.JdbcStatement: long executeUpdateInternal(java.lang.String,java.lang.Object)>(r1, r2);
+
+        $b0 = $l1 cmp 2147483647L;
+
+        $i3 = (int) $b0;
+
+        if $i3 > 0 goto label3;
+
+        $i2 = (int) $l1;
+
+        goto label4;
+
+     label3:
+        $i5 = (int) -2;
+
+        $i2 = $i5;
+
+     label4:
+        return $i2;
+
+     label5:
+        $r12 := @caughtexception;
+
+        $r13 = virtualinvoke r0.<org.h2.jdbc.JdbcStatement: java.sql.SQLException logAndConvert(java.lang.Throwable)>($r12);
+
+        throw $r13;
+
+        catch java.lang.Exception from label1 to label4 with label5;
+    }
+
+    public final long executeLargeUpdate(java.lang.String, int[]) throws java.sql.SQLException
+    {
+        long $l0;
+        org.h2.jdbc.JdbcStatement r0;
+        java.sql.SQLException $r13;
+        int[] r2;
+        java.lang.String r1, $r4, $r7, $r11;
+        boolean $z0;
+        java.lang.Exception $r12;
+        java.lang.StringBuilder $r3, $r5, $r6, $r8, $r9, $r10;
+
+        r0 := @this: org.h2.jdbc.JdbcStatement;
+
+        r1 := @parameter0: java.lang.String;
+
+        r2 := @parameter1: int[];
+
+     label1:
+        $z0 = virtualinvoke r0.<org.h2.jdbc.JdbcStatement: boolean isDebugEnabled()>();
+
+        if $z0 == false goto label2;
+
+        $r3 = new java.lang.StringBuilder;
+
+        specialinvoke $r3.<java.lang.StringBuilder: void <init>()>();
+
+        $r5 = virtualinvoke $r3.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("executeLargeUpdate(");
+
+        $r4 = staticinvoke <org.h2.jdbc.JdbcStatement: java.lang.String quote(java.lang.String)>(r1);
+
+        $r6 = virtualinvoke $r5.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r4);
+
+        $r8 = virtualinvoke $r6.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(", ");
+
+        $r7 = staticinvoke <org.h2.jdbc.JdbcStatement: java.lang.String quoteIntArray(int[])>(r2);
+
+        $r9 = virtualinvoke $r8.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r7);
+
+        $r10 = virtualinvoke $r9.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(41);
+
+        $r11 = virtualinvoke $r10.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void debugCode(java.lang.String)>($r11);
+
+     label2:
+        $l0 = specialinvoke r0.<org.h2.jdbc.JdbcStatement: long executeUpdateInternal(java.lang.String,java.lang.Object)>(r1, r2);
+
+     label3:
+        return $l0;
+
+     label4:
+        $r12 := @caughtexception;
+
+        $r13 = virtualinvoke r0.<org.h2.jdbc.JdbcStatement: java.sql.SQLException logAndConvert(java.lang.Throwable)>($r12);
+
+        throw $r13;
+
+        catch java.lang.Exception from label1 to label3 with label4;
+    }
+
+    public final int executeUpdate(java.lang.String, java.lang.String[]) throws java.sql.SQLException
+    {
+        java.lang.String[] r2;
+        long $l1;
+        org.h2.jdbc.JdbcStatement r0;
+        java.sql.SQLException $r13;
+        byte $b0;
+        int $i2, $i3, $i5;
+        java.lang.String r1, $r4, $r7, $r11;
+        boolean $z0;
+        java.lang.Exception $r12;
+        java.lang.StringBuilder $r5, $r6, $r8, $r9, $r10, $r14;
+
+        r0 := @this: org.h2.jdbc.JdbcStatement;
+
+        r1 := @parameter0: java.lang.String;
+
+        r2 := @parameter1: java.lang.String[];
+
+     label1:
+        $z0 = virtualinvoke r0.<org.h2.jdbc.JdbcStatement: boolean isDebugEnabled()>();
+
+        if $z0 == false goto label2;
+
+        $r14 = new java.lang.StringBuilder;
+
+        specialinvoke $r14.<java.lang.StringBuilder: void <init>()>();
+
+        $r5 = virtualinvoke $r14.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("executeUpdate(");
+
+        $r4 = staticinvoke <org.h2.jdbc.JdbcStatement: java.lang.String quote(java.lang.String)>(r1);
+
+        $r6 = virtualinvoke $r5.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r4);
+
+        $r8 = virtualinvoke $r6.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(", ");
+
+        $r7 = staticinvoke <org.h2.jdbc.JdbcStatement: java.lang.String quoteArray(java.lang.String[])>(r2);
+
+        $r9 = virtualinvoke $r8.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r7);
+
+        $r10 = virtualinvoke $r9.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(41);
+
+        $r11 = virtualinvoke $r10.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void debugCode(java.lang.String)>($r11);
+
+     label2:
+        $l1 = specialinvoke r0.<org.h2.jdbc.JdbcStatement: long executeUpdateInternal(java.lang.String,java.lang.Object)>(r1, r2);
+
+        $b0 = $l1 cmp 2147483647L;
+
+        $i3 = (int) $b0;
+
+        if $i3 > 0 goto label3;
+
+        $i2 = (int) $l1;
+
+        goto label4;
+
+     label3:
+        $i5 = (int) -2;
+
+        $i2 = $i5;
+
+     label4:
+        return $i2;
+
+     label5:
+        $r12 := @caughtexception;
+
+        $r13 = virtualinvoke r0.<org.h2.jdbc.JdbcStatement: java.sql.SQLException logAndConvert(java.lang.Throwable)>($r12);
+
+        throw $r13;
+
+        catch java.lang.Exception from label1 to label4 with label5;
+    }
+
+    public final long executeLargeUpdate(java.lang.String, java.lang.String[]) throws java.sql.SQLException
+    {
+        java.lang.String[] r2;
+        long $l0;
+        org.h2.jdbc.JdbcStatement r0;
+        java.sql.SQLException $r13;
+        java.lang.String r1, $r4, $r7, $r11;
+        boolean $z0;
+        java.lang.Exception $r12;
+        java.lang.StringBuilder $r3, $r5, $r6, $r8, $r9, $r10;
+
+        r0 := @this: org.h2.jdbc.JdbcStatement;
+
+        r1 := @parameter0: java.lang.String;
+
+        r2 := @parameter1: java.lang.String[];
+
+     label1:
+        $z0 = virtualinvoke r0.<org.h2.jdbc.JdbcStatement: boolean isDebugEnabled()>();
+
+        if $z0 == false goto label2;
+
+        $r3 = new java.lang.StringBuilder;
+
+        specialinvoke $r3.<java.lang.StringBuilder: void <init>()>();
+
+        $r5 = virtualinvoke $r3.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("executeLargeUpdate(");
+
+        $r4 = staticinvoke <org.h2.jdbc.JdbcStatement: java.lang.String quote(java.lang.String)>(r1);
+
+        $r6 = virtualinvoke $r5.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r4);
+
+        $r8 = virtualinvoke $r6.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(", ");
+
+        $r7 = staticinvoke <org.h2.jdbc.JdbcStatement: java.lang.String quoteArray(java.lang.String[])>(r2);
+
+        $r9 = virtualinvoke $r8.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r7);
+
+        $r10 = virtualinvoke $r9.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(41);
+
+        $r11 = virtualinvoke $r10.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void debugCode(java.lang.String)>($r11);
+
+     label2:
+        $l0 = specialinvoke r0.<org.h2.jdbc.JdbcStatement: long executeUpdateInternal(java.lang.String,java.lang.Object)>(r1, r2);
+
+     label3:
+        return $l0;
+
+     label4:
+        $r12 := @caughtexception;
+
+        $r13 = virtualinvoke r0.<org.h2.jdbc.JdbcStatement: java.sql.SQLException logAndConvert(java.lang.Throwable)>($r12);
+
+        throw $r13;
+
+        catch java.lang.Exception from label1 to label3 with label4;
+    }
+
+    public final boolean execute(java.lang.String, int) throws java.sql.SQLException
+    {
+        org.h2.jdbc.JdbcStatement r0;
+        java.sql.SQLException $r12;
+        int i0;
+        java.lang.Boolean $r2;
+        java.lang.String r1, $r4, $r10;
+        boolean $z0, $z1, $z2;
+        java.lang.Exception $r11;
+        java.lang.StringBuilder $r3, $r5, $r6, $r7, $r8, $r9;
+
+        r0 := @this: org.h2.jdbc.JdbcStatement;
+
+        r1 := @parameter0: java.lang.String;
+
+        i0 := @parameter1: int;
+
+     label1:
+        $z0 = virtualinvoke r0.<org.h2.jdbc.JdbcStatement: boolean isDebugEnabled()>();
+
+        if $z0 == false goto label2;
+
+        $r3 = new java.lang.StringBuilder;
+
+        specialinvoke $r3.<java.lang.StringBuilder: void <init>()>();
+
+        $r5 = virtualinvoke $r3.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("execute(");
+
+        $r4 = staticinvoke <org.h2.jdbc.JdbcStatement: java.lang.String quote(java.lang.String)>(r1);
+
+        $r6 = virtualinvoke $r5.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r4);
+
+        $r7 = virtualinvoke $r6.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(", ");
+
+        $r8 = virtualinvoke $r7.<java.lang.StringBuilder: java.lang.StringBuilder append(int)>(i0);
+
+        $r9 = virtualinvoke $r8.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(41);
+
+        $r10 = virtualinvoke $r9.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void debugCode(java.lang.String)>($r10);
+
+     label2:
+        if i0 != 1 goto label3;
+
+        $z2 = 1;
+
+        goto label4;
+
+     label3:
+        $z2 = 0;
+
+     label4:
+        $r2 = staticinvoke <java.lang.Boolean: java.lang.Boolean valueOf(boolean)>($z2);
+
+        $z1 = specialinvoke r0.<org.h2.jdbc.JdbcStatement: boolean executeInternal(java.lang.String,java.lang.Object)>(r1, $r2);
+
+     label5:
+        return $z1;
+
+     label6:
+        $r11 := @caughtexception;
+
+        $r12 = virtualinvoke r0.<org.h2.jdbc.JdbcStatement: java.sql.SQLException logAndConvert(java.lang.Throwable)>($r11);
+
+        throw $r12;
+
+        catch java.lang.Exception from label1 to label5 with label6;
+    }
+
+    public final boolean execute(java.lang.String, int[]) throws java.sql.SQLException
+    {
+        org.h2.jdbc.JdbcStatement r0;
+        java.sql.SQLException $r13;
+        int[] r2;
+        java.lang.String r1, $r4, $r7, $r11;
+        boolean $z0, $z1;
+        java.lang.Exception $r12;
+        java.lang.StringBuilder $r3, $r5, $r6, $r8, $r9, $r10;
+
+        r0 := @this: org.h2.jdbc.JdbcStatement;
+
+        r1 := @parameter0: java.lang.String;
+
+        r2 := @parameter1: int[];
+
+     label1:
+        $z0 = virtualinvoke r0.<org.h2.jdbc.JdbcStatement: boolean isDebugEnabled()>();
+
+        if $z0 == false goto label2;
+
+        $r3 = new java.lang.StringBuilder;
+
+        specialinvoke $r3.<java.lang.StringBuilder: void <init>()>();
+
+        $r5 = virtualinvoke $r3.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("execute(");
+
+        $r4 = staticinvoke <org.h2.jdbc.JdbcStatement: java.lang.String quote(java.lang.String)>(r1);
+
+        $r6 = virtualinvoke $r5.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r4);
+
+        $r8 = virtualinvoke $r6.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(", ");
+
+        $r7 = staticinvoke <org.h2.jdbc.JdbcStatement: java.lang.String quoteIntArray(int[])>(r2);
+
+        $r9 = virtualinvoke $r8.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r7);
+
+        $r10 = virtualinvoke $r9.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(41);
+
+        $r11 = virtualinvoke $r10.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void debugCode(java.lang.String)>($r11);
+
+     label2:
+        $z1 = specialinvoke r0.<org.h2.jdbc.JdbcStatement: boolean executeInternal(java.lang.String,java.lang.Object)>(r1, r2);
+
+     label3:
+        return $z1;
+
+     label4:
+        $r12 := @caughtexception;
+
+        $r13 = virtualinvoke r0.<org.h2.jdbc.JdbcStatement: java.sql.SQLException logAndConvert(java.lang.Throwable)>($r12);
+
+        throw $r13;
+
+        catch java.lang.Exception from label1 to label3 with label4;
+    }
+
+    public final boolean execute(java.lang.String, java.lang.String[]) throws java.sql.SQLException
+    {
+        java.lang.String[] r2;
+        org.h2.jdbc.JdbcStatement r0;
+        java.sql.SQLException $r13;
+        java.lang.String r1, $r4, $r7, $r11;
+        boolean $z0, $z1;
+        java.lang.Exception $r12;
+        java.lang.StringBuilder $r3, $r5, $r6, $r8, $r9, $r10;
+
+        r0 := @this: org.h2.jdbc.JdbcStatement;
+
+        r1 := @parameter0: java.lang.String;
+
+        r2 := @parameter1: java.lang.String[];
+
+     label1:
+        $z0 = virtualinvoke r0.<org.h2.jdbc.JdbcStatement: boolean isDebugEnabled()>();
+
+        if $z0 == false goto label2;
+
+        $r3 = new java.lang.StringBuilder;
+
+        specialinvoke $r3.<java.lang.StringBuilder: void <init>()>();
+
+        $r5 = virtualinvoke $r3.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("execute(");
+
+        $r4 = staticinvoke <org.h2.jdbc.JdbcStatement: java.lang.String quote(java.lang.String)>(r1);
+
+        $r6 = virtualinvoke $r5.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r4);
+
+        $r8 = virtualinvoke $r6.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(", ");
+
+        $r7 = staticinvoke <org.h2.jdbc.JdbcStatement: java.lang.String quoteArray(java.lang.String[])>(r2);
+
+        $r9 = virtualinvoke $r8.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r7);
+
+        $r10 = virtualinvoke $r9.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(41);
+
+        $r11 = virtualinvoke $r10.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void debugCode(java.lang.String)>($r11);
+
+     label2:
+        $z1 = specialinvoke r0.<org.h2.jdbc.JdbcStatement: boolean executeInternal(java.lang.String,java.lang.Object)>(r1, r2);
+
+     label3:
+        return $z1;
+
+     label4:
+        $r12 := @caughtexception;
+
+        $r13 = virtualinvoke r0.<org.h2.jdbc.JdbcStatement: java.sql.SQLException logAndConvert(java.lang.Throwable)>($r12);
+
+        throw $r13;
+
+        catch java.lang.Exception from label1 to label3 with label4;
+    }
+
+    public int getResultSetHoldability() throws java.sql.SQLException
+    {
+        org.h2.jdbc.JdbcStatement r0;
+        java.sql.SQLException $r2;
+        java.lang.Exception $r1;
+
+        r0 := @this: org.h2.jdbc.JdbcStatement;
+
+     label1:
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void debugCodeCall(java.lang.String)>("getResultSetHoldability");
+
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void checkClosed()>();
+
+     label2:
+        return 1;
+
+     label3:
+        $r1 := @caughtexception;
+
+        $r2 = virtualinvoke r0.<org.h2.jdbc.JdbcStatement: java.sql.SQLException logAndConvert(java.lang.Throwable)>($r1);
+
+        throw $r2;
+
+        catch java.lang.Exception from label1 to label2 with label3;
+    }
+
+    public void closeOnCompletion() throws java.sql.SQLException
+    {
+        org.h2.jdbc.JdbcStatement r0;
+        java.sql.SQLException $r2;
+        java.lang.Exception $r1;
+
+        r0 := @this: org.h2.jdbc.JdbcStatement;
+
+     label1:
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void debugCodeCall(java.lang.String)>("closeOnCompletion");
+
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void checkClosed()>();
+
+        r0.<org.h2.jdbc.JdbcStatement: boolean closeOnCompletion> = 1;
+
+     label2:
+        goto label4;
+
+     label3:
+        $r1 := @caughtexception;
+
+        $r2 = virtualinvoke r0.<org.h2.jdbc.JdbcStatement: java.sql.SQLException logAndConvert(java.lang.Throwable)>($r1);
+
+        throw $r2;
+
+     label4:
+        return;
+
+        catch java.lang.Exception from label1 to label2 with label3;
+    }
+
+    public boolean isCloseOnCompletion() throws java.sql.SQLException
+    {
+        org.h2.jdbc.JdbcStatement r0;
+        java.sql.SQLException $r2;
+        java.lang.Exception $r1;
+        boolean $z0;
+
+        r0 := @this: org.h2.jdbc.JdbcStatement;
+
+     label1:
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void debugCodeCall(java.lang.String)>("isCloseOnCompletion");
+
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void checkClosed()>();
+
+        $z0 = r0.<org.h2.jdbc.JdbcStatement: boolean closeOnCompletion>;
+
+     label2:
+        return $z0;
+
+     label3:
+        $r1 := @caughtexception;
+
+        $r2 = virtualinvoke r0.<org.h2.jdbc.JdbcStatement: java.sql.SQLException logAndConvert(java.lang.Throwable)>($r1);
+
+        throw $r2;
+
+        catch java.lang.Exception from label1 to label2 with label3;
+    }
+
+    void closeIfCloseOnCompletion()
+    {
+        org.h2.jdbc.JdbcStatement r0;
+        java.lang.Exception $r1;
+        boolean $z0;
+
+        r0 := @this: org.h2.jdbc.JdbcStatement;
+
+        $z0 = r0.<org.h2.jdbc.JdbcStatement: boolean closeOnCompletion>;
+
+        if $z0 == false goto label4;
+
+     label1:
+        specialinvoke r0.<org.h2.jdbc.JdbcStatement: void closeInternal()>();
+
+     label2:
+        goto label4;
+
+     label3:
+        $r1 := @caughtexception;
+
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: java.sql.SQLException logAndConvert(java.lang.Throwable)>($r1);
+
+     label4:
+        return;
+
+        catch java.lang.Exception from label1 to label2 with label3;
+    }
+
+    void checkClosed()
+    {
+        org.h2.jdbc.JdbcStatement r0;
+        org.h2.jdbc.JdbcConnection $r1, $r2;
+        org.h2.message.DbException $r3;
+
+        r0 := @this: org.h2.jdbc.JdbcStatement;
+
+        $r1 = r0.<org.h2.jdbc.JdbcStatement: org.h2.jdbc.JdbcConnection conn>;
+
+        if $r1 != null goto label1;
+
+        $r3 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException get(int)>(90007);
+
+        throw $r3;
+
+     label1:
+        $r2 = r0.<org.h2.jdbc.JdbcStatement: org.h2.jdbc.JdbcConnection conn>;
+
+        virtualinvoke $r2.<org.h2.jdbc.JdbcConnection: void checkClosed()>();
+
+        return;
+    }
+
+    protected void closeOldResultSet()
+    {
+        java.lang.Throwable $r5;
+        org.h2.jdbc.JdbcStatement r0;
+        org.h2.jdbc.JdbcResultSet $r1, $r2, $r3, $r4;
+
+        r0 := @this: org.h2.jdbc.JdbcStatement;
+
+     label1:
+        $r1 = r0.<org.h2.jdbc.JdbcStatement: org.h2.jdbc.JdbcResultSet resultSet>;
+
+        if $r1 == null goto label2;
+
+        $r4 = r0.<org.h2.jdbc.JdbcStatement: org.h2.jdbc.JdbcResultSet resultSet>;
+
+        virtualinvoke $r4.<org.h2.jdbc.JdbcResultSet: void closeInternal(boolean)>(1);
+
+     label2:
+        $r2 = r0.<org.h2.jdbc.JdbcStatement: org.h2.jdbc.JdbcResultSet generatedKeys>;
+
+        if $r2 == null goto label3;
+
+        $r3 = r0.<org.h2.jdbc.JdbcStatement: org.h2.jdbc.JdbcResultSet generatedKeys>;
+
+        virtualinvoke $r3.<org.h2.jdbc.JdbcResultSet: void closeInternal(boolean)>(1);
+
+     label3:
+        r0.<org.h2.jdbc.JdbcStatement: boolean cancelled> = 0;
+
+        r0.<org.h2.jdbc.JdbcStatement: org.h2.jdbc.JdbcResultSet resultSet> = null;
+
+        r0.<org.h2.jdbc.JdbcStatement: long updateCount> = -1L;
+
+        r0.<org.h2.jdbc.JdbcStatement: org.h2.jdbc.JdbcResultSet generatedKeys> = null;
+
+        goto label5;
+
+     label4:
+        $r5 := @caughtexception;
+
+        r0.<org.h2.jdbc.JdbcStatement: boolean cancelled> = 0;
+
+        r0.<org.h2.jdbc.JdbcStatement: org.h2.jdbc.JdbcResultSet resultSet> = null;
+
+        r0.<org.h2.jdbc.JdbcStatement: long updateCount> = -1L;
+
+        r0.<org.h2.jdbc.JdbcStatement: org.h2.jdbc.JdbcResultSet generatedKeys> = null;
+
+        throw $r5;
+
+     label5:
+        return;
+
+        catch java.lang.Throwable from label1 to label3 with label4;
+    }
+
+    void setExecutingStatement(org.h2.command.CommandInterface)
+    {
+        org.h2.jdbc.JdbcStatement r1;
+        org.h2.command.CommandInterface r0;
+        org.h2.jdbc.JdbcConnection $r2, $r3;
+
+        r1 := @this: org.h2.jdbc.JdbcStatement;
+
+        r0 := @parameter0: org.h2.command.CommandInterface;
+
+        if r0 != null goto label1;
+
+        $r3 = r1.<org.h2.jdbc.JdbcStatement: org.h2.jdbc.JdbcConnection conn>;
+
+        virtualinvoke $r3.<org.h2.jdbc.JdbcConnection: void setExecutingStatement(java.sql.Statement)>(null);
+
+        goto label2;
+
+     label1:
+        $r2 = r1.<org.h2.jdbc.JdbcStatement: org.h2.jdbc.JdbcConnection conn>;
+
+        virtualinvoke $r2.<org.h2.jdbc.JdbcConnection: void setExecutingStatement(java.sql.Statement)>(r1);
+
+     label2:
+        r1.<org.h2.jdbc.JdbcStatement: org.h2.command.CommandInterface executingCommand> = r0;
+
+        return;
+    }
+
+    void onLazyResultSetClose(org.h2.command.CommandInterface, boolean)
+    {
+        org.h2.jdbc.JdbcStatement r0;
+        org.h2.command.CommandInterface r1;
+        boolean z0;
+
+        r0 := @this: org.h2.jdbc.JdbcStatement;
+
+        r1 := @parameter0: org.h2.command.CommandInterface;
+
+        z0 := @parameter1: boolean;
+
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void setExecutingStatement(org.h2.command.CommandInterface)>(null);
+
+        interfaceinvoke r1.<org.h2.command.CommandInterface: void stop()>();
+
+        if z0 == false goto label1;
+
+        interfaceinvoke r1.<org.h2.command.CommandInterface: void close()>();
+
+     label1:
+        return;
+    }
+
+    public boolean isClosed() throws java.sql.SQLException
+    {
+        org.h2.jdbc.JdbcStatement r0;
+        java.sql.SQLException $r3;
+        org.h2.jdbc.JdbcConnection $r1;
+        java.lang.Exception $r2;
+        boolean $z0;
+
+        r0 := @this: org.h2.jdbc.JdbcStatement;
+
+     label1:
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void debugCodeCall(java.lang.String)>("isClosed");
+
+        $r1 = r0.<org.h2.jdbc.JdbcStatement: org.h2.jdbc.JdbcConnection conn>;
+
+        if $r1 != null goto label2;
+
+        $z0 = 1;
+
+        goto label3;
+
+     label2:
+        $z0 = 0;
+
+     label3:
+        return $z0;
+
+     label4:
+        $r2 := @caughtexception;
+
+        $r3 = virtualinvoke r0.<org.h2.jdbc.JdbcStatement: java.sql.SQLException logAndConvert(java.lang.Throwable)>($r2);
+
+        throw $r3;
+
+        catch java.lang.Exception from label1 to label3 with label4;
+    }
+
+    public java.lang.Object unwrap(java.lang.Class) throws java.sql.SQLException
+    {
+        org.h2.jdbc.JdbcStatement r0;
+        java.sql.SQLException $r4;
+        java.lang.Class r1;
+        org.h2.message.DbException $r2;
+        java.lang.Exception $r3;
+        boolean $z0;
+
+        r0 := @this: org.h2.jdbc.JdbcStatement;
+
+        r1 := @parameter0: java.lang.Class;
+
+     label1:
+        $z0 = virtualinvoke r0.<org.h2.jdbc.JdbcStatement: boolean isWrapperFor(java.lang.Class)>(r1);
+
+        if $z0 == false goto label3;
+
+     label2:
+        return r0;
+
+     label3:
+        $r2 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException getInvalidValueException(java.lang.String,java.lang.Object)>("iface", r1);
+
+        throw $r2;
+
+     label4:
+        $r3 := @caughtexception;
+
+        $r4 = virtualinvoke r0.<org.h2.jdbc.JdbcStatement: java.sql.SQLException logAndConvert(java.lang.Throwable)>($r3);
+
+        throw $r4;
+
+        catch java.lang.Exception from label1 to label2 with label4;
+        catch java.lang.Exception from label3 to label4 with label4;
+    }
+
+    public boolean isWrapperFor(java.lang.Class) throws java.sql.SQLException
+    {
+        org.h2.jdbc.JdbcStatement r1;
+        java.lang.Class r0, $r2;
+        boolean $z0, $z1;
+
+        r1 := @this: org.h2.jdbc.JdbcStatement;
+
+        r0 := @parameter0: java.lang.Class;
+
+        if r0 == null goto label1;
+
+        $r2 = virtualinvoke r1.<java.lang.Object: java.lang.Class getClass()>();
+
+        $z0 = virtualinvoke r0.<java.lang.Class: boolean isAssignableFrom(java.lang.Class)>($r2);
+
+        if $z0 == false goto label1;
+
+        $z1 = 1;
+
+        goto label2;
+
+     label1:
+        $z1 = 0;
+
+     label2:
+        return $z1;
+    }
+
+    public boolean isPoolable()
+    {
+        org.h2.jdbc.JdbcStatement r0;
+
+        r0 := @this: org.h2.jdbc.JdbcStatement;
+
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void debugCodeCall(java.lang.String)>("isPoolable");
+
+        return 0;
+    }
+
+    public void setPoolable(boolean)
+    {
+        org.h2.jdbc.JdbcStatement r0;
+        java.lang.StringBuilder $r1, $r2, $r3, $r4;
+        java.lang.String $r5;
+        boolean $z0, z1;
+
+        r0 := @this: org.h2.jdbc.JdbcStatement;
+
+        z1 := @parameter0: boolean;
+
+        $z0 = virtualinvoke r0.<org.h2.jdbc.JdbcStatement: boolean isDebugEnabled()>();
+
+        if $z0 == false goto label1;
+
+        $r1 = new java.lang.StringBuilder;
+
+        specialinvoke $r1.<java.lang.StringBuilder: void <init>()>();
+
+        $r2 = virtualinvoke $r1.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("setPoolable(");
+
+        $r3 = virtualinvoke $r2.<java.lang.StringBuilder: java.lang.StringBuilder append(boolean)>(z1);
+
+        $r4 = virtualinvoke $r3.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(41);
+
+        $r5 = virtualinvoke $r4.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void debugCode(java.lang.String)>($r5);
+
+     label1:
+        return;
+    }
+
+    public java.lang.String enquoteIdentifier(java.lang.String, boolean) throws java.sql.SQLException
+    {
+        org.h2.jdbc.JdbcStatement r0;
+        java.sql.SQLException $r8;
+        int i1, $i2;
+        java.lang.String r1, $r2, $r9;
+        boolean $z0, $z1, $z2, z3;
+        char $c0;
+        java.lang.Exception $r7;
+        java.lang.StringBuilder $r4, $r5, $r6, $r10;
+
+        r0 := @this: org.h2.jdbc.JdbcStatement;
+
+        r1 := @parameter0: java.lang.String;
+
+        z3 := @parameter1: boolean;
+
+        $z0 = virtualinvoke r0.<org.h2.jdbc.JdbcStatement: boolean isSimpleIdentifier(java.lang.String)>(r1);
+
+        if $z0 == false goto label03;
+
+        if z3 == false goto label01;
+
+        $r10 = new java.lang.StringBuilder;
+
+        specialinvoke $r10.<java.lang.StringBuilder: void <init>()>();
+
+        $r4 = virtualinvoke $r10.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(34);
+
+        $r5 = virtualinvoke $r4.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r1);
+
+        $r6 = virtualinvoke $r5.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(34);
+
+        $r9 = virtualinvoke $r6.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        goto label02;
+
+     label01:
+        $r9 = r1;
+
+     label02:
+        return $r9;
+
+     label03:
+        i1 = virtualinvoke r1.<java.lang.String: int length()>();
+
+        if i1 <= 0 goto label08;
+
+        $c0 = virtualinvoke r1.<java.lang.String: char charAt(int)>(0);
+
+        $i2 = (int) $c0;
+
+        if $i2 != 34 goto label05;
+
+        staticinvoke <org.h2.jdbc.JdbcStatement: void checkQuotes(java.lang.String,int,int)>(r1, 1, i1);
+
+     label04:
+        return r1;
+
+     label05:
+        $z1 = virtualinvoke r1.<java.lang.String: boolean startsWith(java.lang.String)>("U&\"");
+
+        if $z1 != 0 goto label06;
+
+        $z2 = virtualinvoke r1.<java.lang.String: boolean startsWith(java.lang.String)>("u&\"");
+
+        if $z2 == false goto label08;
+
+     label06:
+        staticinvoke <org.h2.jdbc.JdbcStatement: void checkQuotes(java.lang.String,int,int)>(r1, 3, i1);
+
+        staticinvoke <org.h2.util.StringUtils: java.lang.String decodeUnicodeStringSQL(java.lang.String,int)>(r1, 92);
+
+     label07:
+        return r1;
+
+     label08:
+        $r2 = staticinvoke <org.h2.util.StringUtils: java.lang.String quoteIdentifier(java.lang.String)>(r1);
+
+     label09:
+        return $r2;
+
+     label10:
+        $r7 := @caughtexception;
+
+        $r8 = virtualinvoke r0.<org.h2.jdbc.JdbcStatement: java.sql.SQLException logAndConvert(java.lang.Throwable)>($r7);
+
+        throw $r8;
+
+        catch java.lang.Exception from label03 to label04 with label10;
+        catch java.lang.Exception from label05 to label07 with label10;
+        catch java.lang.Exception from label08 to label09 with label10;
+    }
+
+    private static void checkQuotes(java.lang.String, int, int)
+    {
+        org.h2.message.DbException $r1, $r2;
+        char $c2;
+        int i0, i1, i3, $i4, $i6, $i8;
+        java.lang.String r0;
+        boolean z0, $z1;
+
+        r0 := @parameter0: java.lang.String;
+
+        i0 := @parameter1: int;
+
+        i1 := @parameter2: int;
+
+        z0 = 1;
+
+        i3 = i0;
+
+     label1:
+        if i3 >= i1 goto label6;
+
+        $c2 = virtualinvoke r0.<java.lang.String: char charAt(int)>(i3);
+
+        $i4 = (int) $c2;
+
+        if $i4 != 34 goto label4;
+
+        if z0 != 0 goto label2;
+
+        $z1 = 1;
+
+        goto label3;
+
+     label2:
+        $z1 = 0;
+
+     label3:
+        z0 = $z1;
+
+        goto label5;
+
+     label4:
+        if z0 != 0 goto label5;
+
+        $i6 = (int) 42602;
+
+        $r2 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException get(int,java.lang.String)>($i6, r0);
+
+        throw $r2;
+
+     label5:
+        i3 = i3 + 1;
+
+        goto label1;
+
+     label6:
+        if z0 == false goto label7;
+
+        $i8 = (int) 42602;
+
+        $r1 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException get(int,java.lang.String)>($i8, r0);
+
+        throw $r1;
+
+     label7:
+        return;
+    }
+
+    public boolean isSimpleIdentifier(java.lang.String) throws java.sql.SQLException
+    {
+        org.h2.engine.Session$StaticSettings r2;
+        java.lang.Exception $r4;
+        org.h2.jdbc.JdbcStatement r0;
+        java.sql.SQLException $r5;
+        org.h2.jdbc.JdbcConnection $r1;
+        java.lang.String r3;
+        boolean $z0, $z1, $z2;
+
+        r0 := @this: org.h2.jdbc.JdbcStatement;
+
+        r3 := @parameter0: java.lang.String;
+
+     label1:
+        virtualinvoke r0.<org.h2.jdbc.JdbcStatement: void checkClosed()>();
+
+        $r1 = r0.<org.h2.jdbc.JdbcStatement: org.h2.jdbc.JdbcConnection conn>;
+
+        r2 = virtualinvoke $r1.<org.h2.jdbc.JdbcConnection: org.h2.engine.Session$StaticSettings getStaticSettings()>();
+
+     label2:
+        goto label4;
+
+     label3:
+        $r4 := @caughtexception;
+
+        $r5 = virtualinvoke r0.<org.h2.jdbc.JdbcStatement: java.sql.SQLException logAndConvert(java.lang.Throwable)>($r4);
+
+        throw $r5;
+
+     label4:
+        $z1 = r2.<org.h2.engine.Session$StaticSettings: boolean databaseToUpper>;
+
+        $z0 = r2.<org.h2.engine.Session$StaticSettings: boolean databaseToLower>;
+
+        $z2 = staticinvoke <org.h2.util.ParserUtil: boolean isSimpleIdentifier(java.lang.String,boolean,boolean)>(r3, $z1, $z0);
+
+        return $z2;
+
+        catch java.lang.Exception from label1 to label2 with label3;
+    }
+
+    public java.lang.String toString()
+    {
+        org.h2.jdbc.JdbcStatement r0;
+        java.lang.String $r1;
+
+        r0 := @this: org.h2.jdbc.JdbcStatement;
+
+        $r1 = virtualinvoke r0.<org.h2.jdbc.JdbcStatement: java.lang.String getTraceObjectName()>();
+
+        return $r1;
+    }
+}

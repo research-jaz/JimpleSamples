@@ -1,0 +1,2075 @@
+public class org.postgresql.core.PGStream extends java.lang.Object implements java.io.Closeable, java.io.Flushable
+{
+    private final javax.net.SocketFactory socketFactory;
+    private final org.postgresql.util.HostSpec hostSpec;
+    private final byte[] int4Buf;
+    private final byte[] int2Buf;
+    private java.net.Socket connection;
+    private org.postgresql.core.VisibleBufferedInputStream pgInput;
+    private java.io.OutputStream pgOutput;
+    private byte[] streamBuffer;
+    boolean gssEncrypted;
+    private long nextStreamAvailableCheckTime;
+    private int minStreamAvailableCheckDelay;
+    private org.postgresql.core.Encoding encoding;
+    private java.io.Writer encodingWriter;
+    private long maxResultBuffer;
+    private long resultBufferByteCount;
+    private int maxRowSizeBytes;
+    static final boolean $assertionsDisabled;
+
+    public boolean isGssEncrypted()
+    {
+        org.postgresql.core.PGStream r0;
+        boolean $z0;
+
+        r0 := @this: org.postgresql.core.PGStream;
+
+        $z0 = r0.<org.postgresql.core.PGStream: boolean gssEncrypted>;
+
+        return $z0;
+    }
+
+    public void setSecContext(org.ietf.jgss.GSSContext)
+    {
+        java.io.OutputStream $r8;
+        org.postgresql.core.PGStream r1;
+        org.ietf.jgss.MessageProp $r0;
+        org.postgresql.core.VisibleBufferedInputStream $r2, $r4;
+        org.postgresql.gss.GSSInputStream $r3;
+        org.postgresql.gss.GSSOutputStream $r7;
+        org.ietf.jgss.GSSContext r5;
+        java.io.InputStream $r6;
+
+        r1 := @this: org.postgresql.core.PGStream;
+
+        r5 := @parameter0: org.ietf.jgss.GSSContext;
+
+        $r0 = new org.ietf.jgss.MessageProp;
+
+        specialinvoke $r0.<org.ietf.jgss.MessageProp: void <init>(int,boolean)>(0, 1);
+
+        $r2 = new org.postgresql.core.VisibleBufferedInputStream;
+
+        $r3 = new org.postgresql.gss.GSSInputStream;
+
+        $r4 = r1.<org.postgresql.core.PGStream: org.postgresql.core.VisibleBufferedInputStream pgInput>;
+
+        $r6 = virtualinvoke $r4.<org.postgresql.core.VisibleBufferedInputStream: java.io.InputStream getWrapped()>();
+
+        specialinvoke $r3.<org.postgresql.gss.GSSInputStream: void <init>(java.io.InputStream,org.ietf.jgss.GSSContext,org.ietf.jgss.MessageProp)>($r6, r5, $r0);
+
+        specialinvoke $r2.<org.postgresql.core.VisibleBufferedInputStream: void <init>(java.io.InputStream,int)>($r3, 8192);
+
+        r1.<org.postgresql.core.PGStream: org.postgresql.core.VisibleBufferedInputStream pgInput> = $r2;
+
+        $r7 = new org.postgresql.gss.GSSOutputStream;
+
+        $r8 = r1.<org.postgresql.core.PGStream: java.io.OutputStream pgOutput>;
+
+        specialinvoke $r7.<org.postgresql.gss.GSSOutputStream: void <init>(java.io.OutputStream,org.ietf.jgss.GSSContext,org.ietf.jgss.MessageProp,int)>($r8, r5, $r0, 16384);
+
+        r1.<org.postgresql.core.PGStream: java.io.OutputStream pgOutput> = $r7;
+
+        r1.<org.postgresql.core.PGStream: boolean gssEncrypted> = 1;
+
+        return;
+    }
+
+    public void <init>(javax.net.SocketFactory, org.postgresql.util.HostSpec, int) throws java.io.IOException
+    {
+        byte[] $r5, $r6;
+        java.net.Socket r3;
+        org.postgresql.core.PGStream r0;
+        org.postgresql.util.HostSpec r2;
+        org.postgresql.core.Encoding $r4;
+        javax.net.SocketFactory r1;
+        int i0, $i2;
+
+        r0 := @this: org.postgresql.core.PGStream;
+
+        r1 := @parameter0: javax.net.SocketFactory;
+
+        r2 := @parameter1: org.postgresql.util.HostSpec;
+
+        i0 := @parameter2: int;
+
+        specialinvoke r0.<java.lang.Object: void <init>()>();
+
+        r0.<org.postgresql.core.PGStream: boolean gssEncrypted> = 0;
+
+        r0.<org.postgresql.core.PGStream: int minStreamAvailableCheckDelay> = 1000;
+
+        r0.<org.postgresql.core.PGStream: long maxResultBuffer> = -1L;
+
+        r0.<org.postgresql.core.PGStream: long resultBufferByteCount> = 0L;
+
+        $i2 = (int) -1;
+
+        r0.<org.postgresql.core.PGStream: int maxRowSizeBytes> = $i2;
+
+        r0.<org.postgresql.core.PGStream: javax.net.SocketFactory socketFactory> = r1;
+
+        r0.<org.postgresql.core.PGStream: org.postgresql.util.HostSpec hostSpec> = r2;
+
+        r3 = specialinvoke r0.<org.postgresql.core.PGStream: java.net.Socket createSocket(int)>(i0);
+
+        virtualinvoke r0.<org.postgresql.core.PGStream: void changeSocket(java.net.Socket)>(r3);
+
+        $r4 = staticinvoke <org.postgresql.core.Encoding: org.postgresql.core.Encoding getJVMEncoding(java.lang.String)>("UTF-8");
+
+        virtualinvoke r0.<org.postgresql.core.PGStream: void setEncoding(org.postgresql.core.Encoding)>($r4);
+
+        $r5 = newarray (byte)[2];
+
+        r0.<org.postgresql.core.PGStream: byte[] int2Buf> = $r5;
+
+        $r6 = newarray (byte)[4];
+
+        r0.<org.postgresql.core.PGStream: byte[] int4Buf> = $r6;
+
+        return;
+    }
+
+    public void <init>(org.postgresql.core.PGStream, int) throws java.io.IOException
+    {
+        byte[] $r10, $r11;
+        java.net.Socket $r2, $r3, $r4, $r5, $r6, $r13;
+        org.postgresql.util.HostSpec $r8;
+        java.net.SocketException $r12;
+        int i0, i1, i2, i3, $i5;
+        boolean z0, z1;
+        org.postgresql.core.PGStream r0, r1;
+        org.postgresql.core.Encoding $r9;
+        javax.net.SocketFactory $r7;
+
+        r0 := @this: org.postgresql.core.PGStream;
+
+        r1 := @parameter0: org.postgresql.core.PGStream;
+
+        i0 := @parameter1: int;
+
+        specialinvoke r0.<java.lang.Object: void <init>()>();
+
+        r0.<org.postgresql.core.PGStream: boolean gssEncrypted> = 0;
+
+        r0.<org.postgresql.core.PGStream: int minStreamAvailableCheckDelay> = 1000;
+
+        r0.<org.postgresql.core.PGStream: long maxResultBuffer> = -1L;
+
+        r0.<org.postgresql.core.PGStream: long resultBufferByteCount> = 0L;
+
+        $i5 = (int) -1;
+
+        r0.<org.postgresql.core.PGStream: int maxRowSizeBytes> = $i5;
+
+        i1 = 1024;
+
+        i2 = 1024;
+
+        i3 = 0;
+
+        z0 = 0;
+
+        z1 = 1;
+
+     label1:
+        $r2 = virtualinvoke r1.<org.postgresql.core.PGStream: java.net.Socket getSocket()>();
+
+        i1 = virtualinvoke $r2.<java.net.Socket: int getSendBufferSize()>();
+
+        $r3 = virtualinvoke r1.<org.postgresql.core.PGStream: java.net.Socket getSocket()>();
+
+        i2 = virtualinvoke $r3.<java.net.Socket: int getReceiveBufferSize()>();
+
+        $r4 = virtualinvoke r1.<org.postgresql.core.PGStream: java.net.Socket getSocket()>();
+
+        i3 = virtualinvoke $r4.<java.net.Socket: int getSoTimeout()>();
+
+        $r5 = virtualinvoke r1.<org.postgresql.core.PGStream: java.net.Socket getSocket()>();
+
+        z0 = virtualinvoke $r5.<java.net.Socket: boolean getKeepAlive()>();
+
+        $r6 = virtualinvoke r1.<org.postgresql.core.PGStream: java.net.Socket getSocket()>();
+
+        z1 = virtualinvoke $r6.<java.net.Socket: boolean getTcpNoDelay()>();
+
+     label2:
+        goto label4;
+
+     label3:
+        $r12 := @caughtexception;
+
+     label4:
+        virtualinvoke r1.<org.postgresql.core.PGStream: void close()>();
+
+        $r7 = r1.<org.postgresql.core.PGStream: javax.net.SocketFactory socketFactory>;
+
+        r0.<org.postgresql.core.PGStream: javax.net.SocketFactory socketFactory> = $r7;
+
+        $r8 = r1.<org.postgresql.core.PGStream: org.postgresql.util.HostSpec hostSpec>;
+
+        r0.<org.postgresql.core.PGStream: org.postgresql.util.HostSpec hostSpec> = $r8;
+
+        $r13 = specialinvoke r0.<org.postgresql.core.PGStream: java.net.Socket createSocket(int)>(i0);
+
+        virtualinvoke r0.<org.postgresql.core.PGStream: void changeSocket(java.net.Socket)>($r13);
+
+        $r9 = staticinvoke <org.postgresql.core.Encoding: org.postgresql.core.Encoding getJVMEncoding(java.lang.String)>("UTF-8");
+
+        virtualinvoke r0.<org.postgresql.core.PGStream: void setEncoding(org.postgresql.core.Encoding)>($r9);
+
+        virtualinvoke $r13.<java.net.Socket: void setReceiveBufferSize(int)>(i2);
+
+        virtualinvoke $r13.<java.net.Socket: void setSendBufferSize(int)>(i1);
+
+        virtualinvoke r0.<org.postgresql.core.PGStream: void setNetworkTimeout(int)>(i3);
+
+        virtualinvoke $r13.<java.net.Socket: void setKeepAlive(boolean)>(z0);
+
+        virtualinvoke $r13.<java.net.Socket: void setTcpNoDelay(boolean)>(z1);
+
+        $r10 = newarray (byte)[2];
+
+        r0.<org.postgresql.core.PGStream: byte[] int2Buf> = $r10;
+
+        $r11 = newarray (byte)[4];
+
+        r0.<org.postgresql.core.PGStream: byte[] int4Buf> = $r11;
+
+        return;
+
+        catch java.net.SocketException from label1 to label2 with label3;
+    }
+
+    public void <init>(javax.net.SocketFactory, org.postgresql.util.HostSpec) throws java.io.IOException
+    {
+        javax.net.SocketFactory r1;
+        org.postgresql.core.PGStream r0;
+        org.postgresql.util.HostSpec r2;
+
+        r0 := @this: org.postgresql.core.PGStream;
+
+        r1 := @parameter0: javax.net.SocketFactory;
+
+        r2 := @parameter1: org.postgresql.util.HostSpec;
+
+        specialinvoke r0.<org.postgresql.core.PGStream: void <init>(javax.net.SocketFactory,org.postgresql.util.HostSpec,int)>(r1, r2, 0);
+
+        return;
+    }
+
+    public org.postgresql.util.HostSpec getHostSpec()
+    {
+        org.postgresql.core.PGStream r0;
+        org.postgresql.util.HostSpec $r1;
+
+        r0 := @this: org.postgresql.core.PGStream;
+
+        $r1 = r0.<org.postgresql.core.PGStream: org.postgresql.util.HostSpec hostSpec>;
+
+        return $r1;
+    }
+
+    public java.net.Socket getSocket()
+    {
+        java.net.Socket $r1;
+        org.postgresql.core.PGStream r0;
+
+        r0 := @this: org.postgresql.core.PGStream;
+
+        $r1 = r0.<org.postgresql.core.PGStream: java.net.Socket connection>;
+
+        return $r1;
+    }
+
+    public javax.net.SocketFactory getSocketFactory()
+    {
+        javax.net.SocketFactory $r1;
+        org.postgresql.core.PGStream r0;
+
+        r0 := @this: org.postgresql.core.PGStream;
+
+        $r1 = r0.<org.postgresql.core.PGStream: javax.net.SocketFactory socketFactory>;
+
+        return $r1;
+    }
+
+    public boolean hasMessagePending() throws java.io.IOException
+    {
+        java.lang.Throwable $r7;
+        java.net.Socket $r2, $r5, $r6, $r8, $r10;
+        long $l1, l2, $l3, $l7, $l8;
+        byte $b4;
+        java.net.SocketTimeoutException $r9;
+        int $i0, $i5, $i6, $i9, $i10, $i11, $i13;
+        boolean $z0, z2, $z3, $z4;
+        org.postgresql.core.PGStream r0;
+        org.postgresql.core.VisibleBufferedInputStream $r1, $r3, $r4;
+
+        r0 := @this: org.postgresql.core.PGStream;
+
+        $r1 = r0.<org.postgresql.core.PGStream: org.postgresql.core.VisibleBufferedInputStream pgInput>;
+
+        $i0 = virtualinvoke $r1.<org.postgresql.core.VisibleBufferedInputStream: int available()>();
+
+        if $i0 <= 0 goto label01;
+
+        return 1;
+
+     label01:
+        $l1 = staticinvoke <java.lang.System: long nanoTime()>();
+
+        l2 = $l1 / 1000000L;
+
+        $l3 = r0.<org.postgresql.core.PGStream: long nextStreamAvailableCheckTime>;
+
+        $b4 = l2 cmp $l3;
+
+        $i11 = (int) $b4;
+
+        if $i11 >= 0 goto label02;
+
+        $i9 = r0.<org.postgresql.core.PGStream: int minStreamAvailableCheckDelay>;
+
+        if $i9 == false goto label02;
+
+        return 0;
+
+     label02:
+        $i10 = virtualinvoke r0.<org.postgresql.core.PGStream: int getNetworkTimeout()>();
+
+        $r2 = r0.<org.postgresql.core.PGStream: java.net.Socket connection>;
+
+        virtualinvoke $r2.<java.net.Socket: void setSoTimeout(int)>(1);
+
+     label03:
+        $r3 = r0.<org.postgresql.core.PGStream: org.postgresql.core.VisibleBufferedInputStream pgInput>;
+
+        $z0 = virtualinvoke $r3.<org.postgresql.core.VisibleBufferedInputStream: boolean ensureBytes(int,boolean)>(1, 0);
+
+        if $z0 != 0 goto label05;
+
+     label04:
+        $r6 = r0.<org.postgresql.core.PGStream: java.net.Socket connection>;
+
+        virtualinvoke $r6.<java.net.Socket: void setSoTimeout(int)>($i10);
+
+        return 0;
+
+     label05:
+        $r4 = r0.<org.postgresql.core.PGStream: org.postgresql.core.VisibleBufferedInputStream pgInput>;
+
+        $i5 = virtualinvoke $r4.<org.postgresql.core.VisibleBufferedInputStream: int peek()>();
+
+        $i13 = (int) -1;
+
+        if $i5 == $i13 goto label06;
+
+        $z4 = 1;
+
+        $z3 = 1;
+
+        goto label07;
+
+     label06:
+        $z4 = 0;
+
+        $z3 = 0;
+
+     label07:
+        z2 = $z3;
+
+     label08:
+        $r5 = r0.<org.postgresql.core.PGStream: java.net.Socket connection>;
+
+        virtualinvoke $r5.<java.net.Socket: void setSoTimeout(int)>($i10);
+
+        goto label13;
+
+     label09:
+        $r9 := @caughtexception;
+
+     label10:
+        $r10 = r0.<org.postgresql.core.PGStream: java.net.Socket connection>;
+
+        virtualinvoke $r10.<java.net.Socket: void setSoTimeout(int)>($i10);
+
+        return 0;
+
+     label11:
+        $r7 := @caughtexception;
+
+     label12:
+        $r8 = r0.<org.postgresql.core.PGStream: java.net.Socket connection>;
+
+        virtualinvoke $r8.<java.net.Socket: void setSoTimeout(int)>($i10);
+
+        throw $r7;
+
+     label13:
+        if $z4 != 0 goto label14;
+
+        $i6 = r0.<org.postgresql.core.PGStream: int minStreamAvailableCheckDelay>;
+
+        $l7 = (long) $i6;
+
+        $l8 = l2 + $l7;
+
+        r0.<org.postgresql.core.PGStream: long nextStreamAvailableCheckTime> = $l8;
+
+     label14:
+        return z2;
+
+        catch java.net.SocketTimeoutException from label03 to label04 with label09;
+        catch java.net.SocketTimeoutException from label05 to label08 with label09;
+        catch java.lang.Throwable from label03 to label04 with label11;
+        catch java.lang.Throwable from label05 to label08 with label11;
+        catch java.lang.Throwable from label09 to label10 with label11;
+        catch java.lang.Throwable from label11 to label12 with label11;
+    }
+
+    public void setMinStreamAvailableCheckDelay(int)
+    {
+        int i0;
+        org.postgresql.core.PGStream r0;
+
+        r0 := @this: org.postgresql.core.PGStream;
+
+        i0 := @parameter0: int;
+
+        r0.<org.postgresql.core.PGStream: int minStreamAvailableCheckDelay> = i0;
+
+        return;
+    }
+
+    private java.net.Socket createSocket(int) throws java.io.IOException
+    {
+        java.net.Socket r2;
+        org.postgresql.util.HostSpec $r3, $r5, $r7, $r8, $r10, $r11;
+        java.net.InetAddress $r14;
+        int $i0, i1, $i2;
+        java.lang.Boolean $r6;
+        java.lang.String r4, $r9, $r12;
+        boolean $z0, $z1;
+        org.postgresql.core.PGStream r0;
+        java.net.InetSocketAddress $r13, $r15;
+        javax.net.SocketFactory $r1;
+
+        r0 := @this: org.postgresql.core.PGStream;
+
+        i1 := @parameter0: int;
+
+        $r1 = r0.<org.postgresql.core.PGStream: javax.net.SocketFactory socketFactory>;
+
+        r2 = virtualinvoke $r1.<javax.net.SocketFactory: java.net.Socket createSocket()>();
+
+        $r3 = r0.<org.postgresql.core.PGStream: org.postgresql.util.HostSpec hostSpec>;
+
+        r4 = virtualinvoke $r3.<org.postgresql.util.HostSpec: java.lang.String getLocalSocketAddress()>();
+
+        if r4 == null goto label1;
+
+        $r13 = new java.net.InetSocketAddress;
+
+        $r14 = staticinvoke <java.net.InetAddress: java.net.InetAddress getByName(java.lang.String)>(r4);
+
+        specialinvoke $r13.<java.net.InetSocketAddress: void <init>(java.net.InetAddress,int)>($r14, 0);
+
+        virtualinvoke r2.<java.net.Socket: void bind(java.net.SocketAddress)>($r13);
+
+     label1:
+        $z0 = virtualinvoke r2.<java.net.Socket: boolean isConnected()>();
+
+        if $z0 != 0 goto label4;
+
+        $r5 = r0.<org.postgresql.core.PGStream: org.postgresql.util.HostSpec hostSpec>;
+
+        $r6 = virtualinvoke $r5.<org.postgresql.util.HostSpec: java.lang.Boolean shouldResolve()>();
+
+        $z1 = virtualinvoke $r6.<java.lang.Boolean: boolean booleanValue()>();
+
+        if $z1 == false goto label2;
+
+        $r15 = new java.net.InetSocketAddress;
+
+        $r10 = r0.<org.postgresql.core.PGStream: org.postgresql.util.HostSpec hostSpec>;
+
+        $r12 = virtualinvoke $r10.<org.postgresql.util.HostSpec: java.lang.String getHost()>();
+
+        $r11 = r0.<org.postgresql.core.PGStream: org.postgresql.util.HostSpec hostSpec>;
+
+        $i2 = virtualinvoke $r11.<org.postgresql.util.HostSpec: int getPort()>();
+
+        specialinvoke $r15.<java.net.InetSocketAddress: void <init>(java.lang.String,int)>($r12, $i2);
+
+        goto label3;
+
+     label2:
+        $r7 = r0.<org.postgresql.core.PGStream: org.postgresql.util.HostSpec hostSpec>;
+
+        $r9 = virtualinvoke $r7.<org.postgresql.util.HostSpec: java.lang.String getHost()>();
+
+        $r8 = r0.<org.postgresql.core.PGStream: org.postgresql.util.HostSpec hostSpec>;
+
+        $i0 = virtualinvoke $r8.<org.postgresql.util.HostSpec: int getPort()>();
+
+        $r15 = staticinvoke <java.net.InetSocketAddress: java.net.InetSocketAddress createUnresolved(java.lang.String,int)>($r9, $i0);
+
+     label3:
+        virtualinvoke r2.<java.net.Socket: void connect(java.net.SocketAddress,int)>($r15, i1);
+
+     label4:
+        return r2;
+    }
+
+    public void changeSocket(java.net.Socket) throws java.io.IOException
+    {
+        java.io.OutputStream $r8;
+        java.net.Socket r1, $r2, $r4, $r7, $r11;
+        org.postgresql.core.PGStream r0;
+        java.lang.AssertionError $r12;
+        org.postgresql.core.VisibleBufferedInputStream $r3;
+        org.postgresql.core.Encoding $r9, $r10;
+        java.io.BufferedOutputStream $r6;
+        boolean $z0;
+        java.io.InputStream $r5;
+
+        r0 := @this: org.postgresql.core.PGStream;
+
+        r1 := @parameter0: java.net.Socket;
+
+        $z0 = <org.postgresql.core.PGStream: boolean $assertionsDisabled>;
+
+        if $z0 != 0 goto label1;
+
+        $r11 = r0.<org.postgresql.core.PGStream: java.net.Socket connection>;
+
+        if $r11 != r1 goto label1;
+
+        $r12 = new java.lang.AssertionError;
+
+        specialinvoke $r12.<java.lang.AssertionError: void <init>(java.lang.Object)>("changeSocket is called with the current socket as argument. This is a no-op, however, it re-allocates buffered streams, so refrain from excessive changeSocket calls");
+
+        throw $r12;
+
+     label1:
+        r0.<org.postgresql.core.PGStream: java.net.Socket connection> = r1;
+
+        $r2 = r0.<org.postgresql.core.PGStream: java.net.Socket connection>;
+
+        virtualinvoke $r2.<java.net.Socket: void setTcpNoDelay(boolean)>(1);
+
+        $r3 = new org.postgresql.core.VisibleBufferedInputStream;
+
+        $r4 = r0.<org.postgresql.core.PGStream: java.net.Socket connection>;
+
+        $r5 = virtualinvoke $r4.<java.net.Socket: java.io.InputStream getInputStream()>();
+
+        specialinvoke $r3.<org.postgresql.core.VisibleBufferedInputStream: void <init>(java.io.InputStream,int)>($r5, 8192);
+
+        r0.<org.postgresql.core.PGStream: org.postgresql.core.VisibleBufferedInputStream pgInput> = $r3;
+
+        $r6 = new java.io.BufferedOutputStream;
+
+        $r7 = r0.<org.postgresql.core.PGStream: java.net.Socket connection>;
+
+        $r8 = virtualinvoke $r7.<java.net.Socket: java.io.OutputStream getOutputStream()>();
+
+        specialinvoke $r6.<java.io.BufferedOutputStream: void <init>(java.io.OutputStream,int)>($r8, 8192);
+
+        r0.<org.postgresql.core.PGStream: java.io.OutputStream pgOutput> = $r6;
+
+        $r9 = r0.<org.postgresql.core.PGStream: org.postgresql.core.Encoding encoding>;
+
+        if $r9 == null goto label2;
+
+        $r10 = r0.<org.postgresql.core.PGStream: org.postgresql.core.Encoding encoding>;
+
+        virtualinvoke r0.<org.postgresql.core.PGStream: void setEncoding(org.postgresql.core.Encoding)>($r10);
+
+     label2:
+        return;
+    }
+
+    public org.postgresql.core.Encoding getEncoding()
+    {
+        org.postgresql.core.PGStream r0;
+        org.postgresql.core.Encoding $r1;
+
+        r0 := @this: org.postgresql.core.PGStream;
+
+        $r1 = r0.<org.postgresql.core.PGStream: org.postgresql.core.Encoding encoding>;
+
+        return $r1;
+    }
+
+    public void setEncoding(org.postgresql.core.Encoding) throws java.io.IOException
+    {
+        java.io.OutputStream $r5;
+        org.postgresql.core.PGStream r0;
+        org.postgresql.core.Encoding $r1, r3, $r8;
+        org.postgresql.core.PGStream$1 $r4;
+        java.io.Writer $r2, $r6, $r7;
+        java.lang.String $r9, $r10;
+        boolean $z0;
+
+        r0 := @this: org.postgresql.core.PGStream;
+
+        r3 := @parameter0: org.postgresql.core.Encoding;
+
+        $r1 = r0.<org.postgresql.core.PGStream: org.postgresql.core.Encoding encoding>;
+
+        if $r1 == null goto label1;
+
+        $r8 = r0.<org.postgresql.core.PGStream: org.postgresql.core.Encoding encoding>;
+
+        $r10 = virtualinvoke $r8.<org.postgresql.core.Encoding: java.lang.String name()>();
+
+        $r9 = virtualinvoke r3.<org.postgresql.core.Encoding: java.lang.String name()>();
+
+        $z0 = virtualinvoke $r10.<java.lang.String: boolean equals(java.lang.Object)>($r9);
+
+        if $z0 == false goto label1;
+
+        return;
+
+     label1:
+        $r2 = r0.<org.postgresql.core.PGStream: java.io.Writer encodingWriter>;
+
+        if $r2 == null goto label2;
+
+        $r7 = r0.<org.postgresql.core.PGStream: java.io.Writer encodingWriter>;
+
+        virtualinvoke $r7.<java.io.Writer: void close()>();
+
+     label2:
+        r0.<org.postgresql.core.PGStream: org.postgresql.core.Encoding encoding> = r3;
+
+        $r4 = new org.postgresql.core.PGStream$1;
+
+        $r5 = r0.<org.postgresql.core.PGStream: java.io.OutputStream pgOutput>;
+
+        specialinvoke $r4.<org.postgresql.core.PGStream$1: void <init>(org.postgresql.core.PGStream,java.io.OutputStream)>(r0, $r5);
+
+        $r6 = virtualinvoke r3.<org.postgresql.core.Encoding: java.io.Writer getEncodingWriter(java.io.OutputStream)>($r4);
+
+        r0.<org.postgresql.core.PGStream: java.io.Writer encodingWriter> = $r6;
+
+        return;
+    }
+
+    public java.io.Writer getEncodingWriter() throws java.io.IOException
+    {
+        org.postgresql.core.PGStream r0;
+        java.io.Writer $r1, $r2;
+        java.io.IOException $r3;
+
+        r0 := @this: org.postgresql.core.PGStream;
+
+        $r1 = r0.<org.postgresql.core.PGStream: java.io.Writer encodingWriter>;
+
+        if $r1 != null goto label1;
+
+        $r3 = new java.io.IOException;
+
+        specialinvoke $r3.<java.io.IOException: void <init>(java.lang.String)>("No encoding has been set on this connection");
+
+        throw $r3;
+
+     label1:
+        $r2 = r0.<org.postgresql.core.PGStream: java.io.Writer encodingWriter>;
+
+        return $r2;
+    }
+
+    public void sendChar(int) throws java.io.IOException
+    {
+        int i0;
+        java.io.OutputStream $r1;
+        org.postgresql.core.PGStream r0;
+
+        r0 := @this: org.postgresql.core.PGStream;
+
+        i0 := @parameter0: int;
+
+        $r1 = r0.<org.postgresql.core.PGStream: java.io.OutputStream pgOutput>;
+
+        virtualinvoke $r1.<java.io.OutputStream: void write(int)>(i0);
+
+        return;
+    }
+
+    public void sendInteger4(int) throws java.io.IOException
+    {
+        java.io.OutputStream $r6;
+        byte[] $r1, $r2, $r3, $r4, $r5;
+        org.postgresql.core.PGStream r0;
+        byte $b2, $b4, $b6, $b7;
+        int i0, $i1, $i3, $i5;
+
+        r0 := @this: org.postgresql.core.PGStream;
+
+        i0 := @parameter0: int;
+
+        $r1 = r0.<org.postgresql.core.PGStream: byte[] int4Buf>;
+
+        $i1 = i0 >>> 24;
+
+        $b2 = (byte) $i1;
+
+        $r1[0] = $b2;
+
+        $r2 = r0.<org.postgresql.core.PGStream: byte[] int4Buf>;
+
+        $i3 = i0 >>> 16;
+
+        $b4 = (byte) $i3;
+
+        $r2[1] = $b4;
+
+        $r3 = r0.<org.postgresql.core.PGStream: byte[] int4Buf>;
+
+        $i5 = i0 >>> 8;
+
+        $b6 = (byte) $i5;
+
+        $r3[2] = $b6;
+
+        $r4 = r0.<org.postgresql.core.PGStream: byte[] int4Buf>;
+
+        $b7 = (byte) i0;
+
+        $r4[3] = $b7;
+
+        $r6 = r0.<org.postgresql.core.PGStream: java.io.OutputStream pgOutput>;
+
+        $r5 = r0.<org.postgresql.core.PGStream: byte[] int4Buf>;
+
+        virtualinvoke $r6.<java.io.OutputStream: void write(byte[])>($r5);
+
+        return;
+    }
+
+    public void sendInteger2(int) throws java.io.IOException
+    {
+        java.io.OutputStream $r9;
+        byte[] $r6, $r7, $r8;
+        org.postgresql.core.PGStream r5;
+        java.lang.IllegalArgumentException $r11;
+        byte $b2, $b3;
+        int i0, $i1, $i5;
+        java.lang.StringBuilder $r2, $r3, $r10;
+        java.lang.String $r4;
+
+        r5 := @this: org.postgresql.core.PGStream;
+
+        i0 := @parameter0: int;
+
+        if i0 < 0 goto label1;
+
+        $i5 = (int) 65535;
+
+        if i0 <= $i5 goto label2;
+
+     label1:
+        $r11 = new java.lang.IllegalArgumentException;
+
+        $r10 = new java.lang.StringBuilder;
+
+        specialinvoke $r10.<java.lang.StringBuilder: void <init>()>();
+
+        $r2 = virtualinvoke $r10.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("Tried to send an out-of-range integer as a 2-byte unsigned int value: ");
+
+        $r3 = virtualinvoke $r2.<java.lang.StringBuilder: java.lang.StringBuilder append(int)>(i0);
+
+        $r4 = virtualinvoke $r3.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        specialinvoke $r11.<java.lang.IllegalArgumentException: void <init>(java.lang.String)>($r4);
+
+        throw $r11;
+
+     label2:
+        $r6 = r5.<org.postgresql.core.PGStream: byte[] int2Buf>;
+
+        $i1 = i0 >>> 8;
+
+        $b2 = (byte) $i1;
+
+        $r6[0] = $b2;
+
+        $r7 = r5.<org.postgresql.core.PGStream: byte[] int2Buf>;
+
+        $b3 = (byte) i0;
+
+        $r7[1] = $b3;
+
+        $r9 = r5.<org.postgresql.core.PGStream: java.io.OutputStream pgOutput>;
+
+        $r8 = r5.<org.postgresql.core.PGStream: byte[] int2Buf>;
+
+        virtualinvoke $r9.<java.io.OutputStream: void write(byte[])>($r8);
+
+        return;
+    }
+
+    public void send(byte[]) throws java.io.IOException
+    {
+        java.io.OutputStream $r2;
+        byte[] r1;
+        org.postgresql.core.PGStream r0;
+
+        r0 := @this: org.postgresql.core.PGStream;
+
+        r1 := @parameter0: byte[];
+
+        $r2 = r0.<org.postgresql.core.PGStream: java.io.OutputStream pgOutput>;
+
+        virtualinvoke $r2.<java.io.OutputStream: void write(byte[])>(r1);
+
+        return;
+    }
+
+    public void send(byte[], int) throws java.io.IOException
+    {
+        int i0;
+        byte[] r1;
+        org.postgresql.core.PGStream r0;
+
+        r0 := @this: org.postgresql.core.PGStream;
+
+        r1 := @parameter0: byte[];
+
+        i0 := @parameter1: int;
+
+        virtualinvoke r0.<org.postgresql.core.PGStream: void send(byte[],int,int)>(r1, 0, i0);
+
+        return;
+    }
+
+    public void send(byte[], int, int) throws java.io.IOException
+    {
+        java.io.OutputStream $r2, $r3;
+        byte[] r0;
+        org.postgresql.core.PGStream r1;
+        int i0, $i1, i2, i3, $i4, i5;
+
+        r1 := @this: org.postgresql.core.PGStream;
+
+        r0 := @parameter0: byte[];
+
+        i0 := @parameter1: int;
+
+        i3 := @parameter2: int;
+
+        $i1 = lengthof r0;
+
+        i2 = $i1 - i0;
+
+        $r2 = r1.<org.postgresql.core.PGStream: java.io.OutputStream pgOutput>;
+
+        if i2 >= i3 goto label1;
+
+        $i4 = i2;
+
+        goto label2;
+
+     label1:
+        $i4 = i3;
+
+     label2:
+        virtualinvoke $r2.<java.io.OutputStream: void write(byte[],int,int)>(r0, i0, $i4);
+
+        i5 = i2;
+
+     label3:
+        if i5 >= i3 goto label4;
+
+        $r3 = r1.<org.postgresql.core.PGStream: java.io.OutputStream pgOutput>;
+
+        virtualinvoke $r3.<java.io.OutputStream: void write(int)>(0);
+
+        i5 = i5 + 1;
+
+        goto label3;
+
+     label4:
+        return;
+    }
+
+    public void send(org.postgresql.util.ByteStreamWriter) throws java.io.IOException
+    {
+        java.io.OutputStream $r3, $r5;
+        org.postgresql.core.PGStream r2;
+        java.io.IOException $r8, $r11;
+        java.lang.Exception $r6;
+        org.postgresql.util.ByteStreamWriter r1;
+        org.postgresql.core.PGStream$2 $r10;
+        org.postgresql.core.FixedLengthOutputStream $r9;
+        int $i0, i1, $i3;
+
+        r2 := @this: org.postgresql.core.PGStream;
+
+        r1 := @parameter0: org.postgresql.util.ByteStreamWriter;
+
+        $r9 = new org.postgresql.core.FixedLengthOutputStream;
+
+        $i0 = interfaceinvoke r1.<org.postgresql.util.ByteStreamWriter: int getLength()>();
+
+        $r3 = r2.<org.postgresql.core.PGStream: java.io.OutputStream pgOutput>;
+
+        specialinvoke $r9.<org.postgresql.core.FixedLengthOutputStream: void <init>(int,java.io.OutputStream)>($i0, $r3);
+
+     label1:
+        $r10 = new org.postgresql.core.PGStream$2;
+
+        specialinvoke $r10.<org.postgresql.core.PGStream$2: void <init>(org.postgresql.core.PGStream,org.postgresql.core.FixedLengthOutputStream)>(r2, $r9);
+
+        interfaceinvoke r1.<org.postgresql.util.ByteStreamWriter: void writeTo(org.postgresql.util.ByteStreamWriter$ByteStreamTarget)>($r10);
+
+     label2:
+        goto label5;
+
+     label3:
+        $r8 := @caughtexception;
+
+        throw $r8;
+
+     label4:
+        $r6 := @caughtexception;
+
+        $r11 = new java.io.IOException;
+
+        specialinvoke $r11.<java.io.IOException: void <init>(java.lang.String,java.lang.Throwable)>("Error writing bytes to stream", $r6);
+
+        throw $r11;
+
+     label5:
+        i1 = virtualinvoke $r9.<org.postgresql.core.FixedLengthOutputStream: int remaining()>();
+
+     label6:
+        if i1 <= 0 goto label7;
+
+        $r5 = r2.<org.postgresql.core.PGStream: java.io.OutputStream pgOutput>;
+
+        virtualinvoke $r5.<java.io.OutputStream: void write(int)>(0);
+
+        $i3 = (int) -1;
+
+        i1 = i1 + $i3;
+
+        goto label6;
+
+     label7:
+        return;
+
+        catch java.io.IOException from label1 to label2 with label3;
+        catch java.lang.Exception from label1 to label2 with label4;
+    }
+
+    public int peekChar() throws java.io.IOException
+    {
+        org.postgresql.core.PGStream r0;
+        int i0;
+        org.postgresql.core.VisibleBufferedInputStream $r1;
+        java.io.EOFException $r2;
+
+        r0 := @this: org.postgresql.core.PGStream;
+
+        $r1 = r0.<org.postgresql.core.PGStream: org.postgresql.core.VisibleBufferedInputStream pgInput>;
+
+        i0 = virtualinvoke $r1.<org.postgresql.core.VisibleBufferedInputStream: int peek()>();
+
+        if i0 >= 0 goto label1;
+
+        $r2 = new java.io.EOFException;
+
+        specialinvoke $r2.<java.io.EOFException: void <init>()>();
+
+        throw $r2;
+
+     label1:
+        return i0;
+    }
+
+    public int receiveChar() throws java.io.IOException
+    {
+        org.postgresql.core.PGStream r0;
+        int i0;
+        org.postgresql.core.VisibleBufferedInputStream $r1;
+        java.io.EOFException $r2;
+
+        r0 := @this: org.postgresql.core.PGStream;
+
+        $r1 = r0.<org.postgresql.core.PGStream: org.postgresql.core.VisibleBufferedInputStream pgInput>;
+
+        i0 = virtualinvoke $r1.<org.postgresql.core.VisibleBufferedInputStream: int read()>();
+
+        if i0 >= 0 goto label1;
+
+        $r2 = new java.io.EOFException;
+
+        specialinvoke $r2.<java.io.EOFException: void <init>()>();
+
+        throw $r2;
+
+     label1:
+        return i0;
+    }
+
+    public int receiveInteger4() throws java.io.IOException
+    {
+        byte[] $r1, $r3, $r4, $r5, $r6;
+        short $s2, $s4, $s8, $s12, $s15, $s17, $s19, $s21;
+        byte $b1, $b3, $b7, $b11;
+        int $i0, $i5, $i6, $i9, $i10, $i13, $i14, $i16, $i18, $i20, $i22;
+        org.postgresql.core.PGStream r0;
+        org.postgresql.core.VisibleBufferedInputStream $r2;
+        java.io.EOFException $r8;
+
+        r0 := @this: org.postgresql.core.PGStream;
+
+        $r2 = r0.<org.postgresql.core.PGStream: org.postgresql.core.VisibleBufferedInputStream pgInput>;
+
+        $r1 = r0.<org.postgresql.core.PGStream: byte[] int4Buf>;
+
+        $i0 = virtualinvoke $r2.<org.postgresql.core.VisibleBufferedInputStream: int read(byte[])>($r1);
+
+        if $i0 == 4 goto label1;
+
+        $r8 = new java.io.EOFException;
+
+        specialinvoke $r8.<java.io.EOFException: void <init>()>();
+
+        throw $r8;
+
+     label1:
+        $r3 = r0.<org.postgresql.core.PGStream: byte[] int4Buf>;
+
+        $b1 = $r3[0];
+
+        $s15 = (short) $b1;
+
+        $s2 = $s15 & 255;
+
+        $i16 = (int) $s2;
+
+        $i6 = $i16 << 24;
+
+        $r4 = r0.<org.postgresql.core.PGStream: byte[] int4Buf>;
+
+        $b3 = $r4[1];
+
+        $s17 = (short) $b3;
+
+        $s4 = $s17 & 255;
+
+        $i18 = (int) $s4;
+
+        $i5 = $i18 << 16;
+
+        $i10 = $i6 | $i5;
+
+        $r5 = r0.<org.postgresql.core.PGStream: byte[] int4Buf>;
+
+        $b7 = $r5[2];
+
+        $s19 = (short) $b7;
+
+        $s8 = $s19 & 255;
+
+        $i20 = (int) $s8;
+
+        $i9 = $i20 << 8;
+
+        $i13 = $i10 | $i9;
+
+        $r6 = r0.<org.postgresql.core.PGStream: byte[] int4Buf>;
+
+        $b11 = $r6[3];
+
+        $s21 = (short) $b11;
+
+        $s12 = $s21 & 255;
+
+        $i22 = (int) $s12;
+
+        $i14 = $i13 | $i22;
+
+        return $i14;
+    }
+
+    public int receiveInteger2() throws java.io.IOException
+    {
+        byte[] $r1, $r3, $r4;
+        short $s2, $s4, $s7, $s9;
+        byte $b1, $b3;
+        int $i0, $i5, $i6, $i8, $i10;
+        org.postgresql.core.PGStream r0;
+        org.postgresql.core.VisibleBufferedInputStream $r2;
+        java.io.EOFException $r6;
+
+        r0 := @this: org.postgresql.core.PGStream;
+
+        $r2 = r0.<org.postgresql.core.PGStream: org.postgresql.core.VisibleBufferedInputStream pgInput>;
+
+        $r1 = r0.<org.postgresql.core.PGStream: byte[] int2Buf>;
+
+        $i0 = virtualinvoke $r2.<org.postgresql.core.VisibleBufferedInputStream: int read(byte[])>($r1);
+
+        if $i0 == 2 goto label1;
+
+        $r6 = new java.io.EOFException;
+
+        specialinvoke $r6.<java.io.EOFException: void <init>()>();
+
+        throw $r6;
+
+     label1:
+        $r3 = r0.<org.postgresql.core.PGStream: byte[] int2Buf>;
+
+        $b1 = $r3[0];
+
+        $s7 = (short) $b1;
+
+        $s2 = $s7 & 255;
+
+        $i8 = (int) $s2;
+
+        $i5 = $i8 << 8;
+
+        $r4 = r0.<org.postgresql.core.PGStream: byte[] int2Buf>;
+
+        $b3 = $r4[1];
+
+        $s9 = (short) $b3;
+
+        $s4 = $s9 & 255;
+
+        $i10 = (int) $s4;
+
+        $i6 = $i5 | $i10;
+
+        return $i6;
+    }
+
+    public java.lang.String receiveString(int) throws java.io.IOException
+    {
+        byte[] $r5;
+        org.postgresql.core.PGStream r0;
+        long $l2;
+        org.postgresql.core.VisibleBufferedInputStream $r1, $r2, $r4, $r7;
+        java.io.EOFException $r8;
+        org.postgresql.core.Encoding $r3;
+        int i0, $i1;
+        java.lang.String r6;
+        boolean $z0;
+
+        r0 := @this: org.postgresql.core.PGStream;
+
+        i0 := @parameter0: int;
+
+        $r1 = r0.<org.postgresql.core.PGStream: org.postgresql.core.VisibleBufferedInputStream pgInput>;
+
+        $z0 = virtualinvoke $r1.<org.postgresql.core.VisibleBufferedInputStream: boolean ensureBytes(int)>(i0);
+
+        if $z0 != 0 goto label1;
+
+        $r8 = new java.io.EOFException;
+
+        specialinvoke $r8.<java.io.EOFException: void <init>()>();
+
+        throw $r8;
+
+     label1:
+        $r3 = r0.<org.postgresql.core.PGStream: org.postgresql.core.Encoding encoding>;
+
+        $r2 = r0.<org.postgresql.core.PGStream: org.postgresql.core.VisibleBufferedInputStream pgInput>;
+
+        $r5 = virtualinvoke $r2.<org.postgresql.core.VisibleBufferedInputStream: byte[] getBuffer()>();
+
+        $r4 = r0.<org.postgresql.core.PGStream: org.postgresql.core.VisibleBufferedInputStream pgInput>;
+
+        $i1 = virtualinvoke $r4.<org.postgresql.core.VisibleBufferedInputStream: int getIndex()>();
+
+        r6 = virtualinvoke $r3.<org.postgresql.core.Encoding: java.lang.String decode(byte[],int,int)>($r5, $i1, i0);
+
+        $r7 = r0.<org.postgresql.core.PGStream: org.postgresql.core.VisibleBufferedInputStream pgInput>;
+
+        $l2 = (long) i0;
+
+        virtualinvoke $r7.<org.postgresql.core.VisibleBufferedInputStream: long skip(long)>($l2);
+
+        return r6;
+    }
+
+    public org.postgresql.core.EncodingPredictor$DecodeResult receiveErrorString(int) throws java.io.IOException
+    {
+        byte[] $r5, $r11, $r15;
+        long $l4;
+        int i0, $i1, $i2, $i3;
+        java.lang.String r16, $r18, r19;
+        boolean $z0;
+        org.postgresql.core.PGStream r0;
+        java.io.IOException $r8;
+        org.postgresql.core.EncodingPredictor$DecodeResult $r6, $r17, r20;
+        org.postgresql.core.VisibleBufferedInputStream $r1, $r2, $r4, $r9, $r10, $r13, $r14, $r21;
+        java.io.EOFException $r7;
+        org.postgresql.core.Encoding $r3, r12;
+
+        r0 := @this: org.postgresql.core.PGStream;
+
+        i0 := @parameter0: int;
+
+        $r1 = r0.<org.postgresql.core.PGStream: org.postgresql.core.VisibleBufferedInputStream pgInput>;
+
+        $z0 = virtualinvoke $r1.<org.postgresql.core.VisibleBufferedInputStream: boolean ensureBytes(int)>(i0);
+
+        if $z0 != 0 goto label1;
+
+        $r7 = new java.io.EOFException;
+
+        specialinvoke $r7.<java.io.EOFException: void <init>()>();
+
+        throw $r7;
+
+     label1:
+        $r3 = r0.<org.postgresql.core.PGStream: org.postgresql.core.Encoding encoding>;
+
+        $r2 = r0.<org.postgresql.core.PGStream: org.postgresql.core.VisibleBufferedInputStream pgInput>;
+
+        $r5 = virtualinvoke $r2.<org.postgresql.core.VisibleBufferedInputStream: byte[] getBuffer()>();
+
+        $r4 = r0.<org.postgresql.core.PGStream: org.postgresql.core.VisibleBufferedInputStream pgInput>;
+
+        $i1 = virtualinvoke $r4.<org.postgresql.core.VisibleBufferedInputStream: int getIndex()>();
+
+        r19 = virtualinvoke $r3.<org.postgresql.core.Encoding: java.lang.String decode(byte[],int,int)>($r5, $i1, i0);
+
+        $r6 = new org.postgresql.core.EncodingPredictor$DecodeResult;
+
+        specialinvoke $r6.<org.postgresql.core.EncodingPredictor$DecodeResult: void <init>(java.lang.String,java.lang.String)>(r19, null);
+
+        r20 = $r6;
+
+     label2:
+        goto label4;
+
+     label3:
+        $r8 := @caughtexception;
+
+        $r9 = r0.<org.postgresql.core.PGStream: org.postgresql.core.VisibleBufferedInputStream pgInput>;
+
+        $r11 = virtualinvoke $r9.<org.postgresql.core.VisibleBufferedInputStream: byte[] getBuffer()>();
+
+        $r10 = r0.<org.postgresql.core.PGStream: org.postgresql.core.VisibleBufferedInputStream pgInput>;
+
+        $i2 = virtualinvoke $r10.<org.postgresql.core.VisibleBufferedInputStream: int getIndex()>();
+
+        r20 = staticinvoke <org.postgresql.core.EncodingPredictor: org.postgresql.core.EncodingPredictor$DecodeResult decode(byte[],int,int)>($r11, $i2, i0);
+
+        if r20 != null goto label4;
+
+        r12 = staticinvoke <org.postgresql.core.Encoding: org.postgresql.core.Encoding defaultEncoding()>();
+
+        $r13 = r0.<org.postgresql.core.PGStream: org.postgresql.core.VisibleBufferedInputStream pgInput>;
+
+        $r15 = virtualinvoke $r13.<org.postgresql.core.VisibleBufferedInputStream: byte[] getBuffer()>();
+
+        $r14 = r0.<org.postgresql.core.PGStream: org.postgresql.core.VisibleBufferedInputStream pgInput>;
+
+        $i3 = virtualinvoke $r14.<org.postgresql.core.VisibleBufferedInputStream: int getIndex()>();
+
+        r16 = virtualinvoke r12.<org.postgresql.core.Encoding: java.lang.String decode(byte[],int,int)>($r15, $i3, i0);
+
+        $r17 = new org.postgresql.core.EncodingPredictor$DecodeResult;
+
+        $r18 = virtualinvoke r12.<org.postgresql.core.Encoding: java.lang.String name()>();
+
+        specialinvoke $r17.<org.postgresql.core.EncodingPredictor$DecodeResult: void <init>(java.lang.String,java.lang.String)>(r16, $r18);
+
+        r20 = $r17;
+
+     label4:
+        $r21 = r0.<org.postgresql.core.PGStream: org.postgresql.core.VisibleBufferedInputStream pgInput>;
+
+        $l4 = (long) i0;
+
+        virtualinvoke $r21.<org.postgresql.core.VisibleBufferedInputStream: long skip(long)>($l4);
+
+        return r20;
+
+        catch java.io.IOException from label1 to label2 with label3;
+    }
+
+    public java.lang.String receiveString() throws java.io.IOException
+    {
+        byte[] $r5;
+        org.postgresql.core.PGStream r0;
+        long $l3;
+        org.postgresql.core.VisibleBufferedInputStream $r1, $r2, $r4, $r7;
+        org.postgresql.core.Encoding $r3;
+        int i0, $i1, $i2;
+        java.lang.String r6;
+
+        r0 := @this: org.postgresql.core.PGStream;
+
+        $r1 = r0.<org.postgresql.core.PGStream: org.postgresql.core.VisibleBufferedInputStream pgInput>;
+
+        i0 = virtualinvoke $r1.<org.postgresql.core.VisibleBufferedInputStream: int scanCStringLength()>();
+
+        $r3 = r0.<org.postgresql.core.PGStream: org.postgresql.core.Encoding encoding>;
+
+        $r2 = r0.<org.postgresql.core.PGStream: org.postgresql.core.VisibleBufferedInputStream pgInput>;
+
+        $r5 = virtualinvoke $r2.<org.postgresql.core.VisibleBufferedInputStream: byte[] getBuffer()>();
+
+        $r4 = r0.<org.postgresql.core.PGStream: org.postgresql.core.VisibleBufferedInputStream pgInput>;
+
+        $i2 = virtualinvoke $r4.<org.postgresql.core.VisibleBufferedInputStream: int getIndex()>();
+
+        $i1 = i0 - 1;
+
+        r6 = virtualinvoke $r3.<org.postgresql.core.Encoding: java.lang.String decode(byte[],int,int)>($r5, $i2, $i1);
+
+        $r7 = r0.<org.postgresql.core.PGStream: org.postgresql.core.VisibleBufferedInputStream pgInput>;
+
+        $l3 = (long) i0;
+
+        virtualinvoke $r7.<org.postgresql.core.VisibleBufferedInputStream: long skip(long)>($l3);
+
+        return r6;
+    }
+
+    public java.lang.String receiveCanonicalString() throws java.io.IOException
+    {
+        byte[] $r5;
+        org.postgresql.core.PGStream r0;
+        long $l3;
+        org.postgresql.core.VisibleBufferedInputStream $r1, $r2, $r4, $r7;
+        org.postgresql.core.Encoding $r3;
+        int i0, $i1, $i2;
+        java.lang.String r6;
+
+        r0 := @this: org.postgresql.core.PGStream;
+
+        $r1 = r0.<org.postgresql.core.PGStream: org.postgresql.core.VisibleBufferedInputStream pgInput>;
+
+        i0 = virtualinvoke $r1.<org.postgresql.core.VisibleBufferedInputStream: int scanCStringLength()>();
+
+        $r3 = r0.<org.postgresql.core.PGStream: org.postgresql.core.Encoding encoding>;
+
+        $r2 = r0.<org.postgresql.core.PGStream: org.postgresql.core.VisibleBufferedInputStream pgInput>;
+
+        $r5 = virtualinvoke $r2.<org.postgresql.core.VisibleBufferedInputStream: byte[] getBuffer()>();
+
+        $r4 = r0.<org.postgresql.core.PGStream: org.postgresql.core.VisibleBufferedInputStream pgInput>;
+
+        $i2 = virtualinvoke $r4.<org.postgresql.core.VisibleBufferedInputStream: int getIndex()>();
+
+        $i1 = i0 - 1;
+
+        r6 = virtualinvoke $r3.<org.postgresql.core.Encoding: java.lang.String decodeCanonicalized(byte[],int,int)>($r5, $i2, $i1);
+
+        $r7 = r0.<org.postgresql.core.PGStream: org.postgresql.core.VisibleBufferedInputStream pgInput>;
+
+        $l3 = (long) i0;
+
+        virtualinvoke $r7.<org.postgresql.core.VisibleBufferedInputStream: long skip(long)>($l3);
+
+        return r6;
+    }
+
+    public java.lang.String receiveCanonicalStringIfPresent() throws java.io.IOException
+    {
+        byte[] $r5;
+        org.postgresql.core.PGStream r0;
+        long $l3;
+        org.postgresql.core.VisibleBufferedInputStream $r1, $r2, $r4, $r7;
+        org.postgresql.core.Encoding $r3;
+        int i0, $i1, $i2;
+        java.lang.String r6;
+
+        r0 := @this: org.postgresql.core.PGStream;
+
+        $r1 = r0.<org.postgresql.core.PGStream: org.postgresql.core.VisibleBufferedInputStream pgInput>;
+
+        i0 = virtualinvoke $r1.<org.postgresql.core.VisibleBufferedInputStream: int scanCStringLength()>();
+
+        $r3 = r0.<org.postgresql.core.PGStream: org.postgresql.core.Encoding encoding>;
+
+        $r2 = r0.<org.postgresql.core.PGStream: org.postgresql.core.VisibleBufferedInputStream pgInput>;
+
+        $r5 = virtualinvoke $r2.<org.postgresql.core.VisibleBufferedInputStream: byte[] getBuffer()>();
+
+        $r4 = r0.<org.postgresql.core.PGStream: org.postgresql.core.VisibleBufferedInputStream pgInput>;
+
+        $i2 = virtualinvoke $r4.<org.postgresql.core.VisibleBufferedInputStream: int getIndex()>();
+
+        $i1 = i0 - 1;
+
+        r6 = virtualinvoke $r3.<org.postgresql.core.Encoding: java.lang.String decodeCanonicalizedIfPresent(byte[],int,int)>($r5, $i2, $i1);
+
+        $r7 = r0.<org.postgresql.core.PGStream: org.postgresql.core.VisibleBufferedInputStream pgInput>;
+
+        $l3 = (long) i0;
+
+        virtualinvoke $r7.<org.postgresql.core.VisibleBufferedInputStream: long skip(long)>($l3);
+
+        return r6;
+    }
+
+    public org.postgresql.core.Tuple receiveTupleV3() throws java.io.IOException, java.lang.OutOfMemoryError, java.sql.SQLException
+    {
+        byte[] $r3, $r4;
+        long $l6;
+        org.postgresql.core.Tuple $r7;
+        int i0, i1, $i2, $i3, $i4, i5, i7, i8, $i10;
+        org.postgresql.core.PGStream r0;
+        byte[][] r1;
+        java.lang.OutOfMemoryError $r5, r6;
+
+        r0 := @this: org.postgresql.core.PGStream;
+
+        i0 = virtualinvoke r0.<org.postgresql.core.PGStream: int receiveInteger4()>();
+
+        i1 = virtualinvoke r0.<org.postgresql.core.PGStream: int receiveInteger2()>();
+
+        $i2 = i0 - 4;
+
+        $i4 = $i2 - 2;
+
+        $i3 = 4 * i1;
+
+        i5 = $i4 - $i3;
+
+        virtualinvoke r0.<org.postgresql.core.PGStream: void setMaxRowSizeBytes(int)>(i5);
+
+        r1 = newarray (byte[])[i1];
+
+        $l6 = (long) i5;
+
+        specialinvoke r0.<org.postgresql.core.PGStream: void increaseByteCounter(long)>($l6);
+
+        r6 = null;
+
+        i8 = 0;
+
+     label1:
+        if i8 >= i1 goto label6;
+
+        i7 = virtualinvoke r0.<org.postgresql.core.PGStream: int receiveInteger4()>();
+
+        $i10 = (int) -1;
+
+        if i7 == $i10 goto label5;
+
+     label2:
+        $r3 = newarray (byte)[i7];
+
+        r1[i8] = $r3;
+
+        $r4 = r1[i8];
+
+        virtualinvoke r0.<org.postgresql.core.PGStream: void receive(byte[],int,int)>($r4, 0, i7);
+
+     label3:
+        goto label5;
+
+     label4:
+        $r5 := @caughtexception;
+
+        r6 = $r5;
+
+        virtualinvoke r0.<org.postgresql.core.PGStream: void skip(int)>(i7);
+
+     label5:
+        i8 = i8 + 1;
+
+        goto label1;
+
+     label6:
+        if r6 == null goto label7;
+
+        throw r6;
+
+     label7:
+        $r7 = new org.postgresql.core.Tuple;
+
+        specialinvoke $r7.<org.postgresql.core.Tuple: void <init>(byte[][])>(r1);
+
+        return $r7;
+
+        catch java.lang.OutOfMemoryError from label2 to label3 with label4;
+    }
+
+    public byte[] receive(int) throws java.io.IOException
+    {
+        int i0;
+        byte[] r0;
+        org.postgresql.core.PGStream r1;
+
+        r1 := @this: org.postgresql.core.PGStream;
+
+        i0 := @parameter0: int;
+
+        r0 = newarray (byte)[i0];
+
+        virtualinvoke r1.<org.postgresql.core.PGStream: void receive(byte[],int,int)>(r0, 0, i0);
+
+        return r0;
+    }
+
+    public void receive(byte[], int, int) throws java.io.IOException
+    {
+        byte[] r1;
+        org.postgresql.core.PGStream r0;
+        org.postgresql.core.VisibleBufferedInputStream $r2;
+        java.io.EOFException $r3;
+        int i0, i1, $i2, $i3, i4, i5;
+
+        r0 := @this: org.postgresql.core.PGStream;
+
+        r1 := @parameter0: byte[];
+
+        i1 := @parameter1: int;
+
+        i0 := @parameter2: int;
+
+        i5 = 0;
+
+     label1:
+        if i5 >= i0 goto label3;
+
+        $r2 = r0.<org.postgresql.core.PGStream: org.postgresql.core.VisibleBufferedInputStream pgInput>;
+
+        $i3 = i1 + i5;
+
+        $i2 = i0 - i5;
+
+        i4 = virtualinvoke $r2.<org.postgresql.core.VisibleBufferedInputStream: int read(byte[],int,int)>(r1, $i3, $i2);
+
+        if i4 >= 0 goto label2;
+
+        $r3 = new java.io.EOFException;
+
+        specialinvoke $r3.<java.io.EOFException: void <init>()>();
+
+        throw $r3;
+
+     label2:
+        i5 = i5 + i4;
+
+        goto label1;
+
+     label3:
+        return;
+    }
+
+    public void skip(int) throws java.io.IOException
+    {
+        org.postgresql.core.PGStream r0;
+        long $l1, $l3, $l4, $l5, l6;
+        org.postgresql.core.VisibleBufferedInputStream $r1;
+        byte $b2;
+        int i0, $i7;
+
+        r0 := @this: org.postgresql.core.PGStream;
+
+        i0 := @parameter0: int;
+
+        l6 = 0L;
+
+     label1:
+        $l1 = (long) i0;
+
+        $b2 = l6 cmp $l1;
+
+        $i7 = (int) $b2;
+
+        if $i7 >= 0 goto label2;
+
+        $r1 = r0.<org.postgresql.core.PGStream: org.postgresql.core.VisibleBufferedInputStream pgInput>;
+
+        $l3 = (long) i0;
+
+        $l4 = $l3 - l6;
+
+        $l5 = virtualinvoke $r1.<org.postgresql.core.VisibleBufferedInputStream: long skip(long)>($l4);
+
+        l6 = l6 + $l5;
+
+        goto label1;
+
+     label2:
+        return;
+    }
+
+    public void sendStream(java.io.InputStream, int) throws java.io.IOException
+    {
+        byte[] $r1, $r2, $r4, $r5, $r11, $r12, $r15, $r16, $r17;
+        java.lang.Object[] $r7;
+        java.lang.Integer $r8, $r9;
+        int i0, $i1, $i2, $i3, $i4, i5, $i6, i7, $i8;
+        java.lang.String $r10;
+        org.postgresql.core.PGStream r0;
+        java.io.IOException $r13;
+        java.io.EOFException $r6;
+        org.postgresql.core.PGBindException $r14;
+        java.io.InputStream r3;
+
+        r0 := @this: org.postgresql.core.PGStream;
+
+        r3 := @parameter0: java.io.InputStream;
+
+        i5 := @parameter1: int;
+
+        i0 = i5;
+
+        $r1 = r0.<org.postgresql.core.PGStream: byte[] streamBuffer>;
+
+        if $r1 != null goto label01;
+
+        $r12 = newarray (byte)[8192];
+
+        r0.<org.postgresql.core.PGStream: byte[] streamBuffer> = $r12;
+
+     label01:
+        if i5 <= 0 goto label12;
+
+        $r2 = r0.<org.postgresql.core.PGStream: byte[] streamBuffer>;
+
+        $i1 = lengthof $r2;
+
+        if i5 <= $i1 goto label02;
+
+        $r11 = r0.<org.postgresql.core.PGStream: byte[] streamBuffer>;
+
+        $i6 = lengthof $r11;
+
+        goto label03;
+
+     label02:
+        $i6 = i5;
+
+     label03:
+        i7 = $i6;
+
+     label04:
+        $r4 = r0.<org.postgresql.core.PGStream: byte[] streamBuffer>;
+
+        $i3 = virtualinvoke r3.<java.io.InputStream: int read(byte[],int,int)>($r4, 0, $i6);
+
+        if $i3 >= 0 goto label05;
+
+        $r6 = new java.io.EOFException;
+
+        $r7 = newarray (java.lang.Object)[2];
+
+        $r8 = staticinvoke <java.lang.Integer: java.lang.Integer valueOf(int)>(i0);
+
+        $r7[0] = $r8;
+
+        $i2 = i0 - i5;
+
+        $r9 = staticinvoke <java.lang.Integer: java.lang.Integer valueOf(int)>($i2);
+
+        $r7[1] = $r9;
+
+        $r10 = staticinvoke <org.postgresql.util.GT: java.lang.String tr(java.lang.String,java.lang.Object[])>("Premature end of input stream, expected {0} bytes, but only read {1}.", $r7);
+
+        specialinvoke $r6.<java.io.EOFException: void <init>(java.lang.String)>($r10);
+
+        throw $r6;
+
+     label05:
+        goto label11;
+
+     label06:
+        $r13 := @caughtexception;
+
+     label07:
+        if i5 <= 0 goto label10;
+
+        $r15 = r0.<org.postgresql.core.PGStream: byte[] streamBuffer>;
+
+        virtualinvoke r0.<org.postgresql.core.PGStream: void send(byte[],int)>($r15, i7);
+
+        i5 = i5 - i7;
+
+        $r16 = r0.<org.postgresql.core.PGStream: byte[] streamBuffer>;
+
+        $i4 = lengthof $r16;
+
+        if i5 <= $i4 goto label08;
+
+        $r17 = r0.<org.postgresql.core.PGStream: byte[] streamBuffer>;
+
+        $i8 = lengthof $r17;
+
+        goto label09;
+
+     label08:
+        $i8 = i5;
+
+     label09:
+        i7 = $i8;
+
+        goto label07;
+
+     label10:
+        $r14 = new org.postgresql.core.PGBindException;
+
+        specialinvoke $r14.<org.postgresql.core.PGBindException: void <init>(java.io.IOException)>($r13);
+
+        throw $r14;
+
+     label11:
+        $r5 = r0.<org.postgresql.core.PGStream: byte[] streamBuffer>;
+
+        virtualinvoke r0.<org.postgresql.core.PGStream: void send(byte[],int)>($r5, $i3);
+
+        i5 = i5 - $i3;
+
+        goto label01;
+
+     label12:
+        return;
+
+        catch java.io.IOException from label04 to label05 with label06;
+    }
+
+    public void flush() throws java.io.IOException
+    {
+        java.io.OutputStream $r2;
+        org.postgresql.core.PGStream r0;
+        java.io.Writer $r1, $r3;
+
+        r0 := @this: org.postgresql.core.PGStream;
+
+        $r1 = r0.<org.postgresql.core.PGStream: java.io.Writer encodingWriter>;
+
+        if $r1 == null goto label1;
+
+        $r3 = r0.<org.postgresql.core.PGStream: java.io.Writer encodingWriter>;
+
+        virtualinvoke $r3.<java.io.Writer: void flush()>();
+
+     label1:
+        $r2 = r0.<org.postgresql.core.PGStream: java.io.OutputStream pgOutput>;
+
+        virtualinvoke $r2.<java.io.OutputStream: void flush()>();
+
+        return;
+    }
+
+    public void receiveEOF() throws java.sql.SQLException, java.io.IOException
+    {
+        org.postgresql.core.PGStream r0;
+        java.lang.Object[] $r3;
+        org.postgresql.util.PSQLState $r5;
+        org.postgresql.core.VisibleBufferedInputStream $r1;
+        org.postgresql.util.PSQLException $r2;
+        java.lang.Integer $r4;
+        int i0;
+        java.lang.String $r6;
+
+        r0 := @this: org.postgresql.core.PGStream;
+
+        $r1 = r0.<org.postgresql.core.PGStream: org.postgresql.core.VisibleBufferedInputStream pgInput>;
+
+        i0 = virtualinvoke $r1.<org.postgresql.core.VisibleBufferedInputStream: int read()>();
+
+        if i0 >= 0 goto label1;
+
+        return;
+
+     label1:
+        $r2 = new org.postgresql.util.PSQLException;
+
+        $r3 = newarray (java.lang.Object)[1];
+
+        $r4 = staticinvoke <java.lang.Integer: java.lang.Integer valueOf(int)>(i0);
+
+        $r3[0] = $r4;
+
+        $r6 = staticinvoke <org.postgresql.util.GT: java.lang.String tr(java.lang.String,java.lang.Object[])>("Expected an EOF from server, got: {0}", $r3);
+
+        $r5 = <org.postgresql.util.PSQLState: org.postgresql.util.PSQLState COMMUNICATION_ERROR>;
+
+        specialinvoke $r2.<org.postgresql.util.PSQLException: void <init>(java.lang.String,org.postgresql.util.PSQLState)>($r6, $r5);
+
+        throw $r2;
+    }
+
+    public void close() throws java.io.IOException
+    {
+        java.io.OutputStream $r2;
+        java.net.Socket $r4;
+        org.postgresql.core.PGStream r0;
+        java.io.Writer $r1, $r5;
+        org.postgresql.core.VisibleBufferedInputStream $r3;
+
+        r0 := @this: org.postgresql.core.PGStream;
+
+        $r1 = r0.<org.postgresql.core.PGStream: java.io.Writer encodingWriter>;
+
+        if $r1 == null goto label1;
+
+        $r5 = r0.<org.postgresql.core.PGStream: java.io.Writer encodingWriter>;
+
+        virtualinvoke $r5.<java.io.Writer: void close()>();
+
+     label1:
+        $r2 = r0.<org.postgresql.core.PGStream: java.io.OutputStream pgOutput>;
+
+        virtualinvoke $r2.<java.io.OutputStream: void close()>();
+
+        $r3 = r0.<org.postgresql.core.PGStream: org.postgresql.core.VisibleBufferedInputStream pgInput>;
+
+        virtualinvoke $r3.<org.postgresql.core.VisibleBufferedInputStream: void close()>();
+
+        $r4 = r0.<org.postgresql.core.PGStream: java.net.Socket connection>;
+
+        virtualinvoke $r4.<java.net.Socket: void close()>();
+
+        return;
+    }
+
+    public void setNetworkTimeout(int) throws java.io.IOException
+    {
+        java.net.Socket $r1;
+        org.postgresql.core.PGStream r0;
+        int i0;
+        org.postgresql.core.VisibleBufferedInputStream $r2;
+        boolean $z0;
+
+        r0 := @this: org.postgresql.core.PGStream;
+
+        i0 := @parameter0: int;
+
+        $r1 = r0.<org.postgresql.core.PGStream: java.net.Socket connection>;
+
+        virtualinvoke $r1.<java.net.Socket: void setSoTimeout(int)>(i0);
+
+        $r2 = r0.<org.postgresql.core.PGStream: org.postgresql.core.VisibleBufferedInputStream pgInput>;
+
+        if i0 == false goto label1;
+
+        $z0 = 1;
+
+        goto label2;
+
+     label1:
+        $z0 = 0;
+
+     label2:
+        virtualinvoke $r2.<org.postgresql.core.VisibleBufferedInputStream: void setTimeoutRequested(boolean)>($z0);
+
+        return;
+    }
+
+    public int getNetworkTimeout() throws java.io.IOException
+    {
+        int $i0;
+        java.net.Socket $r1;
+        org.postgresql.core.PGStream r0;
+
+        r0 := @this: org.postgresql.core.PGStream;
+
+        $r1 = r0.<org.postgresql.core.PGStream: java.net.Socket connection>;
+
+        $i0 = virtualinvoke $r1.<java.net.Socket: int getSoTimeout()>();
+
+        return $i0;
+    }
+
+    public void setMaxResultBuffer(java.lang.String) throws org.postgresql.util.PSQLException
+    {
+        long $l0;
+        org.postgresql.core.PGStream r0;
+        java.lang.String r1;
+
+        r0 := @this: org.postgresql.core.PGStream;
+
+        r1 := @parameter0: java.lang.String;
+
+        $l0 = staticinvoke <org.postgresql.util.PGPropertyMaxResultBufferParser: long parseProperty(java.lang.String)>(r1);
+
+        r0.<org.postgresql.core.PGStream: long maxResultBuffer> = $l0;
+
+        return;
+    }
+
+    public long getMaxResultBuffer()
+    {
+        long $l0;
+        org.postgresql.core.PGStream r0;
+
+        r0 := @this: org.postgresql.core.PGStream;
+
+        $l0 = r0.<org.postgresql.core.PGStream: long maxResultBuffer>;
+
+        return $l0;
+    }
+
+    public void setMaxRowSizeBytes(int)
+    {
+        int i0, $i1;
+        org.postgresql.core.PGStream r0;
+
+        r0 := @this: org.postgresql.core.PGStream;
+
+        i0 := @parameter0: int;
+
+        $i1 = r0.<org.postgresql.core.PGStream: int maxRowSizeBytes>;
+
+        if i0 <= $i1 goto label1;
+
+        r0.<org.postgresql.core.PGStream: int maxRowSizeBytes> = i0;
+
+     label1:
+        return;
+    }
+
+    public int getMaxRowSizeBytes()
+    {
+        int $i0;
+        org.postgresql.core.PGStream r0;
+
+        r0 := @this: org.postgresql.core.PGStream;
+
+        $i0 = r0.<org.postgresql.core.PGStream: int maxRowSizeBytes>;
+
+        return $i0;
+    }
+
+    public void clearMaxRowSizeBytes()
+    {
+        int $i1;
+        org.postgresql.core.PGStream r0;
+
+        r0 := @this: org.postgresql.core.PGStream;
+
+        $i1 = (int) -1;
+
+        r0.<org.postgresql.core.PGStream: int maxRowSizeBytes> = $i1;
+
+        return;
+    }
+
+    public void clearResultBufferCount()
+    {
+        org.postgresql.core.PGStream r0;
+
+        r0 := @this: org.postgresql.core.PGStream;
+
+        r0.<org.postgresql.core.PGStream: long resultBufferByteCount> = 0L;
+
+        return;
+    }
+
+    private void increaseByteCounter(long) throws java.sql.SQLException
+    {
+        java.lang.Object[] $r2;
+        long $l0, l2, $l3, $l4, $l5, $l6, $l8, $l9;
+        org.postgresql.util.PSQLException $r7;
+        byte $b1, $b7;
+        int $i10;
+        java.lang.String $r3, $r4, $r6;
+        org.postgresql.core.PGStream r0;
+        org.postgresql.util.PSQLState $r5;
+
+        r0 := @this: org.postgresql.core.PGStream;
+
+        l2 := @parameter0: long;
+
+        $l0 = r0.<org.postgresql.core.PGStream: long maxResultBuffer>;
+
+        $b1 = $l0 cmp -1L;
+
+        if $b1 == false goto label1;
+
+        $l3 = r0.<org.postgresql.core.PGStream: long resultBufferByteCount>;
+
+        $l4 = $l3 + l2;
+
+        r0.<org.postgresql.core.PGStream: long resultBufferByteCount> = $l4;
+
+        $l6 = r0.<org.postgresql.core.PGStream: long resultBufferByteCount>;
+
+        $l5 = r0.<org.postgresql.core.PGStream: long maxResultBuffer>;
+
+        $b7 = $l6 cmp $l5;
+
+        $i10 = (int) $b7;
+
+        if $i10 <= 0 goto label1;
+
+        $r7 = new org.postgresql.util.PSQLException;
+
+        $r2 = newarray (java.lang.Object)[2];
+
+        $l8 = r0.<org.postgresql.core.PGStream: long resultBufferByteCount>;
+
+        $r3 = staticinvoke <java.lang.String: java.lang.String valueOf(long)>($l8);
+
+        $r2[0] = $r3;
+
+        $l9 = r0.<org.postgresql.core.PGStream: long maxResultBuffer>;
+
+        $r4 = staticinvoke <java.lang.String: java.lang.String valueOf(long)>($l9);
+
+        $r2[1] = $r4;
+
+        $r6 = staticinvoke <org.postgresql.util.GT: java.lang.String tr(java.lang.String,java.lang.Object[])>("Result set exceeded maxResultBuffer limit. Received:  {0}; Current limit: {1}", $r2);
+
+        $r5 = <org.postgresql.util.PSQLState: org.postgresql.util.PSQLState COMMUNICATION_ERROR>;
+
+        specialinvoke $r7.<org.postgresql.util.PSQLException: void <init>(java.lang.String,org.postgresql.util.PSQLState)>($r6, $r5);
+
+        throw $r7;
+
+     label1:
+        return;
+    }
+
+    public boolean isClosed()
+    {
+        java.net.Socket $r1;
+        org.postgresql.core.PGStream r0;
+        boolean $z0;
+
+        r0 := @this: org.postgresql.core.PGStream;
+
+        $r1 = r0.<org.postgresql.core.PGStream: java.net.Socket connection>;
+
+        $z0 = virtualinvoke $r1.<java.net.Socket: boolean isClosed()>();
+
+        return $z0;
+    }
+
+    static void <clinit>()
+    {
+        java.lang.Class $r0;
+        boolean $z0, $z1;
+
+        $r0 = class "Lorg/postgresql/core/PGStream;";
+
+        $z0 = virtualinvoke $r0.<java.lang.Class: boolean desiredAssertionStatus()>();
+
+        if $z0 != 0 goto label1;
+
+        $z1 = 1;
+
+        goto label2;
+
+     label1:
+        $z1 = 0;
+
+     label2:
+        <org.postgresql.core.PGStream: boolean $assertionsDisabled> = $z1;
+
+        return;
+    }
+}

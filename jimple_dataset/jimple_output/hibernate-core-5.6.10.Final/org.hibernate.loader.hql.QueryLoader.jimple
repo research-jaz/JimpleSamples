@@ -1,0 +1,1671 @@
+public class org.hibernate.loader.hql.QueryLoader extends org.hibernate.loader.BasicLoader
+{
+    private org.hibernate.hql.internal.ast.QueryTranslatorImpl queryTranslator;
+    private org.hibernate.persister.entity.Queryable[] entityPersisters;
+    private java.lang.String[] entityAliases;
+    private java.lang.String[] sqlAliases;
+    private java.lang.String[] sqlAliasSuffixes;
+    private boolean[] includeInSelect;
+    private java.lang.String[] collectionSuffixes;
+    private boolean hasScalars;
+    private java.lang.String[][] scalarColumnNames;
+    private org.hibernate.type.Type[] queryReturnTypes;
+    private final java.util.Map sqlAliasByEntityAlias;
+    private org.hibernate.type.EntityType[] ownerAssociationTypes;
+    private int[] owners;
+    private boolean[] entityEagerPropertyFetches;
+    private boolean[][] entityEagerPerPropertyFetches;
+    private int[] collectionOwners;
+    private org.hibernate.persister.collection.QueryableCollection[] collectionPersisters;
+    private int selectLength;
+    private org.hibernate.hql.internal.ast.tree.AggregatedSelectExpression aggregatedSelectExpression;
+    private java.lang.String[] queryReturnAliases;
+    private org.hibernate.LockMode[] defaultLockModes;
+
+    public void <init>(org.hibernate.hql.internal.ast.QueryTranslatorImpl, org.hibernate.engine.spi.SessionFactoryImplementor, org.hibernate.hql.internal.ast.tree.SelectClause)
+    {
+        org.hibernate.loader.hql.QueryLoader r0;
+        org.hibernate.hql.internal.ast.QueryTranslatorImpl r3;
+        java.util.HashMap $r2;
+        org.hibernate.engine.spi.SessionFactoryImplementor r1;
+        org.hibernate.hql.internal.ast.tree.SelectClause r4;
+
+        r0 := @this: org.hibernate.loader.hql.QueryLoader;
+
+        r3 := @parameter0: org.hibernate.hql.internal.ast.QueryTranslatorImpl;
+
+        r1 := @parameter1: org.hibernate.engine.spi.SessionFactoryImplementor;
+
+        r4 := @parameter2: org.hibernate.hql.internal.ast.tree.SelectClause;
+
+        specialinvoke r0.<org.hibernate.loader.BasicLoader: void <init>(org.hibernate.engine.spi.SessionFactoryImplementor)>(r1);
+
+        $r2 = new java.util.HashMap;
+
+        specialinvoke $r2.<java.util.HashMap: void <init>(int)>(8);
+
+        r0.<org.hibernate.loader.hql.QueryLoader: java.util.Map sqlAliasByEntityAlias> = $r2;
+
+        r0.<org.hibernate.loader.hql.QueryLoader: org.hibernate.hql.internal.ast.QueryTranslatorImpl queryTranslator> = r3;
+
+        specialinvoke r0.<org.hibernate.loader.hql.QueryLoader: void initialize(org.hibernate.hql.internal.ast.tree.SelectClause)>(r4);
+
+        virtualinvoke r0.<org.hibernate.loader.hql.QueryLoader: void postInstantiate()>();
+
+        return;
+    }
+
+    private void initialize(org.hibernate.hql.internal.ast.tree.SelectClause)
+    {
+        java.lang.Integer r39;
+        java.util.Map $r26;
+        java.lang.StringBuilder $r52, $r53, $r78;
+        org.hibernate.persister.entity.Queryable $r13, $r15, $r38, $r45;
+        org.hibernate.hql.internal.ast.tree.FromElement $r35, $r62, r65, r75;
+        java.lang.String $r19, $r21, $r24, $r25, $r51, $r54, $r64, $r76;
+        org.hibernate.hql.internal.ast.tree.SelectClause r0;
+        org.hibernate.type.EntityType[] $r74, $r77;
+        boolean[] $r16, $r28, $r29, $r41, $r43, $r48, $r67, $r72;
+        org.hibernate.type.Type[] $r4;
+        org.hibernate.hql.internal.ast.tree.AggregatedSelectExpression $r5;
+        org.hibernate.LockMode[] $r9;
+        org.hibernate.persister.collection.QueryableCollection $r31, $r60;
+        java.lang.String[][] $r3;
+        java.lang.IllegalStateException $r79;
+        org.hibernate.persister.entity.EntityPersister $r12;
+        int[] $r30, $r36, $r56, $r61, $r73;
+        boolean $z0, $z1, $z2, $z3, $z4, $z5, $z6, $z7, $z8;
+        java.util.List r1, r7;
+        java.lang.String[] $r6, $r18, $r20, $r22, $r23, $r27, $r47, $r57, $r63, $r69, $r70, $r71;
+        org.hibernate.type.EntityType r34;
+        int i0, $i1, $i2, $i3, $i4, $i5, $i6, $i7, $i8, i9, i10, $i11, i12, $i14;
+        org.hibernate.loader.hql.QueryLoader r2;
+        org.hibernate.LockMode $r8;
+        org.hibernate.persister.collection.QueryableCollection[] $r55, $r59;
+        org.hibernate.persister.entity.Queryable[] $r11, $r14, $r37, $r44, $r66;
+        java.lang.Object $r10, $r58;
+        boolean[][] $r17, $r40, $r42, $r46, $r68;
+        org.hibernate.type.Type $r32, $r33;
+
+        r2 := @this: org.hibernate.loader.hql.QueryLoader;
+
+        r0 := @parameter0: org.hibernate.hql.internal.ast.tree.SelectClause;
+
+        r1 = virtualinvoke r0.<org.hibernate.hql.internal.ast.tree.SelectClause: java.util.List getFromElementsForLoad()>();
+
+        $z0 = virtualinvoke r0.<org.hibernate.hql.internal.ast.tree.SelectClause: boolean isScalarSelect()>();
+
+        r2.<org.hibernate.loader.hql.QueryLoader: boolean hasScalars> = $z0;
+
+        $r3 = virtualinvoke r0.<org.hibernate.hql.internal.ast.tree.SelectClause: java.lang.String[][] getColumnNames()>();
+
+        r2.<org.hibernate.loader.hql.QueryLoader: java.lang.String[][] scalarColumnNames> = $r3;
+
+        $r4 = virtualinvoke r0.<org.hibernate.hql.internal.ast.tree.SelectClause: org.hibernate.type.Type[] getQueryReturnTypes()>();
+
+        r2.<org.hibernate.loader.hql.QueryLoader: org.hibernate.type.Type[] queryReturnTypes> = $r4;
+
+        $r5 = virtualinvoke r0.<org.hibernate.hql.internal.ast.tree.SelectClause: org.hibernate.hql.internal.ast.tree.AggregatedSelectExpression getAggregatedSelectExpression()>();
+
+        r2.<org.hibernate.loader.hql.QueryLoader: org.hibernate.hql.internal.ast.tree.AggregatedSelectExpression aggregatedSelectExpression> = $r5;
+
+        $r6 = virtualinvoke r0.<org.hibernate.hql.internal.ast.tree.SelectClause: java.lang.String[] getQueryReturnAliases()>();
+
+        r2.<org.hibernate.loader.hql.QueryLoader: java.lang.String[] queryReturnAliases> = $r6;
+
+        r7 = virtualinvoke r0.<org.hibernate.hql.internal.ast.tree.SelectClause: java.util.List getCollectionFromElements()>();
+
+        if r7 == null goto label02;
+
+        $i7 = interfaceinvoke r7.<java.util.List: int size()>();
+
+        if $i7 == false goto label02;
+
+        i9 = interfaceinvoke r7.<java.util.List: int size()>();
+
+        $r55 = newarray (org.hibernate.persister.collection.QueryableCollection)[i9];
+
+        r2.<org.hibernate.loader.hql.QueryLoader: org.hibernate.persister.collection.QueryableCollection[] collectionPersisters> = $r55;
+
+        $r56 = newarray (int)[i9];
+
+        r2.<org.hibernate.loader.hql.QueryLoader: int[] collectionOwners> = $r56;
+
+        $r57 = newarray (java.lang.String)[i9];
+
+        r2.<org.hibernate.loader.hql.QueryLoader: java.lang.String[] collectionSuffixes> = $r57;
+
+        i10 = 0;
+
+     label01:
+        if i10 >= i9 goto label02;
+
+        $r58 = interfaceinvoke r7.<java.util.List: java.lang.Object get(int)>(i10);
+
+        r65 = (org.hibernate.hql.internal.ast.tree.FromElement) $r58;
+
+        $r59 = r2.<org.hibernate.loader.hql.QueryLoader: org.hibernate.persister.collection.QueryableCollection[] collectionPersisters>;
+
+        $r60 = virtualinvoke r65.<org.hibernate.hql.internal.ast.tree.FromElement: org.hibernate.persister.collection.QueryableCollection getQueryableCollection()>();
+
+        $r59[i10] = $r60;
+
+        $r61 = r2.<org.hibernate.loader.hql.QueryLoader: int[] collectionOwners>;
+
+        $r62 = virtualinvoke r65.<org.hibernate.hql.internal.ast.tree.FromElement: org.hibernate.hql.internal.ast.tree.FromElement getOrigin()>();
+
+        $i8 = interfaceinvoke r1.<java.util.List: int indexOf(java.lang.Object)>($r62);
+
+        $r61[i10] = $i8;
+
+        $r63 = r2.<org.hibernate.loader.hql.QueryLoader: java.lang.String[] collectionSuffixes>;
+
+        $r64 = virtualinvoke r65.<org.hibernate.hql.internal.ast.tree.FromElement: java.lang.String getCollectionSuffix()>();
+
+        $r63[i10] = $r64;
+
+        i10 = i10 + 1;
+
+        goto label01;
+
+     label02:
+        $i11 = interfaceinvoke r1.<java.util.List: int size()>();
+
+        $r66 = newarray (org.hibernate.persister.entity.Queryable)[$i11];
+
+        r2.<org.hibernate.loader.hql.QueryLoader: org.hibernate.persister.entity.Queryable[] entityPersisters> = $r66;
+
+        $r67 = newarray (boolean)[$i11];
+
+        r2.<org.hibernate.loader.hql.QueryLoader: boolean[] entityEagerPropertyFetches> = $r67;
+
+        $r68 = newarray (boolean[])[$i11];
+
+        r2.<org.hibernate.loader.hql.QueryLoader: boolean[][] entityEagerPerPropertyFetches> = $r68;
+
+        $r69 = newarray (java.lang.String)[$i11];
+
+        r2.<org.hibernate.loader.hql.QueryLoader: java.lang.String[] entityAliases> = $r69;
+
+        $r70 = newarray (java.lang.String)[$i11];
+
+        r2.<org.hibernate.loader.hql.QueryLoader: java.lang.String[] sqlAliases> = $r70;
+
+        $r71 = newarray (java.lang.String)[$i11];
+
+        r2.<org.hibernate.loader.hql.QueryLoader: java.lang.String[] sqlAliasSuffixes> = $r71;
+
+        $r72 = newarray (boolean)[$i11];
+
+        r2.<org.hibernate.loader.hql.QueryLoader: boolean[] includeInSelect> = $r72;
+
+        $r73 = newarray (int)[$i11];
+
+        r2.<org.hibernate.loader.hql.QueryLoader: int[] owners> = $r73;
+
+        $r74 = newarray (org.hibernate.type.EntityType)[$i11];
+
+        r2.<org.hibernate.loader.hql.QueryLoader: org.hibernate.type.EntityType[] ownerAssociationTypes> = $r74;
+
+        i12 = 0;
+
+     label03:
+        if i12 >= $i11 goto label14;
+
+        $r10 = interfaceinvoke r1.<java.util.List: java.lang.Object get(int)>(i12);
+
+        r75 = (org.hibernate.hql.internal.ast.tree.FromElement) $r10;
+
+        $r11 = r2.<org.hibernate.loader.hql.QueryLoader: org.hibernate.persister.entity.Queryable[] entityPersisters>;
+
+        $r12 = virtualinvoke r75.<org.hibernate.hql.internal.ast.tree.FromElement: org.hibernate.persister.entity.EntityPersister getEntityPersister()>();
+
+        $r13 = (org.hibernate.persister.entity.Queryable) $r12;
+
+        $r11[i12] = $r13;
+
+        $r14 = r2.<org.hibernate.loader.hql.QueryLoader: org.hibernate.persister.entity.Queryable[] entityPersisters>;
+
+        $r15 = $r14[i12];
+
+        if $r15 != null goto label04;
+
+        $r79 = new java.lang.IllegalStateException;
+
+        $r78 = new java.lang.StringBuilder;
+
+        specialinvoke $r78.<java.lang.StringBuilder: void <init>()>();
+
+        $r52 = virtualinvoke $r78.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("No entity persister for ");
+
+        $r51 = virtualinvoke r75.<org.hibernate.hql.internal.ast.tree.FromElement: java.lang.String toString()>();
+
+        $r53 = virtualinvoke $r52.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r51);
+
+        $r54 = virtualinvoke $r53.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        specialinvoke $r79.<java.lang.IllegalStateException: void <init>(java.lang.String)>($r54);
+
+        throw $r79;
+
+     label04:
+        $r16 = r2.<org.hibernate.loader.hql.QueryLoader: boolean[] entityEagerPropertyFetches>;
+
+        $z1 = virtualinvoke r75.<org.hibernate.hql.internal.ast.tree.FromElement: boolean isAllPropertyFetch()>();
+
+        $r16[i12] = $z1;
+
+        $r17 = r2.<org.hibernate.loader.hql.QueryLoader: boolean[][] entityEagerPerPropertyFetches>;
+
+        $r17[i12] = null;
+
+        $r18 = r2.<org.hibernate.loader.hql.QueryLoader: java.lang.String[] sqlAliases>;
+
+        $r19 = virtualinvoke r75.<org.hibernate.hql.internal.ast.tree.FromElement: java.lang.String getTableAlias()>();
+
+        $r18[i12] = $r19;
+
+        $r20 = r2.<org.hibernate.loader.hql.QueryLoader: java.lang.String[] entityAliases>;
+
+        $r21 = virtualinvoke r75.<org.hibernate.hql.internal.ast.tree.FromElement: java.lang.String getClassAlias()>();
+
+        $r20[i12] = $r21;
+
+        $r26 = r2.<org.hibernate.loader.hql.QueryLoader: java.util.Map sqlAliasByEntityAlias>;
+
+        $r22 = r2.<org.hibernate.loader.hql.QueryLoader: java.lang.String[] entityAliases>;
+
+        $r25 = $r22[i12];
+
+        $r23 = r2.<org.hibernate.loader.hql.QueryLoader: java.lang.String[] sqlAliases>;
+
+        $r24 = $r23[i12];
+
+        interfaceinvoke $r26.<java.util.Map: java.lang.Object put(java.lang.Object,java.lang.Object)>($r25, $r24);
+
+        $r27 = r2.<org.hibernate.loader.hql.QueryLoader: java.lang.String[] sqlAliasSuffixes>;
+
+        $i6 = i12;
+
+        if $i11 != 1 goto label05;
+
+        $r76 = "";
+
+        goto label06;
+
+     label05:
+        $r76 = staticinvoke <org.hibernate.loader.internal.AliasConstantsHelper: java.lang.String get(int)>(i12);
+
+     label06:
+        $r27[$i6] = $r76;
+
+        $r28 = r2.<org.hibernate.loader.hql.QueryLoader: boolean[] includeInSelect>;
+
+        $i5 = i12;
+
+        $z2 = virtualinvoke r75.<org.hibernate.hql.internal.ast.tree.FromElement: boolean isFetch()>();
+
+        if $z2 != 0 goto label07;
+
+        $z8 = 1;
+
+        goto label08;
+
+     label07:
+        $z8 = 0;
+
+     label08:
+        $r28[$i5] = $z8;
+
+        $r29 = r2.<org.hibernate.loader.hql.QueryLoader: boolean[] includeInSelect>;
+
+        $z3 = $r29[i12];
+
+        if $z3 == false goto label09;
+
+        $i3 = r2.<org.hibernate.loader.hql.QueryLoader: int selectLength>;
+
+        $i4 = $i3 + 1;
+
+        r2.<org.hibernate.loader.hql.QueryLoader: int selectLength> = $i4;
+
+     label09:
+        $r30 = r2.<org.hibernate.loader.hql.QueryLoader: int[] owners>;
+
+        $i14 = (int) -1;
+
+        $r30[i12] = $i14;
+
+        $z4 = virtualinvoke r75.<org.hibernate.hql.internal.ast.tree.FromElement: boolean isFetch()>();
+
+        if $z4 == false goto label13;
+
+        $z5 = virtualinvoke r75.<org.hibernate.hql.internal.ast.tree.FromElement: boolean isCollectionJoin()>();
+
+        if $z5 != 0 goto label13;
+
+        $r31 = virtualinvoke r75.<org.hibernate.hql.internal.ast.tree.FromElement: org.hibernate.persister.collection.QueryableCollection getQueryableCollection()>();
+
+        if $r31 == null goto label10;
+
+        goto label13;
+
+     label10:
+        $r32 = virtualinvoke r75.<org.hibernate.hql.internal.ast.tree.FromElement: org.hibernate.type.Type getDataType()>();
+
+        $z6 = interfaceinvoke $r32.<org.hibernate.type.Type: boolean isEntityType()>();
+
+        if $z6 == false goto label13;
+
+        $r33 = virtualinvoke r75.<org.hibernate.hql.internal.ast.tree.FromElement: org.hibernate.type.Type getDataType()>();
+
+        r34 = (org.hibernate.type.EntityType) $r33;
+
+        $z7 = virtualinvoke r34.<org.hibernate.type.EntityType: boolean isOneToOne()>();
+
+        if $z7 == false goto label12;
+
+        $r35 = virtualinvoke r75.<org.hibernate.hql.internal.ast.tree.FromElement: org.hibernate.hql.internal.ast.tree.FromElement getOrigin()>();
+
+        i0 = interfaceinvoke r1.<java.util.List: int indexOf(java.lang.Object)>($r35);
+
+        $r36 = r2.<org.hibernate.loader.hql.QueryLoader: int[] owners>;
+
+        $r36[i12] = i0;
+
+        $r37 = r2.<org.hibernate.loader.hql.QueryLoader: org.hibernate.persister.entity.Queryable[] entityPersisters>;
+
+        $r38 = $r37[i0];
+
+        r39 = staticinvoke <org.hibernate.loader.hql.QueryLoader: java.lang.Integer propertyIndexInOrigin(org.hibernate.hql.internal.ast.tree.FromElement,org.hibernate.persister.entity.Queryable)>(r75, $r38);
+
+        if r39 == null goto label12;
+
+        $r40 = r2.<org.hibernate.loader.hql.QueryLoader: boolean[][] entityEagerPerPropertyFetches>;
+
+        $r41 = $r40[i0];
+
+        if $r41 != null goto label11;
+
+        $r46 = r2.<org.hibernate.loader.hql.QueryLoader: boolean[][] entityEagerPerPropertyFetches>;
+
+        $r44 = r2.<org.hibernate.loader.hql.QueryLoader: org.hibernate.persister.entity.Queryable[] entityPersisters>;
+
+        $r45 = $r44[i0];
+
+        $r47 = interfaceinvoke $r45.<org.hibernate.persister.entity.Queryable: java.lang.String[] getPropertyNames()>();
+
+        $i2 = lengthof $r47;
+
+        $r48 = newarray (boolean)[$i2];
+
+        $r46[i0] = $r48;
+
+     label11:
+        $r42 = r2.<org.hibernate.loader.hql.QueryLoader: boolean[][] entityEagerPerPropertyFetches>;
+
+        $r43 = $r42[i0];
+
+        $i1 = virtualinvoke r39.<java.lang.Integer: int intValue()>();
+
+        $r43[$i1] = 1;
+
+     label12:
+        $r77 = r2.<org.hibernate.loader.hql.QueryLoader: org.hibernate.type.EntityType[] ownerAssociationTypes>;
+
+        $r77[i12] = r34;
+
+     label13:
+        i12 = i12 + 1;
+
+        goto label03;
+
+     label14:
+        $r8 = <org.hibernate.LockMode: org.hibernate.LockMode NONE>;
+
+        $r9 = staticinvoke <org.hibernate.internal.util.collections.ArrayHelper: org.hibernate.LockMode[] fillArray(org.hibernate.LockMode,int)>($r8, $i11);
+
+        r2.<org.hibernate.loader.hql.QueryLoader: org.hibernate.LockMode[] defaultLockModes> = $r9;
+
+        return;
+    }
+
+    private static java.lang.Integer propertyIndexInOrigin(org.hibernate.hql.internal.ast.tree.FromElement, org.hibernate.persister.entity.Queryable)
+    {
+        org.hibernate.persister.entity.Queryable r5;
+        org.hibernate.tuple.entity.EntityMetamodel $r6;
+        java.lang.Integer $r7;
+        org.hibernate.hql.internal.ast.tree.FromElement r0, $r1;
+        int $i0, i1, $i2;
+        java.lang.String $r2, r3, r4;
+
+        r0 := @parameter0: org.hibernate.hql.internal.ast.tree.FromElement;
+
+        r5 := @parameter1: org.hibernate.persister.entity.Queryable;
+
+        $r1 = virtualinvoke r0.<org.hibernate.hql.internal.ast.tree.FromElement: org.hibernate.hql.internal.ast.tree.FromElement getOrigin()>();
+
+        $r2 = virtualinvoke $r1.<org.hibernate.hql.internal.ast.tree.FromElement: java.lang.String getClassName()>();
+
+        $i0 = virtualinvoke $r2.<java.lang.String: int length()>();
+
+        i1 = $i0 + 1;
+
+        r3 = virtualinvoke r0.<org.hibernate.hql.internal.ast.tree.FromElement: java.lang.String getRole()>();
+
+        $i2 = virtualinvoke r3.<java.lang.String: int length()>();
+
+        if i1 < $i2 goto label1;
+
+        return null;
+
+     label1:
+        r4 = virtualinvoke r3.<java.lang.String: java.lang.String substring(int)>(i1);
+
+        $r6 = interfaceinvoke r5.<org.hibernate.persister.entity.Queryable: org.hibernate.tuple.entity.EntityMetamodel getEntityMetamodel()>();
+
+        $r7 = virtualinvoke $r6.<org.hibernate.tuple.entity.EntityMetamodel: java.lang.Integer getPropertyIndexOrNull(java.lang.String)>(r4);
+
+        return $r7;
+    }
+
+    public org.hibernate.hql.internal.ast.tree.AggregatedSelectExpression getAggregatedSelectExpression()
+    {
+        org.hibernate.loader.hql.QueryLoader r0;
+        org.hibernate.hql.internal.ast.tree.AggregatedSelectExpression $r1;
+
+        r0 := @this: org.hibernate.loader.hql.QueryLoader;
+
+        $r1 = r0.<org.hibernate.loader.hql.QueryLoader: org.hibernate.hql.internal.ast.tree.AggregatedSelectExpression aggregatedSelectExpression>;
+
+        return $r1;
+    }
+
+    public final void validateScrollability() throws org.hibernate.HibernateException
+    {
+        org.hibernate.loader.hql.QueryLoader r0;
+        org.hibernate.hql.internal.ast.QueryTranslatorImpl $r1;
+
+        r0 := @this: org.hibernate.loader.hql.QueryLoader;
+
+        $r1 = r0.<org.hibernate.loader.hql.QueryLoader: org.hibernate.hql.internal.ast.QueryTranslatorImpl queryTranslator>;
+
+        virtualinvoke $r1.<org.hibernate.hql.internal.ast.QueryTranslatorImpl: void validateScrollability()>();
+
+        return;
+    }
+
+    protected boolean needsFetchingScroll()
+    {
+        org.hibernate.loader.hql.QueryLoader r0;
+        org.hibernate.hql.internal.ast.QueryTranslatorImpl $r1;
+        boolean $z0;
+
+        r0 := @this: org.hibernate.loader.hql.QueryLoader;
+
+        $r1 = r0.<org.hibernate.loader.hql.QueryLoader: org.hibernate.hql.internal.ast.QueryTranslatorImpl queryTranslator>;
+
+        $z0 = virtualinvoke $r1.<org.hibernate.hql.internal.ast.QueryTranslatorImpl: boolean containsCollectionFetches()>();
+
+        return $z0;
+    }
+
+    public org.hibernate.persister.entity.Loadable[] getEntityPersisters()
+    {
+        org.hibernate.loader.hql.QueryLoader r0;
+        org.hibernate.persister.entity.Queryable[] $r1;
+
+        r0 := @this: org.hibernate.loader.hql.QueryLoader;
+
+        $r1 = r0.<org.hibernate.loader.hql.QueryLoader: org.hibernate.persister.entity.Queryable[] entityPersisters>;
+
+        return $r1;
+    }
+
+    public java.lang.String[] getAliases()
+    {
+        org.hibernate.loader.hql.QueryLoader r0;
+        java.lang.String[] $r1;
+
+        r0 := @this: org.hibernate.loader.hql.QueryLoader;
+
+        $r1 = r0.<org.hibernate.loader.hql.QueryLoader: java.lang.String[] sqlAliases>;
+
+        return $r1;
+    }
+
+    public java.lang.String[] getSqlAliasSuffixes()
+    {
+        org.hibernate.loader.hql.QueryLoader r0;
+        java.lang.String[] $r1;
+
+        r0 := @this: org.hibernate.loader.hql.QueryLoader;
+
+        $r1 = r0.<org.hibernate.loader.hql.QueryLoader: java.lang.String[] sqlAliasSuffixes>;
+
+        return $r1;
+    }
+
+    public java.lang.String[] getSuffixes()
+    {
+        org.hibernate.loader.hql.QueryLoader r0;
+        java.lang.String[] $r1;
+
+        r0 := @this: org.hibernate.loader.hql.QueryLoader;
+
+        $r1 = virtualinvoke r0.<org.hibernate.loader.hql.QueryLoader: java.lang.String[] getSqlAliasSuffixes()>();
+
+        return $r1;
+    }
+
+    public java.lang.String[] getCollectionSuffixes()
+    {
+        org.hibernate.loader.hql.QueryLoader r0;
+        java.lang.String[] $r1;
+
+        r0 := @this: org.hibernate.loader.hql.QueryLoader;
+
+        $r1 = r0.<org.hibernate.loader.hql.QueryLoader: java.lang.String[] collectionSuffixes>;
+
+        return $r1;
+    }
+
+    protected java.lang.String getQueryIdentifier()
+    {
+        org.hibernate.loader.hql.QueryLoader r0;
+        java.lang.String $r2;
+        org.hibernate.hql.internal.ast.QueryTranslatorImpl $r1;
+
+        r0 := @this: org.hibernate.loader.hql.QueryLoader;
+
+        $r1 = r0.<org.hibernate.loader.hql.QueryLoader: org.hibernate.hql.internal.ast.QueryTranslatorImpl queryTranslator>;
+
+        $r2 = virtualinvoke $r1.<org.hibernate.hql.internal.ast.QueryTranslatorImpl: java.lang.String getQueryIdentifier()>();
+
+        return $r2;
+    }
+
+    public java.lang.String getSQLString()
+    {
+        org.hibernate.loader.hql.QueryLoader r0;
+        java.lang.String $r2;
+        org.hibernate.hql.internal.ast.QueryTranslatorImpl $r1;
+
+        r0 := @this: org.hibernate.loader.hql.QueryLoader;
+
+        $r1 = r0.<org.hibernate.loader.hql.QueryLoader: org.hibernate.hql.internal.ast.QueryTranslatorImpl queryTranslator>;
+
+        $r2 = virtualinvoke $r1.<org.hibernate.hql.internal.ast.QueryTranslatorImpl: java.lang.String getSQLString()>();
+
+        return $r2;
+    }
+
+    protected org.hibernate.persister.collection.CollectionPersister[] getCollectionPersisters()
+    {
+        org.hibernate.loader.hql.QueryLoader r0;
+        org.hibernate.persister.collection.QueryableCollection[] $r1;
+
+        r0 := @this: org.hibernate.loader.hql.QueryLoader;
+
+        $r1 = r0.<org.hibernate.loader.hql.QueryLoader: org.hibernate.persister.collection.QueryableCollection[] collectionPersisters>;
+
+        return $r1;
+    }
+
+    protected int[] getCollectionOwners()
+    {
+        org.hibernate.loader.hql.QueryLoader r0;
+        int[] $r1;
+
+        r0 := @this: org.hibernate.loader.hql.QueryLoader;
+
+        $r1 = r0.<org.hibernate.loader.hql.QueryLoader: int[] collectionOwners>;
+
+        return $r1;
+    }
+
+    protected boolean[] getEntityEagerPropertyFetches()
+    {
+        org.hibernate.loader.hql.QueryLoader r0;
+        boolean[] $r1;
+
+        r0 := @this: org.hibernate.loader.hql.QueryLoader;
+
+        $r1 = r0.<org.hibernate.loader.hql.QueryLoader: boolean[] entityEagerPropertyFetches>;
+
+        return $r1;
+    }
+
+    public boolean[][] getEntityEagerPerPropertyFetches()
+    {
+        org.hibernate.loader.hql.QueryLoader r0;
+        boolean[][] $r1;
+
+        r0 := @this: org.hibernate.loader.hql.QueryLoader;
+
+        $r1 = r0.<org.hibernate.loader.hql.QueryLoader: boolean[][] entityEagerPerPropertyFetches>;
+
+        return $r1;
+    }
+
+    protected int[] getOwners()
+    {
+        org.hibernate.loader.hql.QueryLoader r0;
+        int[] $r1;
+
+        r0 := @this: org.hibernate.loader.hql.QueryLoader;
+
+        $r1 = r0.<org.hibernate.loader.hql.QueryLoader: int[] owners>;
+
+        return $r1;
+    }
+
+    protected org.hibernate.type.EntityType[] getOwnerAssociationTypes()
+    {
+        org.hibernate.loader.hql.QueryLoader r0;
+        org.hibernate.type.EntityType[] $r1;
+
+        r0 := @this: org.hibernate.loader.hql.QueryLoader;
+
+        $r1 = r0.<org.hibernate.loader.hql.QueryLoader: org.hibernate.type.EntityType[] ownerAssociationTypes>;
+
+        return $r1;
+    }
+
+    protected boolean isSubselectLoadingEnabled()
+    {
+        org.hibernate.loader.hql.QueryLoader r0;
+        boolean $z0;
+
+        r0 := @this: org.hibernate.loader.hql.QueryLoader;
+
+        $z0 = virtualinvoke r0.<org.hibernate.loader.hql.QueryLoader: boolean hasSubselectLoadableCollections()>();
+
+        return $z0;
+    }
+
+    protected org.hibernate.LockMode[] getLockModes(org.hibernate.LockOptions)
+    {
+        java.lang.String[] $r2, $r3, $r11;
+        int $i0, $i1, i2, $i3;
+        java.lang.String $r4;
+        boolean $z0;
+        org.hibernate.loader.hql.QueryLoader r1;
+        org.hibernate.LockOptions r0;
+        org.hibernate.LockMode $r5, $r7, $r8, r12;
+        org.hibernate.LockMode[] $r6, $r9, $r10;
+
+        r1 := @this: org.hibernate.loader.hql.QueryLoader;
+
+        r0 := @parameter0: org.hibernate.LockOptions;
+
+        if r0 != null goto label1;
+
+        $r10 = r1.<org.hibernate.loader.hql.QueryLoader: org.hibernate.LockMode[] defaultLockModes>;
+
+        return $r10;
+
+     label1:
+        $i0 = virtualinvoke r0.<org.hibernate.LockOptions: int getAliasLockCount()>();
+
+        if $i0 != 0 goto label3;
+
+        $r5 = virtualinvoke r0.<org.hibernate.LockOptions: org.hibernate.LockMode getLockMode()>();
+
+        if $r5 == null goto label2;
+
+        $r7 = <org.hibernate.LockMode: org.hibernate.LockMode NONE>;
+
+        $r8 = virtualinvoke r0.<org.hibernate.LockOptions: org.hibernate.LockMode getLockMode()>();
+
+        $z0 = virtualinvoke $r7.<org.hibernate.LockMode: boolean equals(java.lang.Object)>($r8);
+
+        if $z0 == false goto label3;
+
+     label2:
+        $r6 = r1.<org.hibernate.loader.hql.QueryLoader: org.hibernate.LockMode[] defaultLockModes>;
+
+        return $r6;
+
+     label3:
+        $r2 = r1.<org.hibernate.loader.hql.QueryLoader: java.lang.String[] entityAliases>;
+
+        $i1 = lengthof $r2;
+
+        $r9 = newarray (org.hibernate.LockMode)[$i1];
+
+        i2 = 0;
+
+     label4:
+        $r11 = r1.<org.hibernate.loader.hql.QueryLoader: java.lang.String[] entityAliases>;
+
+        $i3 = lengthof $r11;
+
+        if i2 >= $i3 goto label6;
+
+        $r3 = r1.<org.hibernate.loader.hql.QueryLoader: java.lang.String[] entityAliases>;
+
+        $r4 = $r3[i2];
+
+        r12 = virtualinvoke r0.<org.hibernate.LockOptions: org.hibernate.LockMode getEffectiveLockMode(java.lang.String)>($r4);
+
+        if r12 != null goto label5;
+
+        r12 = <org.hibernate.LockMode: org.hibernate.LockMode NONE>;
+
+     label5:
+        $r9[i2] = r12;
+
+        i2 = i2 + 1;
+
+        goto label4;
+
+     label6:
+        return $r9;
+    }
+
+    protected java.lang.String applyLocks(java.lang.String, org.hibernate.engine.spi.QueryParameters, org.hibernate.dialect.Dialect, java.util.List) throws org.hibernate.QueryException
+    {
+        java.util.Map $r11;
+        org.hibernate.hql.internal.ast.tree.Statement $r21;
+        boolean $z0, $z1, $z2, $z3;
+        org.hibernate.LockOptions r1, $r8;
+        java.util.Set $r12;
+        org.hibernate.persister.entity.Lockable r26;
+        java.util.List r7;
+        org.hibernate.dialect.Dialect r6;
+        org.hibernate.hql.internal.ast.tree.FromClause $r23;
+        java.lang.StringBuilder $r31, $r32, $r33;
+        org.hibernate.persister.entity.Queryable $r25;
+        java.util.HashMap r10, $r36;
+        java.lang.String[] $r29;
+        org.hibernate.hql.internal.ast.tree.FromElement $r24;
+        org.hibernate.hql.internal.ast.QueryTranslatorImpl $r20;
+        int $i0, $i1;
+        java.lang.String r2, $r13, r17, r19, r27, $r34;
+        org.hibernate.loader.hql.QueryLoader r5;
+        org.hibernate.engine.spi.QueryParameters r0;
+        java.util.Map$Entry r15;
+        org.hibernate.LockMode $r3, $r4, $r9, r28;
+        java.util.Iterator $r35;
+        java.lang.IllegalArgumentException $r30;
+        org.hibernate.hql.internal.ast.tree.QueryNode r22;
+        java.lang.Object $r14, $r16, $r18;
+
+        r5 := @this: org.hibernate.loader.hql.QueryLoader;
+
+        r2 := @parameter0: java.lang.String;
+
+        r0 := @parameter1: org.hibernate.engine.spi.QueryParameters;
+
+        r6 := @parameter2: org.hibernate.dialect.Dialect;
+
+        r7 := @parameter3: java.util.List;
+
+        r1 = virtualinvoke r0.<org.hibernate.engine.spi.QueryParameters: org.hibernate.LockOptions getLockOptions()>();
+
+        if r1 == null goto label1;
+
+        $r4 = virtualinvoke r1.<org.hibernate.LockOptions: org.hibernate.LockMode getLockMode()>();
+
+        $r3 = <org.hibernate.LockMode: org.hibernate.LockMode NONE>;
+
+        if $r4 != $r3 goto label2;
+
+        $i1 = virtualinvoke r1.<org.hibernate.LockOptions: int getAliasLockCount()>();
+
+        if $i1 != 0 goto label2;
+
+     label1:
+        return r2;
+
+     label2:
+        $z0 = virtualinvoke r5.<org.hibernate.loader.hql.QueryLoader: boolean shouldUseFollowOnLocking(org.hibernate.engine.spi.QueryParameters,org.hibernate.dialect.Dialect,java.util.List)>(r0, r6, r7);
+
+        if $z0 == false goto label3;
+
+        return r2;
+
+     label3:
+        $r8 = new org.hibernate.LockOptions;
+
+        $r9 = virtualinvoke r1.<org.hibernate.LockOptions: org.hibernate.LockMode getLockMode()>();
+
+        specialinvoke $r8.<org.hibernate.LockOptions: void <init>(org.hibernate.LockMode)>($r9);
+
+        $z1 = virtualinvoke r6.<org.hibernate.dialect.Dialect: boolean forUpdateOfColumns()>();
+
+        if $z1 == false goto label4;
+
+        $r36 = new java.util.HashMap;
+
+        specialinvoke $r36.<java.util.HashMap: void <init>()>();
+
+        goto label5;
+
+     label4:
+        $r36 = null;
+
+     label5:
+        r10 = $r36;
+
+        $z2 = virtualinvoke r1.<org.hibernate.LockOptions: boolean getScope()>();
+
+        virtualinvoke $r8.<org.hibernate.LockOptions: org.hibernate.LockOptions setScope(boolean)>($z2);
+
+        $i0 = virtualinvoke r1.<org.hibernate.LockOptions: int getTimeOut()>();
+
+        virtualinvoke $r8.<org.hibernate.LockOptions: org.hibernate.LockOptions setTimeOut(int)>($i0);
+
+        $r11 = r5.<org.hibernate.loader.hql.QueryLoader: java.util.Map sqlAliasByEntityAlias>;
+
+        $r12 = interfaceinvoke $r11.<java.util.Map: java.util.Set entrySet()>();
+
+        $r35 = interfaceinvoke $r12.<java.util.Set: java.util.Iterator iterator()>();
+
+     label6:
+        $z3 = interfaceinvoke $r35.<java.util.Iterator: boolean hasNext()>();
+
+        if $z3 == false goto label9;
+
+        $r14 = interfaceinvoke $r35.<java.util.Iterator: java.lang.Object next()>();
+
+        r15 = (java.util.Map$Entry) $r14;
+
+        $r16 = interfaceinvoke r15.<java.util.Map$Entry: java.lang.Object getKey()>();
+
+        r17 = (java.lang.String) $r16;
+
+        $r18 = interfaceinvoke r15.<java.util.Map$Entry: java.lang.Object getValue()>();
+
+        r19 = (java.lang.String) $r18;
+
+        if r19 != null goto label7;
+
+        $r30 = new java.lang.IllegalArgumentException;
+
+        $r31 = new java.lang.StringBuilder;
+
+        specialinvoke $r31.<java.lang.StringBuilder: void <init>()>();
+
+        $r32 = virtualinvoke $r31.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("could not locate alias to apply lock mode : ");
+
+        $r33 = virtualinvoke $r32.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r17);
+
+        $r34 = virtualinvoke $r33.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        specialinvoke $r30.<java.lang.IllegalArgumentException: void <init>(java.lang.String)>($r34);
+
+        throw $r30;
+
+     label7:
+        $r20 = r5.<org.hibernate.loader.hql.QueryLoader: org.hibernate.hql.internal.ast.QueryTranslatorImpl queryTranslator>;
+
+        $r21 = virtualinvoke $r20.<org.hibernate.hql.internal.ast.QueryTranslatorImpl: org.hibernate.hql.internal.ast.tree.Statement getSqlAST()>();
+
+        r22 = (org.hibernate.hql.internal.ast.tree.QueryNode) $r21;
+
+        $r23 = virtualinvoke r22.<org.hibernate.hql.internal.ast.tree.QueryNode: org.hibernate.hql.internal.ast.tree.FromClause getFromClause()>();
+
+        $r24 = virtualinvoke $r23.<org.hibernate.hql.internal.ast.tree.FromClause: org.hibernate.hql.internal.ast.tree.FromElement findFromElementByUserOrSqlAlias(java.lang.String,java.lang.String)>(r17, r19);
+
+        $r25 = virtualinvoke $r24.<org.hibernate.hql.internal.ast.tree.FromElement: org.hibernate.persister.entity.Queryable getQueryable()>();
+
+        r26 = (org.hibernate.persister.entity.Lockable) $r25;
+
+        r27 = interfaceinvoke r26.<org.hibernate.persister.entity.Lockable: java.lang.String getRootTableAlias(java.lang.String)>(r19);
+
+        r28 = virtualinvoke r1.<org.hibernate.LockOptions: org.hibernate.LockMode getEffectiveLockMode(java.lang.String)>(r17);
+
+        virtualinvoke $r8.<org.hibernate.LockOptions: org.hibernate.LockOptions setAliasSpecificLockMode(java.lang.String,org.hibernate.LockMode)>(r27, r28);
+
+        if r10 == null goto label8;
+
+        $r29 = interfaceinvoke r26.<org.hibernate.persister.entity.Lockable: java.lang.String[] getRootTableIdentifierColumnNames()>();
+
+        interfaceinvoke r10.<java.util.Map: java.lang.Object put(java.lang.Object,java.lang.Object)>(r27, $r29);
+
+     label8:
+        goto label6;
+
+     label9:
+        $r13 = virtualinvoke r6.<org.hibernate.dialect.Dialect: java.lang.String applyLocksToSql(java.lang.String,org.hibernate.LockOptions,java.util.Map)>(r2, $r8, r10);
+
+        return $r13;
+    }
+
+    protected void applyPostLoadLocks(java.lang.Object[], org.hibernate.LockMode[], org.hibernate.engine.spi.SharedSessionContractImplementor)
+    {
+        org.hibernate.loader.hql.QueryLoader r0;
+        org.hibernate.LockMode[] r2;
+        java.lang.Object[] r1;
+        org.hibernate.engine.spi.SharedSessionContractImplementor r3;
+
+        r0 := @this: org.hibernate.loader.hql.QueryLoader;
+
+        r1 := @parameter0: java.lang.Object[];
+
+        r2 := @parameter1: org.hibernate.LockMode[];
+
+        r3 := @parameter2: org.hibernate.engine.spi.SharedSessionContractImplementor;
+
+        return;
+    }
+
+    protected boolean upgradeLocks()
+    {
+        org.hibernate.loader.hql.QueryLoader r0;
+
+        r0 := @this: org.hibernate.loader.hql.QueryLoader;
+
+        return 1;
+    }
+
+    protected boolean hasSelectNew()
+    {
+        org.hibernate.loader.hql.QueryLoader r0;
+        org.hibernate.transform.ResultTransformer $r3;
+        org.hibernate.hql.internal.ast.tree.AggregatedSelectExpression $r1, $r2;
+        boolean $z0;
+
+        r0 := @this: org.hibernate.loader.hql.QueryLoader;
+
+        $r1 = r0.<org.hibernate.loader.hql.QueryLoader: org.hibernate.hql.internal.ast.tree.AggregatedSelectExpression aggregatedSelectExpression>;
+
+        if $r1 == null goto label1;
+
+        $r2 = r0.<org.hibernate.loader.hql.QueryLoader: org.hibernate.hql.internal.ast.tree.AggregatedSelectExpression aggregatedSelectExpression>;
+
+        $r3 = interfaceinvoke $r2.<org.hibernate.hql.internal.ast.tree.AggregatedSelectExpression: org.hibernate.transform.ResultTransformer getResultTransformer()>();
+
+        if $r3 == null goto label1;
+
+        $z0 = 1;
+
+        goto label2;
+
+     label1:
+        $z0 = 0;
+
+     label2:
+        return $z0;
+    }
+
+    protected java.lang.String[] getResultRowAliases()
+    {
+        org.hibernate.loader.hql.QueryLoader r0;
+        java.lang.String[] $r1;
+
+        r0 := @this: org.hibernate.loader.hql.QueryLoader;
+
+        $r1 = r0.<org.hibernate.loader.hql.QueryLoader: java.lang.String[] queryReturnAliases>;
+
+        return $r1;
+    }
+
+    protected org.hibernate.transform.ResultTransformer resolveResultTransformer(org.hibernate.transform.ResultTransformer)
+    {
+        org.hibernate.loader.hql.QueryLoader r0;
+        org.hibernate.transform.ResultTransformer r3, $r4, $r5;
+        org.hibernate.hql.internal.ast.tree.AggregatedSelectExpression $r1, $r2;
+
+        r0 := @this: org.hibernate.loader.hql.QueryLoader;
+
+        r3 := @parameter0: org.hibernate.transform.ResultTransformer;
+
+        $r1 = r0.<org.hibernate.loader.hql.QueryLoader: org.hibernate.hql.internal.ast.tree.AggregatedSelectExpression aggregatedSelectExpression>;
+
+        if $r1 != null goto label1;
+
+        $r5 = null;
+
+        goto label2;
+
+     label1:
+        $r2 = r0.<org.hibernate.loader.hql.QueryLoader: org.hibernate.hql.internal.ast.tree.AggregatedSelectExpression aggregatedSelectExpression>;
+
+        $r5 = interfaceinvoke $r2.<org.hibernate.hql.internal.ast.tree.AggregatedSelectExpression: org.hibernate.transform.ResultTransformer getResultTransformer()>();
+
+     label2:
+        $r4 = staticinvoke <org.hibernate.hql.internal.HolderInstantiator: org.hibernate.transform.ResultTransformer resolveResultTransformer(org.hibernate.transform.ResultTransformer,org.hibernate.transform.ResultTransformer)>($r5, r3);
+
+        return $r4;
+    }
+
+    protected boolean[] includeInResultRow()
+    {
+        org.hibernate.loader.hql.QueryLoader r0;
+        int $i0;
+        boolean[] r2;
+        org.hibernate.type.Type[] $r1;
+        boolean $z0;
+
+        r0 := @this: org.hibernate.loader.hql.QueryLoader;
+
+        r2 = r0.<org.hibernate.loader.hql.QueryLoader: boolean[] includeInSelect>;
+
+        $z0 = r0.<org.hibernate.loader.hql.QueryLoader: boolean hasScalars>;
+
+        if $z0 == false goto label1;
+
+        $r1 = r0.<org.hibernate.loader.hql.QueryLoader: org.hibernate.type.Type[] queryReturnTypes>;
+
+        $i0 = lengthof $r1;
+
+        r2 = newarray (boolean)[$i0];
+
+        staticinvoke <java.util.Arrays: void fill(boolean[],boolean)>(r2, 1);
+
+     label1:
+        return r2;
+    }
+
+    protected java.lang.Object getResultColumnOrRow(java.lang.Object[], org.hibernate.transform.ResultTransformer, java.sql.ResultSet, org.hibernate.engine.spi.SharedSessionContractImplementor) throws java.sql.SQLException, org.hibernate.HibernateException
+    {
+        org.hibernate.loader.hql.QueryLoader r0;
+        java.lang.Object[] r1, r4;
+        java.sql.ResultSet r2;
+        int $i0;
+        java.lang.Object $r6;
+        org.hibernate.transform.ResultTransformer r5;
+        org.hibernate.engine.spi.SharedSessionContractImplementor r3;
+        boolean $z0, $z1;
+
+        r0 := @this: org.hibernate.loader.hql.QueryLoader;
+
+        r1 := @parameter0: java.lang.Object[];
+
+        r5 := @parameter1: org.hibernate.transform.ResultTransformer;
+
+        r2 := @parameter2: java.sql.ResultSet;
+
+        r3 := @parameter3: org.hibernate.engine.spi.SharedSessionContractImplementor;
+
+        r4 = virtualinvoke r0.<org.hibernate.loader.hql.QueryLoader: java.lang.Object[] getResultRow(java.lang.Object[],java.sql.ResultSet,org.hibernate.engine.spi.SharedSessionContractImplementor)>(r1, r2, r3);
+
+        $z0 = virtualinvoke r0.<org.hibernate.loader.hql.QueryLoader: boolean hasSelectNew()>();
+
+        if $z0 != 0 goto label1;
+
+        if r5 == null goto label2;
+
+     label1:
+        $z1 = 1;
+
+        goto label3;
+
+     label2:
+        $z1 = 0;
+
+     label3:
+        if $z1 != 0 goto label4;
+
+        $i0 = lengthof r4;
+
+        if $i0 != 1 goto label4;
+
+        $r6 = r4[0];
+
+        goto label5;
+
+     label4:
+        $r6 = r4;
+
+     label5:
+        return $r6;
+    }
+
+    protected java.lang.Object[] getResultRow(java.lang.Object[], java.sql.ResultSet, org.hibernate.engine.spi.SharedSessionContractImplementor) throws java.sql.SQLException, org.hibernate.HibernateException
+    {
+        org.hibernate.loader.hql.QueryLoader r0;
+        java.lang.Object[] r1, r10;
+        java.lang.String[] $r7;
+        org.hibernate.type.Type[] $r3, $r4;
+        java.sql.ResultSet r5;
+        int i0, i1;
+        java.lang.Object $r9;
+        java.lang.String[][] r2;
+        org.hibernate.type.Type $r8;
+        boolean $z0;
+        org.hibernate.engine.spi.SharedSessionContractImplementor r6;
+
+        r0 := @this: org.hibernate.loader.hql.QueryLoader;
+
+        r1 := @parameter0: java.lang.Object[];
+
+        r5 := @parameter1: java.sql.ResultSet;
+
+        r6 := @parameter2: org.hibernate.engine.spi.SharedSessionContractImplementor;
+
+        $z0 = r0.<org.hibernate.loader.hql.QueryLoader: boolean hasScalars>;
+
+        if $z0 == false goto label3;
+
+        r2 = r0.<org.hibernate.loader.hql.QueryLoader: java.lang.String[][] scalarColumnNames>;
+
+        $r3 = r0.<org.hibernate.loader.hql.QueryLoader: org.hibernate.type.Type[] queryReturnTypes>;
+
+        i0 = lengthof $r3;
+
+        r10 = newarray (java.lang.Object)[i0];
+
+        i1 = 0;
+
+     label1:
+        if i1 >= i0 goto label2;
+
+        $r4 = r0.<org.hibernate.loader.hql.QueryLoader: org.hibernate.type.Type[] queryReturnTypes>;
+
+        $r8 = $r4[i1];
+
+        $r7 = r2[i1];
+
+        $r9 = interfaceinvoke $r8.<org.hibernate.type.Type: java.lang.Object nullSafeGet(java.sql.ResultSet,java.lang.String[],org.hibernate.engine.spi.SharedSessionContractImplementor,java.lang.Object)>(r5, $r7, r6, null);
+
+        r10[i1] = $r9;
+
+        i1 = i1 + 1;
+
+        goto label1;
+
+     label2:
+        goto label4;
+
+     label3:
+        r10 = specialinvoke r0.<org.hibernate.loader.hql.QueryLoader: java.lang.Object[] toResultRow(java.lang.Object[])>(r1);
+
+     label4:
+        return r10;
+    }
+
+    protected java.util.List getResultList(java.util.List, org.hibernate.transform.ResultTransformer) throws org.hibernate.QueryException
+    {
+        org.hibernate.loader.hql.QueryLoader r0;
+        java.lang.Object[] r6;
+        java.util.List r3, $r4;
+        org.hibernate.hql.internal.HolderInstantiator r2;
+        int $i0, i1;
+        java.lang.Object $r5, r7;
+        org.hibernate.transform.ResultTransformer r1;
+        boolean $z0, $z1;
+
+        r0 := @this: org.hibernate.loader.hql.QueryLoader;
+
+        r3 := @parameter0: java.util.List;
+
+        r1 := @parameter1: org.hibernate.transform.ResultTransformer;
+
+        r2 = virtualinvoke r0.<org.hibernate.loader.hql.QueryLoader: org.hibernate.hql.internal.HolderInstantiator buildHolderInstantiator(org.hibernate.transform.ResultTransformer)>(r1);
+
+        $z0 = virtualinvoke r2.<org.hibernate.hql.internal.HolderInstantiator: boolean isRequired()>();
+
+        if $z0 == false goto label4;
+
+        i1 = 0;
+
+     label1:
+        $i0 = interfaceinvoke r3.<java.util.List: int size()>();
+
+        if i1 >= $i0 goto label2;
+
+        $r5 = interfaceinvoke r3.<java.util.List: java.lang.Object get(int)>(i1);
+
+        r6 = (java.lang.Object[]) $r5;
+
+        r7 = virtualinvoke r2.<org.hibernate.hql.internal.HolderInstantiator: java.lang.Object instantiate(java.lang.Object[])>(r6);
+
+        interfaceinvoke r3.<java.util.List: java.lang.Object set(int,java.lang.Object)>(i1, r7);
+
+        i1 = i1 + 1;
+
+        goto label1;
+
+     label2:
+        $z1 = virtualinvoke r0.<org.hibernate.loader.hql.QueryLoader: boolean hasSelectNew()>();
+
+        if $z1 != 0 goto label3;
+
+        if r1 == null goto label3;
+
+        $r4 = interfaceinvoke r1.<org.hibernate.transform.ResultTransformer: java.util.List transformList(java.util.List)>(r3);
+
+        return $r4;
+
+     label3:
+        return r3;
+
+     label4:
+        return r3;
+    }
+
+    protected org.hibernate.hql.internal.HolderInstantiator buildHolderInstantiator(org.hibernate.transform.ResultTransformer)
+    {
+        org.hibernate.loader.hql.QueryLoader r0;
+        org.hibernate.hql.internal.HolderInstantiator $r5;
+        java.lang.String[] $r4;
+        org.hibernate.transform.ResultTransformer r3, $r6;
+        org.hibernate.hql.internal.ast.tree.AggregatedSelectExpression $r1, $r2;
+
+        r0 := @this: org.hibernate.loader.hql.QueryLoader;
+
+        r3 := @parameter0: org.hibernate.transform.ResultTransformer;
+
+        $r1 = r0.<org.hibernate.loader.hql.QueryLoader: org.hibernate.hql.internal.ast.tree.AggregatedSelectExpression aggregatedSelectExpression>;
+
+        if $r1 != null goto label1;
+
+        $r6 = null;
+
+        goto label2;
+
+     label1:
+        $r2 = r0.<org.hibernate.loader.hql.QueryLoader: org.hibernate.hql.internal.ast.tree.AggregatedSelectExpression aggregatedSelectExpression>;
+
+        $r6 = interfaceinvoke $r2.<org.hibernate.hql.internal.ast.tree.AggregatedSelectExpression: org.hibernate.transform.ResultTransformer getResultTransformer()>();
+
+     label2:
+        $r4 = r0.<org.hibernate.loader.hql.QueryLoader: java.lang.String[] queryReturnAliases>;
+
+        $r5 = staticinvoke <org.hibernate.hql.internal.HolderInstantiator: org.hibernate.hql.internal.HolderInstantiator getHolderInstantiator(org.hibernate.transform.ResultTransformer,org.hibernate.transform.ResultTransformer,java.lang.String[])>($r6, r3, $r4);
+
+        return $r5;
+    }
+
+    public java.util.List list(org.hibernate.engine.spi.SharedSessionContractImplementor, org.hibernate.engine.spi.QueryParameters) throws org.hibernate.HibernateException
+    {
+        org.hibernate.loader.hql.QueryLoader r0;
+        org.hibernate.engine.spi.QueryParameters r1;
+        java.util.List $r6;
+        org.hibernate.hql.internal.ast.QueryTranslatorImpl $r3;
+        java.util.Set $r5;
+        org.hibernate.type.Type[] $r4;
+        org.hibernate.engine.spi.SharedSessionContractImplementor r2;
+
+        r0 := @this: org.hibernate.loader.hql.QueryLoader;
+
+        r2 := @parameter0: org.hibernate.engine.spi.SharedSessionContractImplementor;
+
+        r1 := @parameter1: org.hibernate.engine.spi.QueryParameters;
+
+        virtualinvoke r0.<org.hibernate.loader.hql.QueryLoader: void checkQuery(org.hibernate.engine.spi.QueryParameters)>(r1);
+
+        $r3 = r0.<org.hibernate.loader.hql.QueryLoader: org.hibernate.hql.internal.ast.QueryTranslatorImpl queryTranslator>;
+
+        $r5 = virtualinvoke $r3.<org.hibernate.hql.internal.ast.QueryTranslatorImpl: java.util.Set getQuerySpaces()>();
+
+        $r4 = r0.<org.hibernate.loader.hql.QueryLoader: org.hibernate.type.Type[] queryReturnTypes>;
+
+        $r6 = virtualinvoke r0.<org.hibernate.loader.hql.QueryLoader: java.util.List list(org.hibernate.engine.spi.SharedSessionContractImplementor,org.hibernate.engine.spi.QueryParameters,java.util.Set,org.hibernate.type.Type[])>(r2, r1, $r5, $r4);
+
+        return $r6;
+    }
+
+    protected void checkQuery(org.hibernate.engine.spi.QueryParameters)
+    {
+        org.hibernate.loader.hql.QueryLoader r0;
+        java.lang.Throwable $r5;
+        org.hibernate.engine.spi.QueryParameters r1;
+        org.hibernate.transform.ResultTransformer $r2;
+        org.hibernate.QueryException $r4;
+        boolean $z0;
+
+        r0 := @this: org.hibernate.loader.hql.QueryLoader;
+
+        r1 := @parameter0: org.hibernate.engine.spi.QueryParameters;
+
+        $z0 = virtualinvoke r0.<org.hibernate.loader.hql.QueryLoader: boolean hasSelectNew()>();
+
+        if $z0 == false goto label1;
+
+        $r2 = virtualinvoke r1.<org.hibernate.engine.spi.QueryParameters: org.hibernate.transform.ResultTransformer getResultTransformer()>();
+
+        if $r2 == null goto label1;
+
+        $r4 = new org.hibernate.QueryException;
+
+        specialinvoke $r4.<org.hibernate.QueryException: void <init>(java.lang.String)>("ResultTransformer is not allowed for \'select new\' queries.");
+
+        $r5 = (java.lang.Throwable) $r4;
+
+        throw $r5;
+
+     label1:
+        return;
+    }
+
+    public java.util.Iterator iterate(org.hibernate.engine.spi.QueryParameters, org.hibernate.event.spi.EventSource) throws org.hibernate.HibernateException
+    {
+        org.hibernate.event.spi.EventSource r2;
+        org.hibernate.JDBCException $r23;
+        java.sql.ResultSet r6;
+        org.hibernate.engine.spi.SessionFactoryImplementor $r3;
+        boolean z0, $z1, $z2;
+        org.hibernate.stat.spi.StatisticsImplementor r4;
+        java.sql.PreparedStatement r8;
+        java.util.List $r5;
+        org.hibernate.QueryException $r25;
+        java.lang.Throwable $r27, $r28;
+        long l0, $l1, l2, l3;
+        java.sql.SQLException $r19;
+        org.hibernate.hql.internal.ast.QueryTranslatorImpl $r10;
+        org.hibernate.internal.IteratorImpl $r26;
+        org.hibernate.hql.internal.HolderInstantiator $r13;
+        java.lang.String $r17, $r21;
+        org.hibernate.loader.hql.QueryLoader r0;
+        org.hibernate.engine.spi.QueryParameters r1;
+        org.hibernate.engine.jdbc.spi.JdbcServices $r20;
+        org.hibernate.type.Type[] $r11;
+        java.util.concurrent.TimeUnit $r15, $r16;
+        org.hibernate.loader.Loader$SqlStatementWrapper r24;
+        java.sql.Statement $r7;
+        org.hibernate.engine.jdbc.spi.SqlExceptionHelper $r22;
+        java.lang.String[][] $r14;
+        org.hibernate.transform.ResultTransformer $r12;
+
+        r0 := @this: org.hibernate.loader.hql.QueryLoader;
+
+        r1 := @parameter0: org.hibernate.engine.spi.QueryParameters;
+
+        r2 := @parameter1: org.hibernate.event.spi.EventSource;
+
+        virtualinvoke r0.<org.hibernate.loader.hql.QueryLoader: void checkQuery(org.hibernate.engine.spi.QueryParameters)>(r1);
+
+        $r3 = interfaceinvoke r2.<org.hibernate.event.spi.EventSource: org.hibernate.engine.spi.SessionFactoryImplementor getFactory()>();
+
+        r4 = interfaceinvoke $r3.<org.hibernate.engine.spi.SessionFactoryImplementor: org.hibernate.stat.spi.StatisticsImplementor getStatistics()>();
+
+        z0 = interfaceinvoke r4.<org.hibernate.stat.spi.StatisticsImplementor: boolean isStatisticsEnabled()>();
+
+        l3 = 0L;
+
+        if z0 == false goto label1;
+
+        l3 = staticinvoke <java.lang.System: long nanoTime()>();
+
+     label1:
+        $z1 = virtualinvoke r1.<org.hibernate.engine.spi.QueryParameters: boolean isCallable()>();
+
+        if $z1 == false goto label2;
+
+        $r25 = new org.hibernate.QueryException;
+
+        specialinvoke $r25.<org.hibernate.QueryException: void <init>(java.lang.String)>("iterate() not supported for callable statements");
+
+        $r27 = (java.lang.Throwable) $r25;
+
+        throw $r27;
+
+     label2:
+        $r5 = staticinvoke <java.util.Collections: java.util.List emptyList()>();
+
+        r24 = virtualinvoke r0.<org.hibernate.loader.hql.QueryLoader: org.hibernate.loader.Loader$SqlStatementWrapper executeQueryStatement(org.hibernate.engine.spi.QueryParameters,boolean,java.util.List,org.hibernate.engine.spi.SharedSessionContractImplementor)>(r1, 0, $r5, r2);
+
+        r6 = virtualinvoke r24.<org.hibernate.loader.Loader$SqlStatementWrapper: java.sql.ResultSet getResultSet()>();
+
+        $r7 = virtualinvoke r24.<org.hibernate.loader.Loader$SqlStatementWrapper: java.sql.Statement getStatement()>();
+
+        r8 = (java.sql.PreparedStatement) $r7;
+
+        $r26 = new org.hibernate.internal.IteratorImpl;
+
+        $z2 = virtualinvoke r1.<org.hibernate.engine.spi.QueryParameters: boolean isReadOnly(org.hibernate.engine.spi.SharedSessionContractImplementor)>(r2);
+
+        $r11 = r0.<org.hibernate.loader.hql.QueryLoader: org.hibernate.type.Type[] queryReturnTypes>;
+
+        $r10 = r0.<org.hibernate.loader.hql.QueryLoader: org.hibernate.hql.internal.ast.QueryTranslatorImpl queryTranslator>;
+
+        $r14 = virtualinvoke $r10.<org.hibernate.hql.internal.ast.QueryTranslatorImpl: java.lang.String[][] getColumnNames()>();
+
+        $r12 = virtualinvoke r1.<org.hibernate.engine.spi.QueryParameters: org.hibernate.transform.ResultTransformer getResultTransformer()>();
+
+        $r13 = virtualinvoke r0.<org.hibernate.loader.hql.QueryLoader: org.hibernate.hql.internal.HolderInstantiator buildHolderInstantiator(org.hibernate.transform.ResultTransformer)>($r12);
+
+        specialinvoke $r26.<org.hibernate.internal.IteratorImpl: void <init>(java.sql.ResultSet,java.sql.PreparedStatement,org.hibernate.event.spi.EventSource,boolean,org.hibernate.type.Type[],java.lang.String[][],org.hibernate.hql.internal.HolderInstantiator)>(r6, r8, r2, $z2, $r11, $r14, $r13);
+
+        if z0 == false goto label3;
+
+        l0 = staticinvoke <java.lang.System: long nanoTime()>();
+
+        $r16 = <java.util.concurrent.TimeUnit: java.util.concurrent.TimeUnit MILLISECONDS>;
+
+        $l1 = l0 - l3;
+
+        $r15 = <java.util.concurrent.TimeUnit: java.util.concurrent.TimeUnit NANOSECONDS>;
+
+        l2 = virtualinvoke $r16.<java.util.concurrent.TimeUnit: long convert(long,java.util.concurrent.TimeUnit)>($l1, $r15);
+
+        $r17 = virtualinvoke r0.<org.hibernate.loader.hql.QueryLoader: java.lang.String getQueryIdentifier()>();
+
+        interfaceinvoke r4.<org.hibernate.stat.spi.StatisticsImplementor: void queryExecuted(java.lang.String,int,long)>($r17, 0, l2);
+
+     label3:
+        return $r26;
+
+     label4:
+        $r19 := @caughtexception;
+
+        $r20 = interfaceinvoke r2.<org.hibernate.event.spi.EventSource: org.hibernate.engine.jdbc.spi.JdbcServices getJdbcServices()>();
+
+        $r22 = interfaceinvoke $r20.<org.hibernate.engine.jdbc.spi.JdbcServices: org.hibernate.engine.jdbc.spi.SqlExceptionHelper getSqlExceptionHelper()>();
+
+        $r21 = virtualinvoke r0.<org.hibernate.loader.hql.QueryLoader: java.lang.String getSQLString()>();
+
+        $r23 = virtualinvoke $r22.<org.hibernate.engine.jdbc.spi.SqlExceptionHelper: org.hibernate.JDBCException convert(java.sql.SQLException,java.lang.String,java.lang.String)>($r19, "could not execute query using iterate", $r21);
+
+        $r28 = (java.lang.Throwable) $r23;
+
+        throw $r28;
+
+        catch java.sql.SQLException from label1 to label3 with label4;
+    }
+
+    public org.hibernate.query.spi.ScrollableResultsImplementor scroll(org.hibernate.engine.spi.QueryParameters, org.hibernate.engine.spi.SharedSessionContractImplementor) throws org.hibernate.HibernateException
+    {
+        org.hibernate.loader.hql.QueryLoader r0;
+        org.hibernate.engine.spi.QueryParameters r1;
+        org.hibernate.query.spi.ScrollableResultsImplementor $r6;
+        org.hibernate.hql.internal.HolderInstantiator $r5;
+        org.hibernate.type.Type[] $r2;
+        org.hibernate.transform.ResultTransformer $r3;
+        org.hibernate.engine.spi.SharedSessionContractImplementor r4;
+
+        r0 := @this: org.hibernate.loader.hql.QueryLoader;
+
+        r1 := @parameter0: org.hibernate.engine.spi.QueryParameters;
+
+        r4 := @parameter1: org.hibernate.engine.spi.SharedSessionContractImplementor;
+
+        virtualinvoke r0.<org.hibernate.loader.hql.QueryLoader: void checkQuery(org.hibernate.engine.spi.QueryParameters)>(r1);
+
+        $r2 = r0.<org.hibernate.loader.hql.QueryLoader: org.hibernate.type.Type[] queryReturnTypes>;
+
+        $r3 = virtualinvoke r1.<org.hibernate.engine.spi.QueryParameters: org.hibernate.transform.ResultTransformer getResultTransformer()>();
+
+        $r5 = virtualinvoke r0.<org.hibernate.loader.hql.QueryLoader: org.hibernate.hql.internal.HolderInstantiator buildHolderInstantiator(org.hibernate.transform.ResultTransformer)>($r3);
+
+        $r6 = virtualinvoke r0.<org.hibernate.loader.hql.QueryLoader: org.hibernate.query.spi.ScrollableResultsImplementor scroll(org.hibernate.engine.spi.QueryParameters,org.hibernate.type.Type[],org.hibernate.hql.internal.HolderInstantiator,org.hibernate.engine.spi.SharedSessionContractImplementor)>(r1, $r2, $r5, r4);
+
+        return $r6;
+    }
+
+    private java.lang.Object[] toResultRow(java.lang.Object[])
+    {
+        org.hibernate.loader.hql.QueryLoader r0;
+        java.lang.Object[] r1, r2;
+        boolean[] $r3;
+        int $i0, $i1, $i2, $i3, $i4, i5, i6;
+        java.lang.Object $r4;
+        boolean $z0;
+
+        r0 := @this: org.hibernate.loader.hql.QueryLoader;
+
+        r1 := @parameter0: java.lang.Object[];
+
+        $i1 = r0.<org.hibernate.loader.hql.QueryLoader: int selectLength>;
+
+        $i0 = lengthof r1;
+
+        if $i1 != $i0 goto label1;
+
+        return r1;
+
+     label1:
+        $i2 = r0.<org.hibernate.loader.hql.QueryLoader: int selectLength>;
+
+        r2 = newarray (java.lang.Object)[$i2];
+
+        i5 = 0;
+
+        i6 = 0;
+
+     label2:
+        $i3 = lengthof r1;
+
+        if i6 >= $i3 goto label4;
+
+        $r3 = r0.<org.hibernate.loader.hql.QueryLoader: boolean[] includeInSelect>;
+
+        $z0 = $r3[i6];
+
+        if $z0 == false goto label3;
+
+        $i4 = i5;
+
+        i5 = i5 + 1;
+
+        $r4 = r1[i6];
+
+        r2[$i4] = $r4;
+
+     label3:
+        i6 = i6 + 1;
+
+        goto label2;
+
+     label4:
+        return r2;
+    }
+
+    public int[] getNamedParameterLocs(java.lang.String) throws org.hibernate.QueryException
+    {
+        java.lang.Throwable $r16;
+        org.hibernate.hql.spi.ParameterInformation r13;
+        int[] $r4;
+        org.hibernate.hql.internal.ast.QueryTranslatorImpl $r1, $r10;
+        int $i0;
+        java.lang.String r2, $r9;
+        org.hibernate.loader.hql.QueryLoader r0;
+        java.lang.Exception $r12;
+        org.hibernate.hql.spi.ParameterTranslations $r3, $r11;
+        java.lang.StringBuilder $r7, $r8, $r14;
+        org.hibernate.QueryException $r15;
+
+        r0 := @this: org.hibernate.loader.hql.QueryLoader;
+
+        r2 := @parameter0: java.lang.String;
+
+        $r1 = r0.<org.hibernate.loader.hql.QueryLoader: org.hibernate.hql.internal.ast.QueryTranslatorImpl queryTranslator>;
+
+        $r3 = virtualinvoke $r1.<org.hibernate.hql.internal.ast.QueryTranslatorImpl: org.hibernate.hql.spi.ParameterTranslations getParameterTranslations()>();
+
+        r13 = interfaceinvoke $r3.<org.hibernate.hql.spi.ParameterTranslations: org.hibernate.hql.spi.NamedParameterInformation getNamedParameterInformation(java.lang.String)>(r2);
+
+        if r13 != null goto label4;
+
+     label1:
+        $r10 = r0.<org.hibernate.loader.hql.QueryLoader: org.hibernate.hql.internal.ast.QueryTranslatorImpl queryTranslator>;
+
+        $r11 = virtualinvoke $r10.<org.hibernate.hql.internal.ast.QueryTranslatorImpl: org.hibernate.hql.spi.ParameterTranslations getParameterTranslations()>();
+
+        $i0 = staticinvoke <java.lang.Integer: int parseInt(java.lang.String)>(r2);
+
+        r13 = interfaceinvoke $r11.<org.hibernate.hql.spi.ParameterTranslations: org.hibernate.hql.spi.PositionalParameterInformation getPositionalParameterInformation(int)>($i0);
+
+     label2:
+        goto label4;
+
+     label3:
+        $r12 := @caughtexception;
+
+     label4:
+        if r13 != null goto label5;
+
+        $r15 = new org.hibernate.QueryException;
+
+        $r14 = new java.lang.StringBuilder;
+
+        specialinvoke $r14.<java.lang.StringBuilder: void <init>()>();
+
+        $r7 = virtualinvoke $r14.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("Unrecognized parameter label : ");
+
+        $r8 = virtualinvoke $r7.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r2);
+
+        $r9 = virtualinvoke $r8.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        specialinvoke $r15.<org.hibernate.QueryException: void <init>(java.lang.String)>($r9);
+
+        $r16 = (java.lang.Throwable) $r15;
+
+        throw $r16;
+
+     label5:
+        $r4 = interfaceinvoke r13.<org.hibernate.hql.spi.ParameterInformation: int[] getSourceLocations()>();
+
+        return $r4;
+
+        catch java.lang.Exception from label1 to label2 with label3;
+    }
+
+    protected int bindParameterValues(java.sql.PreparedStatement, org.hibernate.engine.spi.QueryParameters, int, org.hibernate.engine.spi.SharedSessionContractImplementor) throws java.sql.SQLException
+    {
+        org.hibernate.loader.hql.QueryLoader r0;
+        org.hibernate.engine.spi.QueryParameters r7;
+        java.util.Iterator r3;
+        org.hibernate.param.ParameterSpecification r5;
+        java.sql.PreparedStatement r6;
+        java.util.List r2;
+        org.hibernate.hql.internal.ast.QueryTranslatorImpl $r1;
+        int i0, $i1, $i2, i3;
+        java.lang.Object $r4;
+        boolean $z0;
+        org.hibernate.engine.spi.SharedSessionContractImplementor r8;
+
+        r0 := @this: org.hibernate.loader.hql.QueryLoader;
+
+        r6 := @parameter0: java.sql.PreparedStatement;
+
+        r7 := @parameter1: org.hibernate.engine.spi.QueryParameters;
+
+        i0 := @parameter2: int;
+
+        r8 := @parameter3: org.hibernate.engine.spi.SharedSessionContractImplementor;
+
+        i3 = i0;
+
+        $r1 = r0.<org.hibernate.loader.hql.QueryLoader: org.hibernate.hql.internal.ast.QueryTranslatorImpl queryTranslator>;
+
+        r2 = virtualinvoke $r1.<org.hibernate.hql.internal.ast.QueryTranslatorImpl: java.util.List getCollectedParameterSpecifications()>();
+
+        r3 = interfaceinvoke r2.<java.util.List: java.util.Iterator iterator()>();
+
+     label1:
+        $z0 = interfaceinvoke r3.<java.util.Iterator: boolean hasNext()>();
+
+        if $z0 == false goto label2;
+
+        $r4 = interfaceinvoke r3.<java.util.Iterator: java.lang.Object next()>();
+
+        r5 = (org.hibernate.param.ParameterSpecification) $r4;
+
+        $i2 = interfaceinvoke r5.<org.hibernate.param.ParameterSpecification: int bind(java.sql.PreparedStatement,org.hibernate.engine.spi.QueryParameters,org.hibernate.engine.spi.SharedSessionContractImplementor,int)>(r6, r7, r8, i3);
+
+        i3 = i3 + $i2;
+
+        goto label1;
+
+     label2:
+        $i1 = i3 - i0;
+
+        return $i1;
+    }
+}

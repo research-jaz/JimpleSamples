@@ -1,0 +1,4082 @@
+public abstract class org.hibernate.internal.AbstractSharedSessionContract extends java.lang.Object implements org.hibernate.engine.spi.SharedSessionContractImplementor
+{
+    private static final org.hibernate.internal.EntityManagerMessageLogger log;
+    private transient org.hibernate.internal.SessionFactoryImpl factory;
+    private final java.lang.String tenantIdentifier;
+    protected transient org.hibernate.internal.FastSessionServices fastSessionServices;
+    private java.util.UUID sessionIdentifier;
+    private transient org.hibernate.engine.jdbc.connections.spi.JdbcConnectionAccess jdbcConnectionAccess;
+    private transient org.hibernate.resource.jdbc.spi.JdbcSessionContext jdbcSessionContext;
+    private transient org.hibernate.engine.jdbc.spi.JdbcCoordinator jdbcCoordinator;
+    private transient org.hibernate.engine.transaction.spi.TransactionImplementor currentHibernateTransaction;
+    private transient org.hibernate.resource.transaction.spi.TransactionCoordinator transactionCoordinator;
+    private transient org.hibernate.cache.spi.CacheTransactionSynchronization cacheTransactionSync;
+    private final boolean isTransactionCoordinatorShared;
+    private final org.hibernate.Interceptor interceptor;
+    private final java.util.TimeZone jdbcTimeZone;
+    private org.hibernate.FlushMode flushMode;
+    private boolean autoJoinTransactions;
+    private final org.hibernate.resource.jdbc.spi.PhysicalConnectionHandlingMode connectionHandlingMode;
+    private org.hibernate.CacheMode cacheMode;
+    protected boolean closed;
+    protected boolean waitingForAutoClose;
+    private transient org.hibernate.engine.internal.SessionEventListenerManagerImpl sessionEventsManager;
+    private transient org.hibernate.EntityNameResolver entityNameResolver;
+    private java.lang.Integer jdbcBatchSize;
+    private transient org.hibernate.engine.spi.ExceptionConverter exceptionConverter;
+    private org.hibernate.query.criteria.internal.compile.CriteriaCompiler criteriaCompiler;
+
+    public void <init>(org.hibernate.internal.SessionFactoryImpl, org.hibernate.internal.SessionCreationOptions)
+    {
+        org.hibernate.cfg.BaselineSessionEventsListenerBuilder $r55;
+        org.hibernate.internal.FastSessionServices $r2, $r25, $r28, $r31, $r47, $r54;
+        org.hibernate.internal.JdbcSessionContextImpl $r68, $r69;
+        org.hibernate.resource.jdbc.spi.PhysicalConnectionHandlingMode $r23, $r26, $r43, $r44, $r45, $r48;
+        org.hibernate.SessionException $r67;
+        org.hibernate.resource.jdbc.spi.LogicalConnectionImplementor $r42;
+        org.hibernate.HibernateException $r62, $r63;
+        java.lang.Throwable $r71, $r72, $r73;
+        java.lang.Object[] $r18;
+        org.hibernate.engine.internal.SessionEventListenerManagerImpl $r64, $r65;
+        org.hibernate.resource.transaction.spi.TransactionCoordinator $r34, $r38, $r49;
+        org.hibernate.cache.spi.CacheTransactionSynchronization $r5;
+        org.hibernate.cache.spi.RegionFactory $r4;
+        java.lang.String $r8, $r12, $r59;
+        org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl $r70;
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+        org.hibernate.cache.spi.CacheImplementor $r3;
+        org.hibernate.engine.jdbc.spi.JdbcServices $r29;
+        org.hibernate.internal.SessionCreationOptions r6;
+        java.sql.Connection $r30, $r36;
+        org.hibernate.engine.transaction.spi.TransactionImplementor $r40;
+        org.hibernate.Interceptor $r13, $r14, $r21;
+        org.hibernate.internal.SessionFactoryImpl r1;
+        boolean $z0, $z1, $z2, $z3;
+        org.hibernate.engine.jdbc.spi.JdbcCoordinator $r32, $r39, $r41;
+        org.hibernate.internal.CoordinatingEntityNameResolver $r66;
+        java.util.TimeZone $r15;
+        org.hibernate.internal.EntityManagerMessageLogger $r50, $r51;
+        java.util.List $r60;
+        org.hibernate.resource.jdbc.spi.StatementInspector $r22, $r57;
+        org.hibernate.cfg.Settings $r10;
+        org.hibernate.SessionEventListener[] $r17, $r19, $r56;
+        org.hibernate.MultiTenancyStrategy $r9, $r11;
+        org.hibernate.FlushMode $r7;
+        org.hibernate.internal.SharedSessionCreationOptions $r35, r37;
+        org.hibernate.resource.transaction.spi.TransactionCoordinatorBuilder $r33;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        r1 := @parameter0: org.hibernate.internal.SessionFactoryImpl;
+
+        r6 := @parameter1: org.hibernate.internal.SessionCreationOptions;
+
+        specialinvoke r0.<java.lang.Object: void <init>()>();
+
+        r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.internal.SessionFactoryImpl factory> = r1;
+
+        $r2 = virtualinvoke r1.<org.hibernate.internal.SessionFactoryImpl: org.hibernate.internal.FastSessionServices getFastSessionServices()>();
+
+        r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.internal.FastSessionServices fastSessionServices> = $r2;
+
+        $r3 = virtualinvoke r1.<org.hibernate.internal.SessionFactoryImpl: org.hibernate.cache.spi.CacheImplementor getCache()>();
+
+        $r4 = interfaceinvoke $r3.<org.hibernate.cache.spi.CacheImplementor: org.hibernate.cache.spi.RegionFactory getRegionFactory()>();
+
+        $r5 = interfaceinvoke $r4.<org.hibernate.cache.spi.RegionFactory: org.hibernate.cache.spi.CacheTransactionSynchronization createTransactionContext(org.hibernate.engine.spi.SharedSessionContractImplementor)>(r0);
+
+        r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.cache.spi.CacheTransactionSynchronization cacheTransactionSync> = $r5;
+
+        $r7 = interfaceinvoke r6.<org.hibernate.internal.SessionCreationOptions: org.hibernate.FlushMode getInitialSessionFlushMode()>();
+
+        r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.FlushMode flushMode> = $r7;
+
+        $r8 = interfaceinvoke r6.<org.hibernate.internal.SessionCreationOptions: java.lang.String getTenantIdentifier()>();
+
+        r0.<org.hibernate.internal.AbstractSharedSessionContract: java.lang.String tenantIdentifier> = $r8;
+
+        $r9 = <org.hibernate.MultiTenancyStrategy: org.hibernate.MultiTenancyStrategy NONE>;
+
+        $r10 = virtualinvoke r1.<org.hibernate.internal.SessionFactoryImpl: org.hibernate.cfg.Settings getSettings()>();
+
+        $r11 = virtualinvoke $r10.<org.hibernate.cfg.Settings: org.hibernate.MultiTenancyStrategy getMultiTenancyStrategy()>();
+
+        if $r9 != $r11 goto label1;
+
+        $r59 = r0.<org.hibernate.internal.AbstractSharedSessionContract: java.lang.String tenantIdentifier>;
+
+        if $r59 == null goto label2;
+
+        $r62 = new org.hibernate.HibernateException;
+
+        specialinvoke $r62.<org.hibernate.HibernateException: void <init>(java.lang.String)>("SessionFactory was not configured for multi-tenancy");
+
+        $r71 = (java.lang.Throwable) $r62;
+
+        throw $r71;
+
+     label1:
+        $r12 = r0.<org.hibernate.internal.AbstractSharedSessionContract: java.lang.String tenantIdentifier>;
+
+        if $r12 != null goto label2;
+
+        $r63 = new org.hibernate.HibernateException;
+
+        specialinvoke $r63.<org.hibernate.HibernateException: void <init>(java.lang.String)>("SessionFactory configured for multi-tenancy, but no tenant identifier specified");
+
+        $r72 = (java.lang.Throwable) $r63;
+
+        throw $r72;
+
+     label2:
+        $r13 = interfaceinvoke r6.<org.hibernate.internal.SessionCreationOptions: org.hibernate.Interceptor getInterceptor()>();
+
+        $r14 = specialinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.Interceptor interpret(org.hibernate.Interceptor)>($r13);
+
+        r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.Interceptor interceptor> = $r14;
+
+        $r15 = interfaceinvoke r6.<org.hibernate.internal.SessionCreationOptions: java.util.TimeZone getJdbcTimeZone()>();
+
+        r0.<org.hibernate.internal.AbstractSharedSessionContract: java.util.TimeZone jdbcTimeZone> = $r15;
+
+        $r60 = interfaceinvoke r6.<org.hibernate.internal.SessionCreationOptions: java.util.List getCustomSessionEventListener()>();
+
+        if $r60 != null goto label3;
+
+        $r64 = new org.hibernate.engine.internal.SessionEventListenerManagerImpl;
+
+        $r54 = r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.internal.FastSessionServices fastSessionServices>;
+
+        $r55 = $r54.<org.hibernate.internal.FastSessionServices: org.hibernate.cfg.BaselineSessionEventsListenerBuilder defaultSessionEventListeners>;
+
+        $r56 = virtualinvoke $r55.<org.hibernate.cfg.BaselineSessionEventsListenerBuilder: org.hibernate.SessionEventListener[] buildBaseline()>();
+
+        specialinvoke $r64.<org.hibernate.engine.internal.SessionEventListenerManagerImpl: void <init>(org.hibernate.SessionEventListener[])>($r56);
+
+        r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.engine.internal.SessionEventListenerManagerImpl sessionEventsManager> = $r64;
+
+        goto label4;
+
+     label3:
+        $r65 = new org.hibernate.engine.internal.SessionEventListenerManagerImpl;
+
+        $r17 = newarray (org.hibernate.SessionEventListener)[0];
+
+        $r18 = interfaceinvoke $r60.<java.util.List: java.lang.Object[] toArray(java.lang.Object[])>($r17);
+
+        $r19 = (org.hibernate.SessionEventListener[]) $r18;
+
+        specialinvoke $r65.<org.hibernate.engine.internal.SessionEventListenerManagerImpl: void <init>(org.hibernate.SessionEventListener[])>($r19);
+
+        r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.engine.internal.SessionEventListenerManagerImpl sessionEventsManager> = $r65;
+
+     label4:
+        $r66 = new org.hibernate.internal.CoordinatingEntityNameResolver;
+
+        $r21 = r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.Interceptor interceptor>;
+
+        specialinvoke $r66.<org.hibernate.internal.CoordinatingEntityNameResolver: void <init>(org.hibernate.engine.spi.SessionFactoryImplementor,org.hibernate.Interceptor)>(r1, $r21);
+
+        r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.EntityNameResolver entityNameResolver> = $r66;
+
+        $r22 = interfaceinvoke r6.<org.hibernate.internal.SessionCreationOptions: org.hibernate.resource.jdbc.spi.StatementInspector getStatementInspector()>();
+
+        $r57 = specialinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.resource.jdbc.spi.StatementInspector interpret(org.hibernate.resource.jdbc.spi.StatementInspector)>($r22);
+
+        $z0 = r6 instanceof org.hibernate.internal.SharedSessionCreationOptions;
+
+        if $z0 == false goto label8;
+
+        $r35 = (org.hibernate.internal.SharedSessionCreationOptions) r6;
+
+        $z2 = interfaceinvoke $r35.<org.hibernate.internal.SharedSessionCreationOptions: boolean isTransactionCoordinatorShared()>();
+
+        if $z2 == false goto label8;
+
+        $r36 = interfaceinvoke r6.<org.hibernate.internal.SessionCreationOptions: java.sql.Connection getConnection()>();
+
+        if $r36 == null goto label5;
+
+        $r67 = new org.hibernate.SessionException;
+
+        specialinvoke $r67.<org.hibernate.SessionException: void <init>(java.lang.String)>("Cannot simultaneously share transaction context and specify connection");
+
+        $r73 = (java.lang.Throwable) $r67;
+
+        throw $r73;
+
+     label5:
+        r0.<org.hibernate.internal.AbstractSharedSessionContract: boolean isTransactionCoordinatorShared> = 1;
+
+        r37 = (org.hibernate.internal.SharedSessionCreationOptions) r6;
+
+        $r38 = interfaceinvoke r37.<org.hibernate.internal.SharedSessionCreationOptions: org.hibernate.resource.transaction.spi.TransactionCoordinator getTransactionCoordinator()>();
+
+        r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.resource.transaction.spi.TransactionCoordinator transactionCoordinator> = $r38;
+
+        $r39 = interfaceinvoke r37.<org.hibernate.internal.SharedSessionCreationOptions: org.hibernate.engine.jdbc.spi.JdbcCoordinator getJdbcCoordinator()>();
+
+        r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.engine.jdbc.spi.JdbcCoordinator jdbcCoordinator> = $r39;
+
+        $r40 = interfaceinvoke r37.<org.hibernate.internal.SharedSessionCreationOptions: org.hibernate.engine.transaction.spi.TransactionImplementor getTransaction()>();
+
+        r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.engine.transaction.spi.TransactionImplementor currentHibernateTransaction> = $r40;
+
+        $z3 = interfaceinvoke r37.<org.hibernate.internal.SharedSessionCreationOptions: boolean shouldAutoJoinTransactions()>();
+
+        if $z3 == false goto label6;
+
+        $r51 = <org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.internal.EntityManagerMessageLogger log>;
+
+        interfaceinvoke $r51.<org.hibernate.internal.EntityManagerMessageLogger: void debug(java.lang.Object)>("Session creation specified \'autoJoinTransactions\', which is invalid in conjunction with sharing JDBC connection between sessions; ignoring");
+
+        r0.<org.hibernate.internal.AbstractSharedSessionContract: boolean autoJoinTransactions> = 0;
+
+     label6:
+        $r41 = r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.engine.jdbc.spi.JdbcCoordinator jdbcCoordinator>;
+
+        $r42 = interfaceinvoke $r41.<org.hibernate.engine.jdbc.spi.JdbcCoordinator: org.hibernate.resource.jdbc.spi.LogicalConnectionImplementor getLogicalConnection()>();
+
+        $r43 = interfaceinvoke $r42.<org.hibernate.resource.jdbc.spi.LogicalConnectionImplementor: org.hibernate.resource.jdbc.spi.PhysicalConnectionHandlingMode getConnectionHandlingMode()>();
+
+        r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.resource.jdbc.spi.PhysicalConnectionHandlingMode connectionHandlingMode> = $r43;
+
+        $r45 = interfaceinvoke r37.<org.hibernate.internal.SharedSessionCreationOptions: org.hibernate.resource.jdbc.spi.PhysicalConnectionHandlingMode getPhysicalConnectionHandlingMode()>();
+
+        $r44 = r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.resource.jdbc.spi.PhysicalConnectionHandlingMode connectionHandlingMode>;
+
+        if $r45 == $r44 goto label7;
+
+        $r50 = <org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.internal.EntityManagerMessageLogger log>;
+
+        interfaceinvoke $r50.<org.hibernate.internal.EntityManagerMessageLogger: void debug(java.lang.Object)>("Session creation specified \'PhysicalConnectionHandlingMode which is invalid in conjunction with sharing JDBC connection between sessions; ignoring");
+
+     label7:
+        $r68 = new org.hibernate.internal.JdbcSessionContextImpl;
+
+        $r48 = r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.resource.jdbc.spi.PhysicalConnectionHandlingMode connectionHandlingMode>;
+
+        $r47 = r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.internal.FastSessionServices fastSessionServices>;
+
+        specialinvoke $r68.<org.hibernate.internal.JdbcSessionContextImpl: void <init>(org.hibernate.engine.spi.SharedSessionContractImplementor,org.hibernate.resource.jdbc.spi.StatementInspector,org.hibernate.resource.jdbc.spi.PhysicalConnectionHandlingMode,org.hibernate.internal.FastSessionServices)>(r0, $r57, $r48, $r47);
+
+        r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.resource.jdbc.spi.JdbcSessionContext jdbcSessionContext> = $r68;
+
+        $r49 = r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.resource.transaction.spi.TransactionCoordinator transactionCoordinator>;
+
+        virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: void addSharedSessionTransactionObserver(org.hibernate.resource.transaction.spi.TransactionCoordinator)>($r49);
+
+        goto label9;
+
+     label8:
+        r0.<org.hibernate.internal.AbstractSharedSessionContract: boolean isTransactionCoordinatorShared> = 0;
+
+        $z1 = interfaceinvoke r6.<org.hibernate.internal.SessionCreationOptions: boolean shouldAutoJoinTransactions()>();
+
+        r0.<org.hibernate.internal.AbstractSharedSessionContract: boolean autoJoinTransactions> = $z1;
+
+        $r23 = interfaceinvoke r6.<org.hibernate.internal.SessionCreationOptions: org.hibernate.resource.jdbc.spi.PhysicalConnectionHandlingMode getPhysicalConnectionHandlingMode()>();
+
+        r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.resource.jdbc.spi.PhysicalConnectionHandlingMode connectionHandlingMode> = $r23;
+
+        $r69 = new org.hibernate.internal.JdbcSessionContextImpl;
+
+        $r26 = r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.resource.jdbc.spi.PhysicalConnectionHandlingMode connectionHandlingMode>;
+
+        $r25 = r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.internal.FastSessionServices fastSessionServices>;
+
+        specialinvoke $r69.<org.hibernate.internal.JdbcSessionContextImpl: void <init>(org.hibernate.engine.spi.SharedSessionContractImplementor,org.hibernate.resource.jdbc.spi.StatementInspector,org.hibernate.resource.jdbc.spi.PhysicalConnectionHandlingMode,org.hibernate.internal.FastSessionServices)>(r0, $r57, $r26, $r25);
+
+        r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.resource.jdbc.spi.JdbcSessionContext jdbcSessionContext> = $r69;
+
+        $r70 = new org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl;
+
+        $r30 = interfaceinvoke r6.<org.hibernate.internal.SessionCreationOptions: java.sql.Connection getConnection()>();
+
+        $r28 = r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.internal.FastSessionServices fastSessionServices>;
+
+        $r29 = $r28.<org.hibernate.internal.FastSessionServices: org.hibernate.engine.jdbc.spi.JdbcServices jdbcServices>;
+
+        specialinvoke $r70.<org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: void <init>(java.sql.Connection,org.hibernate.resource.jdbc.spi.JdbcSessionOwner,org.hibernate.engine.jdbc.spi.JdbcServices)>($r30, r0, $r29);
+
+        r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.engine.jdbc.spi.JdbcCoordinator jdbcCoordinator> = $r70;
+
+        $r31 = r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.internal.FastSessionServices fastSessionServices>;
+
+        $r33 = $r31.<org.hibernate.internal.FastSessionServices: org.hibernate.resource.transaction.spi.TransactionCoordinatorBuilder transactionCoordinatorBuilder>;
+
+        $r32 = r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.engine.jdbc.spi.JdbcCoordinator jdbcCoordinator>;
+
+        $r34 = interfaceinvoke $r33.<org.hibernate.resource.transaction.spi.TransactionCoordinatorBuilder: org.hibernate.resource.transaction.spi.TransactionCoordinator buildTransactionCoordinator(org.hibernate.resource.transaction.spi.TransactionCoordinatorOwner,org.hibernate.resource.transaction.spi.TransactionCoordinatorBuilder$Options)>($r32, r0);
+
+        r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.resource.transaction.spi.TransactionCoordinator transactionCoordinator> = $r34;
+
+     label9:
+        return;
+    }
+
+    public java.lang.Integer getConfiguredJdbcBatchSize()
+    {
+        int $i0;
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+        java.lang.Integer r1, $r2;
+        org.hibernate.internal.FastSessionServices $r3;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        r1 = r0.<org.hibernate.internal.AbstractSharedSessionContract: java.lang.Integer jdbcBatchSize>;
+
+        if r1 != null goto label1;
+
+        $r3 = r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.internal.FastSessionServices fastSessionServices>;
+
+        $i0 = $r3.<org.hibernate.internal.FastSessionServices: int defaultJdbcBatchSize>;
+
+        goto label2;
+
+     label1:
+        $i0 = virtualinvoke r1.<java.lang.Integer: int intValue()>();
+
+     label2:
+        $r2 = staticinvoke <java.lang.Integer: java.lang.Integer valueOf(int)>($i0);
+
+        return $r2;
+    }
+
+    protected void addSharedSessionTransactionObserver(org.hibernate.resource.transaction.spi.TransactionCoordinator)
+    {
+        org.hibernate.resource.transaction.spi.TransactionCoordinator r1;
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        r1 := @parameter0: org.hibernate.resource.transaction.spi.TransactionCoordinator;
+
+        return;
+    }
+
+    protected void removeSharedSessionTransactionObserver(org.hibernate.resource.transaction.spi.TransactionCoordinator)
+    {
+        org.hibernate.resource.transaction.spi.TransactionCoordinator r0;
+        org.hibernate.internal.AbstractSharedSessionContract r1;
+
+        r1 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        r0 := @parameter0: org.hibernate.resource.transaction.spi.TransactionCoordinator;
+
+        interfaceinvoke r0.<org.hibernate.resource.transaction.spi.TransactionCoordinator: void invalidate()>();
+
+        return;
+    }
+
+    protected void prepareForAutoClose()
+    {
+        org.hibernate.resource.transaction.spi.TransactionCoordinator $r1;
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+        boolean $z0;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        r0.<org.hibernate.internal.AbstractSharedSessionContract: boolean waitingForAutoClose> = 1;
+
+        r0.<org.hibernate.internal.AbstractSharedSessionContract: boolean closed> = 1;
+
+        $z0 = r0.<org.hibernate.internal.AbstractSharedSessionContract: boolean isTransactionCoordinatorShared>;
+
+        if $z0 != 0 goto label1;
+
+        $r1 = r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.resource.transaction.spi.TransactionCoordinator transactionCoordinator>;
+
+        virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: void addSharedSessionTransactionObserver(org.hibernate.resource.transaction.spi.TransactionCoordinator)>($r1);
+
+     label1:
+        return;
+    }
+
+    public boolean shouldAutoJoinTransaction()
+    {
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+        boolean $z0;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        $z0 = r0.<org.hibernate.internal.AbstractSharedSessionContract: boolean autoJoinTransactions>;
+
+        return $z0;
+    }
+
+    private org.hibernate.Interceptor interpret(org.hibernate.Interceptor)
+    {
+        org.hibernate.Interceptor r0, $r2;
+        org.hibernate.internal.AbstractSharedSessionContract r1;
+
+        r1 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        r0 := @parameter0: org.hibernate.Interceptor;
+
+        if r0 != null goto label1;
+
+        $r2 = <org.hibernate.EmptyInterceptor: org.hibernate.Interceptor INSTANCE>;
+
+        goto label2;
+
+     label1:
+        $r2 = r0;
+
+     label2:
+        return $r2;
+    }
+
+    private org.hibernate.resource.jdbc.spi.StatementInspector interpret(org.hibernate.resource.jdbc.spi.StatementInspector)
+    {
+        org.hibernate.internal.AbstractSharedSessionContract r1;
+        org.hibernate.Interceptor $r2;
+        org.hibernate.resource.jdbc.spi.StatementInspector r0, $r3;
+
+        r1 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        r0 := @parameter0: org.hibernate.resource.jdbc.spi.StatementInspector;
+
+        if r0 != null goto label1;
+
+        $r2 = r1.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.Interceptor interceptor>;
+
+        staticinvoke <java.util.Objects: java.lang.Object requireNonNull(java.lang.Object)>($r2);
+
+        $r3 = staticinvoke <org.hibernate.internal.AbstractSharedSessionContract$onPrepareStatement__169: org.hibernate.resource.jdbc.spi.StatementInspector bootstrap$(org.hibernate.Interceptor)>($r2);
+
+        return $r3;
+
+     label1:
+        return r0;
+    }
+
+    public org.hibernate.engine.spi.SessionFactoryImplementor getFactory()
+    {
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+        org.hibernate.internal.SessionFactoryImpl $r1;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        $r1 = r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.internal.SessionFactoryImpl factory>;
+
+        return $r1;
+    }
+
+    public org.hibernate.Interceptor getInterceptor()
+    {
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+        org.hibernate.Interceptor $r1;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        $r1 = r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.Interceptor interceptor>;
+
+        return $r1;
+    }
+
+    public org.hibernate.engine.jdbc.spi.JdbcCoordinator getJdbcCoordinator()
+    {
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+        org.hibernate.engine.jdbc.spi.JdbcCoordinator $r1;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        $r1 = r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.engine.jdbc.spi.JdbcCoordinator jdbcCoordinator>;
+
+        return $r1;
+    }
+
+    public org.hibernate.resource.transaction.spi.TransactionCoordinator getTransactionCoordinator()
+    {
+        org.hibernate.resource.transaction.spi.TransactionCoordinator $r1;
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        $r1 = r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.resource.transaction.spi.TransactionCoordinator transactionCoordinator>;
+
+        return $r1;
+    }
+
+    public org.hibernate.resource.jdbc.spi.JdbcSessionContext getJdbcSessionContext()
+    {
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+        org.hibernate.resource.jdbc.spi.JdbcSessionContext $r1;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        $r1 = r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.resource.jdbc.spi.JdbcSessionContext jdbcSessionContext>;
+
+        return $r1;
+    }
+
+    public org.hibernate.EntityNameResolver getEntityNameResolver()
+    {
+        org.hibernate.EntityNameResolver $r1;
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        $r1 = r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.EntityNameResolver entityNameResolver>;
+
+        return $r1;
+    }
+
+    public org.hibernate.engine.spi.SessionEventListenerManager getEventListenerManager()
+    {
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+        org.hibernate.engine.internal.SessionEventListenerManagerImpl $r1;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        $r1 = r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.engine.internal.SessionEventListenerManagerImpl sessionEventsManager>;
+
+        return $r1;
+    }
+
+    public java.util.UUID getSessionIdentifier()
+    {
+        org.hibernate.id.uuid.StandardRandomStrategy $r3;
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+        java.util.UUID $r1, $r2, $r4;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        $r1 = r0.<org.hibernate.internal.AbstractSharedSessionContract: java.util.UUID sessionIdentifier>;
+
+        if $r1 != null goto label1;
+
+        $r3 = <org.hibernate.id.uuid.StandardRandomStrategy: org.hibernate.id.uuid.StandardRandomStrategy INSTANCE>;
+
+        $r4 = virtualinvoke $r3.<org.hibernate.id.uuid.StandardRandomStrategy: java.util.UUID generateUUID(org.hibernate.engine.spi.SharedSessionContractImplementor)>(null);
+
+        r0.<org.hibernate.internal.AbstractSharedSessionContract: java.util.UUID sessionIdentifier> = $r4;
+
+     label1:
+        $r2 = r0.<org.hibernate.internal.AbstractSharedSessionContract: java.util.UUID sessionIdentifier>;
+
+        return $r2;
+    }
+
+    public java.lang.String getTenantIdentifier()
+    {
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+        java.lang.String $r1;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        $r1 = r0.<org.hibernate.internal.AbstractSharedSessionContract: java.lang.String tenantIdentifier>;
+
+        return $r1;
+    }
+
+    public boolean isOpen()
+    {
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+        boolean $z0, $z1;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        $z0 = virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: boolean isClosed()>();
+
+        if $z0 != 0 goto label1;
+
+        $z1 = 1;
+
+        goto label2;
+
+     label1:
+        $z1 = 0;
+
+     label2:
+        return $z1;
+    }
+
+    public boolean isClosed()
+    {
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+        org.hibernate.internal.SessionFactoryImpl $r1;
+        boolean $z0, $z1, $z2;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        $z0 = r0.<org.hibernate.internal.AbstractSharedSessionContract: boolean closed>;
+
+        if $z0 != 0 goto label1;
+
+        $r1 = r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.internal.SessionFactoryImpl factory>;
+
+        $z1 = virtualinvoke $r1.<org.hibernate.internal.SessionFactoryImpl: boolean isClosed()>();
+
+        if $z1 == false goto label2;
+
+     label1:
+        $z2 = 1;
+
+        goto label3;
+
+     label2:
+        $z2 = 0;
+
+     label3:
+        return $z2;
+    }
+
+    public void close()
+    {
+        java.lang.Throwable $r8;
+        org.hibernate.engine.jdbc.spi.JdbcCoordinator $r4;
+        org.hibernate.engine.internal.SessionEventListenerManagerImpl $r1, $r7;
+        org.hibernate.engine.transaction.spi.TransactionImplementor $r2, $r6;
+        org.hibernate.resource.transaction.spi.TransactionCoordinator $r3, $r5;
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+        boolean $z0, $z1, $z2, $z3;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        $z0 = r0.<org.hibernate.internal.AbstractSharedSessionContract: boolean closed>;
+
+        if $z0 == false goto label1;
+
+        $z3 = r0.<org.hibernate.internal.AbstractSharedSessionContract: boolean waitingForAutoClose>;
+
+        if $z3 != 0 goto label1;
+
+        return;
+
+     label1:
+        virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: void delayedAfterCompletion()>();
+
+        goto label2;
+
+     label2:
+        $r1 = r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.engine.internal.SessionEventListenerManagerImpl sessionEventsManager>;
+
+        if $r1 == null goto label3;
+
+        $r7 = r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.engine.internal.SessionEventListenerManagerImpl sessionEventsManager>;
+
+        virtualinvoke $r7.<org.hibernate.engine.internal.SessionEventListenerManagerImpl: void end()>();
+
+     label3:
+        $r2 = r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.engine.transaction.spi.TransactionImplementor currentHibernateTransaction>;
+
+        if $r2 == null goto label4;
+
+        $r6 = r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.engine.transaction.spi.TransactionImplementor currentHibernateTransaction>;
+
+        interfaceinvoke $r6.<org.hibernate.engine.transaction.spi.TransactionImplementor: void invalidate()>();
+
+     label4:
+        $r3 = r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.resource.transaction.spi.TransactionCoordinator transactionCoordinator>;
+
+        if $r3 == null goto label5;
+
+        $r5 = r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.resource.transaction.spi.TransactionCoordinator transactionCoordinator>;
+
+        virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: void removeSharedSessionTransactionObserver(org.hibernate.resource.transaction.spi.TransactionCoordinator)>($r5);
+
+     label5:
+        $z1 = r0.<org.hibernate.internal.AbstractSharedSessionContract: boolean isTransactionCoordinatorShared>;
+
+        $z2 = virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: boolean shouldCloseJdbcCoordinatorOnClose(boolean)>($z1);
+
+        if $z2 == false goto label6;
+
+        $r4 = r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.engine.jdbc.spi.JdbcCoordinator jdbcCoordinator>;
+
+        interfaceinvoke $r4.<org.hibernate.engine.jdbc.spi.JdbcCoordinator: java.sql.Connection close()>();
+
+     label6:
+        virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: void setClosed()>();
+
+        goto label8;
+
+     label7:
+        $r8 := @caughtexception;
+
+        virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: void setClosed()>();
+
+        throw $r8;
+
+     label8:
+        return;
+
+        catch java.lang.Throwable from label5 to label6 with label7;
+    }
+
+    protected void setClosed()
+    {
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        r0.<org.hibernate.internal.AbstractSharedSessionContract: boolean closed> = 1;
+
+        r0.<org.hibernate.internal.AbstractSharedSessionContract: boolean waitingForAutoClose> = 0;
+
+        virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: void cleanupOnClose()>();
+
+        return;
+    }
+
+    protected boolean shouldCloseJdbcCoordinatorOnClose(boolean)
+    {
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+        boolean z0;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        z0 := @parameter0: boolean;
+
+        return 1;
+    }
+
+    protected void cleanupOnClose()
+    {
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        return;
+    }
+
+    public boolean isOpenOrWaitingForAutoClose()
+    {
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+        boolean $z0, $z1, $z2;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        $z0 = virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: boolean isClosed()>();
+
+        if $z0 == false goto label1;
+
+        $z1 = r0.<org.hibernate.internal.AbstractSharedSessionContract: boolean waitingForAutoClose>;
+
+        if $z1 == false goto label2;
+
+     label1:
+        $z2 = 1;
+
+        goto label3;
+
+     label2:
+        $z2 = 0;
+
+     label3:
+        return $z2;
+    }
+
+    public void checkOpen(boolean)
+    {
+        java.lang.IllegalStateException $r2;
+        org.hibernate.resource.transaction.spi.TransactionCoordinator $r1;
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+        boolean $z0, z1, $z2;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        z1 := @parameter0: boolean;
+
+        $z0 = virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: boolean isClosed()>();
+
+        if $z0 == false goto label2;
+
+        if z1 == false goto label1;
+
+        $r1 = r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.resource.transaction.spi.TransactionCoordinator transactionCoordinator>;
+
+        $z2 = interfaceinvoke $r1.<org.hibernate.resource.transaction.spi.TransactionCoordinator: boolean isTransactionActive()>();
+
+        if $z2 == false goto label1;
+
+        virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: void markForRollbackOnly()>();
+
+     label1:
+        $r2 = new java.lang.IllegalStateException;
+
+        specialinvoke $r2.<java.lang.IllegalStateException: void <init>(java.lang.String)>("Session/EntityManager is closed");
+
+        throw $r2;
+
+     label2:
+        return;
+    }
+
+    protected void checkOpenOrWaitingForAutoClose()
+    {
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+        boolean $z0;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        $z0 = r0.<org.hibernate.internal.AbstractSharedSessionContract: boolean waitingForAutoClose>;
+
+        if $z0 != 0 goto label1;
+
+        virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: void checkOpen()>();
+
+     label1:
+        return;
+    }
+
+    protected void errorIfClosed()
+    {
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: void checkOpen()>();
+
+        return;
+    }
+
+    public void markForRollbackOnly()
+    {
+        org.hibernate.Transaction $r1;
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+        java.lang.Exception $r2;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+     label1:
+        $r1 = virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.Transaction accessTransaction()>();
+
+        interfaceinvoke $r1.<org.hibernate.Transaction: void markRollbackOnly()>();
+
+     label2:
+        goto label4;
+
+     label3:
+        $r2 := @caughtexception;
+
+     label4:
+        return;
+
+        catch java.lang.Exception from label1 to label2 with label3;
+    }
+
+    public boolean isTransactionInProgress()
+    {
+        org.hibernate.resource.transaction.spi.TransactionCoordinator $r1, $r3;
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+        org.hibernate.internal.SessionFactoryImpl $r2;
+        boolean $z0, $z1, $z2, $z3, $z4, $z5, $z6;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        $z0 = r0.<org.hibernate.internal.AbstractSharedSessionContract: boolean waitingForAutoClose>;
+
+        if $z0 == false goto label3;
+
+        $r2 = r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.internal.SessionFactoryImpl factory>;
+
+        $z3 = virtualinvoke $r2.<org.hibernate.internal.SessionFactoryImpl: boolean isOpen()>();
+
+        if $z3 == false goto label1;
+
+        $r3 = r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.resource.transaction.spi.TransactionCoordinator transactionCoordinator>;
+
+        $z4 = interfaceinvoke $r3.<org.hibernate.resource.transaction.spi.TransactionCoordinator: boolean isTransactionActive()>();
+
+        if $z4 == false goto label1;
+
+        $z5 = 1;
+
+        goto label2;
+
+     label1:
+        $z5 = 0;
+
+     label2:
+        return $z5;
+
+     label3:
+        $z1 = virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: boolean isClosed()>();
+
+        if $z1 != 0 goto label4;
+
+        $r1 = r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.resource.transaction.spi.TransactionCoordinator transactionCoordinator>;
+
+        $z2 = interfaceinvoke $r1.<org.hibernate.resource.transaction.spi.TransactionCoordinator: boolean isTransactionActive()>();
+
+        if $z2 == false goto label4;
+
+        $z6 = 1;
+
+        goto label5;
+
+     label4:
+        $z6 = 0;
+
+     label5:
+        return $z6;
+    }
+
+    public void checkTransactionNeededForUpdateOperation(java.lang.String)
+    {
+        java.lang.Throwable $r5;
+        javax.persistence.TransactionRequiredException $r4;
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+        java.lang.String r3;
+        org.hibernate.internal.FastSessionServices $r1;
+        boolean $z0, $z1;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        r3 := @parameter0: java.lang.String;
+
+        $r1 = r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.internal.FastSessionServices fastSessionServices>;
+
+        $z0 = $r1.<org.hibernate.internal.FastSessionServices: boolean disallowOutOfTransactionUpdateOperations>;
+
+        if $z0 == false goto label1;
+
+        $z1 = virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: boolean isTransactionInProgress()>();
+
+        if $z1 != 0 goto label1;
+
+        $r4 = new javax.persistence.TransactionRequiredException;
+
+        specialinvoke $r4.<javax.persistence.TransactionRequiredException: void <init>(java.lang.String)>(r3);
+
+        $r5 = (java.lang.Throwable) $r4;
+
+        throw $r5;
+
+     label1:
+        return;
+    }
+
+    public org.hibernate.Transaction getTransaction() throws org.hibernate.HibernateException
+    {
+        org.hibernate.Transaction $r2;
+        java.lang.IllegalStateException $r3;
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+        org.hibernate.internal.FastSessionServices $r1;
+        boolean $z0;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        $r1 = r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.internal.FastSessionServices fastSessionServices>;
+
+        $z0 = $r1.<org.hibernate.internal.FastSessionServices: boolean isJtaTransactionAccessible>;
+
+        if $z0 != 0 goto label1;
+
+        $r3 = new java.lang.IllegalStateException;
+
+        specialinvoke $r3.<java.lang.IllegalStateException: void <init>(java.lang.String)>("Transaction is not accessible when using JTA with JPA-compliant transaction access enabled");
+
+        throw $r3;
+
+     label1:
+        $r2 = virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.Transaction accessTransaction()>();
+
+        return $r2;
+    }
+
+    public org.hibernate.Transaction accessTransaction()
+    {
+        org.hibernate.engine.transaction.spi.TransactionImplementor $r1, $r6;
+        org.hibernate.resource.transaction.spi.TransactionCoordinator $r2, $r5;
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+        org.hibernate.internal.SessionFactoryImpl $r3;
+        org.hibernate.engine.transaction.internal.TransactionImpl $r4;
+        boolean $z0, $z1, $z2;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        $r1 = r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.engine.transaction.spi.TransactionImplementor currentHibernateTransaction>;
+
+        if $r1 != null goto label1;
+
+        $r4 = new org.hibernate.engine.transaction.internal.TransactionImpl;
+
+        $r5 = virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.resource.transaction.spi.TransactionCoordinator getTransactionCoordinator()>();
+
+        specialinvoke $r4.<org.hibernate.engine.transaction.internal.TransactionImpl: void <init>(org.hibernate.resource.transaction.spi.TransactionCoordinator,org.hibernate.internal.AbstractSharedSessionContract)>($r5, r0);
+
+        r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.engine.transaction.spi.TransactionImplementor currentHibernateTransaction> = $r4;
+
+     label1:
+        $z0 = virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: boolean isClosed()>();
+
+        if $z0 == false goto label2;
+
+        $z1 = r0.<org.hibernate.internal.AbstractSharedSessionContract: boolean waitingForAutoClose>;
+
+        if $z1 == false goto label3;
+
+        $r3 = r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.internal.SessionFactoryImpl factory>;
+
+        $z2 = virtualinvoke $r3.<org.hibernate.internal.SessionFactoryImpl: boolean isOpen()>();
+
+        if $z2 == false goto label3;
+
+     label2:
+        $r2 = virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.resource.transaction.spi.TransactionCoordinator getTransactionCoordinator()>();
+
+        interfaceinvoke $r2.<org.hibernate.resource.transaction.spi.TransactionCoordinator: void pulse()>();
+
+     label3:
+        $r6 = r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.engine.transaction.spi.TransactionImplementor currentHibernateTransaction>;
+
+        return $r6;
+    }
+
+    public void startTransactionBoundary()
+    {
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+        org.hibernate.cache.spi.CacheTransactionSynchronization $r1;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        $r1 = virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.cache.spi.CacheTransactionSynchronization getCacheTransactionSynchronization()>();
+
+        interfaceinvoke $r1.<org.hibernate.cache.spi.CacheTransactionSynchronization: void transactionJoined()>();
+
+        return;
+    }
+
+    public void beforeTransactionCompletion()
+    {
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+        org.hibernate.cache.spi.CacheTransactionSynchronization $r1;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        $r1 = virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.cache.spi.CacheTransactionSynchronization getCacheTransactionSynchronization()>();
+
+        interfaceinvoke $r1.<org.hibernate.cache.spi.CacheTransactionSynchronization: void transactionCompleting()>();
+
+        return;
+    }
+
+    public void afterTransactionCompletion(boolean, boolean)
+    {
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+        org.hibernate.cache.spi.CacheTransactionSynchronization $r1;
+        boolean z0, z1;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        z0 := @parameter0: boolean;
+
+        z1 := @parameter1: boolean;
+
+        $r1 = virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.cache.spi.CacheTransactionSynchronization getCacheTransactionSynchronization()>();
+
+        interfaceinvoke $r1.<org.hibernate.cache.spi.CacheTransactionSynchronization: void transactionCompleted(boolean)>(z0);
+
+        return;
+    }
+
+    public org.hibernate.cache.spi.CacheTransactionSynchronization getCacheTransactionSynchronization()
+    {
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+        org.hibernate.cache.spi.CacheTransactionSynchronization $r1;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        $r1 = r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.cache.spi.CacheTransactionSynchronization cacheTransactionSync>;
+
+        return $r1;
+    }
+
+    public long getTransactionStartTimestamp()
+    {
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+        long $l0;
+        org.hibernate.cache.spi.CacheTransactionSynchronization $r1;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        $r1 = virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.cache.spi.CacheTransactionSynchronization getCacheTransactionSynchronization()>();
+
+        $l0 = interfaceinvoke $r1.<org.hibernate.cache.spi.CacheTransactionSynchronization: long getCurrentTransactionStartTimestamp()>();
+
+        return $l0;
+    }
+
+    public org.hibernate.Transaction beginTransaction()
+    {
+        org.hibernate.Transaction r1;
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: void checkOpen()>();
+
+        r1 = virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.Transaction getTransaction()>();
+
+        interfaceinvoke r1.<org.hibernate.Transaction: void begin()>();
+
+        return r1;
+    }
+
+    protected void checkTransactionSynchStatus()
+    {
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: void pulseTransactionCoordinator()>();
+
+        virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: void delayedAfterCompletion()>();
+
+        return;
+    }
+
+    protected void pulseTransactionCoordinator()
+    {
+        org.hibernate.resource.transaction.spi.TransactionCoordinator $r1;
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+        boolean $z0;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        $z0 = virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: boolean isClosed()>();
+
+        if $z0 != 0 goto label1;
+
+        $r1 = r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.resource.transaction.spi.TransactionCoordinator transactionCoordinator>;
+
+        interfaceinvoke $r1.<org.hibernate.resource.transaction.spi.TransactionCoordinator: void pulse()>();
+
+     label1:
+        return;
+    }
+
+    protected void delayedAfterCompletion()
+    {
+        org.hibernate.resource.transaction.backend.jta.internal.synchronization.SynchronizationCallbackCoordinator $r4;
+        org.hibernate.resource.transaction.spi.TransactionCoordinator $r1, $r2;
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+        org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl $r3;
+        boolean $z0;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        $r1 = r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.resource.transaction.spi.TransactionCoordinator transactionCoordinator>;
+
+        $z0 = $r1 instanceof org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl;
+
+        if $z0 == false goto label1;
+
+        $r2 = r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.resource.transaction.spi.TransactionCoordinator transactionCoordinator>;
+
+        $r3 = (org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl) $r2;
+
+        $r4 = virtualinvoke $r3.<org.hibernate.resource.transaction.backend.jta.internal.JtaTransactionCoordinatorImpl: org.hibernate.resource.transaction.backend.jta.internal.synchronization.SynchronizationCallbackCoordinator getSynchronizationCallbackCoordinator()>();
+
+        interfaceinvoke $r4.<org.hibernate.resource.transaction.backend.jta.internal.synchronization.SynchronizationCallbackCoordinator: void processAnyDelayedAfterCompletion()>();
+
+     label1:
+        return;
+    }
+
+    protected org.hibernate.engine.transaction.spi.TransactionImplementor getCurrentTransaction()
+    {
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+        org.hibernate.engine.transaction.spi.TransactionImplementor $r1;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        $r1 = r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.engine.transaction.spi.TransactionImplementor currentHibernateTransaction>;
+
+        return $r1;
+    }
+
+    public boolean isConnected()
+    {
+        org.hibernate.engine.jdbc.spi.JdbcCoordinator $r1;
+        org.hibernate.resource.jdbc.spi.LogicalConnectionImplementor $r2;
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+        boolean $z0;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: void pulseTransactionCoordinator()>();
+
+        $r1 = r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.engine.jdbc.spi.JdbcCoordinator jdbcCoordinator>;
+
+        $r2 = interfaceinvoke $r1.<org.hibernate.engine.jdbc.spi.JdbcCoordinator: org.hibernate.resource.jdbc.spi.LogicalConnectionImplementor getLogicalConnection()>();
+
+        $z0 = interfaceinvoke $r2.<org.hibernate.resource.jdbc.spi.LogicalConnectionImplementor: boolean isOpen()>();
+
+        return $z0;
+    }
+
+    public org.hibernate.engine.jdbc.connections.spi.JdbcConnectionAccess getJdbcConnectionAccess()
+    {
+        org.hibernate.engine.jdbc.connections.spi.JdbcConnectionAccess $r1, $r12;
+        org.hibernate.internal.NonContextualJdbcConnectionAccess $r8;
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+        org.hibernate.internal.ContextualJdbcConnectionAccess $r3;
+        org.hibernate.engine.spi.SessionEventListenerManager $r6, $r11;
+        java.lang.String $r7;
+        org.hibernate.engine.jdbc.connections.spi.ConnectionProvider $r10;
+        org.hibernate.internal.FastSessionServices $r2, $r4, $r9;
+        org.hibernate.engine.jdbc.connections.spi.MultiTenantConnectionProvider $r5;
+        boolean $z0;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        $r1 = r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.engine.jdbc.connections.spi.JdbcConnectionAccess jdbcConnectionAccess>;
+
+        if $r1 != null goto label2;
+
+        $r2 = r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.internal.FastSessionServices fastSessionServices>;
+
+        $z0 = $r2.<org.hibernate.internal.FastSessionServices: boolean requiresMultiTenantConnectionProvider>;
+
+        if $z0 != 0 goto label1;
+
+        $r8 = new org.hibernate.internal.NonContextualJdbcConnectionAccess;
+
+        $r11 = virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.engine.spi.SessionEventListenerManager getEventListenerManager()>();
+
+        $r9 = r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.internal.FastSessionServices fastSessionServices>;
+
+        $r10 = $r9.<org.hibernate.internal.FastSessionServices: org.hibernate.engine.jdbc.connections.spi.ConnectionProvider connectionProvider>;
+
+        specialinvoke $r8.<org.hibernate.internal.NonContextualJdbcConnectionAccess: void <init>(org.hibernate.SessionEventListener,org.hibernate.engine.jdbc.connections.spi.ConnectionProvider)>($r11, $r10);
+
+        r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.engine.jdbc.connections.spi.JdbcConnectionAccess jdbcConnectionAccess> = $r8;
+
+        goto label2;
+
+     label1:
+        $r3 = new org.hibernate.internal.ContextualJdbcConnectionAccess;
+
+        $r7 = virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: java.lang.String getTenantIdentifier()>();
+
+        $r6 = virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.engine.spi.SessionEventListenerManager getEventListenerManager()>();
+
+        $r4 = r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.internal.FastSessionServices fastSessionServices>;
+
+        $r5 = $r4.<org.hibernate.internal.FastSessionServices: org.hibernate.engine.jdbc.connections.spi.MultiTenantConnectionProvider multiTenantConnectionProvider>;
+
+        specialinvoke $r3.<org.hibernate.internal.ContextualJdbcConnectionAccess: void <init>(java.lang.String,org.hibernate.SessionEventListener,org.hibernate.engine.jdbc.connections.spi.MultiTenantConnectionProvider)>($r7, $r6, $r5);
+
+        r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.engine.jdbc.connections.spi.JdbcConnectionAccess jdbcConnectionAccess> = $r3;
+
+     label2:
+        $r12 = r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.engine.jdbc.connections.spi.JdbcConnectionAccess jdbcConnectionAccess>;
+
+        return $r12;
+    }
+
+    public org.hibernate.engine.spi.EntityKey generateEntityKey(java.io.Serializable, org.hibernate.persister.entity.EntityPersister)
+    {
+        org.hibernate.persister.entity.EntityPersister r2;
+        org.hibernate.internal.AbstractSharedSessionContract r3;
+        org.hibernate.engine.spi.EntityKey $r0;
+        java.io.Serializable r1;
+
+        r3 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        r1 := @parameter0: java.io.Serializable;
+
+        r2 := @parameter1: org.hibernate.persister.entity.EntityPersister;
+
+        $r0 = new org.hibernate.engine.spi.EntityKey;
+
+        specialinvoke $r0.<org.hibernate.engine.spi.EntityKey: void <init>(java.io.Serializable,org.hibernate.persister.entity.EntityPersister)>(r1, r2);
+
+        return $r0;
+    }
+
+    public boolean useStreamForLobBinding()
+    {
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+        org.hibernate.internal.FastSessionServices $r1;
+        boolean $z0;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        $r1 = r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.internal.FastSessionServices fastSessionServices>;
+
+        $z0 = $r1.<org.hibernate.internal.FastSessionServices: boolean useStreamForLobBinding>;
+
+        return $z0;
+    }
+
+    public org.hibernate.engine.jdbc.LobCreator getLobCreator()
+    {
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+        org.hibernate.engine.jdbc.LobCreator $r1;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        $r1 = staticinvoke <org.hibernate.Hibernate: org.hibernate.engine.jdbc.LobCreator getLobCreator(org.hibernate.engine.spi.SharedSessionContractImplementor)>(r0);
+
+        return $r1;
+    }
+
+    public java.lang.Object execute(org.hibernate.engine.jdbc.LobCreationContext$Callback)
+    {
+        org.hibernate.engine.jdbc.spi.JdbcCoordinator $r3;
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+        java.lang.Object $r4;
+        org.hibernate.jdbc.WorkExecutorVisitable $r2;
+        org.hibernate.engine.jdbc.LobCreationContext$Callback r1;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        r1 := @parameter0: org.hibernate.engine.jdbc.LobCreationContext$Callback;
+
+        $r3 = virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.engine.jdbc.spi.JdbcCoordinator getJdbcCoordinator()>();
+
+        $r2 = staticinvoke <org.hibernate.internal.AbstractSharedSessionContract$lambda_execute_0__170: org.hibernate.jdbc.WorkExecutorVisitable bootstrap$(org.hibernate.internal.AbstractSharedSessionContract,org.hibernate.engine.jdbc.LobCreationContext$Callback)>(r0, r1);
+
+        $r4 = interfaceinvoke $r3.<org.hibernate.engine.jdbc.spi.JdbcCoordinator: java.lang.Object coordinateWork(org.hibernate.jdbc.WorkExecutorVisitable)>($r2);
+
+        return $r4;
+    }
+
+    public org.hibernate.type.descriptor.sql.SqlTypeDescriptor remapSqlTypeDescriptor(org.hibernate.type.descriptor.sql.SqlTypeDescriptor)
+    {
+        org.hibernate.type.descriptor.sql.SqlTypeDescriptor r1, $r3;
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+        org.hibernate.internal.FastSessionServices $r2;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        r1 := @parameter0: org.hibernate.type.descriptor.sql.SqlTypeDescriptor;
+
+        $r2 = r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.internal.FastSessionServices fastSessionServices>;
+
+        $r3 = virtualinvoke $r2.<org.hibernate.internal.FastSessionServices: org.hibernate.type.descriptor.sql.SqlTypeDescriptor remapSqlTypeDescriptor(org.hibernate.type.descriptor.sql.SqlTypeDescriptor)>(r1);
+
+        return $r3;
+    }
+
+    public java.util.TimeZone getJdbcTimeZone()
+    {
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+        java.util.TimeZone $r1;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        $r1 = r0.<org.hibernate.internal.AbstractSharedSessionContract: java.util.TimeZone jdbcTimeZone>;
+
+        return $r1;
+    }
+
+    public org.hibernate.engine.jdbc.spi.JdbcServices getJdbcServices()
+    {
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+        org.hibernate.engine.jdbc.spi.JdbcServices $r2;
+        org.hibernate.engine.spi.SessionFactoryImplementor $r1;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        $r1 = virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.engine.spi.SessionFactoryImplementor getFactory()>();
+
+        $r2 = interfaceinvoke $r1.<org.hibernate.engine.spi.SessionFactoryImplementor: org.hibernate.engine.jdbc.spi.JdbcServices getJdbcServices()>();
+
+        return $r2;
+    }
+
+    public void setFlushMode(org.hibernate.FlushMode)
+    {
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+        org.hibernate.FlushMode r1;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        r1 := @parameter0: org.hibernate.FlushMode;
+
+        virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: void setHibernateFlushMode(org.hibernate.FlushMode)>(r1);
+
+        return;
+    }
+
+    public javax.persistence.FlushModeType getFlushMode()
+    {
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+        org.hibernate.FlushMode $r1;
+        javax.persistence.FlushModeType $r2;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: void checkOpen()>();
+
+        $r1 = r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.FlushMode flushMode>;
+
+        $r2 = staticinvoke <org.hibernate.jpa.internal.util.FlushModeTypeHelper: javax.persistence.FlushModeType getFlushModeType(org.hibernate.FlushMode)>($r1);
+
+        return $r2;
+    }
+
+    public void setHibernateFlushMode(org.hibernate.FlushMode)
+    {
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+        org.hibernate.FlushMode r1;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        r1 := @parameter0: org.hibernate.FlushMode;
+
+        r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.FlushMode flushMode> = r1;
+
+        return;
+    }
+
+    public org.hibernate.FlushMode getHibernateFlushMode()
+    {
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+        org.hibernate.FlushMode $r1;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        $r1 = r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.FlushMode flushMode>;
+
+        return $r1;
+    }
+
+    public org.hibernate.CacheMode getCacheMode()
+    {
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+        org.hibernate.CacheMode $r1;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        $r1 = r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.CacheMode cacheMode>;
+
+        return $r1;
+    }
+
+    public void setCacheMode(org.hibernate.CacheMode)
+    {
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+        org.hibernate.CacheMode r1;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        r1 := @parameter0: org.hibernate.CacheMode;
+
+        r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.CacheMode cacheMode> = r1;
+
+        return;
+    }
+
+    protected org.hibernate.engine.query.spi.HQLQueryPlan getQueryPlan(java.lang.String, boolean) throws org.hibernate.HibernateException
+    {
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+        org.hibernate.engine.spi.LoadQueryInfluencers $r3;
+        java.util.Map $r4;
+        org.hibernate.engine.query.spi.HQLQueryPlan $r6;
+        java.lang.String r2;
+        org.hibernate.engine.spi.SessionFactoryImplementor $r1;
+        org.hibernate.engine.query.spi.QueryPlanCache $r5;
+        boolean z0;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        r2 := @parameter0: java.lang.String;
+
+        z0 := @parameter1: boolean;
+
+        $r1 = virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.engine.spi.SessionFactoryImplementor getFactory()>();
+
+        $r5 = interfaceinvoke $r1.<org.hibernate.engine.spi.SessionFactoryImplementor: org.hibernate.engine.query.spi.QueryPlanCache getQueryPlanCache()>();
+
+        $r3 = virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.engine.spi.LoadQueryInfluencers getLoadQueryInfluencers()>();
+
+        $r4 = virtualinvoke $r3.<org.hibernate.engine.spi.LoadQueryInfluencers: java.util.Map getEnabledFilters()>();
+
+        $r6 = virtualinvoke $r5.<org.hibernate.engine.query.spi.QueryPlanCache: org.hibernate.engine.query.spi.HQLQueryPlan getHQLQueryPlan(java.lang.String,boolean,java.util.Map)>(r2, z0, $r4);
+
+        return $r6;
+    }
+
+    protected org.hibernate.engine.query.spi.NativeSQLQueryPlan getNativeQueryPlan(org.hibernate.engine.query.spi.sql.NativeSQLQuerySpecification) throws org.hibernate.HibernateException
+    {
+        org.hibernate.engine.query.spi.NativeSQLQueryPlan $r4;
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+        org.hibernate.engine.spi.SessionFactoryImplementor $r1;
+        org.hibernate.engine.query.spi.QueryPlanCache $r3;
+        org.hibernate.engine.query.spi.sql.NativeSQLQuerySpecification r2;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        r2 := @parameter0: org.hibernate.engine.query.spi.sql.NativeSQLQuerySpecification;
+
+        $r1 = virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.engine.spi.SessionFactoryImplementor getFactory()>();
+
+        $r3 = interfaceinvoke $r1.<org.hibernate.engine.spi.SessionFactoryImplementor: org.hibernate.engine.query.spi.QueryPlanCache getQueryPlanCache()>();
+
+        $r4 = virtualinvoke $r3.<org.hibernate.engine.query.spi.QueryPlanCache: org.hibernate.engine.query.spi.NativeSQLQueryPlan getNativeSQLQueryPlan(org.hibernate.engine.query.spi.sql.NativeSQLQuerySpecification)>(r2);
+
+        return $r4;
+    }
+
+    public org.hibernate.query.spi.QueryImplementor getNamedQuery(java.lang.String)
+    {
+        org.hibernate.engine.spi.NamedQueryDefinition r4;
+        org.hibernate.engine.spi.NamedSQLQueryDefinition r7;
+        org.hibernate.engine.spi.ExceptionConverter $r14;
+        org.hibernate.query.spi.NamedQueryRepository $r3, $r6;
+        org.hibernate.query.spi.NativeQueryImplementor $r16;
+        org.hibernate.query.internal.QueryImpl $r17;
+        org.hibernate.internal.SessionFactoryImpl $r1, $r5;
+        java.lang.String r2, $r13;
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+        java.lang.RuntimeException $r15;
+        java.lang.IllegalArgumentException $r8;
+        java.lang.StringBuilder $r9, $r10, $r11, $r12;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        r2 := @parameter0: java.lang.String;
+
+        virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: void checkOpen()>();
+
+        virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: void pulseTransactionCoordinator()>();
+
+        virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: void delayedAfterCompletion()>();
+
+        $r1 = r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.internal.SessionFactoryImpl factory>;
+
+        $r3 = virtualinvoke $r1.<org.hibernate.internal.SessionFactoryImpl: org.hibernate.query.spi.NamedQueryRepository getNamedQueryRepository()>();
+
+        r4 = virtualinvoke $r3.<org.hibernate.query.spi.NamedQueryRepository: org.hibernate.engine.spi.NamedQueryDefinition getNamedQueryDefinition(java.lang.String)>(r2);
+
+        if r4 == null goto label1;
+
+        $r17 = virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.query.internal.QueryImpl createQuery(org.hibernate.engine.spi.NamedQueryDefinition)>(r4);
+
+        return $r17;
+
+     label1:
+        $r5 = r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.internal.SessionFactoryImpl factory>;
+
+        $r6 = virtualinvoke $r5.<org.hibernate.internal.SessionFactoryImpl: org.hibernate.query.spi.NamedQueryRepository getNamedQueryRepository()>();
+
+        r7 = virtualinvoke $r6.<org.hibernate.query.spi.NamedQueryRepository: org.hibernate.engine.spi.NamedSQLQueryDefinition getNamedSQLQueryDefinition(java.lang.String)>(r2);
+
+        if r7 == null goto label2;
+
+        $r16 = specialinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.query.spi.NativeQueryImplementor createNativeQuery(org.hibernate.engine.spi.NamedSQLQueryDefinition,boolean)>(r7, 1);
+
+        return $r16;
+
+     label2:
+        $r14 = virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.engine.spi.ExceptionConverter getExceptionConverter()>();
+
+        $r8 = new java.lang.IllegalArgumentException;
+
+        $r9 = new java.lang.StringBuilder;
+
+        specialinvoke $r9.<java.lang.StringBuilder: void <init>()>();
+
+        $r10 = virtualinvoke $r9.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("No query defined for that name [");
+
+        $r11 = virtualinvoke $r10.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r2);
+
+        $r12 = virtualinvoke $r11.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("]");
+
+        $r13 = virtualinvoke $r12.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        specialinvoke $r8.<java.lang.IllegalArgumentException: void <init>(java.lang.String)>($r13);
+
+        $r15 = interfaceinvoke $r14.<org.hibernate.engine.spi.ExceptionConverter: java.lang.RuntimeException convert(java.lang.RuntimeException)>($r8);
+
+        throw $r15;
+    }
+
+    protected org.hibernate.query.internal.QueryImpl createQuery(org.hibernate.engine.spi.NamedQueryDefinition)
+    {
+        org.hibernate.LockOptions $r7, $r8;
+        org.hibernate.engine.spi.NamedQueryDefinition r0;
+        org.hibernate.internal.AbstractSharedSessionContract r3;
+        org.hibernate.FlushMode $r5;
+        org.hibernate.query.internal.QueryImpl $r2;
+        org.hibernate.engine.query.spi.HQLQueryPlan $r4;
+        java.lang.String r1, $r6, $r9;
+
+        r3 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        r0 := @parameter0: org.hibernate.engine.spi.NamedQueryDefinition;
+
+        r1 = virtualinvoke r0.<org.hibernate.engine.spi.NamedQueryDefinition: java.lang.String getQueryString()>();
+
+        $r2 = new org.hibernate.query.internal.QueryImpl;
+
+        $r4 = virtualinvoke r3.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.engine.query.spi.HQLQueryPlan getQueryPlan(java.lang.String,boolean)>(r1, 0);
+
+        specialinvoke $r2.<org.hibernate.query.internal.QueryImpl: void <init>(org.hibernate.engine.spi.SharedSessionContractImplementor,org.hibernate.engine.query.spi.HQLQueryPlan,java.lang.String)>(r3, $r4, r1);
+
+        virtualinvoke r3.<org.hibernate.internal.AbstractSharedSessionContract: void applyQuerySettingsAndHints(org.hibernate.query.Query)>($r2);
+
+        $r5 = virtualinvoke r0.<org.hibernate.engine.spi.NamedQueryDefinition: org.hibernate.FlushMode getFlushMode()>();
+
+        virtualinvoke $r2.<org.hibernate.query.internal.QueryImpl: org.hibernate.query.spi.QueryImplementor setHibernateFlushMode(org.hibernate.FlushMode)>($r5);
+
+        $r6 = virtualinvoke r0.<org.hibernate.engine.spi.NamedQueryDefinition: java.lang.String getComment()>();
+
+        if $r6 == null goto label1;
+
+        $r9 = virtualinvoke r0.<org.hibernate.engine.spi.NamedQueryDefinition: java.lang.String getComment()>();
+
+        goto label2;
+
+     label1:
+        $r9 = virtualinvoke r0.<org.hibernate.engine.spi.NamedQueryDefinition: java.lang.String getName()>();
+
+     label2:
+        virtualinvoke $r2.<org.hibernate.query.internal.QueryImpl: org.hibernate.query.spi.QueryImplementor setComment(java.lang.String)>($r9);
+
+        $r7 = virtualinvoke r0.<org.hibernate.engine.spi.NamedQueryDefinition: org.hibernate.LockOptions getLockOptions()>();
+
+        if $r7 == null goto label3;
+
+        $r8 = virtualinvoke r0.<org.hibernate.engine.spi.NamedQueryDefinition: org.hibernate.LockOptions getLockOptions()>();
+
+        virtualinvoke $r2.<org.hibernate.query.internal.QueryImpl: org.hibernate.query.spi.QueryImplementor setLockOptions(org.hibernate.LockOptions)>($r8);
+
+     label3:
+        virtualinvoke r3.<org.hibernate.internal.AbstractSharedSessionContract: void initQueryFromNamedDefinition(org.hibernate.query.Query,org.hibernate.engine.spi.NamedQueryDefinition)>($r2, r0);
+
+        return $r2;
+    }
+
+    private org.hibernate.query.spi.NativeQueryImplementor createNativeQuery(org.hibernate.engine.spi.NamedSQLQueryDefinition, boolean)
+    {
+        org.hibernate.query.ParameterMetadata r5;
+        org.hibernate.engine.spi.NamedSQLQueryDefinition r2;
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+        org.hibernate.query.spi.NativeQueryImplementor $r6;
+        org.hibernate.internal.SessionFactoryImpl $r1;
+        java.lang.String $r3;
+        org.hibernate.engine.query.spi.QueryPlanCache $r4;
+        boolean z0;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        r2 := @parameter0: org.hibernate.engine.spi.NamedSQLQueryDefinition;
+
+        z0 := @parameter1: boolean;
+
+        $r1 = r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.internal.SessionFactoryImpl factory>;
+
+        $r4 = virtualinvoke $r1.<org.hibernate.internal.SessionFactoryImpl: org.hibernate.engine.query.spi.QueryPlanCache getQueryPlanCache()>();
+
+        $r3 = virtualinvoke r2.<org.hibernate.engine.spi.NamedSQLQueryDefinition: java.lang.String getQueryString()>();
+
+        r5 = virtualinvoke $r4.<org.hibernate.engine.query.spi.QueryPlanCache: org.hibernate.query.ParameterMetadata getSQLParameterMetadata(java.lang.String,boolean)>($r3, z0);
+
+        $r6 = specialinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.query.spi.NativeQueryImplementor getNativeQueryImplementor(org.hibernate.engine.spi.NamedSQLQueryDefinition,org.hibernate.query.ParameterMetadata)>(r2, r5);
+
+        return $r6;
+    }
+
+    private org.hibernate.query.spi.NativeQueryImplementor getNativeQueryImplementor(org.hibernate.engine.spi.NamedSQLQueryDefinition, org.hibernate.query.ParameterMetadata)
+    {
+        org.hibernate.query.ParameterMetadata r3;
+        org.hibernate.query.internal.NativeQueryImpl $r0;
+        org.hibernate.engine.spi.NamedSQLQueryDefinition r1;
+        org.hibernate.internal.AbstractSharedSessionContract r2;
+        java.lang.String $r4, $r5;
+
+        r2 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        r1 := @parameter0: org.hibernate.engine.spi.NamedSQLQueryDefinition;
+
+        r3 := @parameter1: org.hibernate.query.ParameterMetadata;
+
+        $r0 = new org.hibernate.query.internal.NativeQueryImpl;
+
+        specialinvoke $r0.<org.hibernate.query.internal.NativeQueryImpl: void <init>(org.hibernate.engine.spi.NamedSQLQueryDefinition,org.hibernate.engine.spi.SharedSessionContractImplementor,org.hibernate.query.ParameterMetadata)>(r1, r2, r3);
+
+        virtualinvoke r2.<org.hibernate.internal.AbstractSharedSessionContract: void applyQuerySettingsAndHints(org.hibernate.query.Query)>($r0);
+
+        $r4 = virtualinvoke r1.<org.hibernate.engine.spi.NamedSQLQueryDefinition: java.lang.String getComment()>();
+
+        if $r4 == null goto label1;
+
+        $r5 = virtualinvoke r1.<org.hibernate.engine.spi.NamedSQLQueryDefinition: java.lang.String getComment()>();
+
+        goto label2;
+
+     label1:
+        $r5 = virtualinvoke r1.<org.hibernate.engine.spi.NamedSQLQueryDefinition: java.lang.String getName()>();
+
+     label2:
+        virtualinvoke $r0.<org.hibernate.query.internal.NativeQueryImpl: org.hibernate.query.spi.NativeQueryImplementor setComment(java.lang.String)>($r5);
+
+        virtualinvoke r2.<org.hibernate.internal.AbstractSharedSessionContract: void initQueryFromNamedDefinition(org.hibernate.query.Query,org.hibernate.engine.spi.NamedQueryDefinition)>($r0, r1);
+
+        return $r0;
+    }
+
+    protected void initQueryFromNamedDefinition(org.hibernate.query.Query, org.hibernate.engine.spi.NamedQueryDefinition)
+    {
+        org.hibernate.engine.spi.NamedQueryDefinition r1;
+        java.lang.Integer $r3, $r4, $r7, $r8, $r13, $r14, $r17, $r18;
+        org.hibernate.query.Query r0;
+        int $i0, $i1, $i2, $i3;
+        java.lang.Boolean $r10, $r11;
+        java.lang.String $r2, $r6, $r15;
+        boolean $z0, $z1;
+        org.hibernate.internal.AbstractSharedSessionContract r19;
+        org.hibernate.FlushMode $r9, $r12;
+        org.hibernate.CacheMode $r5, $r16;
+
+        r19 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        r0 := @parameter0: org.hibernate.query.Query;
+
+        r1 := @parameter1: org.hibernate.engine.spi.NamedQueryDefinition;
+
+        $z0 = virtualinvoke r1.<org.hibernate.engine.spi.NamedQueryDefinition: boolean isCacheable()>();
+
+        interfaceinvoke r0.<org.hibernate.query.Query: org.hibernate.query.Query setCacheable(boolean)>($z0);
+
+        $r2 = virtualinvoke r1.<org.hibernate.engine.spi.NamedQueryDefinition: java.lang.String getCacheRegion()>();
+
+        interfaceinvoke r0.<org.hibernate.query.Query: org.hibernate.query.Query setCacheRegion(java.lang.String)>($r2);
+
+        $z1 = virtualinvoke r1.<org.hibernate.engine.spi.NamedQueryDefinition: boolean isReadOnly()>();
+
+        interfaceinvoke r0.<org.hibernate.query.Query: org.hibernate.query.Query setReadOnly(boolean)>($z1);
+
+        $r3 = virtualinvoke r1.<org.hibernate.engine.spi.NamedQueryDefinition: java.lang.Integer getTimeout()>();
+
+        if $r3 == null goto label1;
+
+        $r18 = virtualinvoke r1.<org.hibernate.engine.spi.NamedQueryDefinition: java.lang.Integer getTimeout()>();
+
+        $i3 = virtualinvoke $r18.<java.lang.Integer: int intValue()>();
+
+        interfaceinvoke r0.<org.hibernate.query.Query: org.hibernate.query.Query setTimeout(int)>($i3);
+
+     label1:
+        $r4 = virtualinvoke r1.<org.hibernate.engine.spi.NamedQueryDefinition: java.lang.Integer getFetchSize()>();
+
+        if $r4 == null goto label2;
+
+        $r17 = virtualinvoke r1.<org.hibernate.engine.spi.NamedQueryDefinition: java.lang.Integer getFetchSize()>();
+
+        $i2 = virtualinvoke $r17.<java.lang.Integer: int intValue()>();
+
+        interfaceinvoke r0.<org.hibernate.query.Query: org.hibernate.query.Query setFetchSize(int)>($i2);
+
+     label2:
+        $r5 = virtualinvoke r1.<org.hibernate.engine.spi.NamedQueryDefinition: org.hibernate.CacheMode getCacheMode()>();
+
+        if $r5 == null goto label3;
+
+        $r16 = virtualinvoke r1.<org.hibernate.engine.spi.NamedQueryDefinition: org.hibernate.CacheMode getCacheMode()>();
+
+        interfaceinvoke r0.<org.hibernate.query.Query: org.hibernate.query.Query setCacheMode(org.hibernate.CacheMode)>($r16);
+
+     label3:
+        $r6 = virtualinvoke r1.<org.hibernate.engine.spi.NamedQueryDefinition: java.lang.String getComment()>();
+
+        if $r6 == null goto label4;
+
+        $r15 = virtualinvoke r1.<org.hibernate.engine.spi.NamedQueryDefinition: java.lang.String getComment()>();
+
+        interfaceinvoke r0.<org.hibernate.query.Query: org.hibernate.query.Query setComment(java.lang.String)>($r15);
+
+     label4:
+        $r7 = virtualinvoke r1.<org.hibernate.engine.spi.NamedQueryDefinition: java.lang.Integer getFirstResult()>();
+
+        if $r7 == null goto label5;
+
+        $r14 = virtualinvoke r1.<org.hibernate.engine.spi.NamedQueryDefinition: java.lang.Integer getFirstResult()>();
+
+        $i1 = virtualinvoke $r14.<java.lang.Integer: int intValue()>();
+
+        interfaceinvoke r0.<org.hibernate.query.Query: org.hibernate.query.Query setFirstResult(int)>($i1);
+
+     label5:
+        $r8 = virtualinvoke r1.<org.hibernate.engine.spi.NamedQueryDefinition: java.lang.Integer getMaxResults()>();
+
+        if $r8 == null goto label6;
+
+        $r13 = virtualinvoke r1.<org.hibernate.engine.spi.NamedQueryDefinition: java.lang.Integer getMaxResults()>();
+
+        $i0 = virtualinvoke $r13.<java.lang.Integer: int intValue()>();
+
+        interfaceinvoke r0.<org.hibernate.query.Query: org.hibernate.query.Query setMaxResults(int)>($i0);
+
+     label6:
+        $r9 = virtualinvoke r1.<org.hibernate.engine.spi.NamedQueryDefinition: org.hibernate.FlushMode getFlushMode()>();
+
+        if $r9 == null goto label7;
+
+        $r12 = virtualinvoke r1.<org.hibernate.engine.spi.NamedQueryDefinition: org.hibernate.FlushMode getFlushMode()>();
+
+        interfaceinvoke r0.<org.hibernate.query.Query: org.hibernate.query.Query setHibernateFlushMode(org.hibernate.FlushMode)>($r12);
+
+     label7:
+        $r10 = virtualinvoke r1.<org.hibernate.engine.spi.NamedQueryDefinition: java.lang.Boolean getPassDistinctThrough()>();
+
+        if $r10 == null goto label8;
+
+        $r11 = virtualinvoke r1.<org.hibernate.engine.spi.NamedQueryDefinition: java.lang.Boolean getPassDistinctThrough()>();
+
+        interfaceinvoke r0.<org.hibernate.query.Query: org.hibernate.query.Query setHint(java.lang.String,java.lang.Object)>("hibernate.query.passDistinctThrough", $r11);
+
+     label8:
+        return;
+    }
+
+    public org.hibernate.query.internal.QueryImpl createQuery(java.lang.String)
+    {
+        org.hibernate.query.internal.QueryImpl $r1;
+        org.hibernate.engine.spi.ExceptionConverter $r5;
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+        org.hibernate.engine.query.spi.HQLQueryPlan $r3;
+        java.lang.String r2;
+        java.lang.RuntimeException $r4, $r6;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        r2 := @parameter0: java.lang.String;
+
+        virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: void checkOpen()>();
+
+        virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: void pulseTransactionCoordinator()>();
+
+        virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: void delayedAfterCompletion()>();
+
+     label1:
+        $r1 = new org.hibernate.query.internal.QueryImpl;
+
+        $r3 = virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.engine.query.spi.HQLQueryPlan getQueryPlan(java.lang.String,boolean)>(r2, 0);
+
+        specialinvoke $r1.<org.hibernate.query.internal.QueryImpl: void <init>(org.hibernate.engine.spi.SharedSessionContractImplementor,org.hibernate.engine.query.spi.HQLQueryPlan,java.lang.String)>(r0, $r3, r2);
+
+        virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: void applyQuerySettingsAndHints(org.hibernate.query.Query)>($r1);
+
+        virtualinvoke $r1.<org.hibernate.query.internal.QueryImpl: org.hibernate.query.spi.QueryImplementor setComment(java.lang.String)>(r2);
+
+     label2:
+        return $r1;
+
+     label3:
+        $r4 := @caughtexception;
+
+        virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: void markForRollbackOnly()>();
+
+        $r5 = virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.engine.spi.ExceptionConverter getExceptionConverter()>();
+
+        $r6 = interfaceinvoke $r5.<org.hibernate.engine.spi.ExceptionConverter: java.lang.RuntimeException convert(java.lang.RuntimeException)>($r4);
+
+        throw $r6;
+
+        catch java.lang.RuntimeException from label1 to label2 with label3;
+    }
+
+    protected org.hibernate.query.criteria.internal.compile.CriteriaCompiler criteriaCompiler()
+    {
+        org.hibernate.query.criteria.internal.compile.CriteriaCompiler $r1, $r2, $r3;
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        $r1 = r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.query.criteria.internal.compile.CriteriaCompiler criteriaCompiler>;
+
+        if $r1 != null goto label1;
+
+        $r3 = new org.hibernate.query.criteria.internal.compile.CriteriaCompiler;
+
+        specialinvoke $r3.<org.hibernate.query.criteria.internal.compile.CriteriaCompiler: void <init>(org.hibernate.engine.spi.SharedSessionContractImplementor)>(r0);
+
+        r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.query.criteria.internal.compile.CriteriaCompiler criteriaCompiler> = $r3;
+
+     label1:
+        $r2 = r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.query.criteria.internal.compile.CriteriaCompiler criteriaCompiler>;
+
+        return $r2;
+    }
+
+    public org.hibernate.query.spi.QueryImplementor createQuery(javax.persistence.criteria.CriteriaQuery)
+    {
+        javax.persistence.criteria.CriteriaQuery r1;
+        org.hibernate.engine.spi.ExceptionConverter $r6;
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+        java.lang.RuntimeException $r5, $r7;
+        org.hibernate.query.criteria.internal.compile.CompilableCriteria $r2;
+        org.hibernate.query.criteria.internal.compile.CriteriaCompiler $r3;
+        org.hibernate.query.spi.QueryImplementor $r4;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        r1 := @parameter0: javax.persistence.criteria.CriteriaQuery;
+
+        virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: void checkOpen()>();
+
+     label1:
+        $r3 = virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.query.criteria.internal.compile.CriteriaCompiler criteriaCompiler()>();
+
+        $r2 = (org.hibernate.query.criteria.internal.compile.CompilableCriteria) r1;
+
+        $r4 = virtualinvoke $r3.<org.hibernate.query.criteria.internal.compile.CriteriaCompiler: org.hibernate.query.spi.QueryImplementor compile(org.hibernate.query.criteria.internal.compile.CompilableCriteria)>($r2);
+
+     label2:
+        return $r4;
+
+     label3:
+        $r5 := @caughtexception;
+
+        $r6 = virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.engine.spi.ExceptionConverter getExceptionConverter()>();
+
+        $r7 = interfaceinvoke $r6.<org.hibernate.engine.spi.ExceptionConverter: java.lang.RuntimeException convert(java.lang.RuntimeException)>($r5);
+
+        throw $r7;
+
+        catch java.lang.RuntimeException from label1 to label2 with label3;
+    }
+
+    public org.hibernate.query.spi.QueryImplementor createQuery(javax.persistence.criteria.CriteriaUpdate)
+    {
+        org.hibernate.engine.spi.ExceptionConverter $r6;
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+        java.lang.RuntimeException $r5, $r7;
+        org.hibernate.query.criteria.internal.compile.CompilableCriteria $r2;
+        org.hibernate.query.criteria.internal.compile.CriteriaCompiler $r3;
+        javax.persistence.criteria.CriteriaUpdate r1;
+        org.hibernate.query.spi.QueryImplementor $r4;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        r1 := @parameter0: javax.persistence.criteria.CriteriaUpdate;
+
+        virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: void checkOpen()>();
+
+     label1:
+        $r3 = virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.query.criteria.internal.compile.CriteriaCompiler criteriaCompiler()>();
+
+        $r2 = (org.hibernate.query.criteria.internal.compile.CompilableCriteria) r1;
+
+        $r4 = virtualinvoke $r3.<org.hibernate.query.criteria.internal.compile.CriteriaCompiler: org.hibernate.query.spi.QueryImplementor compile(org.hibernate.query.criteria.internal.compile.CompilableCriteria)>($r2);
+
+     label2:
+        return $r4;
+
+     label3:
+        $r5 := @caughtexception;
+
+        $r6 = virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.engine.spi.ExceptionConverter getExceptionConverter()>();
+
+        $r7 = interfaceinvoke $r6.<org.hibernate.engine.spi.ExceptionConverter: java.lang.RuntimeException convert(java.lang.RuntimeException)>($r5);
+
+        throw $r7;
+
+        catch java.lang.RuntimeException from label1 to label2 with label3;
+    }
+
+    public org.hibernate.query.spi.QueryImplementor createQuery(javax.persistence.criteria.CriteriaDelete)
+    {
+        org.hibernate.engine.spi.ExceptionConverter $r6;
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+        java.lang.RuntimeException $r5, $r7;
+        org.hibernate.query.criteria.internal.compile.CompilableCriteria $r2;
+        org.hibernate.query.criteria.internal.compile.CriteriaCompiler $r3;
+        org.hibernate.query.spi.QueryImplementor $r4;
+        javax.persistence.criteria.CriteriaDelete r1;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        r1 := @parameter0: javax.persistence.criteria.CriteriaDelete;
+
+        virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: void checkOpen()>();
+
+     label1:
+        $r3 = virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.query.criteria.internal.compile.CriteriaCompiler criteriaCompiler()>();
+
+        $r2 = (org.hibernate.query.criteria.internal.compile.CompilableCriteria) r1;
+
+        $r4 = virtualinvoke $r3.<org.hibernate.query.criteria.internal.compile.CriteriaCompiler: org.hibernate.query.spi.QueryImplementor compile(org.hibernate.query.criteria.internal.compile.CompilableCriteria)>($r2);
+
+     label2:
+        return $r4;
+
+     label3:
+        $r5 := @caughtexception;
+
+        $r6 = virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.engine.spi.ExceptionConverter getExceptionConverter()>();
+
+        $r7 = interfaceinvoke $r6.<org.hibernate.engine.spi.ExceptionConverter: java.lang.RuntimeException convert(java.lang.RuntimeException)>($r5);
+
+        throw $r7;
+
+        catch java.lang.RuntimeException from label1 to label2 with label3;
+    }
+
+    public org.hibernate.query.spi.QueryImplementor createQuery(java.lang.String, java.lang.Class, javax.persistence.criteria.Selection, org.hibernate.jpa.spi.HibernateEntityManagerImplementor$QueryOptions)
+    {
+        org.hibernate.engine.spi.ExceptionConverter $r15;
+        org.hibernate.jpa.spi.HibernateEntityManagerImplementor$QueryOptions r2;
+        javax.persistence.criteria.Selection r9;
+        org.hibernate.query.criteria.internal.expression.CompoundSelectionImpl $r10;
+        org.hibernate.jpa.spi.CriteriaQueryTupleTransformer $r7;
+        org.hibernate.query.internal.QueryImpl r17;
+        java.lang.String r1;
+        org.hibernate.jpa.spi.HibernateEntityManagerImplementor$QueryOptions$ResultMetadataValidator $r11, $r13;
+        boolean $z0;
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+        java.lang.RuntimeException $r14, $r16;
+        org.hibernate.type.Type[] $r12;
+        java.util.List $r3, r5, $r6, $r8, $r19;
+        java.lang.Class r4, $r18;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        r1 := @parameter0: java.lang.String;
+
+        r4 := @parameter1: java.lang.Class;
+
+        r9 := @parameter2: javax.persistence.criteria.Selection;
+
+        r2 := @parameter3: org.hibernate.jpa.spi.HibernateEntityManagerImplementor$QueryOptions;
+
+     label1:
+        r17 = virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.query.internal.QueryImpl createQuery(java.lang.String)>(r1);
+
+        $r3 = interfaceinvoke r2.<org.hibernate.jpa.spi.HibernateEntityManagerImplementor$QueryOptions: java.util.List getValueHandlers()>();
+
+        if $r3 != null goto label2;
+
+        $r11 = interfaceinvoke r2.<org.hibernate.jpa.spi.HibernateEntityManagerImplementor$QueryOptions: org.hibernate.jpa.spi.HibernateEntityManagerImplementor$QueryOptions$ResultMetadataValidator getResultMetadataValidator()>();
+
+        if $r11 == null goto label2;
+
+        $r13 = interfaceinvoke r2.<org.hibernate.jpa.spi.HibernateEntityManagerImplementor$QueryOptions: org.hibernate.jpa.spi.HibernateEntityManagerImplementor$QueryOptions$ResultMetadataValidator getResultMetadataValidator()>();
+
+        $r12 = interfaceinvoke r17.<org.hibernate.query.spi.QueryImplementor: org.hibernate.type.Type[] getReturnTypes()>();
+
+        interfaceinvoke $r13.<org.hibernate.jpa.spi.HibernateEntityManagerImplementor$QueryOptions$ResultMetadataValidator: void validate(org.hibernate.type.Type[])>($r12);
+
+     label2:
+        $r18 = class "Ljavax/persistence/Tuple;";
+
+        $z0 = virtualinvoke $r18.<java.lang.Object: boolean equals(java.lang.Object)>(r4);
+
+        if $z0 == false goto label3;
+
+        $r10 = (org.hibernate.query.criteria.internal.expression.CompoundSelectionImpl) r9;
+
+        $r19 = virtualinvoke $r10.<org.hibernate.query.criteria.internal.expression.CompoundSelectionImpl: java.util.List getCompoundSelectionItems()>();
+
+        goto label4;
+
+     label3:
+        $r19 = null;
+
+     label4:
+        r5 = $r19;
+
+        $r6 = interfaceinvoke r2.<org.hibernate.jpa.spi.HibernateEntityManagerImplementor$QueryOptions: java.util.List getValueHandlers()>();
+
+        if $r6 != null goto label5;
+
+        if $r19 == null goto label6;
+
+     label5:
+        $r7 = new org.hibernate.jpa.spi.CriteriaQueryTupleTransformer;
+
+        $r8 = interfaceinvoke r2.<org.hibernate.jpa.spi.HibernateEntityManagerImplementor$QueryOptions: java.util.List getValueHandlers()>();
+
+        specialinvoke $r7.<org.hibernate.jpa.spi.CriteriaQueryTupleTransformer: void <init>(java.util.List,java.util.List)>($r8, r5);
+
+        interfaceinvoke r17.<org.hibernate.query.spi.QueryImplementor: org.hibernate.query.Query setResultTransformer(org.hibernate.transform.ResultTransformer)>($r7);
+
+     label6:
+        return r17;
+
+     label7:
+        $r14 := @caughtexception;
+
+        $r15 = virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.engine.spi.ExceptionConverter getExceptionConverter()>();
+
+        $r16 = interfaceinvoke $r15.<org.hibernate.engine.spi.ExceptionConverter: java.lang.RuntimeException convert(java.lang.RuntimeException)>($r14);
+
+        throw $r16;
+
+        catch java.lang.RuntimeException from label1 to label6 with label7;
+    }
+
+    protected void applyQuerySettingsAndHints(org.hibernate.query.Query)
+    {
+        org.hibernate.query.Query r1;
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        r1 := @parameter0: org.hibernate.query.Query;
+
+        return;
+    }
+
+    public org.hibernate.query.spi.QueryImplementor createQuery(java.lang.String, java.lang.Class)
+    {
+        org.hibernate.query.internal.QueryImpl r6;
+        org.hibernate.engine.spi.ExceptionConverter $r4;
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+        java.lang.Class r2;
+        java.lang.String r1;
+        java.lang.RuntimeException $r3, $r5;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        r1 := @parameter0: java.lang.String;
+
+        r2 := @parameter1: java.lang.Class;
+
+        virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: void checkOpen()>();
+
+        virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: void pulseTransactionCoordinator()>();
+
+        virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: void delayedAfterCompletion()>();
+
+     label1:
+        r6 = virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.query.internal.QueryImpl createQuery(java.lang.String)>(r1);
+
+        virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: void resultClassChecking(java.lang.Class,org.hibernate.query.internal.QueryImpl)>(r2, r6);
+
+     label2:
+        return r6;
+
+     label3:
+        $r3 := @caughtexception;
+
+        $r4 = virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.engine.spi.ExceptionConverter getExceptionConverter()>();
+
+        $r5 = interfaceinvoke $r4.<org.hibernate.engine.spi.ExceptionConverter: java.lang.RuntimeException convert(java.lang.RuntimeException)>($r3);
+
+        throw $r5;
+
+        catch java.lang.RuntimeException from label1 to label2 with label3;
+    }
+
+    protected void resultClassChecking(java.lang.Class, org.hibernate.query.internal.QueryImpl)
+    {
+        org.hibernate.query.internal.QueryImpl r0;
+        org.hibernate.engine.query.spi.HQLQueryPlan r1;
+        boolean $z0, $z1, $z2, $z3, $z4;
+        org.hibernate.jpa.spi.TupleBuilderTransformer $r35;
+        java.lang.StringBuilder $r11, $r13, $r14, $r15, $r26, $r28, $r29, $r31, $r32, $r33;
+        org.hibernate.hql.spi.QueryTranslator[] $r2, $r7, $r17;
+        int $i0;
+        org.hibernate.hql.spi.QueryTranslator $r3, $r8, $r18;
+        java.lang.String $r12, $r16, $r27, $r30, $r34;
+        org.hibernate.internal.AbstractSharedSessionContract r22;
+        java.lang.IllegalArgumentException $r10, $r24, $r25, $r36;
+        org.hibernate.type.Type[] $r9, $r19;
+        java.lang.Class r4, $r5, $r6, $r21, $r23, r37;
+        org.hibernate.type.Type r20;
+
+        r22 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        r4 := @parameter0: java.lang.Class;
+
+        r0 := @parameter1: org.hibernate.query.internal.QueryImpl;
+
+        r1 = virtualinvoke r0.<org.hibernate.query.internal.QueryImpl: org.hibernate.engine.query.spi.HQLQueryPlan getQueryPlan()>();
+
+        $r2 = virtualinvoke r1.<org.hibernate.engine.query.spi.HQLQueryPlan: org.hibernate.hql.spi.QueryTranslator[] getTranslators()>();
+
+        $r3 = $r2[0];
+
+        $z0 = interfaceinvoke $r3.<org.hibernate.hql.spi.QueryTranslator: boolean isManipulationStatement()>();
+
+        if $z0 == false goto label1;
+
+        $r36 = new java.lang.IllegalArgumentException;
+
+        specialinvoke $r36.<java.lang.IllegalArgumentException: void <init>(java.lang.String)>("Update/delete queries cannot be typed");
+
+        throw $r36;
+
+     label1:
+        $r5 = class "[Ljava/lang/Object;";
+
+        $z1 = virtualinvoke $r5.<java.lang.Object: boolean equals(java.lang.Object)>(r4);
+
+        if $z1 == false goto label2;
+
+        goto label7;
+
+     label2:
+        $r6 = class "Ljavax/persistence/Tuple;";
+
+        $z2 = virtualinvoke $r6.<java.lang.Object: boolean equals(java.lang.Object)>(r4);
+
+        if $z2 == false goto label3;
+
+        $r35 = new org.hibernate.jpa.spi.TupleBuilderTransformer;
+
+        specialinvoke $r35.<org.hibernate.jpa.spi.TupleBuilderTransformer: void <init>(org.hibernate.Query)>(r0);
+
+        virtualinvoke r0.<org.hibernate.query.internal.QueryImpl: org.hibernate.query.spi.QueryImplementor setResultTransformer(org.hibernate.transform.ResultTransformer)>($r35);
+
+        goto label7;
+
+     label3:
+        r37 = virtualinvoke r1.<org.hibernate.engine.query.spi.HQLQueryPlan: java.lang.Class getDynamicInstantiationResultType()>();
+
+        if r37 == null goto label4;
+
+        $z4 = virtualinvoke r4.<java.lang.Class: boolean isAssignableFrom(java.lang.Class)>(r37);
+
+        if $z4 != 0 goto label7;
+
+        $r25 = new java.lang.IllegalArgumentException;
+
+        $r26 = new java.lang.StringBuilder;
+
+        specialinvoke $r26.<java.lang.StringBuilder: void <init>()>();
+
+        $r28 = virtualinvoke $r26.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("Mismatch in requested result type [");
+
+        $r27 = virtualinvoke r4.<java.lang.Class: java.lang.String getName()>();
+
+        $r29 = virtualinvoke $r28.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r27);
+
+        $r31 = virtualinvoke $r29.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("] and actual result type [");
+
+        $r30 = virtualinvoke r37.<java.lang.Class: java.lang.String getName()>();
+
+        $r32 = virtualinvoke $r31.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r30);
+
+        $r33 = virtualinvoke $r32.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("]");
+
+        $r34 = virtualinvoke $r33.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        specialinvoke $r25.<java.lang.IllegalArgumentException: void <init>(java.lang.String)>($r34);
+
+        throw $r25;
+
+     label4:
+        $r7 = virtualinvoke r1.<org.hibernate.engine.query.spi.HQLQueryPlan: org.hibernate.hql.spi.QueryTranslator[] getTranslators()>();
+
+        $r8 = $r7[0];
+
+        $r9 = interfaceinvoke $r8.<org.hibernate.hql.spi.QueryTranslator: org.hibernate.type.Type[] getReturnTypes()>();
+
+        $i0 = lengthof $r9;
+
+        if $i0 != 1 goto label6;
+
+        $r17 = virtualinvoke r1.<org.hibernate.engine.query.spi.HQLQueryPlan: org.hibernate.hql.spi.QueryTranslator[] getTranslators()>();
+
+        $r18 = $r17[0];
+
+        $r19 = interfaceinvoke $r18.<org.hibernate.hql.spi.QueryTranslator: org.hibernate.type.Type[] getReturnTypes()>();
+
+        r20 = $r19[0];
+
+        $r21 = interfaceinvoke r20.<org.hibernate.type.Type: java.lang.Class getReturnedClass()>();
+
+        $z3 = virtualinvoke r4.<java.lang.Class: boolean isAssignableFrom(java.lang.Class)>($r21);
+
+        if $z3 != 0 goto label5;
+
+        $r23 = interfaceinvoke r20.<org.hibernate.type.Type: java.lang.Class getReturnedClass()>();
+
+        $r24 = specialinvoke r22.<org.hibernate.internal.AbstractSharedSessionContract: java.lang.IllegalArgumentException buildIncompatibleException(java.lang.Class,java.lang.Class)>(r4, $r23);
+
+        throw $r24;
+
+     label5:
+        goto label7;
+
+     label6:
+        $r10 = new java.lang.IllegalArgumentException;
+
+        $r11 = new java.lang.StringBuilder;
+
+        specialinvoke $r11.<java.lang.StringBuilder: void <init>()>();
+
+        $r13 = virtualinvoke $r11.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("Cannot create TypedQuery for query with more than one return using requested result type [");
+
+        $r12 = virtualinvoke r4.<java.lang.Class: java.lang.String getName()>();
+
+        $r14 = virtualinvoke $r13.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r12);
+
+        $r15 = virtualinvoke $r14.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("]");
+
+        $r16 = virtualinvoke $r15.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        specialinvoke $r10.<java.lang.IllegalArgumentException: void <init>(java.lang.String)>($r16);
+
+        throw $r10;
+
+     label7:
+        return;
+    }
+
+    public org.hibernate.query.spi.QueryImplementor createNamedQuery(java.lang.String)
+    {
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+        java.lang.String r1;
+        org.hibernate.query.spi.QueryImplementor $r2;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        r1 := @parameter0: java.lang.String;
+
+        $r2 = virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.query.spi.QueryImplementor buildQueryFromName(java.lang.String,java.lang.Class)>(r1, null);
+
+        return $r2;
+    }
+
+    protected org.hibernate.query.spi.QueryImplementor buildQueryFromName(java.lang.String, java.lang.Class)
+    {
+        org.hibernate.engine.spi.NamedQueryDefinition r19;
+        org.hibernate.engine.spi.NamedSQLQueryDefinition r6;
+        org.hibernate.engine.spi.ExceptionConverter $r13;
+        org.hibernate.query.spi.NamedQueryRepository $r3, $r5;
+        org.hibernate.query.spi.NativeQueryImplementor $r16;
+        org.hibernate.query.spi.QueryImplementor $r17;
+        java.lang.String r2, $r12;
+        org.hibernate.engine.spi.SessionFactoryImplementor $r1, $r4;
+        boolean $z0;
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+        java.lang.RuntimeException $r14, $r18, $r20;
+        java.lang.IllegalArgumentException $r22, $r23;
+        java.lang.StringBuilder $r9, $r10, $r11, $r21;
+        java.lang.Class r15;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        r2 := @parameter0: java.lang.String;
+
+        r15 := @parameter1: java.lang.Class;
+
+        virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: void checkOpen()>();
+
+     label1:
+        virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: void pulseTransactionCoordinator()>();
+
+        virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: void delayedAfterCompletion()>();
+
+        $r1 = virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.engine.spi.SessionFactoryImplementor getFactory()>();
+
+        $r3 = interfaceinvoke $r1.<org.hibernate.engine.spi.SessionFactoryImplementor: org.hibernate.query.spi.NamedQueryRepository getNamedQueryRepository()>();
+
+        r19 = virtualinvoke $r3.<org.hibernate.query.spi.NamedQueryRepository: org.hibernate.engine.spi.NamedQueryDefinition getNamedQueryDefinition(java.lang.String)>(r2);
+
+        if r19 == null goto label3;
+
+        $r17 = virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.query.spi.QueryImplementor createQuery(org.hibernate.engine.spi.NamedQueryDefinition,java.lang.Class)>(r19, r15);
+
+     label2:
+        return $r17;
+
+     label3:
+        $r4 = virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.engine.spi.SessionFactoryImplementor getFactory()>();
+
+        $r5 = interfaceinvoke $r4.<org.hibernate.engine.spi.SessionFactoryImplementor: org.hibernate.query.spi.NamedQueryRepository getNamedQueryRepository()>();
+
+        r6 = virtualinvoke $r5.<org.hibernate.query.spi.NamedQueryRepository: org.hibernate.engine.spi.NamedSQLQueryDefinition getNamedSQLQueryDefinition(java.lang.String)>(r2);
+
+        if r6 == null goto label5;
+
+        $r16 = virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.query.spi.NativeQueryImplementor createNativeQuery(org.hibernate.engine.spi.NamedSQLQueryDefinition,java.lang.Class)>(r6, r15);
+
+     label4:
+        return $r16;
+
+     label5:
+        $r13 = virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.engine.spi.ExceptionConverter getExceptionConverter()>();
+
+        $r22 = new java.lang.IllegalArgumentException;
+
+        $r21 = new java.lang.StringBuilder;
+
+        specialinvoke $r21.<java.lang.StringBuilder: void <init>()>();
+
+        $r9 = virtualinvoke $r21.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("No query defined for that name [");
+
+        $r10 = virtualinvoke $r9.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r2);
+
+        $r11 = virtualinvoke $r10.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("]");
+
+        $r12 = virtualinvoke $r11.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        specialinvoke $r22.<java.lang.IllegalArgumentException: void <init>(java.lang.String)>($r12);
+
+        $r14 = interfaceinvoke $r13.<org.hibernate.engine.spi.ExceptionConverter: java.lang.RuntimeException convert(java.lang.RuntimeException)>($r22);
+
+        throw $r14;
+
+     label6:
+        $r18 := @caughtexception;
+
+        $z0 = $r18 instanceof java.lang.IllegalArgumentException;
+
+        if $z0 != 0 goto label7;
+
+        $r23 = new java.lang.IllegalArgumentException;
+
+        $r20 = $r23;
+
+        specialinvoke $r23.<java.lang.IllegalArgumentException: void <init>(java.lang.Throwable)>($r18);
+
+        goto label8;
+
+     label7:
+        $r20 = $r18;
+
+     label8:
+        throw $r20;
+
+        catch java.lang.RuntimeException from label1 to label2 with label6;
+        catch java.lang.RuntimeException from label3 to label4 with label6;
+        catch java.lang.RuntimeException from label5 to label6 with label6;
+    }
+
+    protected org.hibernate.query.spi.QueryImplementor createQuery(org.hibernate.engine.spi.NamedQueryDefinition, java.lang.Class)
+    {
+        org.hibernate.query.internal.QueryImpl r2;
+        org.hibernate.engine.spi.NamedQueryDefinition r1;
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+        java.lang.Class r3;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        r1 := @parameter0: org.hibernate.engine.spi.NamedQueryDefinition;
+
+        r3 := @parameter1: java.lang.Class;
+
+        r2 = virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.query.internal.QueryImpl createQuery(org.hibernate.engine.spi.NamedQueryDefinition)>(r1);
+
+        if r3 == null goto label1;
+
+        virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: void resultClassChecking(java.lang.Class,org.hibernate.query.internal.QueryImpl)>(r3, r2);
+
+     label1:
+        return r2;
+    }
+
+    protected org.hibernate.query.spi.NativeQueryImplementor createNativeQuery(org.hibernate.engine.spi.NamedSQLQueryDefinition, java.lang.Class)
+    {
+        org.hibernate.engine.spi.NamedSQLQueryDefinition r1;
+        org.hibernate.jpa.spi.NativeQueryTupleTransformer $r7;
+        org.hibernate.query.internal.NativeQueryImpl $r9;
+        java.lang.String $r4, $r12, $r15;
+        org.hibernate.internal.SessionFactoryImpl $r10;
+        boolean $z0, $z1;
+        org.hibernate.query.ParameterMetadata $r13;
+        org.hibernate.LockOptions $r5, $r6;
+        org.hibernate.internal.AbstractSharedSessionContract r2;
+        org.hibernate.FlushMode $r3;
+        java.lang.Class r0, $r8, $r14;
+        org.hibernate.engine.query.spi.QueryPlanCache $r11;
+
+        r2 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        r1 := @parameter0: org.hibernate.engine.spi.NamedSQLQueryDefinition;
+
+        r0 := @parameter1: java.lang.Class;
+
+        if r0 == null goto label1;
+
+        $r8 = class "Ljavax/persistence/Tuple;";
+
+        $z0 = virtualinvoke $r8.<java.lang.Object: boolean equals(java.lang.Object)>(r0);
+
+        if $z0 != 0 goto label1;
+
+        virtualinvoke r2.<org.hibernate.internal.AbstractSharedSessionContract: void resultClassChecking(java.lang.Class,org.hibernate.engine.spi.NamedSQLQueryDefinition)>(r0, r1);
+
+     label1:
+        $r9 = new org.hibernate.query.internal.NativeQueryImpl;
+
+        $r10 = r2.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.internal.SessionFactoryImpl factory>;
+
+        $r11 = virtualinvoke $r10.<org.hibernate.internal.SessionFactoryImpl: org.hibernate.engine.query.spi.QueryPlanCache getQueryPlanCache()>();
+
+        $r12 = virtualinvoke r1.<org.hibernate.engine.spi.NamedSQLQueryDefinition: java.lang.String getQueryString()>();
+
+        $r13 = virtualinvoke $r11.<org.hibernate.engine.query.spi.QueryPlanCache: org.hibernate.query.ParameterMetadata getSQLParameterMetadata(java.lang.String,boolean)>($r12, 0);
+
+        specialinvoke $r9.<org.hibernate.query.internal.NativeQueryImpl: void <init>(org.hibernate.engine.spi.NamedSQLQueryDefinition,org.hibernate.engine.spi.SharedSessionContractImplementor,org.hibernate.query.ParameterMetadata)>(r1, r2, $r13);
+
+        $r14 = class "Ljavax/persistence/Tuple;";
+
+        $z1 = virtualinvoke $r14.<java.lang.Object: boolean equals(java.lang.Object)>(r0);
+
+        if $z1 == false goto label2;
+
+        $r7 = new org.hibernate.jpa.spi.NativeQueryTupleTransformer;
+
+        specialinvoke $r7.<org.hibernate.jpa.spi.NativeQueryTupleTransformer: void <init>()>();
+
+        virtualinvoke $r9.<org.hibernate.query.internal.NativeQueryImpl: org.hibernate.query.spi.NativeQueryImplementor setResultTransformer(org.hibernate.transform.ResultTransformer)>($r7);
+
+     label2:
+        virtualinvoke r2.<org.hibernate.internal.AbstractSharedSessionContract: void applyQuerySettingsAndHints(org.hibernate.query.Query)>($r9);
+
+        $r3 = virtualinvoke r1.<org.hibernate.engine.spi.NamedSQLQueryDefinition: org.hibernate.FlushMode getFlushMode()>();
+
+        virtualinvoke $r9.<org.hibernate.query.internal.NativeQueryImpl: org.hibernate.query.spi.NativeQueryImplementor setHibernateFlushMode(org.hibernate.FlushMode)>($r3);
+
+        $r4 = virtualinvoke r1.<org.hibernate.engine.spi.NamedSQLQueryDefinition: java.lang.String getComment()>();
+
+        if $r4 == null goto label3;
+
+        $r15 = virtualinvoke r1.<org.hibernate.engine.spi.NamedSQLQueryDefinition: java.lang.String getComment()>();
+
+        goto label4;
+
+     label3:
+        $r15 = virtualinvoke r1.<org.hibernate.engine.spi.NamedSQLQueryDefinition: java.lang.String getName()>();
+
+     label4:
+        virtualinvoke $r9.<org.hibernate.query.internal.NativeQueryImpl: org.hibernate.query.spi.NativeQueryImplementor setComment(java.lang.String)>($r15);
+
+        $r5 = virtualinvoke r1.<org.hibernate.engine.spi.NamedSQLQueryDefinition: org.hibernate.LockOptions getLockOptions()>();
+
+        if $r5 == null goto label5;
+
+        $r6 = virtualinvoke r1.<org.hibernate.engine.spi.NamedSQLQueryDefinition: org.hibernate.LockOptions getLockOptions()>();
+
+        virtualinvoke $r9.<org.hibernate.query.internal.NativeQueryImpl: org.hibernate.query.spi.NativeQueryImplementor setLockOptions(org.hibernate.LockOptions)>($r6);
+
+     label5:
+        virtualinvoke r2.<org.hibernate.internal.AbstractSharedSessionContract: void initQueryFromNamedDefinition(org.hibernate.query.Query,org.hibernate.engine.spi.NamedQueryDefinition)>($r9, r1);
+
+        return $r9;
+    }
+
+    protected void resultClassChecking(java.lang.Class, org.hibernate.engine.spi.NamedSQLQueryDefinition)
+    {
+        org.hibernate.query.spi.NamedQueryRepository $r7;
+        org.hibernate.engine.spi.SessionFactoryImplementor $r5;
+        org.hibernate.internal.FastSessionServices $r20;
+        boolean $z0, $z1, $z2, $z3;
+        org.hibernate.boot.registry.classloading.spi.ClassLoaderService $r21;
+        org.hibernate.internal.EntityManagerMessageLogger $r9;
+        java.lang.StringBuilder $r8, $r10, $r11;
+        org.hibernate.AssertionFailure $r3;
+        java.lang.Object[] $r12;
+        org.hibernate.engine.spi.NamedSQLQueryDefinition r0;
+        org.hibernate.engine.query.spi.sql.NativeSQLQueryReturn[] $r1, r25;
+        org.hibernate.engine.query.spi.sql.NativeSQLQueryRootReturn $r18;
+        int $i0, $i1;
+        java.lang.String $r2, $r6, $r13, r19;
+        org.hibernate.engine.query.spi.sql.NativeSQLQueryReturn r27;
+        org.hibernate.engine.query.spi.sql.NativeSQLQueryConstructorReturn r29;
+        org.hibernate.internal.AbstractSharedSessionContract r4;
+        java.lang.IllegalArgumentException $r17, $r22, $r23, $r24;
+        org.hibernate.engine.ResultSetMappingDefinition r26;
+        java.lang.Class r14, $r15, $r16, r28;
+
+        r4 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        r14 := @parameter0: java.lang.Class;
+
+        r0 := @parameter1: org.hibernate.engine.spi.NamedSQLQueryDefinition;
+
+        $r1 = virtualinvoke r0.<org.hibernate.engine.spi.NamedSQLQueryDefinition: org.hibernate.engine.query.spi.sql.NativeSQLQueryReturn[] getQueryReturns()>();
+
+        if $r1 == null goto label01;
+
+        r25 = virtualinvoke r0.<org.hibernate.engine.spi.NamedSQLQueryDefinition: org.hibernate.engine.query.spi.sql.NativeSQLQueryReturn[] getQueryReturns()>();
+
+        goto label03;
+
+     label01:
+        $r2 = virtualinvoke r0.<org.hibernate.engine.spi.NamedSQLQueryDefinition: java.lang.String getResultSetRef()>();
+
+        if $r2 == null goto label02;
+
+        $r5 = virtualinvoke r4.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.engine.spi.SessionFactoryImplementor getFactory()>();
+
+        $r7 = interfaceinvoke $r5.<org.hibernate.engine.spi.SessionFactoryImplementor: org.hibernate.query.spi.NamedQueryRepository getNamedQueryRepository()>();
+
+        $r6 = virtualinvoke r0.<org.hibernate.engine.spi.NamedSQLQueryDefinition: java.lang.String getResultSetRef()>();
+
+        r26 = virtualinvoke $r7.<org.hibernate.query.spi.NamedQueryRepository: org.hibernate.engine.ResultSetMappingDefinition getResultSetMappingDefinition(java.lang.String)>($r6);
+
+        r25 = virtualinvoke r26.<org.hibernate.engine.ResultSetMappingDefinition: org.hibernate.engine.query.spi.sql.NativeSQLQueryReturn[] getQueryReturns()>();
+
+        goto label03;
+
+     label02:
+        $r3 = new org.hibernate.AssertionFailure;
+
+        specialinvoke $r3.<org.hibernate.AssertionFailure: void <init>(java.lang.String)>("Unsupported named query model. Please report the bug in Hibernate EntityManager");
+
+        throw $r3;
+
+     label03:
+        $i0 = lengthof r25;
+
+        if $i0 <= 1 goto label04;
+
+        $r24 = new java.lang.IllegalArgumentException;
+
+        specialinvoke $r24.<java.lang.IllegalArgumentException: void <init>(java.lang.String)>("Cannot create TypedQuery for query with more than one return");
+
+        throw $r24;
+
+     label04:
+        $i1 = lengthof r25;
+
+        if $i1 != 0 goto label05;
+
+        $r23 = new java.lang.IllegalArgumentException;
+
+        specialinvoke $r23.<java.lang.IllegalArgumentException: void <init>(java.lang.String)>("Named query exists but its result type is not compatible");
+
+        throw $r23;
+
+     label05:
+        r27 = r25[0];
+
+        $z0 = r27 instanceof org.hibernate.engine.query.spi.sql.NativeSQLQueryRootReturn;
+
+        if $z0 == false goto label08;
+
+        $r18 = (org.hibernate.engine.query.spi.sql.NativeSQLQueryRootReturn) r27;
+
+        r19 = virtualinvoke $r18.<org.hibernate.engine.query.spi.sql.NativeSQLQueryRootReturn: java.lang.String getReturnEntityName()>();
+
+        $r20 = r4.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.internal.FastSessionServices fastSessionServices>;
+
+        $r21 = $r20.<org.hibernate.internal.FastSessionServices: org.hibernate.boot.registry.classloading.spi.ClassLoaderService classLoaderService>;
+
+        r28 = interfaceinvoke $r21.<org.hibernate.boot.registry.classloading.spi.ClassLoaderService: java.lang.Class classForName(java.lang.String)>(r19);
+
+        goto label06;
+
+     label06:
+        $z3 = virtualinvoke r14.<java.lang.Class: boolean isAssignableFrom(java.lang.Class)>(r28);
+
+        if $z3 != 0 goto label07;
+
+        $r22 = specialinvoke r4.<org.hibernate.internal.AbstractSharedSessionContract: java.lang.IllegalArgumentException buildIncompatibleException(java.lang.Class,java.lang.Class)>(r14, r28);
+
+        throw $r22;
+
+     label07:
+        goto label11;
+
+     label08:
+        $z1 = r27 instanceof org.hibernate.engine.query.spi.sql.NativeSQLQueryConstructorReturn;
+
+        if $z1 == false goto label10;
+
+        r29 = (org.hibernate.engine.query.spi.sql.NativeSQLQueryConstructorReturn) r27;
+
+        $r15 = virtualinvoke r29.<org.hibernate.engine.query.spi.sql.NativeSQLQueryConstructorReturn: java.lang.Class getTargetClass()>();
+
+        $z2 = virtualinvoke r14.<java.lang.Class: boolean isAssignableFrom(java.lang.Class)>($r15);
+
+        if $z2 != 0 goto label09;
+
+        $r16 = virtualinvoke r29.<org.hibernate.engine.query.spi.sql.NativeSQLQueryConstructorReturn: java.lang.Class getTargetClass()>();
+
+        $r17 = specialinvoke r4.<org.hibernate.internal.AbstractSharedSessionContract: java.lang.IllegalArgumentException buildIncompatibleException(java.lang.Class,java.lang.Class)>(r14, $r16);
+
+        throw $r17;
+
+     label09:
+        goto label11;
+
+     label10:
+        $r9 = <org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.internal.EntityManagerMessageLogger log>;
+
+        $r8 = new java.lang.StringBuilder;
+
+        specialinvoke $r8.<java.lang.StringBuilder: void <init>()>();
+
+        $r10 = virtualinvoke $r8.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("Skiping unhandled NativeSQLQueryReturn type : ");
+
+        $r11 = virtualinvoke $r10.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.Object)>(r27);
+
+        $r13 = virtualinvoke $r11.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        $r12 = newarray (java.lang.Object)[0];
+
+        interfaceinvoke $r9.<org.hibernate.internal.EntityManagerMessageLogger: void debugf(java.lang.String,java.lang.Object[])>($r13, $r12);
+
+     label11:
+        return;
+    }
+
+    private java.lang.IllegalArgumentException buildIncompatibleException(java.lang.Class, java.lang.Class)
+    {
+        java.lang.String r1, r3, $r11, $r17, $r21, $r25;
+        boolean $z0;
+        org.hibernate.internal.AbstractSharedSessionContract r26;
+        java.lang.IllegalArgumentException $r4, $r12;
+        java.lang.Class r0, r2;
+        java.lang.StringBuilder $r5, $r6, $r7, $r8, $r9, $r10, $r13, $r14, $r15, $r18, $r19, $r22, $r23, $r24;
+        java.lang.ClassLoader $r16, $r20;
+
+        r26 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        r0 := @parameter0: java.lang.Class;
+
+        r2 := @parameter1: java.lang.Class;
+
+        r1 = virtualinvoke r0.<java.lang.Class: java.lang.String getName()>();
+
+        r3 = virtualinvoke r2.<java.lang.Class: java.lang.String getName()>();
+
+        $z0 = virtualinvoke r1.<java.lang.String: boolean equals(java.lang.Object)>(r3);
+
+        if $z0 == false goto label1;
+
+        $r12 = new java.lang.IllegalArgumentException;
+
+        $r13 = new java.lang.StringBuilder;
+
+        specialinvoke $r13.<java.lang.StringBuilder: void <init>()>();
+
+        $r14 = virtualinvoke $r13.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("Type specified for TypedQuery [");
+
+        $r15 = virtualinvoke $r14.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r1);
+
+        $r18 = virtualinvoke $r15.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("] is incompatible with the query return type of the same name. Both classes have the same name but are different as they have been loaded respectively by Classloaders ");
+
+        $r16 = virtualinvoke r0.<java.lang.Class: java.lang.ClassLoader getClassLoader()>();
+
+        $r17 = virtualinvoke $r16.<java.lang.Object: java.lang.String toString()>();
+
+        $r19 = virtualinvoke $r18.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r17);
+
+        $r22 = virtualinvoke $r19.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(", ");
+
+        $r20 = virtualinvoke r2.<java.lang.Class: java.lang.ClassLoader getClassLoader()>();
+
+        $r21 = virtualinvoke $r20.<java.lang.Object: java.lang.String toString()>();
+
+        $r23 = virtualinvoke $r22.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r21);
+
+        $r24 = virtualinvoke $r23.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(". This suggests a classloader bug in the Runtime executing Hibernate ORM, or in the integration code.");
+
+        $r25 = virtualinvoke $r24.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        specialinvoke $r12.<java.lang.IllegalArgumentException: void <init>(java.lang.String)>($r25);
+
+        return $r12;
+
+     label1:
+        $r4 = new java.lang.IllegalArgumentException;
+
+        $r5 = new java.lang.StringBuilder;
+
+        specialinvoke $r5.<java.lang.StringBuilder: void <init>()>();
+
+        $r6 = virtualinvoke $r5.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("Type specified for TypedQuery [");
+
+        $r7 = virtualinvoke $r6.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r1);
+
+        $r8 = virtualinvoke $r7.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("] is incompatible with query return type [");
+
+        $r9 = virtualinvoke $r8.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.Object)>(r2);
+
+        $r10 = virtualinvoke $r9.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("]");
+
+        $r11 = virtualinvoke $r10.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        specialinvoke $r4.<java.lang.IllegalArgumentException: void <init>(java.lang.String)>($r11);
+
+        return $r4;
+    }
+
+    public org.hibernate.query.spi.QueryImplementor createNamedQuery(java.lang.String, java.lang.Class)
+    {
+        org.hibernate.query.spi.QueryImplementor $r3;
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+        java.lang.Class r2;
+        java.lang.String r1;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        r1 := @parameter0: java.lang.String;
+
+        r2 := @parameter1: java.lang.Class;
+
+        $r3 = virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.query.spi.QueryImplementor buildQueryFromName(java.lang.String,java.lang.Class)>(r1, r2);
+
+        return $r3;
+    }
+
+    public org.hibernate.query.spi.NativeQueryImplementor createNativeQuery(java.lang.String)
+    {
+        org.hibernate.query.spi.NativeQueryImplementor $r2;
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+        java.lang.String r1;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        r1 := @parameter0: java.lang.String;
+
+        $r2 = virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.query.spi.NativeQueryImplementor getNativeQueryImplementor(java.lang.String,boolean)>(r1, 0);
+
+        return $r2;
+    }
+
+    public org.hibernate.query.spi.NativeQueryImplementor createNativeQuery(java.lang.String, java.lang.Class)
+    {
+        org.hibernate.query.spi.NativeQueryImplementor r6;
+        org.hibernate.engine.spi.ExceptionConverter $r4;
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+        java.lang.Class r2;
+        java.lang.String r1;
+        java.lang.RuntimeException $r3, $r5;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        r1 := @parameter0: java.lang.String;
+
+        r2 := @parameter1: java.lang.Class;
+
+        virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: void checkOpen()>();
+
+        virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: void pulseTransactionCoordinator()>();
+
+        virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: void delayedAfterCompletion()>();
+
+     label1:
+        r6 = virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.query.spi.NativeQueryImplementor createNativeQuery(java.lang.String)>(r1);
+
+        specialinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: void handleNativeQueryResult(org.hibernate.query.spi.NativeQueryImplementor,java.lang.Class)>(r6, r2);
+
+     label2:
+        return r6;
+
+     label3:
+        $r3 := @caughtexception;
+
+        $r4 = virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.engine.spi.ExceptionConverter getExceptionConverter()>();
+
+        $r5 = interfaceinvoke $r4.<org.hibernate.engine.spi.ExceptionConverter: java.lang.RuntimeException convert(java.lang.RuntimeException)>($r3);
+
+        throw $r5;
+
+        catch java.lang.RuntimeException from label1 to label2 with label3;
+    }
+
+    private void handleNativeQueryResult(org.hibernate.query.spi.NativeQueryImplementor, java.lang.Class)
+    {
+        org.hibernate.LockMode $r3;
+        org.hibernate.jpa.spi.NativeQueryTupleTransformer $r5;
+        org.hibernate.internal.AbstractSharedSessionContract r6;
+        org.hibernate.query.spi.NativeQueryImplementor r2;
+        java.lang.Class r0, $r1;
+        java.lang.String $r4;
+        boolean $z0;
+
+        r6 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        r2 := @parameter0: org.hibernate.query.spi.NativeQueryImplementor;
+
+        r0 := @parameter1: java.lang.Class;
+
+        $r1 = class "Ljavax/persistence/Tuple;";
+
+        $z0 = virtualinvoke $r1.<java.lang.Object: boolean equals(java.lang.Object)>(r0);
+
+        if $z0 == false goto label1;
+
+        $r5 = new org.hibernate.jpa.spi.NativeQueryTupleTransformer;
+
+        specialinvoke $r5.<org.hibernate.jpa.spi.NativeQueryTupleTransformer: void <init>()>();
+
+        interfaceinvoke r2.<org.hibernate.query.spi.NativeQueryImplementor: org.hibernate.query.Query setResultTransformer(org.hibernate.transform.ResultTransformer)>($r5);
+
+        goto label2;
+
+     label1:
+        $r4 = virtualinvoke r0.<java.lang.Class: java.lang.String getName()>();
+
+        $r3 = <org.hibernate.LockMode: org.hibernate.LockMode READ>;
+
+        interfaceinvoke r2.<org.hibernate.query.spi.NativeQueryImplementor: org.hibernate.query.spi.NativeQueryImplementor addEntity(java.lang.String,java.lang.String,org.hibernate.LockMode)>("alias1", $r4, $r3);
+
+     label2:
+        return;
+    }
+
+    public org.hibernate.query.spi.NativeQueryImplementor createNativeQuery(java.lang.String, java.lang.String)
+    {
+        org.hibernate.query.spi.NativeQueryImplementor r6;
+        org.hibernate.engine.spi.ExceptionConverter $r4;
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+        java.lang.String r1, r2;
+        java.lang.RuntimeException $r3, $r5;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        r1 := @parameter0: java.lang.String;
+
+        r2 := @parameter1: java.lang.String;
+
+        virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: void checkOpen()>();
+
+        virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: void pulseTransactionCoordinator()>();
+
+        virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: void delayedAfterCompletion()>();
+
+     label1:
+        r6 = virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.query.spi.NativeQueryImplementor createNativeQuery(java.lang.String)>(r1);
+
+        interfaceinvoke r6.<org.hibernate.query.spi.NativeQueryImplementor: org.hibernate.query.NativeQuery setResultSetMapping(java.lang.String)>(r2);
+
+     label2:
+        return r6;
+
+     label3:
+        $r3 := @caughtexception;
+
+        $r4 = virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.engine.spi.ExceptionConverter getExceptionConverter()>();
+
+        $r5 = interfaceinvoke $r4.<org.hibernate.engine.spi.ExceptionConverter: java.lang.RuntimeException convert(java.lang.RuntimeException)>($r3);
+
+        throw $r5;
+
+        catch java.lang.RuntimeException from label1 to label2 with label3;
+    }
+
+    public org.hibernate.query.spi.NativeQueryImplementor getNamedNativeQuery(java.lang.String)
+    {
+        org.hibernate.engine.spi.NamedSQLQueryDefinition r4;
+        org.hibernate.engine.spi.ExceptionConverter $r11;
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+        org.hibernate.query.spi.NamedQueryRepository $r3;
+        java.lang.RuntimeException $r12;
+        java.lang.IllegalArgumentException $r5;
+        org.hibernate.query.spi.NativeQueryImplementor $r13;
+        java.lang.StringBuilder $r6, $r7, $r8, $r9;
+        org.hibernate.internal.SessionFactoryImpl $r1;
+        java.lang.String r2, $r10;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        r2 := @parameter0: java.lang.String;
+
+        virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: void checkOpen()>();
+
+        virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: void pulseTransactionCoordinator()>();
+
+        virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: void delayedAfterCompletion()>();
+
+        $r1 = r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.internal.SessionFactoryImpl factory>;
+
+        $r3 = virtualinvoke $r1.<org.hibernate.internal.SessionFactoryImpl: org.hibernate.query.spi.NamedQueryRepository getNamedQueryRepository()>();
+
+        r4 = virtualinvoke $r3.<org.hibernate.query.spi.NamedQueryRepository: org.hibernate.engine.spi.NamedSQLQueryDefinition getNamedSQLQueryDefinition(java.lang.String)>(r2);
+
+        if r4 == null goto label1;
+
+        $r13 = specialinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.query.spi.NativeQueryImplementor createNativeQuery(org.hibernate.engine.spi.NamedSQLQueryDefinition,boolean)>(r4, 1);
+
+        return $r13;
+
+     label1:
+        $r11 = virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.engine.spi.ExceptionConverter getExceptionConverter()>();
+
+        $r5 = new java.lang.IllegalArgumentException;
+
+        $r6 = new java.lang.StringBuilder;
+
+        specialinvoke $r6.<java.lang.StringBuilder: void <init>()>();
+
+        $r7 = virtualinvoke $r6.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("No query defined for that name [");
+
+        $r8 = virtualinvoke $r7.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r2);
+
+        $r9 = virtualinvoke $r8.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("]");
+
+        $r10 = virtualinvoke $r9.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        specialinvoke $r5.<java.lang.IllegalArgumentException: void <init>(java.lang.String)>($r10);
+
+        $r12 = interfaceinvoke $r11.<org.hibernate.engine.spi.ExceptionConverter: java.lang.RuntimeException convert(java.lang.RuntimeException)>($r5);
+
+        throw $r12;
+    }
+
+    public org.hibernate.query.spi.NativeQueryImplementor createSQLQuery(java.lang.String)
+    {
+        org.hibernate.query.spi.NativeQueryImplementor $r2;
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+        java.lang.String r1;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        r1 := @parameter0: java.lang.String;
+
+        $r2 = virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.query.spi.NativeQueryImplementor getNativeQueryImplementor(java.lang.String,boolean)>(r1, 1);
+
+        return $r2;
+    }
+
+    public void doWork(org.hibernate.jdbc.Work) throws org.hibernate.HibernateException
+    {
+        org.hibernate.internal.AbstractSharedSessionContract r2;
+        org.hibernate.jdbc.WorkExecutorVisitable r1;
+        org.hibernate.jdbc.Work r0;
+
+        r2 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        r0 := @parameter0: org.hibernate.jdbc.Work;
+
+        r1 = staticinvoke <org.hibernate.internal.AbstractSharedSessionContract$lambda_doWork_1__171: org.hibernate.jdbc.WorkExecutorVisitable bootstrap$(org.hibernate.jdbc.Work)>(r0);
+
+        specialinvoke r2.<org.hibernate.internal.AbstractSharedSessionContract: java.lang.Object doWork(org.hibernate.jdbc.WorkExecutorVisitable)>(r1);
+
+        return;
+    }
+
+    public java.lang.Object doReturningWork(org.hibernate.jdbc.ReturningWork) throws org.hibernate.HibernateException
+    {
+        org.hibernate.internal.AbstractSharedSessionContract r2;
+        java.lang.Object $r3;
+        org.hibernate.jdbc.WorkExecutorVisitable r1;
+        org.hibernate.jdbc.ReturningWork r0;
+
+        r2 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        r0 := @parameter0: org.hibernate.jdbc.ReturningWork;
+
+        r1 = staticinvoke <org.hibernate.internal.AbstractSharedSessionContract$lambda_doReturningWork_2__172: org.hibernate.jdbc.WorkExecutorVisitable bootstrap$(org.hibernate.jdbc.ReturningWork)>(r0);
+
+        $r3 = specialinvoke r2.<org.hibernate.internal.AbstractSharedSessionContract: java.lang.Object doWork(org.hibernate.jdbc.WorkExecutorVisitable)>(r1);
+
+        return $r3;
+    }
+
+    private java.lang.Object doWork(org.hibernate.jdbc.WorkExecutorVisitable) throws org.hibernate.HibernateException
+    {
+        org.hibernate.engine.jdbc.spi.JdbcCoordinator $r2;
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+        java.lang.Object $r3;
+        org.hibernate.jdbc.WorkExecutorVisitable r1;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        r1 := @parameter0: org.hibernate.jdbc.WorkExecutorVisitable;
+
+        $r2 = virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.engine.jdbc.spi.JdbcCoordinator getJdbcCoordinator()>();
+
+        $r3 = interfaceinvoke $r2.<org.hibernate.engine.jdbc.spi.JdbcCoordinator: java.lang.Object coordinateWork(org.hibernate.jdbc.WorkExecutorVisitable)>(r1);
+
+        return $r3;
+    }
+
+    protected org.hibernate.query.spi.NativeQueryImplementor getNativeQueryImplementor(java.lang.String, boolean)
+    {
+        org.hibernate.query.ParameterMetadata $r5;
+        org.hibernate.engine.spi.ExceptionConverter $r7;
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+        java.lang.RuntimeException $r6, $r8;
+        org.hibernate.query.internal.NativeQueryImpl $r1;
+        java.lang.String r2;
+        org.hibernate.engine.spi.SessionFactoryImplementor $r3;
+        org.hibernate.engine.query.spi.QueryPlanCache $r4;
+        boolean z0;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        r2 := @parameter0: java.lang.String;
+
+        z0 := @parameter1: boolean;
+
+        virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: void checkOpen()>();
+
+        virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: void pulseTransactionCoordinator()>();
+
+        virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: void delayedAfterCompletion()>();
+
+     label1:
+        $r1 = new org.hibernate.query.internal.NativeQueryImpl;
+
+        $r3 = virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.engine.spi.SessionFactoryImplementor getFactory()>();
+
+        $r4 = interfaceinvoke $r3.<org.hibernate.engine.spi.SessionFactoryImplementor: org.hibernate.engine.query.spi.QueryPlanCache getQueryPlanCache()>();
+
+        $r5 = virtualinvoke $r4.<org.hibernate.engine.query.spi.QueryPlanCache: org.hibernate.query.ParameterMetadata getSQLParameterMetadata(java.lang.String,boolean)>(r2, z0);
+
+        specialinvoke $r1.<org.hibernate.query.internal.NativeQueryImpl: void <init>(java.lang.String,boolean,org.hibernate.engine.spi.SharedSessionContractImplementor,org.hibernate.query.ParameterMetadata)>(r2, 0, r0, $r5);
+
+        virtualinvoke $r1.<org.hibernate.query.internal.NativeQueryImpl: org.hibernate.query.spi.NativeQueryImplementor setComment(java.lang.String)>("dynamic native SQL query");
+
+        virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: void applyQuerySettingsAndHints(org.hibernate.query.Query)>($r1);
+
+     label2:
+        return $r1;
+
+     label3:
+        $r6 := @caughtexception;
+
+        $r7 = virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.engine.spi.ExceptionConverter getExceptionConverter()>();
+
+        $r8 = interfaceinvoke $r7.<org.hibernate.engine.spi.ExceptionConverter: java.lang.RuntimeException convert(java.lang.RuntimeException)>($r6);
+
+        throw $r8;
+
+        catch java.lang.RuntimeException from label1 to label2 with label3;
+    }
+
+    public org.hibernate.query.spi.NativeQueryImplementor getNamedSQLQuery(java.lang.String)
+    {
+        org.hibernate.query.spi.NativeQueryImplementor $r2;
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+        java.lang.String r1;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        r1 := @parameter0: java.lang.String;
+
+        $r2 = virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.query.spi.NativeQueryImplementor getNamedNativeQuery(java.lang.String)>(r1);
+
+        return $r2;
+    }
+
+    public org.hibernate.procedure.ProcedureCall getNamedProcedureCall(java.lang.String)
+    {
+        org.hibernate.procedure.ProcedureCall r5;
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+        org.hibernate.query.spi.NamedQueryRepository $r3;
+        org.hibernate.procedure.ProcedureCallMemento r4;
+        java.lang.IllegalArgumentException $r6;
+        java.lang.StringBuilder $r7, $r8, $r9;
+        org.hibernate.internal.SessionFactoryImpl $r1;
+        java.lang.String r2, $r10;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        r2 := @parameter0: java.lang.String;
+
+        virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: void checkOpen()>();
+
+        $r1 = r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.internal.SessionFactoryImpl factory>;
+
+        $r3 = virtualinvoke $r1.<org.hibernate.internal.SessionFactoryImpl: org.hibernate.query.spi.NamedQueryRepository getNamedQueryRepository()>();
+
+        r4 = virtualinvoke $r3.<org.hibernate.query.spi.NamedQueryRepository: org.hibernate.procedure.ProcedureCallMemento getNamedProcedureCallMemento(java.lang.String)>(r2);
+
+        if r4 != null goto label1;
+
+        $r6 = new java.lang.IllegalArgumentException;
+
+        $r7 = new java.lang.StringBuilder;
+
+        specialinvoke $r7.<java.lang.StringBuilder: void <init>()>();
+
+        $r8 = virtualinvoke $r7.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("Could not find named stored procedure call with that registration name : ");
+
+        $r9 = virtualinvoke $r8.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r2);
+
+        $r10 = virtualinvoke $r9.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        specialinvoke $r6.<java.lang.IllegalArgumentException: void <init>(java.lang.String)>($r10);
+
+        throw $r6;
+
+     label1:
+        r5 = interfaceinvoke r4.<org.hibernate.procedure.ProcedureCallMemento: org.hibernate.procedure.ProcedureCall makeProcedureCall(org.hibernate.engine.spi.SharedSessionContractImplementor)>(r0);
+
+        return r5;
+    }
+
+    public org.hibernate.procedure.ProcedureCall createStoredProcedureCall(java.lang.String)
+    {
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+        java.lang.String r2;
+        org.hibernate.procedure.internal.ProcedureCallImpl $r1;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        r2 := @parameter0: java.lang.String;
+
+        virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: void checkOpen()>();
+
+        $r1 = new org.hibernate.procedure.internal.ProcedureCallImpl;
+
+        specialinvoke $r1.<org.hibernate.procedure.internal.ProcedureCallImpl: void <init>(org.hibernate.engine.spi.SharedSessionContractImplementor,java.lang.String)>(r0, r2);
+
+        return $r1;
+    }
+
+    public transient org.hibernate.procedure.ProcedureCall createStoredProcedureCall(java.lang.String, java.lang.Class[])
+    {
+        org.hibernate.procedure.internal.ProcedureCallImpl $r1;
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+        java.lang.Class[] r3;
+        java.lang.String r2;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        r2 := @parameter0: java.lang.String;
+
+        r3 := @parameter1: java.lang.Class[];
+
+        virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: void checkOpen()>();
+
+        $r1 = new org.hibernate.procedure.internal.ProcedureCallImpl;
+
+        specialinvoke $r1.<org.hibernate.procedure.internal.ProcedureCallImpl: void <init>(org.hibernate.engine.spi.SharedSessionContractImplementor,java.lang.String,java.lang.Class[])>(r0, r2, r3);
+
+        return $r1;
+    }
+
+    public transient org.hibernate.procedure.ProcedureCall createStoredProcedureCall(java.lang.String, java.lang.String[])
+    {
+        org.hibernate.procedure.internal.ProcedureCallImpl $r1;
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+        java.lang.String[] r3;
+        java.lang.String r2;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        r2 := @parameter0: java.lang.String;
+
+        r3 := @parameter1: java.lang.String[];
+
+        virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: void checkOpen()>();
+
+        $r1 = new org.hibernate.procedure.internal.ProcedureCallImpl;
+
+        specialinvoke $r1.<org.hibernate.procedure.internal.ProcedureCallImpl: void <init>(org.hibernate.engine.spi.SharedSessionContractImplementor,java.lang.String,java.lang.String[])>(r0, r2, r3);
+
+        return $r1;
+    }
+
+    protected abstract java.lang.Object load(java.lang.String, java.io.Serializable);
+
+    public java.util.List list(org.hibernate.engine.query.spi.sql.NativeSQLQuerySpecification, org.hibernate.engine.spi.QueryParameters)
+    {
+        org.hibernate.engine.spi.QueryParameters r3;
+        java.util.List $r5;
+        org.hibernate.loader.custom.CustomQuery $r4;
+        org.hibernate.engine.query.spi.NativeSQLQueryPlan $r2;
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+        org.hibernate.engine.query.spi.sql.NativeSQLQuerySpecification r1;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        r1 := @parameter0: org.hibernate.engine.query.spi.sql.NativeSQLQuerySpecification;
+
+        r3 := @parameter1: org.hibernate.engine.spi.QueryParameters;
+
+        $r2 = virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.engine.query.spi.NativeSQLQueryPlan getNativeQueryPlan(org.hibernate.engine.query.spi.sql.NativeSQLQuerySpecification)>(r1);
+
+        $r4 = virtualinvoke $r2.<org.hibernate.engine.query.spi.NativeSQLQueryPlan: org.hibernate.loader.custom.CustomQuery getCustomQuery()>();
+
+        $r5 = virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: java.util.List listCustomQuery(org.hibernate.loader.custom.CustomQuery,org.hibernate.engine.spi.QueryParameters)>($r4, r3);
+
+        return $r5;
+    }
+
+    public org.hibernate.query.spi.ScrollableResultsImplementor scroll(org.hibernate.engine.query.spi.sql.NativeSQLQuerySpecification, org.hibernate.engine.spi.QueryParameters)
+    {
+        org.hibernate.engine.spi.QueryParameters r3;
+        org.hibernate.loader.custom.CustomQuery $r4;
+        org.hibernate.query.spi.ScrollableResultsImplementor $r5;
+        org.hibernate.engine.query.spi.NativeSQLQueryPlan $r2;
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+        org.hibernate.engine.query.spi.sql.NativeSQLQuerySpecification r1;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        r1 := @parameter0: org.hibernate.engine.query.spi.sql.NativeSQLQuerySpecification;
+
+        r3 := @parameter1: org.hibernate.engine.spi.QueryParameters;
+
+        $r2 = virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.engine.query.spi.NativeSQLQueryPlan getNativeQueryPlan(org.hibernate.engine.query.spi.sql.NativeSQLQuerySpecification)>(r1);
+
+        $r4 = virtualinvoke $r2.<org.hibernate.engine.query.spi.NativeSQLQueryPlan: org.hibernate.loader.custom.CustomQuery getCustomQuery()>();
+
+        $r5 = virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.query.spi.ScrollableResultsImplementor scrollCustomQuery(org.hibernate.loader.custom.CustomQuery,org.hibernate.engine.spi.QueryParameters)>($r4, r3);
+
+        return $r5;
+    }
+
+    public org.hibernate.engine.spi.ExceptionConverter getExceptionConverter()
+    {
+        org.hibernate.engine.spi.ExceptionConverter $r1, $r2;
+        org.hibernate.internal.ExceptionConverterImpl $r3;
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        $r1 = r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.engine.spi.ExceptionConverter exceptionConverter>;
+
+        if $r1 != null goto label1;
+
+        $r3 = new org.hibernate.internal.ExceptionConverterImpl;
+
+        specialinvoke $r3.<org.hibernate.internal.ExceptionConverterImpl: void <init>(org.hibernate.engine.spi.SharedSessionContractImplementor)>(r0);
+
+        r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.engine.spi.ExceptionConverter exceptionConverter> = $r3;
+
+     label1:
+        $r2 = r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.engine.spi.ExceptionConverter exceptionConverter>;
+
+        return $r2;
+    }
+
+    public java.lang.Integer getJdbcBatchSize()
+    {
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+        java.lang.Integer $r1;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        $r1 = r0.<org.hibernate.internal.AbstractSharedSessionContract: java.lang.Integer jdbcBatchSize>;
+
+        return $r1;
+    }
+
+    public void setJdbcBatchSize(java.lang.Integer)
+    {
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+        java.lang.Integer r1;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        r1 := @parameter0: java.lang.Integer;
+
+        r0.<org.hibernate.internal.AbstractSharedSessionContract: java.lang.Integer jdbcBatchSize> = r1;
+
+        return;
+    }
+
+    private void writeObject(java.io.ObjectOutputStream) throws java.io.IOException
+    {
+        java.lang.IllegalStateException $r8, $r19;
+        org.hibernate.internal.SessionFactoryImpl $r4;
+        boolean $z0, $z1, $z2;
+        org.hibernate.engine.jdbc.spi.JdbcCoordinator $r2, $r7;
+        java.util.UUID $r14, $r25;
+        org.hibernate.internal.EntityManagerMessageLogger $r0, $r31;
+        java.lang.StringBuilder $r9, $r12, $r13, $r15, $r16, $r17, $r20, $r23, $r24, $r26, $r27, $r28, $r30, $r34, $r35, $r36;
+        org.hibernate.resource.jdbc.spi.StatementInspector $r6;
+        java.io.ObjectOutputStream r3;
+        java.lang.String $r11, $r18, $r22, $r29, $r33, $r37;
+        org.hibernate.internal.AbstractSharedSessionContract r1;
+        org.hibernate.resource.jdbc.spi.JdbcSessionContext $r5;
+        java.lang.Class $r10, $r21, $r32;
+
+        r1 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        r3 := @parameter0: java.io.ObjectOutputStream;
+
+        $r0 = <org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.internal.EntityManagerMessageLogger log>;
+
+        $z0 = interfaceinvoke $r0.<org.hibernate.internal.EntityManagerMessageLogger: boolean isTraceEnabled()>();
+
+        if $z0 == false goto label1;
+
+        $r31 = <org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.internal.EntityManagerMessageLogger log>;
+
+        $r30 = new java.lang.StringBuilder;
+
+        specialinvoke $r30.<java.lang.StringBuilder: void <init>()>();
+
+        $r34 = virtualinvoke $r30.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("Serializing ");
+
+        $r32 = virtualinvoke r1.<java.lang.Object: java.lang.Class getClass()>();
+
+        $r33 = virtualinvoke $r32.<java.lang.Class: java.lang.String getSimpleName()>();
+
+        $r35 = virtualinvoke $r34.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r33);
+
+        $r36 = virtualinvoke $r35.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(" [");
+
+        $r37 = virtualinvoke $r36.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        interfaceinvoke $r31.<org.hibernate.internal.EntityManagerMessageLogger: void trace(java.lang.Object)>($r37);
+
+     label1:
+        $r2 = r1.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.engine.jdbc.spi.JdbcCoordinator jdbcCoordinator>;
+
+        $z1 = interfaceinvoke $r2.<org.hibernate.engine.jdbc.spi.JdbcCoordinator: boolean isReadyForSerialization()>();
+
+        if $z1 != 0 goto label2;
+
+        $r19 = new java.lang.IllegalStateException;
+
+        $r20 = new java.lang.StringBuilder;
+
+        specialinvoke $r20.<java.lang.StringBuilder: void <init>()>();
+
+        $r23 = virtualinvoke $r20.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("Cannot serialize ");
+
+        $r21 = virtualinvoke r1.<java.lang.Object: java.lang.Class getClass()>();
+
+        $r22 = virtualinvoke $r21.<java.lang.Class: java.lang.String getSimpleName()>();
+
+        $r24 = virtualinvoke $r23.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r22);
+
+        $r26 = virtualinvoke $r24.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(" [");
+
+        $r25 = virtualinvoke r1.<org.hibernate.internal.AbstractSharedSessionContract: java.util.UUID getSessionIdentifier()>();
+
+        $r27 = virtualinvoke $r26.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.Object)>($r25);
+
+        $r28 = virtualinvoke $r27.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("] while connected");
+
+        $r29 = virtualinvoke $r28.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        specialinvoke $r19.<java.lang.IllegalStateException: void <init>(java.lang.String)>($r29);
+
+        throw $r19;
+
+     label2:
+        $z2 = r1.<org.hibernate.internal.AbstractSharedSessionContract: boolean isTransactionCoordinatorShared>;
+
+        if $z2 == false goto label3;
+
+        $r8 = new java.lang.IllegalStateException;
+
+        $r9 = new java.lang.StringBuilder;
+
+        specialinvoke $r9.<java.lang.StringBuilder: void <init>()>();
+
+        $r12 = virtualinvoke $r9.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("Cannot serialize ");
+
+        $r10 = virtualinvoke r1.<java.lang.Object: java.lang.Class getClass()>();
+
+        $r11 = virtualinvoke $r10.<java.lang.Class: java.lang.String getSimpleName()>();
+
+        $r13 = virtualinvoke $r12.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r11);
+
+        $r15 = virtualinvoke $r13.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(" [");
+
+        $r14 = virtualinvoke r1.<org.hibernate.internal.AbstractSharedSessionContract: java.util.UUID getSessionIdentifier()>();
+
+        $r16 = virtualinvoke $r15.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.Object)>($r14);
+
+        $r17 = virtualinvoke $r16.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("] as it has a shared TransactionCoordinator");
+
+        $r18 = virtualinvoke $r17.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        specialinvoke $r8.<java.lang.IllegalStateException: void <init>(java.lang.String)>($r18);
+
+        throw $r8;
+
+     label3:
+        virtualinvoke r3.<java.io.ObjectOutputStream: void defaultWriteObject()>();
+
+        $r4 = r1.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.internal.SessionFactoryImpl factory>;
+
+        virtualinvoke $r4.<org.hibernate.internal.SessionFactoryImpl: void serialize(java.io.ObjectOutputStream)>(r3);
+
+        $r5 = r1.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.resource.jdbc.spi.JdbcSessionContext jdbcSessionContext>;
+
+        $r6 = interfaceinvoke $r5.<org.hibernate.resource.jdbc.spi.JdbcSessionContext: org.hibernate.resource.jdbc.spi.StatementInspector getStatementInspector()>();
+
+        virtualinvoke r3.<java.io.ObjectOutputStream: void writeObject(java.lang.Object)>($r6);
+
+        $r7 = r1.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.engine.jdbc.spi.JdbcCoordinator jdbcCoordinator>;
+
+        interfaceinvoke $r7.<org.hibernate.engine.jdbc.spi.JdbcCoordinator: void serialize(java.io.ObjectOutputStream)>(r3);
+
+        return;
+    }
+
+    private void readObject(java.io.ObjectInputStream) throws java.io.IOException, java.lang.ClassNotFoundException, java.sql.SQLException
+    {
+        java.io.ObjectInputStream r1;
+        org.hibernate.Interceptor $r27;
+        org.hibernate.cfg.BaselineSessionEventsListenerBuilder $r8;
+        org.hibernate.internal.SessionFactoryImpl $r3, $r4, $r16, $r20, $r28;
+        org.hibernate.internal.FastSessionServices $r5, $r7, $r12;
+        boolean $z0;
+        org.hibernate.internal.JdbcSessionContextImpl $r10;
+        org.hibernate.engine.jdbc.spi.JdbcCoordinator $r23;
+        org.hibernate.internal.CoordinatingEntityNameResolver $r26;
+        org.hibernate.resource.jdbc.spi.PhysicalConnectionHandlingMode $r13;
+        org.hibernate.internal.EntityManagerMessageLogger $r0, $r30;
+        java.lang.StringBuilder $r29, $r33, $r34;
+        org.hibernate.resource.jdbc.spi.StatementInspector $r14;
+        org.hibernate.engine.internal.SessionEventListenerManagerImpl $r6;
+        org.hibernate.resource.transaction.spi.TransactionCoordinator $r25;
+        org.hibernate.cache.spi.CacheTransactionSynchronization $r19;
+        org.hibernate.service.Service $r22;
+        org.hibernate.cache.spi.RegionFactory $r18;
+        org.hibernate.SessionEventListener[] $r9;
+        java.lang.String $r32, $r35;
+        org.hibernate.service.spi.ServiceRegistryImplementor $r21;
+        org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl $r15;
+        org.hibernate.internal.AbstractSharedSessionContract r2;
+        org.hibernate.cache.spi.CacheImplementor $r17;
+        org.hibernate.resource.transaction.spi.TransactionCoordinatorBuilder $r24;
+        java.lang.Object $r11;
+        java.lang.Class $r31;
+
+        r2 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        r1 := @parameter0: java.io.ObjectInputStream;
+
+        $r0 = <org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.internal.EntityManagerMessageLogger log>;
+
+        $z0 = interfaceinvoke $r0.<org.hibernate.internal.EntityManagerMessageLogger: boolean isTraceEnabled()>();
+
+        if $z0 == false goto label1;
+
+        $r30 = <org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.internal.EntityManagerMessageLogger log>;
+
+        $r29 = new java.lang.StringBuilder;
+
+        specialinvoke $r29.<java.lang.StringBuilder: void <init>()>();
+
+        $r33 = virtualinvoke $r29.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("Deserializing ");
+
+        $r31 = virtualinvoke r2.<java.lang.Object: java.lang.Class getClass()>();
+
+        $r32 = virtualinvoke $r31.<java.lang.Class: java.lang.String getSimpleName()>();
+
+        $r34 = virtualinvoke $r33.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r32);
+
+        $r35 = virtualinvoke $r34.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        interfaceinvoke $r30.<org.hibernate.internal.EntityManagerMessageLogger: void trace(java.lang.Object)>($r35);
+
+     label1:
+        virtualinvoke r1.<java.io.ObjectInputStream: void defaultReadObject()>();
+
+        $r3 = staticinvoke <org.hibernate.internal.SessionFactoryImpl: org.hibernate.internal.SessionFactoryImpl deserialize(java.io.ObjectInputStream)>(r1);
+
+        r2.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.internal.SessionFactoryImpl factory> = $r3;
+
+        $r4 = r2.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.internal.SessionFactoryImpl factory>;
+
+        $r5 = virtualinvoke $r4.<org.hibernate.internal.SessionFactoryImpl: org.hibernate.internal.FastSessionServices getFastSessionServices()>();
+
+        r2.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.internal.FastSessionServices fastSessionServices> = $r5;
+
+        $r6 = new org.hibernate.engine.internal.SessionEventListenerManagerImpl;
+
+        $r7 = r2.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.internal.FastSessionServices fastSessionServices>;
+
+        $r8 = $r7.<org.hibernate.internal.FastSessionServices: org.hibernate.cfg.BaselineSessionEventsListenerBuilder defaultSessionEventListeners>;
+
+        $r9 = virtualinvoke $r8.<org.hibernate.cfg.BaselineSessionEventsListenerBuilder: org.hibernate.SessionEventListener[] buildBaseline()>();
+
+        specialinvoke $r6.<org.hibernate.engine.internal.SessionEventListenerManagerImpl: void <init>(org.hibernate.SessionEventListener[])>($r9);
+
+        r2.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.engine.internal.SessionEventListenerManagerImpl sessionEventsManager> = $r6;
+
+        $r10 = new org.hibernate.internal.JdbcSessionContextImpl;
+
+        $r11 = virtualinvoke r1.<java.io.ObjectInputStream: java.lang.Object readObject()>();
+
+        $r14 = (org.hibernate.resource.jdbc.spi.StatementInspector) $r11;
+
+        $r13 = r2.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.resource.jdbc.spi.PhysicalConnectionHandlingMode connectionHandlingMode>;
+
+        $r12 = r2.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.internal.FastSessionServices fastSessionServices>;
+
+        specialinvoke $r10.<org.hibernate.internal.JdbcSessionContextImpl: void <init>(org.hibernate.engine.spi.SharedSessionContractImplementor,org.hibernate.resource.jdbc.spi.StatementInspector,org.hibernate.resource.jdbc.spi.PhysicalConnectionHandlingMode,org.hibernate.internal.FastSessionServices)>(r2, $r14, $r13, $r12);
+
+        r2.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.resource.jdbc.spi.JdbcSessionContext jdbcSessionContext> = $r10;
+
+        $r15 = staticinvoke <org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl: org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl deserialize(java.io.ObjectInputStream,org.hibernate.resource.jdbc.spi.JdbcSessionOwner)>(r1, r2);
+
+        r2.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.engine.jdbc.spi.JdbcCoordinator jdbcCoordinator> = $r15;
+
+        $r16 = r2.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.internal.SessionFactoryImpl factory>;
+
+        $r17 = virtualinvoke $r16.<org.hibernate.internal.SessionFactoryImpl: org.hibernate.cache.spi.CacheImplementor getCache()>();
+
+        $r18 = interfaceinvoke $r17.<org.hibernate.cache.spi.CacheImplementor: org.hibernate.cache.spi.RegionFactory getRegionFactory()>();
+
+        $r19 = interfaceinvoke $r18.<org.hibernate.cache.spi.RegionFactory: org.hibernate.cache.spi.CacheTransactionSynchronization createTransactionContext(org.hibernate.engine.spi.SharedSessionContractImplementor)>(r2);
+
+        r2.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.cache.spi.CacheTransactionSynchronization cacheTransactionSync> = $r19;
+
+        $r20 = r2.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.internal.SessionFactoryImpl factory>;
+
+        $r21 = virtualinvoke $r20.<org.hibernate.internal.SessionFactoryImpl: org.hibernate.service.spi.ServiceRegistryImplementor getServiceRegistry()>();
+
+        $r22 = interfaceinvoke $r21.<org.hibernate.service.spi.ServiceRegistryImplementor: org.hibernate.service.Service getService(java.lang.Class)>(class "Lorg/hibernate/resource/transaction/spi/TransactionCoordinatorBuilder;");
+
+        $r24 = (org.hibernate.resource.transaction.spi.TransactionCoordinatorBuilder) $r22;
+
+        $r23 = r2.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.engine.jdbc.spi.JdbcCoordinator jdbcCoordinator>;
+
+        $r25 = interfaceinvoke $r24.<org.hibernate.resource.transaction.spi.TransactionCoordinatorBuilder: org.hibernate.resource.transaction.spi.TransactionCoordinator buildTransactionCoordinator(org.hibernate.resource.transaction.spi.TransactionCoordinatorOwner,org.hibernate.resource.transaction.spi.TransactionCoordinatorBuilder$Options)>($r23, r2);
+
+        r2.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.resource.transaction.spi.TransactionCoordinator transactionCoordinator> = $r25;
+
+        $r26 = new org.hibernate.internal.CoordinatingEntityNameResolver;
+
+        $r28 = r2.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.internal.SessionFactoryImpl factory>;
+
+        $r27 = r2.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.Interceptor interceptor>;
+
+        specialinvoke $r26.<org.hibernate.internal.CoordinatingEntityNameResolver: void <init>(org.hibernate.engine.spi.SessionFactoryImplementor,org.hibernate.Interceptor)>($r28, $r27);
+
+        r2.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.EntityNameResolver entityNameResolver> = $r26;
+
+        return;
+    }
+
+    public volatile org.hibernate.query.Query getNamedQuery(java.lang.String)
+    {
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+        java.lang.String r1;
+        org.hibernate.query.spi.QueryImplementor $r2;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        r1 := @parameter0: java.lang.String;
+
+        $r2 = virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.query.spi.QueryImplementor getNamedQuery(java.lang.String)>(r1);
+
+        return $r2;
+    }
+
+    public volatile org.hibernate.query.Query createQuery(java.lang.String)
+    {
+        org.hibernate.query.internal.QueryImpl $r2;
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+        java.lang.String r1;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        r1 := @parameter0: java.lang.String;
+
+        $r2 = virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.query.internal.QueryImpl createQuery(java.lang.String)>(r1);
+
+        return $r2;
+    }
+
+    public volatile org.hibernate.query.Query createQuery(javax.persistence.criteria.CriteriaDelete)
+    {
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+        javax.persistence.criteria.CriteriaDelete r1;
+        org.hibernate.query.spi.QueryImplementor $r2;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        r1 := @parameter0: javax.persistence.criteria.CriteriaDelete;
+
+        $r2 = virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.query.spi.QueryImplementor createQuery(javax.persistence.criteria.CriteriaDelete)>(r1);
+
+        return $r2;
+    }
+
+    public volatile org.hibernate.query.Query createQuery(javax.persistence.criteria.CriteriaUpdate)
+    {
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+        javax.persistence.criteria.CriteriaUpdate r1;
+        org.hibernate.query.spi.QueryImplementor $r2;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        r1 := @parameter0: javax.persistence.criteria.CriteriaUpdate;
+
+        $r2 = virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.query.spi.QueryImplementor createQuery(javax.persistence.criteria.CriteriaUpdate)>(r1);
+
+        return $r2;
+    }
+
+    public volatile org.hibernate.query.Query createQuery(javax.persistence.criteria.CriteriaQuery)
+    {
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+        javax.persistence.criteria.CriteriaQuery r1;
+        org.hibernate.query.spi.QueryImplementor $r2;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        r1 := @parameter0: javax.persistence.criteria.CriteriaQuery;
+
+        $r2 = virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.query.spi.QueryImplementor createQuery(javax.persistence.criteria.CriteriaQuery)>(r1);
+
+        return $r2;
+    }
+
+    public volatile org.hibernate.query.NativeQuery getNamedNativeQuery(java.lang.String)
+    {
+        org.hibernate.query.spi.NativeQueryImplementor $r2;
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+        java.lang.String r1;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        r1 := @parameter0: java.lang.String;
+
+        $r2 = virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.query.spi.NativeQueryImplementor getNamedNativeQuery(java.lang.String)>(r1);
+
+        return $r2;
+    }
+
+    public volatile org.hibernate.Query getNamedSQLQuery(java.lang.String)
+    {
+        org.hibernate.query.spi.NativeQueryImplementor $r2;
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+        java.lang.String r1;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        r1 := @parameter0: java.lang.String;
+
+        $r2 = virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.query.spi.NativeQueryImplementor getNamedSQLQuery(java.lang.String)>(r1);
+
+        return $r2;
+    }
+
+    public volatile org.hibernate.query.NativeQuery createNativeQuery(java.lang.String, java.lang.String)
+    {
+        org.hibernate.query.spi.NativeQueryImplementor $r3;
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+        java.lang.String r1, r2;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        r1 := @parameter0: java.lang.String;
+
+        r2 := @parameter1: java.lang.String;
+
+        $r3 = virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.query.spi.NativeQueryImplementor createNativeQuery(java.lang.String,java.lang.String)>(r1, r2);
+
+        return $r3;
+    }
+
+    public volatile org.hibernate.query.NativeQuery createNativeQuery(java.lang.String, java.lang.Class)
+    {
+        org.hibernate.query.spi.NativeQueryImplementor $r3;
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+        java.lang.Class r2;
+        java.lang.String r1;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        r1 := @parameter0: java.lang.String;
+
+        r2 := @parameter1: java.lang.Class;
+
+        $r3 = virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.query.spi.NativeQueryImplementor createNativeQuery(java.lang.String,java.lang.Class)>(r1, r2);
+
+        return $r3;
+    }
+
+    public volatile org.hibernate.query.NativeQuery createNativeQuery(java.lang.String)
+    {
+        org.hibernate.query.spi.NativeQueryImplementor $r2;
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+        java.lang.String r1;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        r1 := @parameter0: java.lang.String;
+
+        $r2 = virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.query.spi.NativeQueryImplementor createNativeQuery(java.lang.String)>(r1);
+
+        return $r2;
+    }
+
+    public volatile org.hibernate.SQLQuery createSQLQuery(java.lang.String)
+    {
+        org.hibernate.query.spi.NativeQueryImplementor $r2;
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+        java.lang.String r1;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        r1 := @parameter0: java.lang.String;
+
+        $r2 = virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.query.spi.NativeQueryImplementor createSQLQuery(java.lang.String)>(r1);
+
+        return $r2;
+    }
+
+    public volatile org.hibernate.query.Query createNamedQuery(java.lang.String, java.lang.Class)
+    {
+        org.hibernate.query.spi.QueryImplementor $r3;
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+        java.lang.Class r2;
+        java.lang.String r1;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        r1 := @parameter0: java.lang.String;
+
+        r2 := @parameter1: java.lang.Class;
+
+        $r3 = virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.query.spi.QueryImplementor createNamedQuery(java.lang.String,java.lang.Class)>(r1, r2);
+
+        return $r3;
+    }
+
+    public volatile org.hibernate.query.Query createNamedQuery(java.lang.String)
+    {
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+        java.lang.String r1;
+        org.hibernate.query.spi.QueryImplementor $r2;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        r1 := @parameter0: java.lang.String;
+
+        $r2 = virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.query.spi.QueryImplementor createNamedQuery(java.lang.String)>(r1);
+
+        return $r2;
+    }
+
+    public volatile org.hibernate.query.Query createQuery(java.lang.String, java.lang.Class)
+    {
+        org.hibernate.query.spi.QueryImplementor $r3;
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+        java.lang.Class r2;
+        java.lang.String r1;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        r1 := @parameter0: java.lang.String;
+
+        r2 := @parameter1: java.lang.Class;
+
+        $r3 = virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.query.spi.QueryImplementor createQuery(java.lang.String,java.lang.Class)>(r1, r2);
+
+        return $r3;
+    }
+
+    public volatile org.hibernate.Query createQuery(java.lang.String)
+    {
+        org.hibernate.query.internal.QueryImpl $r2;
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+        java.lang.String r1;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        r1 := @parameter0: java.lang.String;
+
+        $r2 = virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.query.internal.QueryImpl createQuery(java.lang.String)>(r1);
+
+        return $r2;
+    }
+
+    public volatile org.hibernate.Query getNamedQuery(java.lang.String)
+    {
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+        java.lang.String r1;
+        org.hibernate.query.spi.QueryImplementor $r2;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        r1 := @parameter0: java.lang.String;
+
+        $r2 = virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.query.spi.QueryImplementor getNamedQuery(java.lang.String)>(r1);
+
+        return $r2;
+    }
+
+    public volatile org.hibernate.query.spi.QueryImplementor createQuery(java.lang.String)
+    {
+        org.hibernate.query.internal.QueryImpl $r2;
+        org.hibernate.internal.AbstractSharedSessionContract r0;
+        java.lang.String r1;
+
+        r0 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        r1 := @parameter0: java.lang.String;
+
+        $r2 = virtualinvoke r0.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.query.internal.QueryImpl createQuery(java.lang.String)>(r1);
+
+        return $r2;
+    }
+
+    private static java.lang.Object $deserializeLambda$(java.lang.invoke.SerializedLambda)
+    {
+        org.hibernate.Interceptor $r8;
+        byte b2;
+        java.lang.invoke.SerializedLambda r0;
+        int $i0, $i1;
+        java.lang.String r1, $r2, $r3, $r4, $r5, $r6;
+        boolean $z0, $z1, $z2, $z3, $z4, $z5;
+        java.lang.IllegalArgumentException $r10;
+        java.lang.Object $r7;
+        org.hibernate.resource.jdbc.spi.StatementInspector $r9;
+
+        r0 := @parameter0: java.lang.invoke.SerializedLambda;
+
+        r1 = virtualinvoke r0.<java.lang.invoke.SerializedLambda: java.lang.String getImplMethodName()>();
+
+        b2 = -1;
+
+        $i0 = virtualinvoke r1.<java.lang.String: int hashCode()>();
+
+        lookupswitch($i0)
+        {
+            case 1873192999: goto label1;
+            default: goto label2;
+        };
+
+     label1:
+        $z0 = virtualinvoke r1.<java.lang.String: boolean equals(java.lang.Object)>("onPrepareStatement");
+
+        if $z0 == false goto label2;
+
+        b2 = 0;
+
+     label2:
+        lookupswitch(b2)
+        {
+            case 0: goto label3;
+            default: goto label4;
+        };
+
+     label3:
+        $i1 = virtualinvoke r0.<java.lang.invoke.SerializedLambda: int getImplMethodKind()>();
+
+        if $i1 != 9 goto label4;
+
+        $r2 = virtualinvoke r0.<java.lang.invoke.SerializedLambda: java.lang.String getFunctionalInterfaceClass()>();
+
+        $z1 = virtualinvoke $r2.<java.lang.Object: boolean equals(java.lang.Object)>("org/hibernate/resource/jdbc/spi/StatementInspector");
+
+        if $z1 == false goto label4;
+
+        $r3 = virtualinvoke r0.<java.lang.invoke.SerializedLambda: java.lang.String getFunctionalInterfaceMethodName()>();
+
+        $z2 = virtualinvoke $r3.<java.lang.Object: boolean equals(java.lang.Object)>("inspect");
+
+        if $z2 == false goto label4;
+
+        $r4 = virtualinvoke r0.<java.lang.invoke.SerializedLambda: java.lang.String getFunctionalInterfaceMethodSignature()>();
+
+        $z3 = virtualinvoke $r4.<java.lang.Object: boolean equals(java.lang.Object)>("(Ljava/lang/String;)Ljava/lang/String;");
+
+        if $z3 == false goto label4;
+
+        $r5 = virtualinvoke r0.<java.lang.invoke.SerializedLambda: java.lang.String getImplClass()>();
+
+        $z4 = virtualinvoke $r5.<java.lang.Object: boolean equals(java.lang.Object)>("org/hibernate/Interceptor");
+
+        if $z4 == false goto label4;
+
+        $r6 = virtualinvoke r0.<java.lang.invoke.SerializedLambda: java.lang.String getImplMethodSignature()>();
+
+        $z5 = virtualinvoke $r6.<java.lang.Object: boolean equals(java.lang.Object)>("(Ljava/lang/String;)Ljava/lang/String;");
+
+        if $z5 == false goto label4;
+
+        $r7 = virtualinvoke r0.<java.lang.invoke.SerializedLambda: java.lang.Object getCapturedArg(int)>(0);
+
+        $r8 = (org.hibernate.Interceptor) $r7;
+
+        $r9 = staticinvoke <org.hibernate.internal.AbstractSharedSessionContract$onPrepareStatement__173: org.hibernate.resource.jdbc.spi.StatementInspector bootstrap$(org.hibernate.Interceptor)>($r8);
+
+        return $r9;
+
+     label4:
+        $r10 = new java.lang.IllegalArgumentException;
+
+        specialinvoke $r10.<java.lang.IllegalArgumentException: void <init>(java.lang.String)>("Invalid lambda deserialization");
+
+        throw $r10;
+    }
+
+    public static java.lang.Object lambda$doReturningWork$2(org.hibernate.jdbc.ReturningWork, org.hibernate.jdbc.WorkExecutor, java.sql.Connection) throws java.sql.SQLException
+    {
+        org.hibernate.jdbc.WorkExecutor r0;
+        java.sql.Connection r2;
+        java.lang.Object $r3;
+        org.hibernate.jdbc.ReturningWork r1;
+
+        r1 := @parameter0: org.hibernate.jdbc.ReturningWork;
+
+        r0 := @parameter1: org.hibernate.jdbc.WorkExecutor;
+
+        r2 := @parameter2: java.sql.Connection;
+
+        $r3 = virtualinvoke r0.<org.hibernate.jdbc.WorkExecutor: java.lang.Object executeReturningWork(org.hibernate.jdbc.ReturningWork,java.sql.Connection)>(r1, r2);
+
+        return $r3;
+    }
+
+    public static java.lang.Void lambda$doWork$1(org.hibernate.jdbc.Work, org.hibernate.jdbc.WorkExecutor, java.sql.Connection) throws java.sql.SQLException
+    {
+        org.hibernate.jdbc.WorkExecutor r0;
+        java.sql.Connection r2;
+        org.hibernate.jdbc.Work r1;
+
+        r1 := @parameter0: org.hibernate.jdbc.Work;
+
+        r0 := @parameter1: org.hibernate.jdbc.WorkExecutor;
+
+        r2 := @parameter2: java.sql.Connection;
+
+        virtualinvoke r0.<org.hibernate.jdbc.WorkExecutor: java.lang.Object executeWork(org.hibernate.jdbc.Work,java.sql.Connection)>(r1, r2);
+
+        return null;
+    }
+
+    public java.lang.Object lambda$execute$0(org.hibernate.engine.jdbc.LobCreationContext$Callback, org.hibernate.jdbc.WorkExecutor, java.sql.Connection) throws java.sql.SQLException
+    {
+        org.hibernate.jdbc.WorkExecutor r12;
+        java.lang.Throwable $r14;
+        java.sql.Connection r1;
+        org.hibernate.engine.spi.ExceptionConverter $r10;
+        org.hibernate.internal.AbstractSharedSessionContract r4;
+        org.hibernate.engine.jdbc.LobCreationContext$Callback r0;
+        java.sql.SQLException $r3;
+        org.hibernate.JDBCException $r11;
+        java.lang.Object $r2;
+        java.lang.StringBuilder $r7, $r8, $r13;
+        java.lang.String $r6, $r9;
+
+        r4 := @this: org.hibernate.internal.AbstractSharedSessionContract;
+
+        r0 := @parameter0: org.hibernate.engine.jdbc.LobCreationContext$Callback;
+
+        r12 := @parameter1: org.hibernate.jdbc.WorkExecutor;
+
+        r1 := @parameter2: java.sql.Connection;
+
+     label1:
+        $r2 = interfaceinvoke r0.<org.hibernate.engine.jdbc.LobCreationContext$Callback: java.lang.Object executeOnConnection(java.sql.Connection)>(r1);
+
+     label2:
+        return $r2;
+
+     label3:
+        $r3 := @caughtexception;
+
+        $r10 = virtualinvoke r4.<org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.engine.spi.ExceptionConverter getExceptionConverter()>();
+
+        $r13 = new java.lang.StringBuilder;
+
+        specialinvoke $r13.<java.lang.StringBuilder: void <init>()>();
+
+        $r7 = virtualinvoke $r13.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("Error creating contextual LOB : ");
+
+        $r6 = virtualinvoke $r3.<java.sql.SQLException: java.lang.String getMessage()>();
+
+        $r8 = virtualinvoke $r7.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r6);
+
+        $r9 = virtualinvoke $r8.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        $r11 = interfaceinvoke $r10.<org.hibernate.engine.spi.ExceptionConverter: org.hibernate.JDBCException convert(java.sql.SQLException,java.lang.String)>($r3, $r9);
+
+        $r14 = (java.lang.Throwable) $r11;
+
+        throw $r14;
+
+        catch java.sql.SQLException from label1 to label2 with label3;
+    }
+
+    static void <clinit>()
+    {
+        org.hibernate.internal.EntityManagerMessageLogger $r0;
+
+        $r0 = staticinvoke <org.hibernate.internal.HEMLogging: org.hibernate.internal.EntityManagerMessageLogger messageLogger(java.lang.Class)>(class "Lorg/hibernate/internal/SessionImpl;");
+
+        <org.hibernate.internal.AbstractSharedSessionContract: org.hibernate.internal.EntityManagerMessageLogger log> = $r0;
+
+        return;
+    }
+}

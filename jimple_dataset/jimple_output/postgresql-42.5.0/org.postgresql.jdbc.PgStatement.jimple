@@ -1,0 +1,3845 @@
+public class org.postgresql.jdbc.PgStatement extends java.lang.Object implements java.sql.Statement, org.postgresql.core.BaseStatement
+{
+    private static final java.lang.String[] NO_RETURNING_COLUMNS;
+    private static final boolean DEFAULT_FORCE_BINARY_TRANSFERS;
+    private boolean forceBinaryTransfers;
+    protected java.util.ArrayList batchStatements;
+    protected java.util.ArrayList batchParameters;
+    protected final int resultsettype;
+    protected final int concurrency;
+    private final int rsHoldability;
+    private boolean poolable;
+    private boolean closeOnCompletion;
+    protected int fetchdirection;
+    private volatile java.util.TimerTask cancelTimerTask;
+    private static final java.util.concurrent.atomic.AtomicReferenceFieldUpdater CANCEL_TIMER_UPDATER;
+    private volatile org.postgresql.jdbc.StatementCancelState statementState;
+    private static final java.util.concurrent.atomic.AtomicReferenceFieldUpdater STATE_UPDATER;
+    protected boolean wantsGeneratedKeysOnce;
+    public boolean wantsGeneratedKeysAlways;
+    protected final org.postgresql.core.BaseConnection connection;
+    protected volatile org.postgresql.jdbc.PSQLWarningWrapper warnings;
+    protected int maxrows;
+    protected int fetchSize;
+    protected long timeout;
+    protected boolean replaceProcessingEnabled;
+    protected org.postgresql.jdbc.ResultWrapper result;
+    protected org.postgresql.jdbc.ResultWrapper firstUnclosedResult;
+    protected org.postgresql.jdbc.ResultWrapper generatedKeys;
+    protected int mPrepareThreshold;
+    protected int maxFieldSize;
+    protected boolean adaptiveFetch;
+    private org.postgresql.jdbc.TimestampUtils timestampUtils;
+    private volatile int isClosed;
+    private static final java.util.concurrent.atomic.AtomicIntegerFieldUpdater IS_CLOSED_UPDATER;
+
+    void <init>(org.postgresql.jdbc.PgConnection, int, int, int) throws java.sql.SQLException
+    {
+        org.postgresql.jdbc.PgConnection r2;
+        org.postgresql.jdbc.PgStatement r0;
+        org.postgresql.jdbc.StatementCancelState $r1;
+        int i0, i1, $i2, $i3, i4;
+        boolean $z0, $z1, $z2, $z3, $z4;
+
+        r0 := @this: org.postgresql.jdbc.PgStatement;
+
+        r2 := @parameter0: org.postgresql.jdbc.PgConnection;
+
+        i0 := @parameter1: int;
+
+        i1 := @parameter2: int;
+
+        i4 := @parameter3: int;
+
+        specialinvoke r0.<java.lang.Object: void <init>()>();
+
+        $z0 = <org.postgresql.jdbc.PgStatement: boolean DEFAULT_FORCE_BINARY_TRANSFERS>;
+
+        r0.<org.postgresql.jdbc.PgStatement: boolean forceBinaryTransfers> = $z0;
+
+        r0.<org.postgresql.jdbc.PgStatement: java.util.ArrayList batchStatements> = null;
+
+        r0.<org.postgresql.jdbc.PgStatement: java.util.ArrayList batchParameters> = null;
+
+        r0.<org.postgresql.jdbc.PgStatement: boolean closeOnCompletion> = 0;
+
+        r0.<org.postgresql.jdbc.PgStatement: int fetchdirection> = 1000;
+
+        r0.<org.postgresql.jdbc.PgStatement: java.util.TimerTask cancelTimerTask> = null;
+
+        $r1 = <org.postgresql.jdbc.StatementCancelState: org.postgresql.jdbc.StatementCancelState IDLE>;
+
+        r0.<org.postgresql.jdbc.PgStatement: org.postgresql.jdbc.StatementCancelState statementState> = $r1;
+
+        r0.<org.postgresql.jdbc.PgStatement: boolean wantsGeneratedKeysOnce> = 0;
+
+        r0.<org.postgresql.jdbc.PgStatement: boolean wantsGeneratedKeysAlways> = 0;
+
+        r0.<org.postgresql.jdbc.PgStatement: org.postgresql.jdbc.PSQLWarningWrapper warnings> = null;
+
+        r0.<org.postgresql.jdbc.PgStatement: int maxrows> = 0;
+
+        r0.<org.postgresql.jdbc.PgStatement: int fetchSize> = 0;
+
+        r0.<org.postgresql.jdbc.PgStatement: long timeout> = 0L;
+
+        r0.<org.postgresql.jdbc.PgStatement: boolean replaceProcessingEnabled> = 1;
+
+        r0.<org.postgresql.jdbc.PgStatement: org.postgresql.jdbc.ResultWrapper result> = null;
+
+        r0.<org.postgresql.jdbc.PgStatement: org.postgresql.jdbc.ResultWrapper firstUnclosedResult> = null;
+
+        r0.<org.postgresql.jdbc.PgStatement: org.postgresql.jdbc.ResultWrapper generatedKeys> = null;
+
+        r0.<org.postgresql.jdbc.PgStatement: int maxFieldSize> = 0;
+
+        r0.<org.postgresql.jdbc.PgStatement: boolean adaptiveFetch> = 0;
+
+        r0.<org.postgresql.jdbc.PgStatement: int isClosed> = 0;
+
+        r0.<org.postgresql.jdbc.PgStatement: org.postgresql.core.BaseConnection connection> = r2;
+
+        $z1 = r0.<org.postgresql.jdbc.PgStatement: boolean forceBinaryTransfers>;
+
+        $z2 = virtualinvoke r2.<org.postgresql.jdbc.PgConnection: boolean getForceBinary()>();
+
+        $z3 = $z1 | $z2;
+
+        r0.<org.postgresql.jdbc.PgStatement: boolean forceBinaryTransfers> = $z3;
+
+        r0.<org.postgresql.jdbc.PgStatement: int resultsettype> = i0;
+
+        r0.<org.postgresql.jdbc.PgStatement: int concurrency> = i1;
+
+        $i2 = virtualinvoke r2.<org.postgresql.jdbc.PgConnection: int getDefaultFetchSize()>();
+
+        virtualinvoke r0.<org.postgresql.jdbc.PgStatement: void setFetchSize(int)>($i2);
+
+        $i3 = virtualinvoke r2.<org.postgresql.jdbc.PgConnection: int getPrepareThreshold()>();
+
+        virtualinvoke r0.<org.postgresql.jdbc.PgStatement: void setPrepareThreshold(int)>($i3);
+
+        $z4 = virtualinvoke r2.<org.postgresql.jdbc.PgConnection: boolean getAdaptiveFetch()>();
+
+        virtualinvoke r0.<org.postgresql.jdbc.PgStatement: void setAdaptiveFetch(boolean)>($z4);
+
+        r0.<org.postgresql.jdbc.PgStatement: int rsHoldability> = i4;
+
+        return;
+    }
+
+    public java.sql.ResultSet createResultSet(org.postgresql.core.Query, org.postgresql.core.Field[], java.util.List, org.postgresql.core.ResultCursor) throws java.sql.SQLException
+    {
+        org.postgresql.jdbc.PgStatement r2;
+        java.util.List r4;
+        org.postgresql.core.ResultCursor r5;
+        int $i0, $i1, $i2, $i3, $i4, $i5, $i6;
+        org.postgresql.jdbc.PgResultSet $r0;
+        org.postgresql.core.Query r1;
+        org.postgresql.core.Field[] r3;
+        boolean $z0;
+
+        r2 := @this: org.postgresql.jdbc.PgStatement;
+
+        r1 := @parameter0: org.postgresql.core.Query;
+
+        r3 := @parameter1: org.postgresql.core.Field[];
+
+        r4 := @parameter2: java.util.List;
+
+        r5 := @parameter3: org.postgresql.core.ResultCursor;
+
+        $r0 = new org.postgresql.jdbc.PgResultSet;
+
+        $i4 = virtualinvoke r2.<org.postgresql.jdbc.PgStatement: int getMaxRows()>();
+
+        $i3 = virtualinvoke r2.<org.postgresql.jdbc.PgStatement: int getMaxFieldSize()>();
+
+        $i2 = virtualinvoke r2.<org.postgresql.jdbc.PgStatement: int getResultSetType()>();
+
+        $i1 = virtualinvoke r2.<org.postgresql.jdbc.PgStatement: int getResultSetConcurrency()>();
+
+        $i0 = virtualinvoke r2.<org.postgresql.jdbc.PgStatement: int getResultSetHoldability()>();
+
+        $z0 = virtualinvoke r2.<org.postgresql.jdbc.PgStatement: boolean getAdaptiveFetch()>();
+
+        specialinvoke $r0.<org.postgresql.jdbc.PgResultSet: void <init>(org.postgresql.core.Query,org.postgresql.core.BaseStatement,org.postgresql.core.Field[],java.util.List,org.postgresql.core.ResultCursor,int,int,int,int,int,boolean)>(r1, r2, r3, r4, r5, $i4, $i3, $i2, $i1, $i0, $z0);
+
+        $i5 = virtualinvoke r2.<org.postgresql.jdbc.PgStatement: int getFetchSize()>();
+
+        virtualinvoke $r0.<org.postgresql.jdbc.PgResultSet: void setFetchSize(int)>($i5);
+
+        $i6 = virtualinvoke r2.<org.postgresql.jdbc.PgStatement: int getFetchDirection()>();
+
+        virtualinvoke $r0.<org.postgresql.jdbc.PgResultSet: void setFetchDirection(int)>($i6);
+
+        return $r0;
+    }
+
+    public org.postgresql.core.BaseConnection getPGConnection()
+    {
+        org.postgresql.jdbc.PgStatement r0;
+        org.postgresql.core.BaseConnection $r1;
+
+        r0 := @this: org.postgresql.jdbc.PgStatement;
+
+        $r1 = r0.<org.postgresql.jdbc.PgStatement: org.postgresql.core.BaseConnection connection>;
+
+        return $r1;
+    }
+
+    public java.lang.String getFetchingCursorName()
+    {
+        org.postgresql.jdbc.PgStatement r0;
+
+        r0 := @this: org.postgresql.jdbc.PgStatement;
+
+        return null;
+    }
+
+    public int getFetchSize()
+    {
+        org.postgresql.jdbc.PgStatement r0;
+        int $i0;
+
+        r0 := @this: org.postgresql.jdbc.PgStatement;
+
+        $i0 = r0.<org.postgresql.jdbc.PgStatement: int fetchSize>;
+
+        return $i0;
+    }
+
+    protected boolean wantsScrollableResultSet()
+    {
+        org.postgresql.jdbc.PgStatement r0;
+        int $i0;
+        boolean $z0;
+
+        r0 := @this: org.postgresql.jdbc.PgStatement;
+
+        $i0 = r0.<org.postgresql.jdbc.PgStatement: int resultsettype>;
+
+        if $i0 == 1003 goto label1;
+
+        $z0 = 1;
+
+        goto label2;
+
+     label1:
+        $z0 = 0;
+
+     label2:
+        return $z0;
+    }
+
+    protected boolean wantsHoldableResultSet()
+    {
+        org.postgresql.jdbc.PgStatement r0;
+        int $i0;
+        boolean $z0;
+
+        r0 := @this: org.postgresql.jdbc.PgStatement;
+
+        $i0 = r0.<org.postgresql.jdbc.PgStatement: int rsHoldability>;
+
+        if $i0 != 1 goto label1;
+
+        $z0 = 1;
+
+        goto label2;
+
+     label1:
+        $z0 = 0;
+
+     label2:
+        return $z0;
+    }
+
+    public java.sql.ResultSet executeQuery(java.lang.String) throws java.sql.SQLException
+    {
+        java.lang.Throwable $r7;
+        java.lang.Object[] $r4;
+        org.postgresql.jdbc.PgStatement r0;
+        org.postgresql.util.PSQLState $r5;
+        org.postgresql.util.PSQLException $r3;
+        java.sql.ResultSet $r2;
+        java.lang.String r1, $r6;
+        boolean $z0;
+
+        r0 := @this: org.postgresql.jdbc.PgStatement;
+
+        r1 := @parameter0: java.lang.String;
+
+        entermonitor r0;
+
+     label1:
+        $z0 = virtualinvoke r0.<org.postgresql.jdbc.PgStatement: boolean executeWithFlags(java.lang.String,int)>(r1, 0);
+
+        if $z0 != 0 goto label2;
+
+        $r3 = new org.postgresql.util.PSQLException;
+
+        $r4 = newarray (java.lang.Object)[0];
+
+        $r6 = staticinvoke <org.postgresql.util.GT: java.lang.String tr(java.lang.String,java.lang.Object[])>("No results were returned by the query.", $r4);
+
+        $r5 = <org.postgresql.util.PSQLState: org.postgresql.util.PSQLState NO_DATA>;
+
+        specialinvoke $r3.<org.postgresql.util.PSQLException: void <init>(java.lang.String,org.postgresql.util.PSQLState)>($r6, $r5);
+
+        throw $r3;
+
+     label2:
+        $r2 = virtualinvoke r0.<org.postgresql.jdbc.PgStatement: java.sql.ResultSet getSingleResultSet()>();
+
+        exitmonitor r0;
+
+     label3:
+        return $r2;
+
+     label4:
+        $r7 := @caughtexception;
+
+        exitmonitor r0;
+
+     label5:
+        throw $r7;
+
+        catch java.lang.Throwable from label1 to label3 with label4;
+        catch java.lang.Throwable from label4 to label5 with label4;
+    }
+
+    protected java.sql.ResultSet getSingleResultSet() throws java.sql.SQLException
+    {
+        java.lang.Throwable $r12;
+        java.lang.Object[] $r9;
+        org.postgresql.jdbc.PgStatement r0;
+        org.postgresql.util.PSQLState $r10;
+        org.postgresql.util.PSQLException $r8;
+        org.postgresql.jdbc.ResultWrapper $r1, r3, $r4;
+        java.sql.ResultSet $r5, $r7;
+        java.lang.Object $r2, $r6;
+        java.lang.String $r11;
+
+        r0 := @this: org.postgresql.jdbc.PgStatement;
+
+        entermonitor r0;
+
+     label1:
+        virtualinvoke r0.<org.postgresql.jdbc.PgStatement: void checkClosed()>();
+
+        $r1 = r0.<org.postgresql.jdbc.PgStatement: org.postgresql.jdbc.ResultWrapper result>;
+
+        $r2 = staticinvoke <org.postgresql.util.internal.Nullness: java.lang.Object castNonNull(java.lang.Object)>($r1);
+
+        r3 = (org.postgresql.jdbc.ResultWrapper) $r2;
+
+        $r4 = virtualinvoke r3.<org.postgresql.jdbc.ResultWrapper: org.postgresql.jdbc.ResultWrapper getNext()>();
+
+        if $r4 == null goto label2;
+
+        $r8 = new org.postgresql.util.PSQLException;
+
+        $r9 = newarray (java.lang.Object)[0];
+
+        $r11 = staticinvoke <org.postgresql.util.GT: java.lang.String tr(java.lang.String,java.lang.Object[])>("Multiple ResultSets were returned by the query.", $r9);
+
+        $r10 = <org.postgresql.util.PSQLState: org.postgresql.util.PSQLState TOO_MANY_RESULTS>;
+
+        specialinvoke $r8.<org.postgresql.util.PSQLException: void <init>(java.lang.String,org.postgresql.util.PSQLState)>($r11, $r10);
+
+        throw $r8;
+
+     label2:
+        $r5 = virtualinvoke r3.<org.postgresql.jdbc.ResultWrapper: java.sql.ResultSet getResultSet()>();
+
+        $r6 = staticinvoke <org.postgresql.util.internal.Nullness: java.lang.Object castNonNull(java.lang.Object,java.lang.String)>($r5, "result.getResultSet()");
+
+        $r7 = (java.sql.ResultSet) $r6;
+
+        exitmonitor r0;
+
+     label3:
+        return $r7;
+
+     label4:
+        $r12 := @caughtexception;
+
+        exitmonitor r0;
+
+     label5:
+        throw $r12;
+
+        catch java.lang.Throwable from label1 to label3 with label4;
+        catch java.lang.Throwable from label4 to label5 with label4;
+    }
+
+    public int executeUpdate(java.lang.String) throws java.sql.SQLException
+    {
+        java.lang.Throwable $r2;
+        org.postgresql.jdbc.PgStatement r0;
+        int $i0;
+        java.lang.String r1;
+
+        r0 := @this: org.postgresql.jdbc.PgStatement;
+
+        r1 := @parameter0: java.lang.String;
+
+        entermonitor r0;
+
+     label1:
+        virtualinvoke r0.<org.postgresql.jdbc.PgStatement: boolean executeWithFlags(java.lang.String,int)>(r1, 4);
+
+        virtualinvoke r0.<org.postgresql.jdbc.PgStatement: void checkNoResultUpdate()>();
+
+        $i0 = virtualinvoke r0.<org.postgresql.jdbc.PgStatement: int getUpdateCount()>();
+
+        exitmonitor r0;
+
+     label2:
+        return $i0;
+
+     label3:
+        $r2 := @caughtexception;
+
+        exitmonitor r0;
+
+     label4:
+        throw $r2;
+
+        catch java.lang.Throwable from label1 to label2 with label3;
+        catch java.lang.Throwable from label3 to label4 with label3;
+    }
+
+    protected final void checkNoResultUpdate() throws java.sql.SQLException
+    {
+        java.lang.Throwable $r6;
+        java.lang.Object[] $r3;
+        org.postgresql.jdbc.PgStatement r0;
+        org.postgresql.util.PSQLState $r4;
+        org.postgresql.util.PSQLException $r2;
+        org.postgresql.jdbc.ResultWrapper r7;
+        java.sql.ResultSet $r1;
+        java.lang.String $r5;
+
+        r0 := @this: org.postgresql.jdbc.PgStatement;
+
+        entermonitor r0;
+
+     label1:
+        virtualinvoke r0.<org.postgresql.jdbc.PgStatement: void checkClosed()>();
+
+        r7 = r0.<org.postgresql.jdbc.PgStatement: org.postgresql.jdbc.ResultWrapper result>;
+
+     label2:
+        if r7 == null goto label4;
+
+        $r1 = virtualinvoke r7.<org.postgresql.jdbc.ResultWrapper: java.sql.ResultSet getResultSet()>();
+
+        if $r1 == null goto label3;
+
+        $r2 = new org.postgresql.util.PSQLException;
+
+        $r3 = newarray (java.lang.Object)[0];
+
+        $r5 = staticinvoke <org.postgresql.util.GT: java.lang.String tr(java.lang.String,java.lang.Object[])>("A result was returned when none was expected.", $r3);
+
+        $r4 = <org.postgresql.util.PSQLState: org.postgresql.util.PSQLState TOO_MANY_RESULTS>;
+
+        specialinvoke $r2.<org.postgresql.util.PSQLException: void <init>(java.lang.String,org.postgresql.util.PSQLState)>($r5, $r4);
+
+        throw $r2;
+
+     label3:
+        r7 = virtualinvoke r7.<org.postgresql.jdbc.ResultWrapper: org.postgresql.jdbc.ResultWrapper getNext()>();
+
+        goto label2;
+
+     label4:
+        exitmonitor r0;
+
+     label5:
+        goto label8;
+
+     label6:
+        $r6 := @caughtexception;
+
+        exitmonitor r0;
+
+     label7:
+        throw $r6;
+
+     label8:
+        return;
+
+        catch java.lang.Throwable from label1 to label5 with label6;
+        catch java.lang.Throwable from label6 to label7 with label6;
+    }
+
+    public boolean execute(java.lang.String) throws java.sql.SQLException
+    {
+        org.postgresql.jdbc.PgStatement r0;
+        java.lang.String r1;
+        boolean $z0;
+
+        r0 := @this: org.postgresql.jdbc.PgStatement;
+
+        r1 := @parameter0: java.lang.String;
+
+        $z0 = virtualinvoke r0.<org.postgresql.jdbc.PgStatement: boolean executeWithFlags(java.lang.String,int)>(r1, 0);
+
+        return $z0;
+    }
+
+    public boolean executeWithFlags(java.lang.String, int) throws java.sql.SQLException
+    {
+        org.postgresql.jdbc.PgStatement r0;
+        int i0;
+        java.lang.String[] $r2;
+        java.lang.String r1;
+        boolean $z0;
+
+        r0 := @this: org.postgresql.jdbc.PgStatement;
+
+        r1 := @parameter0: java.lang.String;
+
+        i0 := @parameter1: int;
+
+        $r2 = <org.postgresql.jdbc.PgStatement: java.lang.String[] NO_RETURNING_COLUMNS>;
+
+        $z0 = specialinvoke r0.<org.postgresql.jdbc.PgStatement: boolean executeCachedSql(java.lang.String,int,java.lang.String[])>(r1, i0, $r2);
+
+        return $z0;
+    }
+
+    private boolean executeCachedSql(java.lang.String, int, java.lang.String[]) throws java.sql.SQLException
+    {
+        java.lang.Throwable $r10;
+        org.postgresql.core.QueryExecutor r4;
+        org.postgresql.jdbc.PgStatement r0;
+        java.lang.String[] r6;
+        org.postgresql.core.SqlCommand r12;
+        org.postgresql.core.CachedQuery r11;
+        org.postgresql.core.BaseConnection $r1, $r3;
+        int i0;
+        java.lang.String r5;
+        boolean $z0, z1, $z2, $z3, $z5, $z6, $z7, $z8;
+        java.lang.Object r7;
+        org.postgresql.core.Query $r9;
+        org.postgresql.jdbc.PreferQueryMode r2, $r8;
+
+        r0 := @this: org.postgresql.jdbc.PgStatement;
+
+        r5 := @parameter0: java.lang.String;
+
+        i0 := @parameter1: int;
+
+        r6 := @parameter2: java.lang.String[];
+
+        $r1 = r0.<org.postgresql.jdbc.PgStatement: org.postgresql.core.BaseConnection connection>;
+
+        r2 = interfaceinvoke $r1.<org.postgresql.core.BaseConnection: org.postgresql.jdbc.PreferQueryMode getPreferQueryMode()>();
+
+        $r3 = r0.<org.postgresql.jdbc.PgStatement: org.postgresql.core.BaseConnection connection>;
+
+        r4 = interfaceinvoke $r3.<org.postgresql.core.BaseConnection: org.postgresql.core.QueryExecutor getQueryExecutor()>();
+
+        $z0 = r0.<org.postgresql.jdbc.PgStatement: boolean replaceProcessingEnabled>;
+
+        r7 = interfaceinvoke r4.<org.postgresql.core.QueryExecutor: java.lang.Object createQueryKey(java.lang.String,boolean,boolean,java.lang.String[])>(r5, $z0, 0, r6);
+
+        $r8 = <org.postgresql.jdbc.PreferQueryMode: org.postgresql.jdbc.PreferQueryMode EXTENDED_CACHE_EVERYTHING>;
+
+        if r2 != $r8 goto label01;
+
+        $z8 = 1;
+
+        $z7 = 1;
+
+        goto label02;
+
+     label01:
+        $z8 = 0;
+
+        $z7 = 0;
+
+     label02:
+        z1 = $z8;
+
+        if $z7 == false goto label03;
+
+        r11 = interfaceinvoke r4.<org.postgresql.core.QueryExecutor: org.postgresql.core.CachedQuery borrowQueryByKey(java.lang.Object)>(r7);
+
+        goto label04;
+
+     label03:
+        r11 = interfaceinvoke r4.<org.postgresql.core.QueryExecutor: org.postgresql.core.CachedQuery createQueryByKey(java.lang.Object)>(r7);
+
+     label04:
+        $z2 = r0.<org.postgresql.jdbc.PgStatement: boolean wantsGeneratedKeysOnce>;
+
+        if $z2 == false goto label07;
+
+        $r9 = r11.<org.postgresql.core.CachedQuery: org.postgresql.core.Query query>;
+
+        r12 = interfaceinvoke $r9.<org.postgresql.core.Query: org.postgresql.core.SqlCommand getSqlCommand()>();
+
+        if r12 == null goto label05;
+
+        $z3 = virtualinvoke r12.<org.postgresql.core.SqlCommand: boolean isReturningKeywordPresent()>();
+
+        if $z3 == false goto label05;
+
+        $z5 = 1;
+
+        goto label06;
+
+     label05:
+        $z5 = 0;
+
+     label06:
+        r0.<org.postgresql.jdbc.PgStatement: boolean wantsGeneratedKeysOnce> = $z5;
+
+     label07:
+        $z6 = virtualinvoke r0.<org.postgresql.jdbc.PgStatement: boolean executeWithFlags(org.postgresql.core.CachedQuery,int)>(r11, i0);
+
+     label08:
+        if z1 == false goto label12;
+
+        interfaceinvoke r4.<org.postgresql.core.QueryExecutor: void releaseQuery(org.postgresql.core.CachedQuery)>(r11);
+
+        goto label12;
+
+     label09:
+        $r10 := @caughtexception;
+
+     label10:
+        if z1 == false goto label11;
+
+        interfaceinvoke r4.<org.postgresql.core.QueryExecutor: void releaseQuery(org.postgresql.core.CachedQuery)>(r11);
+
+     label11:
+        throw $r10;
+
+     label12:
+        return $z6;
+
+        catch java.lang.Throwable from label07 to label08 with label09;
+        catch java.lang.Throwable from label09 to label10 with label09;
+    }
+
+    public boolean executeWithFlags(org.postgresql.core.CachedQuery, int) throws java.sql.SQLException
+    {
+        java.lang.Throwable $r8;
+        org.postgresql.jdbc.PgStatement r0;
+        org.postgresql.core.CachedQuery r4;
+        org.postgresql.jdbc.ResultWrapper $r5, $r6;
+        java.sql.ResultSet $r7;
+        org.postgresql.core.BaseConnection $r1;
+        int $i0, i1;
+        org.postgresql.jdbc.PreferQueryMode $r2, $r3;
+        boolean $z0;
+
+        r0 := @this: org.postgresql.jdbc.PgStatement;
+
+        r4 := @parameter0: org.postgresql.core.CachedQuery;
+
+        i1 := @parameter1: int;
+
+        virtualinvoke r0.<org.postgresql.jdbc.PgStatement: void checkClosed()>();
+
+        $r1 = r0.<org.postgresql.jdbc.PgStatement: org.postgresql.core.BaseConnection connection>;
+
+        $r3 = interfaceinvoke $r1.<org.postgresql.core.BaseConnection: org.postgresql.jdbc.PreferQueryMode getPreferQueryMode()>();
+
+        $r2 = <org.postgresql.jdbc.PreferQueryMode: org.postgresql.jdbc.PreferQueryMode EXTENDED>;
+
+        $i0 = virtualinvoke $r3.<org.postgresql.jdbc.PreferQueryMode: int compareTo(java.lang.Enum)>($r2);
+
+        if $i0 >= 0 goto label1;
+
+        i1 = i1 | 1024;
+
+     label1:
+        virtualinvoke r0.<org.postgresql.jdbc.PgStatement: void execute(org.postgresql.core.CachedQuery,org.postgresql.core.ParameterList,int)>(r4, null, i1);
+
+        entermonitor r0;
+
+     label2:
+        virtualinvoke r0.<org.postgresql.jdbc.PgStatement: void checkClosed()>();
+
+        $r5 = r0.<org.postgresql.jdbc.PgStatement: org.postgresql.jdbc.ResultWrapper result>;
+
+        if $r5 == null goto label3;
+
+        $r6 = r0.<org.postgresql.jdbc.PgStatement: org.postgresql.jdbc.ResultWrapper result>;
+
+        $r7 = virtualinvoke $r6.<org.postgresql.jdbc.ResultWrapper: java.sql.ResultSet getResultSet()>();
+
+        if $r7 == null goto label3;
+
+        $z0 = 1;
+
+        goto label4;
+
+     label3:
+        $z0 = 0;
+
+     label4:
+        exitmonitor r0;
+
+     label5:
+        return $z0;
+
+     label6:
+        $r8 := @caughtexception;
+
+        exitmonitor r0;
+
+     label7:
+        throw $r8;
+
+        catch java.lang.Throwable from label2 to label5 with label6;
+        catch java.lang.Throwable from label6 to label7 with label6;
+    }
+
+    public boolean executeWithFlags(int) throws java.sql.SQLException
+    {
+        java.lang.Object[] $r2;
+        org.postgresql.jdbc.PgStatement r0;
+        int i0;
+        org.postgresql.util.PSQLState $r3;
+        java.lang.String $r4;
+        org.postgresql.util.PSQLException $r1;
+
+        r0 := @this: org.postgresql.jdbc.PgStatement;
+
+        i0 := @parameter0: int;
+
+        virtualinvoke r0.<org.postgresql.jdbc.PgStatement: void checkClosed()>();
+
+        $r1 = new org.postgresql.util.PSQLException;
+
+        $r2 = newarray (java.lang.Object)[0];
+
+        $r4 = staticinvoke <org.postgresql.util.GT: java.lang.String tr(java.lang.String,java.lang.Object[])>("Can\'\'t use executeWithFlags(int) on a Statement.", $r2);
+
+        $r3 = <org.postgresql.util.PSQLState: org.postgresql.util.PSQLState WRONG_OBJECT_TYPE>;
+
+        specialinvoke $r1.<org.postgresql.util.PSQLException: void <init>(java.lang.String,org.postgresql.util.PSQLState)>($r4, $r3);
+
+        throw $r1;
+    }
+
+    private void closeUnclosedProcessedResults() throws java.sql.SQLException
+    {
+        java.lang.Throwable $r4;
+        org.postgresql.jdbc.ResultWrapper r1, r5;
+        java.sql.ResultSet $r2;
+        org.postgresql.jdbc.PgStatement r0;
+        org.postgresql.jdbc.PgResultSet r3;
+
+        r0 := @this: org.postgresql.jdbc.PgStatement;
+
+        entermonitor r0;
+
+     label1:
+        r5 = r0.<org.postgresql.jdbc.PgStatement: org.postgresql.jdbc.ResultWrapper firstUnclosedResult>;
+
+        r1 = r0.<org.postgresql.jdbc.PgStatement: org.postgresql.jdbc.ResultWrapper result>;
+
+     label2:
+        if r5 == r1 goto label4;
+
+        if r5 == null goto label4;
+
+        $r2 = virtualinvoke r5.<org.postgresql.jdbc.ResultWrapper: java.sql.ResultSet getResultSet()>();
+
+        r3 = (org.postgresql.jdbc.PgResultSet) $r2;
+
+        if r3 == null goto label3;
+
+        virtualinvoke r3.<org.postgresql.jdbc.PgResultSet: void closeInternally()>();
+
+     label3:
+        r5 = virtualinvoke r5.<org.postgresql.jdbc.ResultWrapper: org.postgresql.jdbc.ResultWrapper getNext()>();
+
+        goto label2;
+
+     label4:
+        r0.<org.postgresql.jdbc.PgStatement: org.postgresql.jdbc.ResultWrapper firstUnclosedResult> = r5;
+
+        exitmonitor r0;
+
+     label5:
+        goto label8;
+
+     label6:
+        $r4 := @caughtexception;
+
+        exitmonitor r0;
+
+     label7:
+        throw $r4;
+
+     label8:
+        return;
+
+        catch java.lang.Throwable from label1 to label5 with label6;
+        catch java.lang.Throwable from label6 to label7 with label6;
+    }
+
+    protected void closeForNextExecution() throws java.sql.SQLException
+    {
+        java.lang.Throwable $r7;
+        org.postgresql.jdbc.PgStatement r0;
+        org.postgresql.jdbc.ResultWrapper $r1, $r3, $r5, $r8;
+        java.sql.ResultSet r2, $r4, $r6;
+
+        r0 := @this: org.postgresql.jdbc.PgStatement;
+
+        virtualinvoke r0.<org.postgresql.jdbc.PgStatement: void clearWarnings()>();
+
+        entermonitor r0;
+
+     label1:
+        specialinvoke r0.<org.postgresql.jdbc.PgStatement: void closeUnclosedProcessedResults()>();
+
+        $r1 = r0.<org.postgresql.jdbc.PgStatement: org.postgresql.jdbc.ResultWrapper result>;
+
+        if $r1 == null goto label2;
+
+        $r3 = r0.<org.postgresql.jdbc.PgStatement: org.postgresql.jdbc.ResultWrapper result>;
+
+        $r4 = virtualinvoke $r3.<org.postgresql.jdbc.ResultWrapper: java.sql.ResultSet getResultSet()>();
+
+        if $r4 == null goto label2;
+
+        $r5 = r0.<org.postgresql.jdbc.PgStatement: org.postgresql.jdbc.ResultWrapper result>;
+
+        $r6 = virtualinvoke $r5.<org.postgresql.jdbc.ResultWrapper: java.sql.ResultSet getResultSet()>();
+
+        interfaceinvoke $r6.<java.sql.ResultSet: void close()>();
+
+     label2:
+        r0.<org.postgresql.jdbc.PgStatement: org.postgresql.jdbc.ResultWrapper result> = null;
+
+        $r8 = r0.<org.postgresql.jdbc.PgStatement: org.postgresql.jdbc.ResultWrapper generatedKeys>;
+
+        if $r8 == null goto label4;
+
+        r2 = virtualinvoke $r8.<org.postgresql.jdbc.ResultWrapper: java.sql.ResultSet getResultSet()>();
+
+        if r2 == null goto label3;
+
+        interfaceinvoke r2.<java.sql.ResultSet: void close()>();
+
+     label3:
+        r0.<org.postgresql.jdbc.PgStatement: org.postgresql.jdbc.ResultWrapper generatedKeys> = null;
+
+     label4:
+        exitmonitor r0;
+
+     label5:
+        goto label8;
+
+     label6:
+        $r7 := @caughtexception;
+
+        exitmonitor r0;
+
+     label7:
+        throw $r7;
+
+     label8:
+        return;
+
+        catch java.lang.Throwable from label1 to label5 with label6;
+        catch java.lang.Throwable from label6 to label7 with label6;
+    }
+
+    protected boolean isOneShotQuery(org.postgresql.core.CachedQuery)
+    {
+        org.postgresql.jdbc.PgStatement r1;
+        int $i0, $i1, $i2;
+        org.postgresql.core.CachedQuery r0;
+        boolean $z0;
+
+        r1 := @this: org.postgresql.jdbc.PgStatement;
+
+        r0 := @parameter0: org.postgresql.core.CachedQuery;
+
+        if r0 != null goto label1;
+
+        return 1;
+
+     label1:
+        virtualinvoke r0.<org.postgresql.core.CachedQuery: void increaseExecuteCount()>();
+
+        $i0 = r1.<org.postgresql.jdbc.PgStatement: int mPrepareThreshold>;
+
+        if $i0 == false goto label2;
+
+        $i2 = virtualinvoke r0.<org.postgresql.core.CachedQuery: int getExecuteCount()>();
+
+        $i1 = r1.<org.postgresql.jdbc.PgStatement: int mPrepareThreshold>;
+
+        if $i2 >= $i1 goto label3;
+
+     label2:
+        $z0 = virtualinvoke r1.<org.postgresql.jdbc.PgStatement: boolean getForceBinaryTransfer()>();
+
+        if $z0 != 0 goto label3;
+
+        return 1;
+
+     label3:
+        return 0;
+    }
+
+    protected final void execute(org.postgresql.core.CachedQuery, org.postgresql.core.ParameterList, int) throws java.sql.SQLException
+    {
+        java.lang.Throwable $r3;
+        org.postgresql.core.QueryExecutor $r8;
+        org.postgresql.core.ParameterList r2;
+        org.postgresql.jdbc.PgStatement r0;
+        org.postgresql.core.Query[] $r6;
+        org.postgresql.core.CachedQuery r1;
+        java.sql.SQLException $r4;
+        int i0;
+        org.postgresql.core.BaseConnection $r7;
+        org.postgresql.core.Query $r5, $r9;
+        boolean $z0;
+
+        r0 := @this: org.postgresql.jdbc.PgStatement;
+
+        r1 := @parameter0: org.postgresql.core.CachedQuery;
+
+        r2 := @parameter1: org.postgresql.core.ParameterList;
+
+        i0 := @parameter2: int;
+
+        entermonitor r0;
+
+     label01:
+        specialinvoke r0.<org.postgresql.jdbc.PgStatement: void executeInternal(org.postgresql.core.CachedQuery,org.postgresql.core.ParameterList,int)>(r1, r2, i0);
+
+     label02:
+        goto label06;
+
+     label03:
+        $r4 := @caughtexception;
+
+        $r5 = r1.<org.postgresql.core.CachedQuery: org.postgresql.core.Query query>;
+
+        $r6 = interfaceinvoke $r5.<org.postgresql.core.Query: org.postgresql.core.Query[] getSubqueries()>();
+
+        if $r6 != null goto label04;
+
+        $r7 = r0.<org.postgresql.jdbc.PgStatement: org.postgresql.core.BaseConnection connection>;
+
+        $r8 = interfaceinvoke $r7.<org.postgresql.core.BaseConnection: org.postgresql.core.QueryExecutor getQueryExecutor()>();
+
+        $z0 = interfaceinvoke $r8.<org.postgresql.core.QueryExecutor: boolean willHealOnRetry(java.sql.SQLException)>($r4);
+
+        if $z0 != 0 goto label05;
+
+     label04:
+        throw $r4;
+
+     label05:
+        $r9 = r1.<org.postgresql.core.CachedQuery: org.postgresql.core.Query query>;
+
+        interfaceinvoke $r9.<org.postgresql.core.Query: void close()>();
+
+        specialinvoke r0.<org.postgresql.jdbc.PgStatement: void executeInternal(org.postgresql.core.CachedQuery,org.postgresql.core.ParameterList,int)>(r1, r2, i0);
+
+     label06:
+        exitmonitor r0;
+
+     label07:
+        goto label10;
+
+     label08:
+        $r3 := @caughtexception;
+
+        exitmonitor r0;
+
+     label09:
+        throw $r3;
+
+     label10:
+        return;
+
+        catch java.sql.SQLException from label01 to label02 with label03;
+        catch java.lang.Throwable from label01 to label07 with label08;
+        catch java.lang.Throwable from label08 to label09 with label08;
+    }
+
+    private void executeInternal(org.postgresql.core.CachedQuery, org.postgresql.core.ParameterList, int) throws java.sql.SQLException
+    {
+        org.postgresql.core.QueryExecutor $r6, $r12;
+        org.postgresql.core.CachedQuery r1;
+        java.sql.ResultSet $r13, $r15;
+        org.postgresql.core.BaseConnection $r2, $r3, $r4, $r11, $r17;
+        boolean $z0, $z1, $z2, $z3, $z4, $z5, $z6, $z7, $z8, $z9, $z10, $z11, $z12, $z13, $z14;
+        java.lang.Throwable $r18, $r19, $r20;
+        org.postgresql.core.ParameterList r5;
+        org.postgresql.jdbc.PgStatement r0;
+        int $i0, $i1, $i2, $i3, $i4, $i5, $i6, i7, i8, $i10;
+        org.postgresql.jdbc.ResultWrapper $r8, $r9, r21, r23;
+        java.lang.Object $r7, $r14;
+        org.postgresql.core.Query $r16;
+        org.postgresql.jdbc.PgStatement$StatementResultHandler $r24, $r25;
+
+        r0 := @this: org.postgresql.jdbc.PgStatement;
+
+        r1 := @parameter0: org.postgresql.core.CachedQuery;
+
+        r5 := @parameter1: org.postgresql.core.ParameterList;
+
+        i7 := @parameter2: int;
+
+        virtualinvoke r0.<org.postgresql.jdbc.PgStatement: void closeForNextExecution()>();
+
+        $i0 = r0.<org.postgresql.jdbc.PgStatement: int fetchSize>;
+
+        if $i0 <= 0 goto label01;
+
+        $z10 = virtualinvoke r0.<org.postgresql.jdbc.PgStatement: boolean wantsScrollableResultSet()>();
+
+        if $z10 != 0 goto label01;
+
+        $r17 = r0.<org.postgresql.jdbc.PgStatement: org.postgresql.core.BaseConnection connection>;
+
+        $z11 = interfaceinvoke $r17.<org.postgresql.core.BaseConnection: boolean getAutoCommit()>();
+
+        if $z11 != 0 goto label01;
+
+        $z12 = virtualinvoke r0.<org.postgresql.jdbc.PgStatement: boolean wantsHoldableResultSet()>();
+
+        if $z12 != 0 goto label01;
+
+        i7 = i7 | 8;
+
+     label01:
+        $z13 = r0.<org.postgresql.jdbc.PgStatement: boolean wantsGeneratedKeysOnce>;
+
+        if $z13 != 0 goto label02;
+
+        $z9 = r0.<org.postgresql.jdbc.PgStatement: boolean wantsGeneratedKeysAlways>;
+
+        if $z9 == false goto label03;
+
+     label02:
+        $i6 = i7 | 64;
+
+        i7 = $i6;
+
+        $i1 = $i6 & 4;
+
+        if $i1 == false goto label03;
+
+        $i10 = (int) -5;
+
+        i7 = $i6 & $i10;
+
+     label03:
+        $z14 = virtualinvoke r0.<org.postgresql.jdbc.PgStatement: boolean isOneShotQuery(org.postgresql.core.CachedQuery)>(r1);
+
+        if $z14 == false goto label04;
+
+        i7 = i7 | 1;
+
+     label04:
+        $r2 = r0.<org.postgresql.jdbc.PgStatement: org.postgresql.core.BaseConnection connection>;
+
+        $z0 = interfaceinvoke $r2.<org.postgresql.core.BaseConnection: boolean getAutoCommit()>();
+
+        if $z0 == false goto label05;
+
+        i7 = i7 | 16;
+
+     label05:
+        $r3 = r0.<org.postgresql.jdbc.PgStatement: org.postgresql.core.BaseConnection connection>;
+
+        $z1 = interfaceinvoke $r3.<org.postgresql.core.BaseConnection: boolean hintReadOnly()>();
+
+        if $z1 == false goto label06;
+
+        i7 = i7 | 2048;
+
+     label06:
+        $i2 = r0.<org.postgresql.jdbc.PgStatement: int concurrency>;
+
+        if $i2 == 1007 goto label07;
+
+        i7 = i7 | 256;
+
+     label07:
+        $r16 = r1.<org.postgresql.core.CachedQuery: org.postgresql.core.Query query>;
+
+        $z2 = interfaceinvoke $r16.<org.postgresql.core.Query: boolean isEmpty()>();
+
+        if $z2 == false goto label08;
+
+        i7 = i7 | 16;
+
+     label08:
+        $z3 = interfaceinvoke $r16.<org.postgresql.core.Query: boolean isStatementDescribed()>();
+
+        if $z3 != 0 goto label09;
+
+        $z8 = r0.<org.postgresql.jdbc.PgStatement: boolean forceBinaryTransfers>;
+
+        if $z8 == false goto label09;
+
+        $i5 = i7 & 1024;
+
+        if $i5 != 0 goto label09;
+
+        i8 = i7 | 32;
+
+        $r24 = new org.postgresql.jdbc.PgStatement$StatementResultHandler;
+
+        specialinvoke $r24.<org.postgresql.jdbc.PgStatement$StatementResultHandler: void <init>(org.postgresql.jdbc.PgStatement)>(r0);
+
+        $r11 = r0.<org.postgresql.jdbc.PgStatement: org.postgresql.core.BaseConnection connection>;
+
+        $r12 = interfaceinvoke $r11.<org.postgresql.core.BaseConnection: org.postgresql.core.QueryExecutor getQueryExecutor()>();
+
+        interfaceinvoke $r12.<org.postgresql.core.QueryExecutor: void execute(org.postgresql.core.Query,org.postgresql.core.ParameterList,org.postgresql.core.ResultHandler,int,int,int)>($r16, r5, $r24, 0, 0, i8);
+
+        r21 = virtualinvoke $r24.<org.postgresql.jdbc.PgStatement$StatementResultHandler: org.postgresql.jdbc.ResultWrapper getResults()>();
+
+        if r21 == null goto label09;
+
+        $r13 = virtualinvoke r21.<org.postgresql.jdbc.ResultWrapper: java.sql.ResultSet getResultSet()>();
+
+        $r14 = staticinvoke <org.postgresql.util.internal.Nullness: java.lang.Object castNonNull(java.lang.Object,java.lang.String)>($r13, "result2.getResultSet()");
+
+        $r15 = (java.sql.ResultSet) $r14;
+
+        interfaceinvoke $r15.<java.sql.ResultSet: void close()>();
+
+     label09:
+        $r25 = new org.postgresql.jdbc.PgStatement$StatementResultHandler;
+
+        specialinvoke $r25.<org.postgresql.jdbc.PgStatement$StatementResultHandler: void <init>(org.postgresql.jdbc.PgStatement)>(r0);
+
+        entermonitor r0;
+
+     label10:
+        r0.<org.postgresql.jdbc.PgStatement: org.postgresql.jdbc.ResultWrapper result> = null;
+
+        exitmonitor r0;
+
+     label11:
+        goto label14;
+
+     label12:
+        $r20 := @caughtexception;
+
+        exitmonitor r0;
+
+     label13:
+        throw $r20;
+
+     label14:
+        specialinvoke r0.<org.postgresql.jdbc.PgStatement: void startTimer()>();
+
+        $r4 = r0.<org.postgresql.jdbc.PgStatement: org.postgresql.core.BaseConnection connection>;
+
+        $r6 = interfaceinvoke $r4.<org.postgresql.core.BaseConnection: org.postgresql.core.QueryExecutor getQueryExecutor()>();
+
+        $i4 = r0.<org.postgresql.jdbc.PgStatement: int maxrows>;
+
+        $i3 = r0.<org.postgresql.jdbc.PgStatement: int fetchSize>;
+
+        $z4 = r0.<org.postgresql.jdbc.PgStatement: boolean adaptiveFetch>;
+
+        interfaceinvoke $r6.<org.postgresql.core.QueryExecutor: void execute(org.postgresql.core.Query,org.postgresql.core.ParameterList,org.postgresql.core.ResultHandler,int,int,int,boolean)>($r16, r5, $r25, $i4, $i3, i7, $z4);
+
+     label15:
+        specialinvoke r0.<org.postgresql.jdbc.PgStatement: void killTimerTask()>();
+
+        goto label18;
+
+     label16:
+        $r19 := @caughtexception;
+
+     label17:
+        specialinvoke r0.<org.postgresql.jdbc.PgStatement: void killTimerTask()>();
+
+        throw $r19;
+
+     label18:
+        entermonitor r0;
+
+     label19:
+        virtualinvoke r0.<org.postgresql.jdbc.PgStatement: void checkClosed()>();
+
+        r23 = virtualinvoke $r25.<org.postgresql.jdbc.PgStatement$StatementResultHandler: org.postgresql.jdbc.ResultWrapper getResults()>();
+
+        r0.<org.postgresql.jdbc.PgStatement: org.postgresql.jdbc.ResultWrapper firstUnclosedResult> = r23;
+
+        r0.<org.postgresql.jdbc.PgStatement: org.postgresql.jdbc.ResultWrapper result> = r23;
+
+        $z5 = r0.<org.postgresql.jdbc.PgStatement: boolean wantsGeneratedKeysOnce>;
+
+        if $z5 != 0 goto label20;
+
+        $z7 = r0.<org.postgresql.jdbc.PgStatement: boolean wantsGeneratedKeysAlways>;
+
+        if $z7 == false goto label21;
+
+     label20:
+        r0.<org.postgresql.jdbc.PgStatement: org.postgresql.jdbc.ResultWrapper generatedKeys> = r23;
+
+        $r7 = staticinvoke <org.postgresql.util.internal.Nullness: java.lang.Object castNonNull(java.lang.Object,java.lang.String)>(r23, "handler.getResults()");
+
+        $r8 = (org.postgresql.jdbc.ResultWrapper) $r7;
+
+        $r9 = virtualinvoke $r8.<org.postgresql.jdbc.ResultWrapper: org.postgresql.jdbc.ResultWrapper getNext()>();
+
+        r0.<org.postgresql.jdbc.PgStatement: org.postgresql.jdbc.ResultWrapper result> = $r9;
+
+        $z6 = r0.<org.postgresql.jdbc.PgStatement: boolean wantsGeneratedKeysOnce>;
+
+        if $z6 == false goto label21;
+
+        r0.<org.postgresql.jdbc.PgStatement: boolean wantsGeneratedKeysOnce> = 0;
+
+     label21:
+        exitmonitor r0;
+
+     label22:
+        goto label25;
+
+     label23:
+        $r18 := @caughtexception;
+
+        exitmonitor r0;
+
+     label24:
+        throw $r18;
+
+     label25:
+        return;
+
+        catch java.lang.Throwable from label10 to label11 with label12;
+        catch java.lang.Throwable from label12 to label13 with label12;
+        catch java.lang.Throwable from label14 to label15 with label16;
+        catch java.lang.Throwable from label16 to label17 with label16;
+        catch java.lang.Throwable from label19 to label22 with label23;
+        catch java.lang.Throwable from label23 to label24 with label23;
+    }
+
+    public void setCursorName(java.lang.String) throws java.sql.SQLException
+    {
+        org.postgresql.jdbc.PgStatement r0;
+        java.lang.String r1;
+
+        r0 := @this: org.postgresql.jdbc.PgStatement;
+
+        r1 := @parameter0: java.lang.String;
+
+        virtualinvoke r0.<org.postgresql.jdbc.PgStatement: void checkClosed()>();
+
+        return;
+    }
+
+    public int getUpdateCount() throws java.sql.SQLException
+    {
+        java.lang.Throwable $r5;
+        org.postgresql.jdbc.PgStatement r0;
+        long l0;
+        org.postgresql.jdbc.ResultWrapper $r1, $r2, $r4;
+        byte $b1;
+        java.sql.ResultSet $r3;
+        int $i2, $i4, $i5, $i7;
+
+        r0 := @this: org.postgresql.jdbc.PgStatement;
+
+        entermonitor r0;
+
+     label1:
+        virtualinvoke r0.<org.postgresql.jdbc.PgStatement: void checkClosed()>();
+
+        $r1 = r0.<org.postgresql.jdbc.PgStatement: org.postgresql.jdbc.ResultWrapper result>;
+
+        if $r1 == null goto label2;
+
+        $r2 = r0.<org.postgresql.jdbc.PgStatement: org.postgresql.jdbc.ResultWrapper result>;
+
+        $r3 = virtualinvoke $r2.<org.postgresql.jdbc.ResultWrapper: java.sql.ResultSet getResultSet()>();
+
+        if $r3 == null goto label4;
+
+     label2:
+        exitmonitor r0;
+
+     label3:
+        $i4 = (int) -1;
+
+        return $i4;
+
+     label4:
+        $r4 = r0.<org.postgresql.jdbc.PgStatement: org.postgresql.jdbc.ResultWrapper result>;
+
+        l0 = virtualinvoke $r4.<org.postgresql.jdbc.ResultWrapper: long getUpdateCount()>();
+
+        $b1 = l0 cmp 2147483647L;
+
+        $i5 = (int) $b1;
+
+        if $i5 <= 0 goto label5;
+
+        $i7 = (int) -2;
+
+        $i2 = $i7;
+
+        goto label6;
+
+     label5:
+        $i2 = (int) l0;
+
+     label6:
+        exitmonitor r0;
+
+     label7:
+        return $i2;
+
+     label8:
+        $r5 := @caughtexception;
+
+        exitmonitor r0;
+
+     label9:
+        throw $r5;
+
+        catch java.lang.Throwable from label1 to label3 with label8;
+        catch java.lang.Throwable from label4 to label7 with label8;
+        catch java.lang.Throwable from label8 to label9 with label8;
+    }
+
+    public boolean getMoreResults() throws java.sql.SQLException
+    {
+        org.postgresql.jdbc.PgStatement r0;
+        boolean $z0;
+
+        r0 := @this: org.postgresql.jdbc.PgStatement;
+
+        $z0 = virtualinvoke r0.<org.postgresql.jdbc.PgStatement: boolean getMoreResults(int)>(3);
+
+        return $z0;
+    }
+
+    public int getMaxRows() throws java.sql.SQLException
+    {
+        org.postgresql.jdbc.PgStatement r0;
+        int $i0;
+
+        r0 := @this: org.postgresql.jdbc.PgStatement;
+
+        virtualinvoke r0.<org.postgresql.jdbc.PgStatement: void checkClosed()>();
+
+        $i0 = r0.<org.postgresql.jdbc.PgStatement: int maxrows>;
+
+        return $i0;
+    }
+
+    public void setMaxRows(int) throws java.sql.SQLException
+    {
+        java.lang.Object[] $r2;
+        org.postgresql.jdbc.PgStatement r0;
+        int i0;
+        org.postgresql.util.PSQLState $r3;
+        java.lang.String $r4;
+        org.postgresql.util.PSQLException $r1;
+
+        r0 := @this: org.postgresql.jdbc.PgStatement;
+
+        i0 := @parameter0: int;
+
+        virtualinvoke r0.<org.postgresql.jdbc.PgStatement: void checkClosed()>();
+
+        if i0 >= 0 goto label1;
+
+        $r1 = new org.postgresql.util.PSQLException;
+
+        $r2 = newarray (java.lang.Object)[0];
+
+        $r4 = staticinvoke <org.postgresql.util.GT: java.lang.String tr(java.lang.String,java.lang.Object[])>("Maximum number of rows must be a value greater than or equal to 0.", $r2);
+
+        $r3 = <org.postgresql.util.PSQLState: org.postgresql.util.PSQLState INVALID_PARAMETER_VALUE>;
+
+        specialinvoke $r1.<org.postgresql.util.PSQLException: void <init>(java.lang.String,org.postgresql.util.PSQLState)>($r4, $r3);
+
+        throw $r1;
+
+     label1:
+        r0.<org.postgresql.jdbc.PgStatement: int maxrows> = i0;
+
+        return;
+    }
+
+    public void setEscapeProcessing(boolean) throws java.sql.SQLException
+    {
+        org.postgresql.jdbc.PgStatement r0;
+        boolean z0;
+
+        r0 := @this: org.postgresql.jdbc.PgStatement;
+
+        z0 := @parameter0: boolean;
+
+        virtualinvoke r0.<org.postgresql.jdbc.PgStatement: void checkClosed()>();
+
+        r0.<org.postgresql.jdbc.PgStatement: boolean replaceProcessingEnabled> = z0;
+
+        return;
+    }
+
+    public int getQueryTimeout() throws java.sql.SQLException
+    {
+        byte $b2;
+        org.postgresql.jdbc.PgStatement r0;
+        int $i3, $i4;
+        long $l0, l1;
+
+        r0 := @this: org.postgresql.jdbc.PgStatement;
+
+        virtualinvoke r0.<org.postgresql.jdbc.PgStatement: void checkClosed()>();
+
+        $l0 = r0.<org.postgresql.jdbc.PgStatement: long timeout>;
+
+        l1 = $l0 / 1000L;
+
+        $b2 = l1 cmp 2147483647L;
+
+        $i4 = (int) $b2;
+
+        if $i4 < 0 goto label1;
+
+        return 2147483647;
+
+     label1:
+        $i3 = (int) l1;
+
+        return $i3;
+    }
+
+    public void setQueryTimeout(int) throws java.sql.SQLException
+    {
+        org.postgresql.jdbc.PgStatement r0;
+        int i0;
+        long $l1, $l2;
+
+        r0 := @this: org.postgresql.jdbc.PgStatement;
+
+        i0 := @parameter0: int;
+
+        $l1 = (long) i0;
+
+        $l2 = $l1 * 1000L;
+
+        virtualinvoke r0.<org.postgresql.jdbc.PgStatement: void setQueryTimeoutMs(long)>($l2);
+
+        return;
+    }
+
+    public long getQueryTimeoutMs() throws java.sql.SQLException
+    {
+        org.postgresql.jdbc.PgStatement r0;
+        long $l0;
+
+        r0 := @this: org.postgresql.jdbc.PgStatement;
+
+        virtualinvoke r0.<org.postgresql.jdbc.PgStatement: void checkClosed()>();
+
+        $l0 = r0.<org.postgresql.jdbc.PgStatement: long timeout>;
+
+        return $l0;
+    }
+
+    public void setQueryTimeoutMs(long) throws java.sql.SQLException
+    {
+        java.lang.Object[] $r2;
+        org.postgresql.jdbc.PgStatement r0;
+        long l0;
+        org.postgresql.util.PSQLState $r3;
+        org.postgresql.util.PSQLException $r5;
+        byte $b1;
+        int $i2;
+        java.lang.String $r4;
+
+        r0 := @this: org.postgresql.jdbc.PgStatement;
+
+        l0 := @parameter0: long;
+
+        virtualinvoke r0.<org.postgresql.jdbc.PgStatement: void checkClosed()>();
+
+        $b1 = l0 cmp 0L;
+
+        $i2 = (int) $b1;
+
+        if $i2 >= 0 goto label1;
+
+        $r5 = new org.postgresql.util.PSQLException;
+
+        $r2 = newarray (java.lang.Object)[0];
+
+        $r4 = staticinvoke <org.postgresql.util.GT: java.lang.String tr(java.lang.String,java.lang.Object[])>("Query timeout must be a value greater than or equals to 0.", $r2);
+
+        $r3 = <org.postgresql.util.PSQLState: org.postgresql.util.PSQLState INVALID_PARAMETER_VALUE>;
+
+        specialinvoke $r5.<org.postgresql.util.PSQLException: void <init>(java.lang.String,org.postgresql.util.PSQLState)>($r4, $r3);
+
+        throw $r5;
+
+     label1:
+        r0.<org.postgresql.jdbc.PgStatement: long timeout> = l0;
+
+        return;
+    }
+
+    public void addWarning(java.sql.SQLWarning)
+    {
+        org.postgresql.jdbc.PgStatement r0;
+        org.postgresql.jdbc.PSQLWarningWrapper r1, $r3;
+        java.sql.SQLWarning r2;
+
+        r0 := @this: org.postgresql.jdbc.PgStatement;
+
+        r2 := @parameter0: java.sql.SQLWarning;
+
+        r1 = r0.<org.postgresql.jdbc.PgStatement: org.postgresql.jdbc.PSQLWarningWrapper warnings>;
+
+        if r1 != null goto label1;
+
+        $r3 = new org.postgresql.jdbc.PSQLWarningWrapper;
+
+        specialinvoke $r3.<org.postgresql.jdbc.PSQLWarningWrapper: void <init>(java.sql.SQLWarning)>(r2);
+
+        r0.<org.postgresql.jdbc.PgStatement: org.postgresql.jdbc.PSQLWarningWrapper warnings> = $r3;
+
+        goto label2;
+
+     label1:
+        virtualinvoke r1.<org.postgresql.jdbc.PSQLWarningWrapper: void addWarning(java.sql.SQLWarning)>(r2);
+
+     label2:
+        return;
+    }
+
+    public java.sql.SQLWarning getWarnings() throws java.sql.SQLException
+    {
+        org.postgresql.jdbc.PgStatement r0;
+        org.postgresql.jdbc.PSQLWarningWrapper r1;
+        java.sql.SQLWarning $r2;
+
+        r0 := @this: org.postgresql.jdbc.PgStatement;
+
+        virtualinvoke r0.<org.postgresql.jdbc.PgStatement: void checkClosed()>();
+
+        r1 = r0.<org.postgresql.jdbc.PgStatement: org.postgresql.jdbc.PSQLWarningWrapper warnings>;
+
+        if r1 == null goto label1;
+
+        $r2 = virtualinvoke r1.<org.postgresql.jdbc.PSQLWarningWrapper: java.sql.SQLWarning getFirstWarning()>();
+
+        goto label2;
+
+     label1:
+        $r2 = null;
+
+     label2:
+        return $r2;
+    }
+
+    public int getMaxFieldSize() throws java.sql.SQLException
+    {
+        org.postgresql.jdbc.PgStatement r0;
+        int $i0;
+
+        r0 := @this: org.postgresql.jdbc.PgStatement;
+
+        $i0 = r0.<org.postgresql.jdbc.PgStatement: int maxFieldSize>;
+
+        return $i0;
+    }
+
+    public void setMaxFieldSize(int) throws java.sql.SQLException
+    {
+        java.lang.Object[] $r2;
+        org.postgresql.jdbc.PgStatement r0;
+        int i0;
+        org.postgresql.util.PSQLState $r3;
+        java.lang.String $r4;
+        org.postgresql.util.PSQLException $r1;
+
+        r0 := @this: org.postgresql.jdbc.PgStatement;
+
+        i0 := @parameter0: int;
+
+        virtualinvoke r0.<org.postgresql.jdbc.PgStatement: void checkClosed()>();
+
+        if i0 >= 0 goto label1;
+
+        $r1 = new org.postgresql.util.PSQLException;
+
+        $r2 = newarray (java.lang.Object)[0];
+
+        $r4 = staticinvoke <org.postgresql.util.GT: java.lang.String tr(java.lang.String,java.lang.Object[])>("The maximum field size must be a value greater than or equal to 0.", $r2);
+
+        $r3 = <org.postgresql.util.PSQLState: org.postgresql.util.PSQLState INVALID_PARAMETER_VALUE>;
+
+        specialinvoke $r1.<org.postgresql.util.PSQLException: void <init>(java.lang.String,org.postgresql.util.PSQLState)>($r4, $r3);
+
+        throw $r1;
+
+     label1:
+        r0.<org.postgresql.jdbc.PgStatement: int maxFieldSize> = i0;
+
+        return;
+    }
+
+    public void clearWarnings() throws java.sql.SQLException
+    {
+        org.postgresql.jdbc.PgStatement r0;
+
+        r0 := @this: org.postgresql.jdbc.PgStatement;
+
+        r0.<org.postgresql.jdbc.PgStatement: org.postgresql.jdbc.PSQLWarningWrapper warnings> = null;
+
+        return;
+    }
+
+    public java.sql.ResultSet getResultSet() throws java.sql.SQLException
+    {
+        java.lang.Throwable $r4;
+        org.postgresql.jdbc.ResultWrapper $r1, $r2;
+        java.sql.ResultSet $r3;
+        org.postgresql.jdbc.PgStatement r0;
+
+        r0 := @this: org.postgresql.jdbc.PgStatement;
+
+        entermonitor r0;
+
+     label1:
+        virtualinvoke r0.<org.postgresql.jdbc.PgStatement: void checkClosed()>();
+
+        $r1 = r0.<org.postgresql.jdbc.PgStatement: org.postgresql.jdbc.ResultWrapper result>;
+
+        if $r1 != null goto label3;
+
+        exitmonitor r0;
+
+     label2:
+        return null;
+
+     label3:
+        $r2 = r0.<org.postgresql.jdbc.PgStatement: org.postgresql.jdbc.ResultWrapper result>;
+
+        $r3 = virtualinvoke $r2.<org.postgresql.jdbc.ResultWrapper: java.sql.ResultSet getResultSet()>();
+
+        exitmonitor r0;
+
+     label4:
+        return $r3;
+
+     label5:
+        $r4 := @caughtexception;
+
+        exitmonitor r0;
+
+     label6:
+        throw $r4;
+
+        catch java.lang.Throwable from label1 to label2 with label5;
+        catch java.lang.Throwable from label3 to label4 with label5;
+        catch java.lang.Throwable from label5 to label6 with label5;
+    }
+
+    public final void close() throws java.sql.SQLException
+    {
+        org.postgresql.jdbc.PgStatement r0;
+        java.util.concurrent.atomic.AtomicIntegerFieldUpdater $r1;
+        boolean $z0;
+
+        r0 := @this: org.postgresql.jdbc.PgStatement;
+
+        $r1 = <org.postgresql.jdbc.PgStatement: java.util.concurrent.atomic.AtomicIntegerFieldUpdater IS_CLOSED_UPDATER>;
+
+        $z0 = virtualinvoke $r1.<java.util.concurrent.atomic.AtomicIntegerFieldUpdater: boolean compareAndSet(java.lang.Object,int,int)>(r0, 0, 1);
+
+        if $z0 != 0 goto label1;
+
+        return;
+
+     label1:
+        virtualinvoke r0.<org.postgresql.jdbc.PgStatement: void cancel()>();
+
+        virtualinvoke r0.<org.postgresql.jdbc.PgStatement: void closeForNextExecution()>();
+
+        virtualinvoke r0.<org.postgresql.jdbc.PgStatement: void closeImpl()>();
+
+        return;
+    }
+
+    protected void closeImpl() throws java.sql.SQLException
+    {
+        org.postgresql.jdbc.PgStatement r0;
+
+        r0 := @this: org.postgresql.jdbc.PgStatement;
+
+        return;
+    }
+
+    public long getLastOID() throws java.sql.SQLException
+    {
+        java.lang.Throwable $r3;
+        org.postgresql.jdbc.ResultWrapper $r1, $r2;
+        org.postgresql.jdbc.PgStatement r0;
+        long $l0;
+
+        r0 := @this: org.postgresql.jdbc.PgStatement;
+
+        entermonitor r0;
+
+     label1:
+        virtualinvoke r0.<org.postgresql.jdbc.PgStatement: void checkClosed()>();
+
+        $r1 = r0.<org.postgresql.jdbc.PgStatement: org.postgresql.jdbc.ResultWrapper result>;
+
+        if $r1 != null goto label3;
+
+        exitmonitor r0;
+
+     label2:
+        return 0L;
+
+     label3:
+        $r2 = r0.<org.postgresql.jdbc.PgStatement: org.postgresql.jdbc.ResultWrapper result>;
+
+        $l0 = virtualinvoke $r2.<org.postgresql.jdbc.ResultWrapper: long getInsertOID()>();
+
+        exitmonitor r0;
+
+     label4:
+        return $l0;
+
+     label5:
+        $r3 := @caughtexception;
+
+        exitmonitor r0;
+
+     label6:
+        throw $r3;
+
+        catch java.lang.Throwable from label1 to label2 with label5;
+        catch java.lang.Throwable from label3 to label4 with label5;
+        catch java.lang.Throwable from label5 to label6 with label5;
+    }
+
+    public void setPrepareThreshold(int) throws java.sql.SQLException
+    {
+        org.postgresql.jdbc.PgStatement r0;
+        int i0;
+
+        r0 := @this: org.postgresql.jdbc.PgStatement;
+
+        i0 := @parameter0: int;
+
+        virtualinvoke r0.<org.postgresql.jdbc.PgStatement: void checkClosed()>();
+
+        if i0 >= 0 goto label1;
+
+        r0.<org.postgresql.jdbc.PgStatement: boolean forceBinaryTransfers> = 1;
+
+        i0 = 1;
+
+     label1:
+        r0.<org.postgresql.jdbc.PgStatement: int mPrepareThreshold> = i0;
+
+        return;
+    }
+
+    public int getPrepareThreshold()
+    {
+        org.postgresql.jdbc.PgStatement r0;
+        int $i0;
+
+        r0 := @this: org.postgresql.jdbc.PgStatement;
+
+        $i0 = r0.<org.postgresql.jdbc.PgStatement: int mPrepareThreshold>;
+
+        return $i0;
+    }
+
+    public void setUseServerPrepare(boolean) throws java.sql.SQLException
+    {
+        org.postgresql.jdbc.PgStatement r0;
+        byte $b0;
+        boolean z0;
+
+        r0 := @this: org.postgresql.jdbc.PgStatement;
+
+        z0 := @parameter0: boolean;
+
+        if z0 == false goto label1;
+
+        $b0 = 1;
+
+        goto label2;
+
+     label1:
+        $b0 = 0;
+
+     label2:
+        virtualinvoke r0.<org.postgresql.jdbc.PgStatement: void setPrepareThreshold(int)>($b0);
+
+        return;
+    }
+
+    public boolean isUseServerPrepare()
+    {
+        org.postgresql.jdbc.PgStatement r0;
+
+        r0 := @this: org.postgresql.jdbc.PgStatement;
+
+        return 0;
+    }
+
+    protected void checkClosed() throws java.sql.SQLException
+    {
+        java.lang.Object[] $r2;
+        org.postgresql.jdbc.PgStatement r0;
+        org.postgresql.util.PSQLState $r3;
+        java.lang.String $r4;
+        org.postgresql.util.PSQLException $r1;
+        boolean $z0;
+
+        r0 := @this: org.postgresql.jdbc.PgStatement;
+
+        $z0 = virtualinvoke r0.<org.postgresql.jdbc.PgStatement: boolean isClosed()>();
+
+        if $z0 == false goto label1;
+
+        $r1 = new org.postgresql.util.PSQLException;
+
+        $r2 = newarray (java.lang.Object)[0];
+
+        $r4 = staticinvoke <org.postgresql.util.GT: java.lang.String tr(java.lang.String,java.lang.Object[])>("This statement has been closed.", $r2);
+
+        $r3 = <org.postgresql.util.PSQLState: org.postgresql.util.PSQLState OBJECT_NOT_IN_STATE>;
+
+        specialinvoke $r1.<org.postgresql.util.PSQLException: void <init>(java.lang.String,org.postgresql.util.PSQLState)>($r4, $r3);
+
+        throw $r1;
+
+     label1:
+        return;
+    }
+
+    public void addBatch(java.lang.String) throws java.sql.SQLException
+    {
+        org.postgresql.jdbc.PgStatement r0;
+        java.lang.String[] $r2;
+        java.util.ArrayList $r5, $r7, $r8, r9, r10;
+        org.postgresql.core.CachedQuery $r6;
+        org.postgresql.core.BaseConnection $r3;
+        org.postgresql.core.Query $r4;
+        java.lang.String r1;
+        boolean $z0;
+
+        r0 := @this: org.postgresql.jdbc.PgStatement;
+
+        r1 := @parameter0: java.lang.String;
+
+        virtualinvoke r0.<org.postgresql.jdbc.PgStatement: void checkClosed()>();
+
+        r9 = r0.<org.postgresql.jdbc.PgStatement: java.util.ArrayList batchStatements>;
+
+        if r9 != null goto label1;
+
+        $r7 = new java.util.ArrayList;
+
+        specialinvoke $r7.<java.util.ArrayList: void <init>()>();
+
+        r9 = $r7;
+
+        r0.<org.postgresql.jdbc.PgStatement: java.util.ArrayList batchStatements> = $r7;
+
+     label1:
+        $r8 = r0.<org.postgresql.jdbc.PgStatement: java.util.ArrayList batchParameters>;
+
+        r10 = $r8;
+
+        if $r8 != null goto label2;
+
+        $r5 = new java.util.ArrayList;
+
+        specialinvoke $r5.<java.util.ArrayList: void <init>()>();
+
+        r10 = $r5;
+
+        r0.<org.postgresql.jdbc.PgStatement: java.util.ArrayList batchParameters> = $r5;
+
+     label2:
+        $r3 = r0.<org.postgresql.jdbc.PgStatement: org.postgresql.core.BaseConnection connection>;
+
+        $z0 = r0.<org.postgresql.jdbc.PgStatement: boolean replaceProcessingEnabled>;
+
+        $r2 = newarray (java.lang.String)[0];
+
+        $r6 = interfaceinvoke $r3.<org.postgresql.core.BaseConnection: org.postgresql.core.CachedQuery createQuery(java.lang.String,boolean,boolean,java.lang.String[])>(r1, $z0, 0, $r2);
+
+        $r4 = $r6.<org.postgresql.core.CachedQuery: org.postgresql.core.Query query>;
+
+        virtualinvoke r9.<java.util.ArrayList: boolean add(java.lang.Object)>($r4);
+
+        virtualinvoke r10.<java.util.ArrayList: boolean add(java.lang.Object)>(null);
+
+        return;
+    }
+
+    public void clearBatch() throws java.sql.SQLException
+    {
+        org.postgresql.jdbc.PgStatement r0;
+        java.util.ArrayList $r1, $r2, $r3, $r4;
+
+        r0 := @this: org.postgresql.jdbc.PgStatement;
+
+        $r1 = r0.<org.postgresql.jdbc.PgStatement: java.util.ArrayList batchStatements>;
+
+        if $r1 == null goto label1;
+
+        $r4 = r0.<org.postgresql.jdbc.PgStatement: java.util.ArrayList batchStatements>;
+
+        virtualinvoke $r4.<java.util.ArrayList: void clear()>();
+
+     label1:
+        $r2 = r0.<org.postgresql.jdbc.PgStatement: java.util.ArrayList batchParameters>;
+
+        if $r2 == null goto label2;
+
+        $r3 = r0.<org.postgresql.jdbc.PgStatement: java.util.ArrayList batchParameters>;
+
+        virtualinvoke $r3.<java.util.ArrayList: void clear()>();
+
+     label2:
+        return;
+    }
+
+    protected org.postgresql.jdbc.BatchResultHandler createBatchHandler(org.postgresql.core.Query[], org.postgresql.core.ParameterList[])
+    {
+        org.postgresql.core.ParameterList[] r3;
+        org.postgresql.jdbc.BatchResultHandler $r0;
+        org.postgresql.jdbc.PgStatement r1;
+        org.postgresql.core.Query[] r2;
+        boolean $z0;
+
+        r1 := @this: org.postgresql.jdbc.PgStatement;
+
+        r2 := @parameter0: org.postgresql.core.Query[];
+
+        r3 := @parameter1: org.postgresql.core.ParameterList[];
+
+        $r0 = new org.postgresql.jdbc.BatchResultHandler;
+
+        $z0 = r1.<org.postgresql.jdbc.PgStatement: boolean wantsGeneratedKeysAlways>;
+
+        specialinvoke $r0.<org.postgresql.jdbc.BatchResultHandler: void <init>(org.postgresql.jdbc.PgStatement,org.postgresql.core.Query[],org.postgresql.core.ParameterList[],boolean)>(r1, r2, r3, $z0);
+
+        return $r0;
+    }
+
+    private org.postgresql.jdbc.BatchResultHandler internalExecuteBatch() throws java.sql.SQLException
+    {
+        java.sql.ResultSet $r19, $r25, $r27, $r38;
+        org.postgresql.core.BaseConnection $r13, $r15, $r16, $r21, $r43;
+        org.postgresql.jdbc.PreferQueryMode $r14, $r32, $r34;
+        java.lang.Throwable $r35, $r36, $r39, $r40;
+        java.lang.Object[] $r8, $r11;
+        java.util.ArrayList $r1, r3, $r4, r6;
+        short $s0, s3, s5, s6;
+        java.sql.SQLException $r41;
+        org.postgresql.core.Query[] $r7, r9;
+        org.postgresql.jdbc.ResultWrapper $r18, $r37, $r42;
+        org.postgresql.jdbc.PgStatement$StatementResultHandler $r20;
+        org.postgresql.core.QueryExecutor $r17, $r24;
+        org.postgresql.jdbc.BatchResultHandler $r28;
+        boolean $z0, $z1, $z2, $z3, $z4, $z5, $z6, $z7, $z8, z9, $z11, $z12, $z13, $z14;
+        org.postgresql.core.ParameterList[] $r10, r12;
+        org.postgresql.core.ParameterList $r22, $r33;
+        org.postgresql.jdbc.PgStatement r0;
+        int $i1, $i2, $i4;
+        java.lang.Object $r2, $r5, $r26;
+        org.postgresql.core.Query $r23, $r29, $r30, $r31;
+
+        r0 := @this: org.postgresql.jdbc.PgStatement;
+
+        virtualinvoke r0.<org.postgresql.jdbc.PgStatement: void transformQueriesAndParameters()>();
+
+        $r1 = r0.<org.postgresql.jdbc.PgStatement: java.util.ArrayList batchStatements>;
+
+        $r2 = staticinvoke <org.postgresql.util.internal.Nullness: java.lang.Object castNonNull(java.lang.Object)>($r1);
+
+        r3 = (java.util.ArrayList) $r2;
+
+        $r4 = r0.<org.postgresql.jdbc.PgStatement: java.util.ArrayList batchParameters>;
+
+        $r5 = staticinvoke <org.postgresql.util.internal.Nullness: java.lang.Object castNonNull(java.lang.Object)>($r4);
+
+        r6 = (java.util.ArrayList) $r5;
+
+        $r7 = newarray (org.postgresql.core.Query)[0];
+
+        $r8 = virtualinvoke r3.<java.util.ArrayList: java.lang.Object[] toArray(java.lang.Object[])>($r7);
+
+        r9 = (org.postgresql.core.Query[]) $r8;
+
+        $r10 = newarray (org.postgresql.core.ParameterList)[0];
+
+        $r11 = virtualinvoke r6.<java.util.ArrayList: java.lang.Object[] toArray(java.lang.Object[])>($r10);
+
+        r12 = (org.postgresql.core.ParameterList[]) $r11;
+
+        virtualinvoke r3.<java.util.ArrayList: void clear()>();
+
+        virtualinvoke r6.<java.util.ArrayList: void clear()>();
+
+        z9 = 0;
+
+        $z0 = r0.<org.postgresql.jdbc.PgStatement: boolean wantsGeneratedKeysAlways>;
+
+        if $z0 == false goto label01;
+
+        s3 = 320;
+
+        goto label02;
+
+     label01:
+        s3 = 4;
+
+     label02:
+        $r13 = r0.<org.postgresql.jdbc.PgStatement: org.postgresql.core.BaseConnection connection>;
+
+        $r34 = interfaceinvoke $r13.<org.postgresql.core.BaseConnection: org.postgresql.jdbc.PreferQueryMode getPreferQueryMode()>();
+
+        $r14 = <org.postgresql.jdbc.PreferQueryMode: org.postgresql.jdbc.PreferQueryMode SIMPLE>;
+
+        if $r34 == $r14 goto label03;
+
+        $r32 = <org.postgresql.jdbc.PreferQueryMode: org.postgresql.jdbc.PreferQueryMode EXTENDED_FOR_PREPARED>;
+
+        if $r34 != $r32 goto label04;
+
+        $r33 = r12[0];
+
+        if $r33 != null goto label04;
+
+     label03:
+        s3 = s3 | 1024;
+
+     label04:
+        $i4 = lengthof r9;
+
+        if $i4 <= 1 goto label05;
+
+        $r31 = r9[0];
+
+        $r30 = r9[1];
+
+        if $r31 != $r30 goto label05;
+
+        $z14 = 1;
+
+        $z13 = 1;
+
+        goto label06;
+
+     label05:
+        $z14 = 0;
+
+        $z13 = 0;
+
+     label06:
+        if $z14 == false goto label07;
+
+        $z5 = virtualinvoke r0.<org.postgresql.jdbc.PgStatement: boolean isOneShotQuery(org.postgresql.core.CachedQuery)>(null);
+
+        if $z5 == false goto label08;
+
+     label07:
+        s5 = s3 | 1;
+
+        goto label12;
+
+     label08:
+        $z6 = r0.<org.postgresql.jdbc.PgStatement: boolean wantsGeneratedKeysAlways>;
+
+        if $z6 != 0 goto label09;
+
+        if $z13 == false goto label10;
+
+     label09:
+        $r29 = r9[0];
+
+        $z7 = interfaceinvoke $r29.<org.postgresql.core.Query: boolean isStatementDescribed()>();
+
+        if $z7 != 0 goto label10;
+
+        $z11 = 1;
+
+        goto label11;
+
+     label10:
+        $z11 = 0;
+
+     label11:
+        z9 = $z11;
+
+        s5 = s3 | 512;
+
+     label12:
+        $r43 = r0.<org.postgresql.jdbc.PgStatement: org.postgresql.core.BaseConnection connection>;
+
+        $z12 = interfaceinvoke $r43.<org.postgresql.core.BaseConnection: boolean getAutoCommit()>();
+
+        if $z12 == false goto label13;
+
+        s5 = s5 | 16;
+
+     label13:
+        $r15 = r0.<org.postgresql.jdbc.PgStatement: org.postgresql.core.BaseConnection connection>;
+
+        $z1 = interfaceinvoke $r15.<org.postgresql.core.BaseConnection: boolean hintReadOnly()>();
+
+        if $z1 == false goto label14;
+
+        s5 = s5 | 2048;
+
+     label14:
+        $r28 = virtualinvoke r0.<org.postgresql.jdbc.PgStatement: org.postgresql.jdbc.BatchResultHandler createBatchHandler(org.postgresql.core.Query[],org.postgresql.core.ParameterList[])>(r9, r12);
+
+        if z9 != 0 goto label15;
+
+        $z4 = r0.<org.postgresql.jdbc.PgStatement: boolean forceBinaryTransfers>;
+
+        if $z4 == false goto label20;
+
+     label15:
+        $s0 = s5 & 1024;
+
+        if $s0 != 0 goto label20;
+
+        s6 = s5 | 32;
+
+        $r20 = new org.postgresql.jdbc.PgStatement$StatementResultHandler;
+
+        specialinvoke $r20.<org.postgresql.jdbc.PgStatement$StatementResultHandler: void <init>(org.postgresql.jdbc.PgStatement)>(r0);
+
+     label16:
+        $r21 = r0.<org.postgresql.jdbc.PgStatement: org.postgresql.core.BaseConnection connection>;
+
+        $r24 = interfaceinvoke $r21.<org.postgresql.core.BaseConnection: org.postgresql.core.QueryExecutor getQueryExecutor()>();
+
+        $r23 = r9[0];
+
+        $r22 = r12[0];
+
+        interfaceinvoke $r24.<org.postgresql.core.QueryExecutor: void execute(org.postgresql.core.Query,org.postgresql.core.ParameterList,org.postgresql.core.ResultHandler,int,int,int)>($r23, $r22, $r20, 0, 0, s6);
+
+     label17:
+        goto label19;
+
+     label18:
+        $r41 := @caughtexception;
+
+        virtualinvoke $r28.<org.postgresql.jdbc.BatchResultHandler: void handleError(java.sql.SQLException)>($r41);
+
+        virtualinvoke $r28.<org.postgresql.jdbc.BatchResultHandler: void handleCompletion()>();
+
+     label19:
+        $r42 = virtualinvoke $r20.<org.postgresql.jdbc.PgStatement$StatementResultHandler: org.postgresql.jdbc.ResultWrapper getResults()>();
+
+        if $r42 == null goto label20;
+
+        $r25 = virtualinvoke $r42.<org.postgresql.jdbc.ResultWrapper: java.sql.ResultSet getResultSet()>();
+
+        $r26 = staticinvoke <org.postgresql.util.internal.Nullness: java.lang.Object castNonNull(java.lang.Object,java.lang.String)>($r25, "result2.getResultSet()");
+
+        $r27 = (java.sql.ResultSet) $r26;
+
+        interfaceinvoke $r27.<java.sql.ResultSet: void close()>();
+
+     label20:
+        entermonitor r0;
+
+     label21:
+        r0.<org.postgresql.jdbc.PgStatement: org.postgresql.jdbc.ResultWrapper result> = null;
+
+        exitmonitor r0;
+
+     label22:
+        goto label25;
+
+     label23:
+        $r40 := @caughtexception;
+
+        exitmonitor r0;
+
+     label24:
+        throw $r40;
+
+     label25:
+        specialinvoke r0.<org.postgresql.jdbc.PgStatement: void startTimer()>();
+
+        $r16 = r0.<org.postgresql.jdbc.PgStatement: org.postgresql.core.BaseConnection connection>;
+
+        $r17 = interfaceinvoke $r16.<org.postgresql.core.BaseConnection: org.postgresql.core.QueryExecutor getQueryExecutor()>();
+
+        $i2 = r0.<org.postgresql.jdbc.PgStatement: int maxrows>;
+
+        $i1 = r0.<org.postgresql.jdbc.PgStatement: int fetchSize>;
+
+        $z2 = r0.<org.postgresql.jdbc.PgStatement: boolean adaptiveFetch>;
+
+        interfaceinvoke $r17.<org.postgresql.core.QueryExecutor: void execute(org.postgresql.core.Query[],org.postgresql.core.ParameterList[],org.postgresql.jdbc.BatchResultHandler,int,int,int,boolean)>(r9, r12, $r28, $i2, $i1, s5, $z2);
+
+     label26:
+        specialinvoke r0.<org.postgresql.jdbc.PgStatement: void killTimerTask()>();
+
+        entermonitor r0;
+
+     label27:
+        virtualinvoke r0.<org.postgresql.jdbc.PgStatement: void checkClosed()>();
+
+        $z3 = r0.<org.postgresql.jdbc.PgStatement: boolean wantsGeneratedKeysAlways>;
+
+        if $z3 == false goto label28;
+
+        $r18 = new org.postgresql.jdbc.ResultWrapper;
+
+        $r19 = virtualinvoke $r28.<org.postgresql.jdbc.BatchResultHandler: java.sql.ResultSet getGeneratedKeys()>();
+
+        specialinvoke $r18.<org.postgresql.jdbc.ResultWrapper: void <init>(java.sql.ResultSet)>($r19);
+
+        r0.<org.postgresql.jdbc.PgStatement: org.postgresql.jdbc.ResultWrapper generatedKeys> = $r18;
+
+     label28:
+        exitmonitor r0;
+
+     label29:
+        goto label32;
+
+     label30:
+        $r39 := @caughtexception;
+
+        exitmonitor r0;
+
+     label31:
+        throw $r39;
+
+     label32:
+        goto label41;
+
+     label33:
+        $r36 := @caughtexception;
+
+     label34:
+        specialinvoke r0.<org.postgresql.jdbc.PgStatement: void killTimerTask()>();
+
+        entermonitor r0;
+
+     label35:
+        virtualinvoke r0.<org.postgresql.jdbc.PgStatement: void checkClosed()>();
+
+        $z8 = r0.<org.postgresql.jdbc.PgStatement: boolean wantsGeneratedKeysAlways>;
+
+        if $z8 == false goto label36;
+
+        $r37 = new org.postgresql.jdbc.ResultWrapper;
+
+        $r38 = virtualinvoke $r28.<org.postgresql.jdbc.BatchResultHandler: java.sql.ResultSet getGeneratedKeys()>();
+
+        specialinvoke $r37.<org.postgresql.jdbc.ResultWrapper: void <init>(java.sql.ResultSet)>($r38);
+
+        r0.<org.postgresql.jdbc.PgStatement: org.postgresql.jdbc.ResultWrapper generatedKeys> = $r37;
+
+     label36:
+        exitmonitor r0;
+
+     label37:
+        goto label40;
+
+     label38:
+        $r35 := @caughtexception;
+
+        exitmonitor r0;
+
+     label39:
+        throw $r35;
+
+     label40:
+        throw $r36;
+
+     label41:
+        return $r28;
+
+        catch java.sql.SQLException from label16 to label17 with label18;
+        catch java.lang.Throwable from label21 to label22 with label23;
+        catch java.lang.Throwable from label23 to label24 with label23;
+        catch java.lang.Throwable from label27 to label29 with label30;
+        catch java.lang.Throwable from label30 to label31 with label30;
+        catch java.lang.Throwable from label25 to label26 with label33;
+        catch java.lang.Throwable from label35 to label37 with label38;
+        catch java.lang.Throwable from label38 to label39 with label38;
+        catch java.lang.Throwable from label33 to label34 with label33;
+    }
+
+    public int[] executeBatch() throws java.sql.SQLException
+    {
+        org.postgresql.jdbc.PgStatement r0;
+        java.util.ArrayList $r1, $r2, $r3;
+        int[] $r5, $r6;
+        org.postgresql.jdbc.BatchResultHandler $r4;
+        boolean $z0;
+
+        r0 := @this: org.postgresql.jdbc.PgStatement;
+
+        virtualinvoke r0.<org.postgresql.jdbc.PgStatement: void checkClosed()>();
+
+        virtualinvoke r0.<org.postgresql.jdbc.PgStatement: void closeForNextExecution()>();
+
+        $r1 = r0.<org.postgresql.jdbc.PgStatement: java.util.ArrayList batchStatements>;
+
+        if $r1 == null goto label1;
+
+        $r2 = r0.<org.postgresql.jdbc.PgStatement: java.util.ArrayList batchStatements>;
+
+        $z0 = virtualinvoke $r2.<java.util.ArrayList: boolean isEmpty()>();
+
+        if $z0 != 0 goto label1;
+
+        $r3 = r0.<org.postgresql.jdbc.PgStatement: java.util.ArrayList batchParameters>;
+
+        if $r3 != null goto label2;
+
+     label1:
+        $r6 = newarray (int)[0];
+
+        return $r6;
+
+     label2:
+        $r4 = specialinvoke r0.<org.postgresql.jdbc.PgStatement: org.postgresql.jdbc.BatchResultHandler internalExecuteBatch()>();
+
+        $r5 = virtualinvoke $r4.<org.postgresql.jdbc.BatchResultHandler: int[] getUpdateCount()>();
+
+        return $r5;
+    }
+
+    public void cancel() throws java.sql.SQLException
+    {
+        java.lang.Throwable $r11, $r12;
+        org.postgresql.jdbc.PgStatement r0;
+        org.postgresql.jdbc.StatementCancelState $r1, $r2, $r3, $r4, $r8, $r13;
+        org.postgresql.core.BaseConnection $r6, $r7, $r10, $r15;
+        boolean $z0;
+        java.util.concurrent.atomic.AtomicReferenceFieldUpdater $r5, $r9, $r14;
+
+        r0 := @this: org.postgresql.jdbc.PgStatement;
+
+        $r2 = r0.<org.postgresql.jdbc.PgStatement: org.postgresql.jdbc.StatementCancelState statementState>;
+
+        $r1 = <org.postgresql.jdbc.StatementCancelState: org.postgresql.jdbc.StatementCancelState IDLE>;
+
+        if $r2 != $r1 goto label01;
+
+        return;
+
+     label01:
+        $r5 = <org.postgresql.jdbc.PgStatement: java.util.concurrent.atomic.AtomicReferenceFieldUpdater STATE_UPDATER>;
+
+        $r4 = <org.postgresql.jdbc.StatementCancelState: org.postgresql.jdbc.StatementCancelState IN_QUERY>;
+
+        $r3 = <org.postgresql.jdbc.StatementCancelState: org.postgresql.jdbc.StatementCancelState CANCELING>;
+
+        $z0 = virtualinvoke $r5.<java.util.concurrent.atomic.AtomicReferenceFieldUpdater: boolean compareAndSet(java.lang.Object,java.lang.Object,java.lang.Object)>(r0, $r4, $r3);
+
+        if $z0 != 0 goto label02;
+
+        return;
+
+     label02:
+        $r6 = r0.<org.postgresql.jdbc.PgStatement: org.postgresql.core.BaseConnection connection>;
+
+        entermonitor $r6;
+
+     label03:
+        $r7 = r0.<org.postgresql.jdbc.PgStatement: org.postgresql.core.BaseConnection connection>;
+
+        interfaceinvoke $r7.<org.postgresql.core.BaseConnection: void cancelQuery()>();
+
+     label04:
+        $r9 = <org.postgresql.jdbc.PgStatement: java.util.concurrent.atomic.AtomicReferenceFieldUpdater STATE_UPDATER>;
+
+        $r8 = <org.postgresql.jdbc.StatementCancelState: org.postgresql.jdbc.StatementCancelState CANCELLED>;
+
+        virtualinvoke $r9.<java.util.concurrent.atomic.AtomicReferenceFieldUpdater: void set(java.lang.Object,java.lang.Object)>(r0, $r8);
+
+        $r10 = r0.<org.postgresql.jdbc.PgStatement: org.postgresql.core.BaseConnection connection>;
+
+        virtualinvoke $r10.<java.lang.Object: void notifyAll()>();
+
+        goto label06;
+
+     label05:
+        $r12 := @caughtexception;
+
+        $r14 = <org.postgresql.jdbc.PgStatement: java.util.concurrent.atomic.AtomicReferenceFieldUpdater STATE_UPDATER>;
+
+        $r13 = <org.postgresql.jdbc.StatementCancelState: org.postgresql.jdbc.StatementCancelState CANCELLED>;
+
+        virtualinvoke $r14.<java.util.concurrent.atomic.AtomicReferenceFieldUpdater: void set(java.lang.Object,java.lang.Object)>(r0, $r13);
+
+        $r15 = r0.<org.postgresql.jdbc.PgStatement: org.postgresql.core.BaseConnection connection>;
+
+        virtualinvoke $r15.<java.lang.Object: void notifyAll()>();
+
+        throw $r12;
+
+     label06:
+        exitmonitor $r6;
+
+     label07:
+        goto label10;
+
+     label08:
+        $r11 := @caughtexception;
+
+        exitmonitor $r6;
+
+     label09:
+        throw $r11;
+
+     label10:
+        return;
+
+        catch java.lang.Throwable from label03 to label04 with label05;
+        catch java.lang.Throwable from label03 to label07 with label08;
+        catch java.lang.Throwable from label08 to label09 with label08;
+    }
+
+    public java.sql.Connection getConnection() throws java.sql.SQLException
+    {
+        org.postgresql.jdbc.PgStatement r0;
+        org.postgresql.core.BaseConnection $r1;
+
+        r0 := @this: org.postgresql.jdbc.PgStatement;
+
+        $r1 = r0.<org.postgresql.jdbc.PgStatement: org.postgresql.core.BaseConnection connection>;
+
+        return $r1;
+    }
+
+    public int getFetchDirection()
+    {
+        org.postgresql.jdbc.PgStatement r0;
+        int $i0;
+
+        r0 := @this: org.postgresql.jdbc.PgStatement;
+
+        $i0 = r0.<org.postgresql.jdbc.PgStatement: int fetchdirection>;
+
+        return $i0;
+    }
+
+    public int getResultSetConcurrency()
+    {
+        org.postgresql.jdbc.PgStatement r0;
+        int $i0;
+
+        r0 := @this: org.postgresql.jdbc.PgStatement;
+
+        $i0 = r0.<org.postgresql.jdbc.PgStatement: int concurrency>;
+
+        return $i0;
+    }
+
+    public int getResultSetType()
+    {
+        org.postgresql.jdbc.PgStatement r0;
+        int $i0;
+
+        r0 := @this: org.postgresql.jdbc.PgStatement;
+
+        $i0 = r0.<org.postgresql.jdbc.PgStatement: int resultsettype>;
+
+        return $i0;
+    }
+
+    public void setFetchDirection(int) throws java.sql.SQLException
+    {
+        java.lang.Object[] $r2;
+        int i0;
+        org.postgresql.jdbc.PgStatement r0;
+        org.postgresql.util.PSQLState $r4;
+        java.lang.String $r5;
+        org.postgresql.util.PSQLException $r1;
+        java.lang.Integer $r3;
+
+        r0 := @this: org.postgresql.jdbc.PgStatement;
+
+        i0 := @parameter0: int;
+
+        tableswitch(i0)
+        {
+            case 1000: goto label1;
+            case 1001: goto label1;
+            case 1002: goto label1;
+            default: goto label2;
+        };
+
+     label1:
+        r0.<org.postgresql.jdbc.PgStatement: int fetchdirection> = i0;
+
+        goto label3;
+
+     label2:
+        $r1 = new org.postgresql.util.PSQLException;
+
+        $r2 = newarray (java.lang.Object)[1];
+
+        $r3 = staticinvoke <java.lang.Integer: java.lang.Integer valueOf(int)>(i0);
+
+        $r2[0] = $r3;
+
+        $r5 = staticinvoke <org.postgresql.util.GT: java.lang.String tr(java.lang.String,java.lang.Object[])>("Invalid fetch direction constant: {0}.", $r2);
+
+        $r4 = <org.postgresql.util.PSQLState: org.postgresql.util.PSQLState INVALID_PARAMETER_VALUE>;
+
+        specialinvoke $r1.<org.postgresql.util.PSQLException: void <init>(java.lang.String,org.postgresql.util.PSQLState)>($r5, $r4);
+
+        throw $r1;
+
+     label3:
+        return;
+    }
+
+    public void setFetchSize(int) throws java.sql.SQLException
+    {
+        java.lang.Object[] $r2;
+        org.postgresql.jdbc.PgStatement r0;
+        int i0;
+        org.postgresql.util.PSQLState $r3;
+        java.lang.String $r4;
+        org.postgresql.util.PSQLException $r1;
+
+        r0 := @this: org.postgresql.jdbc.PgStatement;
+
+        i0 := @parameter0: int;
+
+        virtualinvoke r0.<org.postgresql.jdbc.PgStatement: void checkClosed()>();
+
+        if i0 >= 0 goto label1;
+
+        $r1 = new org.postgresql.util.PSQLException;
+
+        $r2 = newarray (java.lang.Object)[0];
+
+        $r4 = staticinvoke <org.postgresql.util.GT: java.lang.String tr(java.lang.String,java.lang.Object[])>("Fetch size must be a value greater to or equal to 0.", $r2);
+
+        $r3 = <org.postgresql.util.PSQLState: org.postgresql.util.PSQLState INVALID_PARAMETER_VALUE>;
+
+        specialinvoke $r1.<org.postgresql.util.PSQLException: void <init>(java.lang.String,org.postgresql.util.PSQLState)>($r4, $r3);
+
+        throw $r1;
+
+     label1:
+        r0.<org.postgresql.jdbc.PgStatement: int fetchSize> = i0;
+
+        return;
+    }
+
+    private void startTimer()
+    {
+        java.util.concurrent.atomic.AtomicReferenceFieldUpdater $r2, $r4;
+        org.postgresql.jdbc.PgStatement r0;
+        org.postgresql.jdbc.StatementCancelState $r1;
+        long $l0, $l2;
+        org.postgresql.jdbc.PgStatement$1 $r3;
+        byte $b1;
+        org.postgresql.core.BaseConnection $r5;
+
+        r0 := @this: org.postgresql.jdbc.PgStatement;
+
+        specialinvoke r0.<org.postgresql.jdbc.PgStatement: boolean cleanupTimer()>();
+
+        $r2 = <org.postgresql.jdbc.PgStatement: java.util.concurrent.atomic.AtomicReferenceFieldUpdater STATE_UPDATER>;
+
+        $r1 = <org.postgresql.jdbc.StatementCancelState: org.postgresql.jdbc.StatementCancelState IN_QUERY>;
+
+        virtualinvoke $r2.<java.util.concurrent.atomic.AtomicReferenceFieldUpdater: void set(java.lang.Object,java.lang.Object)>(r0, $r1);
+
+        $l0 = r0.<org.postgresql.jdbc.PgStatement: long timeout>;
+
+        $b1 = $l0 cmp 0L;
+
+        if $b1 != 0 goto label1;
+
+        return;
+
+     label1:
+        $r3 = new org.postgresql.jdbc.PgStatement$1;
+
+        specialinvoke $r3.<org.postgresql.jdbc.PgStatement$1: void <init>(org.postgresql.jdbc.PgStatement)>(r0);
+
+        $r4 = <org.postgresql.jdbc.PgStatement: java.util.concurrent.atomic.AtomicReferenceFieldUpdater CANCEL_TIMER_UPDATER>;
+
+        virtualinvoke $r4.<java.util.concurrent.atomic.AtomicReferenceFieldUpdater: void set(java.lang.Object,java.lang.Object)>(r0, $r3);
+
+        $r5 = r0.<org.postgresql.jdbc.PgStatement: org.postgresql.core.BaseConnection connection>;
+
+        $l2 = r0.<org.postgresql.jdbc.PgStatement: long timeout>;
+
+        interfaceinvoke $r5.<org.postgresql.core.BaseConnection: void addTimerTask(java.util.TimerTask,long)>($r3, $l2);
+
+        return;
+    }
+
+    private boolean cleanupTimer()
+    {
+        java.util.concurrent.atomic.AtomicReferenceFieldUpdater $r1, $r4;
+        org.postgresql.jdbc.PgStatement r0;
+        long $l0;
+        byte $b1;
+        org.postgresql.core.BaseConnection $r5;
+        java.lang.Object $r2;
+        java.util.TimerTask r3;
+        boolean $z0, $z1;
+
+        r0 := @this: org.postgresql.jdbc.PgStatement;
+
+        $r1 = <org.postgresql.jdbc.PgStatement: java.util.concurrent.atomic.AtomicReferenceFieldUpdater CANCEL_TIMER_UPDATER>;
+
+        $r2 = virtualinvoke $r1.<java.util.concurrent.atomic.AtomicReferenceFieldUpdater: java.lang.Object get(java.lang.Object)>(r0);
+
+        r3 = (java.util.TimerTask) $r2;
+
+        if r3 != null goto label3;
+
+        $l0 = r0.<org.postgresql.jdbc.PgStatement: long timeout>;
+
+        $b1 = $l0 cmp 0L;
+
+        if $b1 != 0 goto label1;
+
+        $z1 = 1;
+
+        goto label2;
+
+     label1:
+        $z1 = 0;
+
+     label2:
+        return $z1;
+
+     label3:
+        $r4 = <org.postgresql.jdbc.PgStatement: java.util.concurrent.atomic.AtomicReferenceFieldUpdater CANCEL_TIMER_UPDATER>;
+
+        $z0 = virtualinvoke $r4.<java.util.concurrent.atomic.AtomicReferenceFieldUpdater: boolean compareAndSet(java.lang.Object,java.lang.Object,java.lang.Object)>(r0, r3, null);
+
+        if $z0 != 0 goto label4;
+
+        return 0;
+
+     label4:
+        virtualinvoke r3.<java.util.TimerTask: boolean cancel()>();
+
+        $r5 = r0.<org.postgresql.jdbc.PgStatement: org.postgresql.core.BaseConnection connection>;
+
+        interfaceinvoke $r5.<org.postgresql.core.BaseConnection: void purgeTimerTasks()>();
+
+        return 1;
+    }
+
+    private void killTimerTask()
+    {
+        java.lang.Throwable $r7;
+        org.postgresql.jdbc.PgStatement r0;
+        org.postgresql.jdbc.StatementCancelState $r4, $r5, $r10, $r11;
+        java.lang.Thread $r2;
+        org.postgresql.core.BaseConnection $r1, $r3;
+        boolean z0, $z1, z2, $z3;
+        java.util.concurrent.atomic.AtomicReferenceFieldUpdater $r6, $r9;
+        java.lang.InterruptedException $r8;
+
+        r0 := @this: org.postgresql.jdbc.PgStatement;
+
+        z0 = specialinvoke r0.<org.postgresql.jdbc.PgStatement: boolean cleanupTimer()>();
+
+        if z0 == false goto label01;
+
+        $r6 = <org.postgresql.jdbc.PgStatement: java.util.concurrent.atomic.AtomicReferenceFieldUpdater STATE_UPDATER>;
+
+        $r5 = <org.postgresql.jdbc.StatementCancelState: org.postgresql.jdbc.StatementCancelState IN_QUERY>;
+
+        $r4 = <org.postgresql.jdbc.StatementCancelState: org.postgresql.jdbc.StatementCancelState IDLE>;
+
+        $z1 = virtualinvoke $r6.<java.util.concurrent.atomic.AtomicReferenceFieldUpdater: boolean compareAndSet(java.lang.Object,java.lang.Object,java.lang.Object)>(r0, $r5, $r4);
+
+        if $z1 == false goto label01;
+
+        return;
+
+     label01:
+        z2 = 0;
+
+        $r1 = r0.<org.postgresql.jdbc.PgStatement: org.postgresql.core.BaseConnection connection>;
+
+        entermonitor $r1;
+
+     label02:
+        $r9 = <org.postgresql.jdbc.PgStatement: java.util.concurrent.atomic.AtomicReferenceFieldUpdater STATE_UPDATER>;
+
+        $r10 = <org.postgresql.jdbc.StatementCancelState: org.postgresql.jdbc.StatementCancelState CANCELLED>;
+
+        $r11 = <org.postgresql.jdbc.StatementCancelState: org.postgresql.jdbc.StatementCancelState IDLE>;
+
+        $z3 = virtualinvoke $r9.<java.util.concurrent.atomic.AtomicReferenceFieldUpdater: boolean compareAndSet(java.lang.Object,java.lang.Object,java.lang.Object)>(r0, $r10, $r11);
+
+        if $z3 != 0 goto label06;
+
+     label03:
+        $r3 = r0.<org.postgresql.jdbc.PgStatement: org.postgresql.core.BaseConnection connection>;
+
+        virtualinvoke $r3.<java.lang.Object: void wait(long)>(10L);
+
+     label04:
+        goto label02;
+
+     label05:
+        $r8 := @caughtexception;
+
+        z2 = 1;
+
+        goto label02;
+
+     label06:
+        exitmonitor $r1;
+
+     label07:
+        goto label10;
+
+     label08:
+        $r7 := @caughtexception;
+
+        exitmonitor $r1;
+
+     label09:
+        throw $r7;
+
+     label10:
+        if z2 == false goto label11;
+
+        $r2 = staticinvoke <java.lang.Thread: java.lang.Thread currentThread()>();
+
+        virtualinvoke $r2.<java.lang.Thread: void interrupt()>();
+
+     label11:
+        return;
+
+        catch java.lang.InterruptedException from label03 to label04 with label05;
+        catch java.lang.Throwable from label02 to label07 with label08;
+        catch java.lang.Throwable from label08 to label09 with label08;
+    }
+
+    protected boolean getForceBinaryTransfer()
+    {
+        org.postgresql.jdbc.PgStatement r0;
+        boolean $z0;
+
+        r0 := @this: org.postgresql.jdbc.PgStatement;
+
+        $z0 = r0.<org.postgresql.jdbc.PgStatement: boolean forceBinaryTransfers>;
+
+        return $z0;
+    }
+
+    public long getLargeUpdateCount() throws java.sql.SQLException
+    {
+        java.lang.Throwable $r5;
+        org.postgresql.jdbc.ResultWrapper $r1, $r2, $r4;
+        java.sql.ResultSet $r3;
+        org.postgresql.jdbc.PgStatement r0;
+        long $l0;
+
+        r0 := @this: org.postgresql.jdbc.PgStatement;
+
+        entermonitor r0;
+
+     label1:
+        virtualinvoke r0.<org.postgresql.jdbc.PgStatement: void checkClosed()>();
+
+        $r1 = r0.<org.postgresql.jdbc.PgStatement: org.postgresql.jdbc.ResultWrapper result>;
+
+        if $r1 == null goto label2;
+
+        $r2 = r0.<org.postgresql.jdbc.PgStatement: org.postgresql.jdbc.ResultWrapper result>;
+
+        $r3 = virtualinvoke $r2.<org.postgresql.jdbc.ResultWrapper: java.sql.ResultSet getResultSet()>();
+
+        if $r3 == null goto label4;
+
+     label2:
+        exitmonitor r0;
+
+     label3:
+        return -1L;
+
+     label4:
+        $r4 = r0.<org.postgresql.jdbc.PgStatement: org.postgresql.jdbc.ResultWrapper result>;
+
+        $l0 = virtualinvoke $r4.<org.postgresql.jdbc.ResultWrapper: long getUpdateCount()>();
+
+        exitmonitor r0;
+
+     label5:
+        return $l0;
+
+     label6:
+        $r5 := @caughtexception;
+
+        exitmonitor r0;
+
+     label7:
+        throw $r5;
+
+        catch java.lang.Throwable from label1 to label3 with label6;
+        catch java.lang.Throwable from label4 to label5 with label6;
+        catch java.lang.Throwable from label6 to label7 with label6;
+    }
+
+    public void setLargeMaxRows(long) throws java.sql.SQLException
+    {
+        java.sql.SQLFeatureNotSupportedException $r2;
+        org.postgresql.jdbc.PgStatement r0;
+        java.lang.Class $r1;
+        long l0;
+
+        r0 := @this: org.postgresql.jdbc.PgStatement;
+
+        l0 := @parameter0: long;
+
+        $r1 = virtualinvoke r0.<java.lang.Object: java.lang.Class getClass()>();
+
+        $r2 = staticinvoke <org.postgresql.Driver: java.sql.SQLFeatureNotSupportedException notImplemented(java.lang.Class,java.lang.String)>($r1, "setLargeMaxRows");
+
+        throw $r2;
+    }
+
+    public long getLargeMaxRows() throws java.sql.SQLException
+    {
+        org.postgresql.jdbc.PgStatement r0;
+        java.lang.Class $r1;
+        java.sql.SQLFeatureNotSupportedException $r2;
+
+        r0 := @this: org.postgresql.jdbc.PgStatement;
+
+        $r1 = virtualinvoke r0.<java.lang.Object: java.lang.Class getClass()>();
+
+        $r2 = staticinvoke <org.postgresql.Driver: java.sql.SQLFeatureNotSupportedException notImplemented(java.lang.Class,java.lang.String)>($r1, "getLargeMaxRows");
+
+        throw $r2;
+    }
+
+    public long[] executeLargeBatch() throws java.sql.SQLException
+    {
+        org.postgresql.jdbc.PgStatement r0;
+        java.util.ArrayList $r1, $r2, $r3;
+        long[] $r5, $r6;
+        org.postgresql.jdbc.BatchResultHandler $r4;
+        boolean $z0;
+
+        r0 := @this: org.postgresql.jdbc.PgStatement;
+
+        virtualinvoke r0.<org.postgresql.jdbc.PgStatement: void checkClosed()>();
+
+        virtualinvoke r0.<org.postgresql.jdbc.PgStatement: void closeForNextExecution()>();
+
+        $r1 = r0.<org.postgresql.jdbc.PgStatement: java.util.ArrayList batchStatements>;
+
+        if $r1 == null goto label1;
+
+        $r2 = r0.<org.postgresql.jdbc.PgStatement: java.util.ArrayList batchStatements>;
+
+        $z0 = virtualinvoke $r2.<java.util.ArrayList: boolean isEmpty()>();
+
+        if $z0 != 0 goto label1;
+
+        $r3 = r0.<org.postgresql.jdbc.PgStatement: java.util.ArrayList batchParameters>;
+
+        if $r3 != null goto label2;
+
+     label1:
+        $r6 = newarray (long)[0];
+
+        return $r6;
+
+     label2:
+        $r4 = specialinvoke r0.<org.postgresql.jdbc.PgStatement: org.postgresql.jdbc.BatchResultHandler internalExecuteBatch()>();
+
+        $r5 = virtualinvoke $r4.<org.postgresql.jdbc.BatchResultHandler: long[] getLargeUpdateCount()>();
+
+        return $r5;
+    }
+
+    public long executeLargeUpdate(java.lang.String) throws java.sql.SQLException
+    {
+        java.lang.Throwable $r2;
+        org.postgresql.jdbc.PgStatement r0;
+        long $l0;
+        java.lang.String r1;
+
+        r0 := @this: org.postgresql.jdbc.PgStatement;
+
+        r1 := @parameter0: java.lang.String;
+
+        entermonitor r0;
+
+     label1:
+        virtualinvoke r0.<org.postgresql.jdbc.PgStatement: boolean executeWithFlags(java.lang.String,int)>(r1, 4);
+
+        virtualinvoke r0.<org.postgresql.jdbc.PgStatement: void checkNoResultUpdate()>();
+
+        $l0 = virtualinvoke r0.<org.postgresql.jdbc.PgStatement: long getLargeUpdateCount()>();
+
+        exitmonitor r0;
+
+     label2:
+        return $l0;
+
+     label3:
+        $r2 := @caughtexception;
+
+        exitmonitor r0;
+
+     label4:
+        throw $r2;
+
+        catch java.lang.Throwable from label1 to label2 with label3;
+        catch java.lang.Throwable from label3 to label4 with label3;
+    }
+
+    public long executeLargeUpdate(java.lang.String, int) throws java.sql.SQLException
+    {
+        int i0;
+        org.postgresql.jdbc.PgStatement r0;
+        java.lang.String[] $r2;
+        long $l1, $l2;
+        java.lang.String r1;
+
+        r0 := @this: org.postgresql.jdbc.PgStatement;
+
+        r1 := @parameter0: java.lang.String;
+
+        i0 := @parameter1: int;
+
+        if i0 != 2 goto label1;
+
+        $l2 = virtualinvoke r0.<org.postgresql.jdbc.PgStatement: long executeLargeUpdate(java.lang.String)>(r1);
+
+        return $l2;
+
+     label1:
+        $r2 = (java.lang.String[]) null;
+
+        $l1 = virtualinvoke r0.<org.postgresql.jdbc.PgStatement: long executeLargeUpdate(java.lang.String,java.lang.String[])>(r1, $r2);
+
+        return $l1;
+    }
+
+    public long executeLargeUpdate(java.lang.String, int[]) throws java.sql.SQLException
+    {
+        java.lang.Object[] $r4;
+        org.postgresql.jdbc.PgStatement r1;
+        long $l0;
+        org.postgresql.util.PSQLState $r5;
+        org.postgresql.util.PSQLException $r3;
+        int[] r0;
+        int $i1;
+        java.lang.String r2, $r6;
+
+        r1 := @this: org.postgresql.jdbc.PgStatement;
+
+        r2 := @parameter0: java.lang.String;
+
+        r0 := @parameter1: int[];
+
+        if r0 == null goto label1;
+
+        $i1 = lengthof r0;
+
+        if $i1 != 0 goto label2;
+
+     label1:
+        $l0 = virtualinvoke r1.<org.postgresql.jdbc.PgStatement: long executeLargeUpdate(java.lang.String)>(r2);
+
+        return $l0;
+
+     label2:
+        $r3 = new org.postgresql.util.PSQLException;
+
+        $r4 = newarray (java.lang.Object)[0];
+
+        $r6 = staticinvoke <org.postgresql.util.GT: java.lang.String tr(java.lang.String,java.lang.Object[])>("Returning autogenerated keys by column index is not supported.", $r4);
+
+        $r5 = <org.postgresql.util.PSQLState: org.postgresql.util.PSQLState NOT_IMPLEMENTED>;
+
+        specialinvoke $r3.<org.postgresql.util.PSQLException: void <init>(java.lang.String,org.postgresql.util.PSQLState)>($r6, $r5);
+
+        throw $r3;
+    }
+
+    public long executeLargeUpdate(java.lang.String, java.lang.String[]) throws java.sql.SQLException
+    {
+        java.lang.Throwable $r3;
+        org.postgresql.jdbc.PgStatement r0;
+        java.lang.String[] r1;
+        long $l0, $l2;
+        int $i1;
+        java.lang.String r2;
+        boolean $z0;
+
+        r0 := @this: org.postgresql.jdbc.PgStatement;
+
+        r2 := @parameter0: java.lang.String;
+
+        r1 := @parameter1: java.lang.String[];
+
+        entermonitor r0;
+
+     label1:
+        if r1 == null goto label3;
+
+        $i1 = lengthof r1;
+
+        if $i1 != 0 goto label3;
+
+        $l2 = virtualinvoke r0.<org.postgresql.jdbc.PgStatement: long executeLargeUpdate(java.lang.String)>(r2);
+
+        exitmonitor r0;
+
+     label2:
+        return $l2;
+
+     label3:
+        r0.<org.postgresql.jdbc.PgStatement: boolean wantsGeneratedKeysOnce> = 1;
+
+        $z0 = specialinvoke r0.<org.postgresql.jdbc.PgStatement: boolean executeCachedSql(java.lang.String,int,java.lang.String[])>(r2, 0, r1);
+
+        if $z0 != 0 goto label4;
+
+     label4:
+        $l0 = virtualinvoke r0.<org.postgresql.jdbc.PgStatement: long getLargeUpdateCount()>();
+
+        exitmonitor r0;
+
+     label5:
+        return $l0;
+
+     label6:
+        $r3 := @caughtexception;
+
+        exitmonitor r0;
+
+     label7:
+        throw $r3;
+
+        catch java.lang.Throwable from label1 to label2 with label6;
+        catch java.lang.Throwable from label3 to label5 with label6;
+        catch java.lang.Throwable from label6 to label7 with label6;
+    }
+
+    public boolean isClosed() throws java.sql.SQLException
+    {
+        org.postgresql.jdbc.PgStatement r0;
+        int $i0;
+        boolean $z0;
+
+        r0 := @this: org.postgresql.jdbc.PgStatement;
+
+        $i0 = r0.<org.postgresql.jdbc.PgStatement: int isClosed>;
+
+        if $i0 != 1 goto label1;
+
+        $z0 = 1;
+
+        goto label2;
+
+     label1:
+        $z0 = 0;
+
+     label2:
+        return $z0;
+    }
+
+    public void setPoolable(boolean) throws java.sql.SQLException
+    {
+        org.postgresql.jdbc.PgStatement r0;
+        boolean z0;
+
+        r0 := @this: org.postgresql.jdbc.PgStatement;
+
+        z0 := @parameter0: boolean;
+
+        virtualinvoke r0.<org.postgresql.jdbc.PgStatement: void checkClosed()>();
+
+        r0.<org.postgresql.jdbc.PgStatement: boolean poolable> = z0;
+
+        return;
+    }
+
+    public boolean isPoolable() throws java.sql.SQLException
+    {
+        org.postgresql.jdbc.PgStatement r0;
+        boolean $z0;
+
+        r0 := @this: org.postgresql.jdbc.PgStatement;
+
+        virtualinvoke r0.<org.postgresql.jdbc.PgStatement: void checkClosed()>();
+
+        $z0 = r0.<org.postgresql.jdbc.PgStatement: boolean poolable>;
+
+        return $z0;
+    }
+
+    public boolean isWrapperFor(java.lang.Class) throws java.sql.SQLException
+    {
+        org.postgresql.jdbc.PgStatement r1;
+        java.lang.Class r0, $r2;
+        boolean $z0;
+
+        r1 := @this: org.postgresql.jdbc.PgStatement;
+
+        r0 := @parameter0: java.lang.Class;
+
+        $r2 = virtualinvoke r1.<java.lang.Object: java.lang.Class getClass()>();
+
+        $z0 = virtualinvoke r0.<java.lang.Class: boolean isAssignableFrom(java.lang.Class)>($r2);
+
+        return $z0;
+    }
+
+    public java.lang.Object unwrap(java.lang.Class) throws java.sql.SQLException
+    {
+        org.postgresql.jdbc.PgStatement r1;
+        java.sql.SQLException $r3;
+        java.lang.Class r0, $r2;
+        java.lang.StringBuilder $r4, $r6, $r7;
+        java.lang.Object $r9;
+        java.lang.String $r5, $r8;
+        boolean $z0;
+
+        r1 := @this: org.postgresql.jdbc.PgStatement;
+
+        r0 := @parameter0: java.lang.Class;
+
+        $r2 = virtualinvoke r1.<java.lang.Object: java.lang.Class getClass()>();
+
+        $z0 = virtualinvoke r0.<java.lang.Class: boolean isAssignableFrom(java.lang.Class)>($r2);
+
+        if $z0 == false goto label1;
+
+        $r9 = virtualinvoke r0.<java.lang.Class: java.lang.Object cast(java.lang.Object)>(r1);
+
+        return $r9;
+
+     label1:
+        $r3 = new java.sql.SQLException;
+
+        $r4 = new java.lang.StringBuilder;
+
+        specialinvoke $r4.<java.lang.StringBuilder: void <init>()>();
+
+        $r6 = virtualinvoke $r4.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("Cannot unwrap to ");
+
+        $r5 = virtualinvoke r0.<java.lang.Class: java.lang.String getName()>();
+
+        $r7 = virtualinvoke $r6.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r5);
+
+        $r8 = virtualinvoke $r7.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        specialinvoke $r3.<java.sql.SQLException: void <init>(java.lang.String)>($r8);
+
+        throw $r3;
+    }
+
+    public void closeOnCompletion() throws java.sql.SQLException
+    {
+        org.postgresql.jdbc.PgStatement r0;
+
+        r0 := @this: org.postgresql.jdbc.PgStatement;
+
+        r0.<org.postgresql.jdbc.PgStatement: boolean closeOnCompletion> = 1;
+
+        return;
+    }
+
+    public boolean isCloseOnCompletion() throws java.sql.SQLException
+    {
+        org.postgresql.jdbc.PgStatement r0;
+        boolean $z0;
+
+        r0 := @this: org.postgresql.jdbc.PgStatement;
+
+        $z0 = r0.<org.postgresql.jdbc.PgStatement: boolean closeOnCompletion>;
+
+        return $z0;
+    }
+
+    protected void checkCompletion() throws java.sql.SQLException
+    {
+        java.lang.Throwable $r2, $r3;
+        org.postgresql.jdbc.ResultWrapper r4;
+        java.sql.ResultSet r1;
+        org.postgresql.jdbc.PgStatement r0;
+        boolean $z0, $z1;
+
+        r0 := @this: org.postgresql.jdbc.PgStatement;
+
+        $z0 = r0.<org.postgresql.jdbc.PgStatement: boolean closeOnCompletion>;
+
+        if $z0 != 0 goto label01;
+
+        return;
+
+     label01:
+        entermonitor r0;
+
+     label02:
+        r4 = r0.<org.postgresql.jdbc.PgStatement: org.postgresql.jdbc.ResultWrapper firstUnclosedResult>;
+
+     label03:
+        if r4 == null goto label06;
+
+        r1 = virtualinvoke r4.<org.postgresql.jdbc.ResultWrapper: java.sql.ResultSet getResultSet()>();
+
+        if r1 == null goto label05;
+
+        $z1 = interfaceinvoke r1.<java.sql.ResultSet: boolean isClosed()>();
+
+        if $z1 != 0 goto label05;
+
+        exitmonitor r0;
+
+     label04:
+        return;
+
+     label05:
+        r4 = virtualinvoke r4.<org.postgresql.jdbc.ResultWrapper: org.postgresql.jdbc.ResultWrapper getNext()>();
+
+        goto label03;
+
+     label06:
+        exitmonitor r0;
+
+     label07:
+        goto label10;
+
+     label08:
+        $r3 := @caughtexception;
+
+        exitmonitor r0;
+
+     label09:
+        throw $r3;
+
+     label10:
+        r0.<org.postgresql.jdbc.PgStatement: boolean closeOnCompletion> = 0;
+
+     label11:
+        virtualinvoke r0.<org.postgresql.jdbc.PgStatement: void close()>();
+
+     label12:
+        r0.<org.postgresql.jdbc.PgStatement: boolean closeOnCompletion> = 1;
+
+        goto label15;
+
+     label13:
+        $r2 := @caughtexception;
+
+     label14:
+        r0.<org.postgresql.jdbc.PgStatement: boolean closeOnCompletion> = 1;
+
+        throw $r2;
+
+     label15:
+        return;
+
+        catch java.lang.Throwable from label02 to label04 with label08;
+        catch java.lang.Throwable from label05 to label07 with label08;
+        catch java.lang.Throwable from label08 to label09 with label08;
+        catch java.lang.Throwable from label11 to label12 with label13;
+        catch java.lang.Throwable from label13 to label14 with label13;
+    }
+
+    public boolean getMoreResults(int) throws java.sql.SQLException
+    {
+        java.lang.Throwable $r11;
+        org.postgresql.jdbc.PgStatement r0;
+        org.postgresql.jdbc.ResultWrapper $r1, $r2, $r4, $r5, $r6, $r7, $r9, $r12;
+        java.sql.ResultSet $r3, $r8, $r10;
+        int i0;
+        boolean $z0;
+
+        r0 := @this: org.postgresql.jdbc.PgStatement;
+
+        i0 := @parameter0: int;
+
+        entermonitor r0;
+
+     label1:
+        virtualinvoke r0.<org.postgresql.jdbc.PgStatement: void checkClosed()>();
+
+        if i0 != 1 goto label2;
+
+        $r6 = r0.<org.postgresql.jdbc.PgStatement: org.postgresql.jdbc.ResultWrapper result>;
+
+        if $r6 == null goto label2;
+
+        $r7 = r0.<org.postgresql.jdbc.PgStatement: org.postgresql.jdbc.ResultWrapper result>;
+
+        $r8 = virtualinvoke $r7.<org.postgresql.jdbc.ResultWrapper: java.sql.ResultSet getResultSet()>();
+
+        if $r8 == null goto label2;
+
+        $r9 = r0.<org.postgresql.jdbc.PgStatement: org.postgresql.jdbc.ResultWrapper result>;
+
+        $r10 = virtualinvoke $r9.<org.postgresql.jdbc.ResultWrapper: java.sql.ResultSet getResultSet()>();
+
+        interfaceinvoke $r10.<java.sql.ResultSet: void close()>();
+
+     label2:
+        $r12 = r0.<org.postgresql.jdbc.PgStatement: org.postgresql.jdbc.ResultWrapper result>;
+
+        if $r12 == null goto label3;
+
+        $r4 = r0.<org.postgresql.jdbc.PgStatement: org.postgresql.jdbc.ResultWrapper result>;
+
+        $r5 = virtualinvoke $r4.<org.postgresql.jdbc.ResultWrapper: org.postgresql.jdbc.ResultWrapper getNext()>();
+
+        r0.<org.postgresql.jdbc.PgStatement: org.postgresql.jdbc.ResultWrapper result> = $r5;
+
+     label3:
+        if i0 != 3 goto label4;
+
+        specialinvoke r0.<org.postgresql.jdbc.PgStatement: void closeUnclosedProcessedResults()>();
+
+     label4:
+        $r1 = r0.<org.postgresql.jdbc.PgStatement: org.postgresql.jdbc.ResultWrapper result>;
+
+        if $r1 == null goto label5;
+
+        $r2 = r0.<org.postgresql.jdbc.PgStatement: org.postgresql.jdbc.ResultWrapper result>;
+
+        $r3 = virtualinvoke $r2.<org.postgresql.jdbc.ResultWrapper: java.sql.ResultSet getResultSet()>();
+
+        if $r3 == null goto label5;
+
+        $z0 = 1;
+
+        goto label6;
+
+     label5:
+        $z0 = 0;
+
+     label6:
+        exitmonitor r0;
+
+     label7:
+        return $z0;
+
+     label8:
+        $r11 := @caughtexception;
+
+        exitmonitor r0;
+
+     label9:
+        throw $r11;
+
+        catch java.lang.Throwable from label1 to label7 with label8;
+        catch java.lang.Throwable from label8 to label9 with label8;
+    }
+
+    public java.sql.ResultSet getGeneratedKeys() throws java.sql.SQLException
+    {
+        java.lang.Throwable $r9;
+        org.postgresql.jdbc.PgStatement r0;
+        java.util.ArrayList $r2;
+        org.postgresql.jdbc.ResultWrapper $r1, $r5, $r7;
+        java.sql.ResultSet $r4, $r6, $r8;
+        org.postgresql.core.Field[] $r3;
+
+        r0 := @this: org.postgresql.jdbc.PgStatement;
+
+        entermonitor r0;
+
+     label1:
+        virtualinvoke r0.<org.postgresql.jdbc.PgStatement: void checkClosed()>();
+
+        $r1 = r0.<org.postgresql.jdbc.PgStatement: org.postgresql.jdbc.ResultWrapper generatedKeys>;
+
+        if $r1 == null goto label2;
+
+        $r5 = r0.<org.postgresql.jdbc.PgStatement: org.postgresql.jdbc.ResultWrapper generatedKeys>;
+
+        $r6 = virtualinvoke $r5.<org.postgresql.jdbc.ResultWrapper: java.sql.ResultSet getResultSet()>();
+
+        if $r6 != null goto label4;
+
+     label2:
+        $r3 = newarray (org.postgresql.core.Field)[0];
+
+        $r2 = new java.util.ArrayList;
+
+        specialinvoke $r2.<java.util.ArrayList: void <init>()>();
+
+        $r4 = virtualinvoke r0.<org.postgresql.jdbc.PgStatement: java.sql.ResultSet createDriverResultSet(org.postgresql.core.Field[],java.util.List)>($r3, $r2);
+
+        exitmonitor r0;
+
+     label3:
+        return $r4;
+
+     label4:
+        $r7 = r0.<org.postgresql.jdbc.PgStatement: org.postgresql.jdbc.ResultWrapper generatedKeys>;
+
+        $r8 = virtualinvoke $r7.<org.postgresql.jdbc.ResultWrapper: java.sql.ResultSet getResultSet()>();
+
+        exitmonitor r0;
+
+     label5:
+        return $r8;
+
+     label6:
+        $r9 := @caughtexception;
+
+        exitmonitor r0;
+
+     label7:
+        throw $r9;
+
+        catch java.lang.Throwable from label1 to label3 with label6;
+        catch java.lang.Throwable from label4 to label5 with label6;
+        catch java.lang.Throwable from label6 to label7 with label6;
+    }
+
+    public int executeUpdate(java.lang.String, int) throws java.sql.SQLException
+    {
+        int i0, $i1, $i2;
+        org.postgresql.jdbc.PgStatement r0;
+        java.lang.String[] $r2;
+        java.lang.String r1;
+
+        r0 := @this: org.postgresql.jdbc.PgStatement;
+
+        r1 := @parameter0: java.lang.String;
+
+        i0 := @parameter1: int;
+
+        if i0 != 2 goto label1;
+
+        $i2 = virtualinvoke r0.<org.postgresql.jdbc.PgStatement: int executeUpdate(java.lang.String)>(r1);
+
+        return $i2;
+
+     label1:
+        $r2 = (java.lang.String[]) null;
+
+        $i1 = virtualinvoke r0.<org.postgresql.jdbc.PgStatement: int executeUpdate(java.lang.String,java.lang.String[])>(r1, $r2);
+
+        return $i1;
+    }
+
+    public int executeUpdate(java.lang.String, int[]) throws java.sql.SQLException
+    {
+        java.lang.Object[] $r4;
+        org.postgresql.jdbc.PgStatement r1;
+        org.postgresql.util.PSQLState $r5;
+        org.postgresql.util.PSQLException $r3;
+        int[] r0;
+        int $i0, $i1;
+        java.lang.String r2, $r6;
+
+        r1 := @this: org.postgresql.jdbc.PgStatement;
+
+        r2 := @parameter0: java.lang.String;
+
+        r0 := @parameter1: int[];
+
+        if r0 == null goto label1;
+
+        $i1 = lengthof r0;
+
+        if $i1 != 0 goto label2;
+
+     label1:
+        $i0 = virtualinvoke r1.<org.postgresql.jdbc.PgStatement: int executeUpdate(java.lang.String)>(r2);
+
+        return $i0;
+
+     label2:
+        $r3 = new org.postgresql.util.PSQLException;
+
+        $r4 = newarray (java.lang.Object)[0];
+
+        $r6 = staticinvoke <org.postgresql.util.GT: java.lang.String tr(java.lang.String,java.lang.Object[])>("Returning autogenerated keys by column index is not supported.", $r4);
+
+        $r5 = <org.postgresql.util.PSQLState: org.postgresql.util.PSQLState NOT_IMPLEMENTED>;
+
+        specialinvoke $r3.<org.postgresql.util.PSQLException: void <init>(java.lang.String,org.postgresql.util.PSQLState)>($r6, $r5);
+
+        throw $r3;
+    }
+
+    public int executeUpdate(java.lang.String, java.lang.String[]) throws java.sql.SQLException
+    {
+        java.lang.Throwable $r3;
+        org.postgresql.jdbc.PgStatement r0;
+        java.lang.String[] r1;
+        int $i0, $i1, $i2;
+        java.lang.String r2;
+        boolean $z0;
+
+        r0 := @this: org.postgresql.jdbc.PgStatement;
+
+        r2 := @parameter0: java.lang.String;
+
+        r1 := @parameter1: java.lang.String[];
+
+        entermonitor r0;
+
+     label1:
+        if r1 == null goto label3;
+
+        $i1 = lengthof r1;
+
+        if $i1 != 0 goto label3;
+
+        $i2 = virtualinvoke r0.<org.postgresql.jdbc.PgStatement: int executeUpdate(java.lang.String)>(r2);
+
+        exitmonitor r0;
+
+     label2:
+        return $i2;
+
+     label3:
+        r0.<org.postgresql.jdbc.PgStatement: boolean wantsGeneratedKeysOnce> = 1;
+
+        $z0 = specialinvoke r0.<org.postgresql.jdbc.PgStatement: boolean executeCachedSql(java.lang.String,int,java.lang.String[])>(r2, 0, r1);
+
+        if $z0 != 0 goto label4;
+
+     label4:
+        $i0 = virtualinvoke r0.<org.postgresql.jdbc.PgStatement: int getUpdateCount()>();
+
+        exitmonitor r0;
+
+     label5:
+        return $i0;
+
+     label6:
+        $r3 := @caughtexception;
+
+        exitmonitor r0;
+
+     label7:
+        throw $r3;
+
+        catch java.lang.Throwable from label1 to label2 with label6;
+        catch java.lang.Throwable from label3 to label5 with label6;
+        catch java.lang.Throwable from label6 to label7 with label6;
+    }
+
+    public boolean execute(java.lang.String, int) throws java.sql.SQLException
+    {
+        int i0;
+        org.postgresql.jdbc.PgStatement r0;
+        java.lang.String[] $r2;
+        java.lang.String r1;
+        boolean $z0, $z1;
+
+        r0 := @this: org.postgresql.jdbc.PgStatement;
+
+        r1 := @parameter0: java.lang.String;
+
+        i0 := @parameter1: int;
+
+        if i0 != 2 goto label1;
+
+        $z1 = virtualinvoke r0.<org.postgresql.jdbc.PgStatement: boolean execute(java.lang.String)>(r1);
+
+        return $z1;
+
+     label1:
+        $r2 = (java.lang.String[]) null;
+
+        $z0 = virtualinvoke r0.<org.postgresql.jdbc.PgStatement: boolean execute(java.lang.String,java.lang.String[])>(r1, $r2);
+
+        return $z0;
+    }
+
+    public boolean execute(java.lang.String, int[]) throws java.sql.SQLException
+    {
+        java.lang.Object[] $r2;
+        org.postgresql.jdbc.PgStatement r5;
+        org.postgresql.util.PSQLState $r3;
+        org.postgresql.util.PSQLException $r1;
+        int[] r0;
+        int $i0;
+        java.lang.String $r4, r6;
+        boolean $z0;
+
+        r5 := @this: org.postgresql.jdbc.PgStatement;
+
+        r6 := @parameter0: java.lang.String;
+
+        r0 := @parameter1: int[];
+
+        if r0 == null goto label1;
+
+        $i0 = lengthof r0;
+
+        if $i0 != 0 goto label1;
+
+        $z0 = virtualinvoke r5.<org.postgresql.jdbc.PgStatement: boolean execute(java.lang.String)>(r6);
+
+        return $z0;
+
+     label1:
+        $r1 = new org.postgresql.util.PSQLException;
+
+        $r2 = newarray (java.lang.Object)[0];
+
+        $r4 = staticinvoke <org.postgresql.util.GT: java.lang.String tr(java.lang.String,java.lang.Object[])>("Returning autogenerated keys by column index is not supported.", $r2);
+
+        $r3 = <org.postgresql.util.PSQLState: org.postgresql.util.PSQLState NOT_IMPLEMENTED>;
+
+        specialinvoke $r1.<org.postgresql.util.PSQLException: void <init>(java.lang.String,org.postgresql.util.PSQLState)>($r4, $r3);
+
+        throw $r1;
+    }
+
+    public boolean execute(java.lang.String, java.lang.String[]) throws java.sql.SQLException
+    {
+        java.lang.Throwable $r3;
+        org.postgresql.jdbc.PgStatement r0;
+        int $i0;
+        java.lang.String[] r1;
+        java.lang.String r2;
+        boolean $z0, $z1;
+
+        r0 := @this: org.postgresql.jdbc.PgStatement;
+
+        r2 := @parameter0: java.lang.String;
+
+        r1 := @parameter1: java.lang.String[];
+
+        entermonitor r0;
+
+     label1:
+        if r1 == null goto label3;
+
+        $i0 = lengthof r1;
+
+        if $i0 != 0 goto label3;
+
+        $z1 = virtualinvoke r0.<org.postgresql.jdbc.PgStatement: boolean execute(java.lang.String)>(r2);
+
+        exitmonitor r0;
+
+     label2:
+        return $z1;
+
+     label3:
+        r0.<org.postgresql.jdbc.PgStatement: boolean wantsGeneratedKeysOnce> = 1;
+
+        $z0 = specialinvoke r0.<org.postgresql.jdbc.PgStatement: boolean executeCachedSql(java.lang.String,int,java.lang.String[])>(r2, 0, r1);
+
+        exitmonitor r0;
+
+     label4:
+        return $z0;
+
+     label5:
+        $r3 := @caughtexception;
+
+        exitmonitor r0;
+
+     label6:
+        throw $r3;
+
+        catch java.lang.Throwable from label1 to label2 with label5;
+        catch java.lang.Throwable from label3 to label4 with label5;
+        catch java.lang.Throwable from label5 to label6 with label5;
+    }
+
+    public int getResultSetHoldability() throws java.sql.SQLException
+    {
+        org.postgresql.jdbc.PgStatement r0;
+        int $i0;
+
+        r0 := @this: org.postgresql.jdbc.PgStatement;
+
+        $i0 = r0.<org.postgresql.jdbc.PgStatement: int rsHoldability>;
+
+        return $i0;
+    }
+
+    public java.sql.ResultSet createDriverResultSet(org.postgresql.core.Field[], java.util.List) throws java.sql.SQLException
+    {
+        java.util.List r2;
+        java.sql.ResultSet $r3;
+        org.postgresql.jdbc.PgStatement r0;
+        org.postgresql.core.Field[] r1;
+
+        r0 := @this: org.postgresql.jdbc.PgStatement;
+
+        r1 := @parameter0: org.postgresql.core.Field[];
+
+        r2 := @parameter1: java.util.List;
+
+        $r3 = virtualinvoke r0.<org.postgresql.jdbc.PgStatement: java.sql.ResultSet createResultSet(org.postgresql.core.Query,org.postgresql.core.Field[],java.util.List,org.postgresql.core.ResultCursor)>(null, r1, r2, null);
+
+        return $r3;
+    }
+
+    protected void transformQueriesAndParameters() throws java.sql.SQLException
+    {
+        org.postgresql.jdbc.PgStatement r0;
+
+        r0 := @this: org.postgresql.jdbc.PgStatement;
+
+        return;
+    }
+
+    public void setAdaptiveFetch(boolean)
+    {
+        org.postgresql.jdbc.PgStatement r0;
+        boolean z0;
+
+        r0 := @this: org.postgresql.jdbc.PgStatement;
+
+        z0 := @parameter0: boolean;
+
+        r0.<org.postgresql.jdbc.PgStatement: boolean adaptiveFetch> = z0;
+
+        return;
+    }
+
+    public boolean getAdaptiveFetch()
+    {
+        org.postgresql.jdbc.PgStatement r0;
+        boolean $z0;
+
+        r0 := @this: org.postgresql.jdbc.PgStatement;
+
+        $z0 = r0.<org.postgresql.jdbc.PgStatement: boolean adaptiveFetch>;
+
+        return $z0;
+    }
+
+    protected org.postgresql.jdbc.TimestampUtils getTimestampUtils()
+    {
+        org.postgresql.core.QueryExecutor $r4, $r7;
+        org.postgresql.jdbc.PgStatement r0;
+        org.postgresql.core.BaseConnection $r3, $r6;
+        org.postgresql.jdbc.TimestampUtils $r1, $r2, $r8;
+        org.postgresql.jdbc.QueryExecutorTimeZoneProvider $r5;
+        boolean $z0, $z1;
+
+        r0 := @this: org.postgresql.jdbc.PgStatement;
+
+        $r1 = r0.<org.postgresql.jdbc.PgStatement: org.postgresql.jdbc.TimestampUtils timestampUtils>;
+
+        if $r1 != null goto label3;
+
+        $r2 = new org.postgresql.jdbc.TimestampUtils;
+
+        $r3 = r0.<org.postgresql.jdbc.PgStatement: org.postgresql.core.BaseConnection connection>;
+
+        $r4 = interfaceinvoke $r3.<org.postgresql.core.BaseConnection: org.postgresql.core.QueryExecutor getQueryExecutor()>();
+
+        $z0 = interfaceinvoke $r4.<org.postgresql.core.QueryExecutor: boolean getIntegerDateTimes()>();
+
+        if $z0 != 0 goto label1;
+
+        $z1 = 1;
+
+        goto label2;
+
+     label1:
+        $z1 = 0;
+
+     label2:
+        $r5 = new org.postgresql.jdbc.QueryExecutorTimeZoneProvider;
+
+        $r6 = r0.<org.postgresql.jdbc.PgStatement: org.postgresql.core.BaseConnection connection>;
+
+        $r7 = interfaceinvoke $r6.<org.postgresql.core.BaseConnection: org.postgresql.core.QueryExecutor getQueryExecutor()>();
+
+        specialinvoke $r5.<org.postgresql.jdbc.QueryExecutorTimeZoneProvider: void <init>(org.postgresql.core.QueryExecutor)>($r7);
+
+        specialinvoke $r2.<org.postgresql.jdbc.TimestampUtils: void <init>(boolean,org.postgresql.core.Provider)>($z1, $r5);
+
+        r0.<org.postgresql.jdbc.PgStatement: org.postgresql.jdbc.TimestampUtils timestampUtils> = $r2;
+
+     label3:
+        $r8 = r0.<org.postgresql.jdbc.PgStatement: org.postgresql.jdbc.TimestampUtils timestampUtils>;
+
+        return $r8;
+    }
+
+    static java.util.concurrent.atomic.AtomicReferenceFieldUpdater access$000()
+    {
+        java.util.concurrent.atomic.AtomicReferenceFieldUpdater $r0;
+
+        $r0 = <org.postgresql.jdbc.PgStatement: java.util.concurrent.atomic.AtomicReferenceFieldUpdater CANCEL_TIMER_UPDATER>;
+
+        return $r0;
+    }
+
+    static void <clinit>()
+    {
+        java.util.concurrent.atomic.AtomicIntegerFieldUpdater $r3;
+        java.util.concurrent.atomic.AtomicReferenceFieldUpdater $r1, $r2;
+        java.lang.String[] $r0;
+        boolean $z0;
+
+        $r0 = newarray (java.lang.String)[0];
+
+        <org.postgresql.jdbc.PgStatement: java.lang.String[] NO_RETURNING_COLUMNS> = $r0;
+
+        $z0 = staticinvoke <java.lang.Boolean: boolean getBoolean(java.lang.String)>("org.postgresql.forceBinary");
+
+        <org.postgresql.jdbc.PgStatement: boolean DEFAULT_FORCE_BINARY_TRANSFERS> = $z0;
+
+        $r1 = staticinvoke <java.util.concurrent.atomic.AtomicReferenceFieldUpdater: java.util.concurrent.atomic.AtomicReferenceFieldUpdater newUpdater(java.lang.Class,java.lang.Class,java.lang.String)>(class "Lorg/postgresql/jdbc/PgStatement;", class "Ljava/util/TimerTask;", "cancelTimerTask");
+
+        <org.postgresql.jdbc.PgStatement: java.util.concurrent.atomic.AtomicReferenceFieldUpdater CANCEL_TIMER_UPDATER> = $r1;
+
+        $r2 = staticinvoke <java.util.concurrent.atomic.AtomicReferenceFieldUpdater: java.util.concurrent.atomic.AtomicReferenceFieldUpdater newUpdater(java.lang.Class,java.lang.Class,java.lang.String)>(class "Lorg/postgresql/jdbc/PgStatement;", class "Lorg/postgresql/jdbc/StatementCancelState;", "statementState");
+
+        <org.postgresql.jdbc.PgStatement: java.util.concurrent.atomic.AtomicReferenceFieldUpdater STATE_UPDATER> = $r2;
+
+        $r3 = staticinvoke <java.util.concurrent.atomic.AtomicIntegerFieldUpdater: java.util.concurrent.atomic.AtomicIntegerFieldUpdater newUpdater(java.lang.Class,java.lang.String)>(class "Lorg/postgresql/jdbc/PgStatement;", "isClosed");
+
+        <org.postgresql.jdbc.PgStatement: java.util.concurrent.atomic.AtomicIntegerFieldUpdater IS_CLOSED_UPDATER> = $r3;
+
+        return;
+    }
+}

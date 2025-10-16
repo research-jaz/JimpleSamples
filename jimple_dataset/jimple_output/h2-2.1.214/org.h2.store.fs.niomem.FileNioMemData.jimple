@@ -1,0 +1,842 @@
+class org.h2.store.fs.niomem.FileNioMemData extends java.lang.Object
+{
+    private static final int CACHE_MIN_SIZE;
+    private static final int BLOCK_SIZE_SHIFT;
+    private static final int BLOCK_SIZE;
+    private static final int BLOCK_SIZE_MASK;
+    private static final java.nio.ByteBuffer COMPRESSED_EMPTY_BLOCK;
+    private static final java.lang.ThreadLocal LZF_THREAD_LOCAL;
+    private static final java.lang.ThreadLocal COMPRESS_OUT_BUF_THREAD_LOCAL;
+    final int nameHashCode;
+    private final org.h2.store.fs.niomem.FileNioMemData$CompressLaterCache compressLaterCache;
+    private java.lang.String name;
+    private final boolean compress;
+    private final float compressLaterCachePercent;
+    private volatile long length;
+    private java.util.concurrent.atomic.AtomicReference[] buffers;
+    private long lastModified;
+    private boolean isReadOnly;
+    private boolean isLockedExclusive;
+    private int sharedLockCount;
+    private final java.util.concurrent.locks.ReentrantReadWriteLock rwLock;
+
+    void <init>(java.lang.String, boolean, float)
+    {
+        long $l1;
+        java.util.concurrent.locks.ReentrantReadWriteLock $r2;
+        org.h2.store.fs.niomem.FileNioMemData r0;
+        org.h2.store.fs.niomem.FileNioMemData$CompressLaterCache $r1;
+        java.util.concurrent.atomic.AtomicReference[] $r4;
+        int $i0;
+        float f0;
+        java.lang.String r3;
+        boolean z0;
+
+        r0 := @this: org.h2.store.fs.niomem.FileNioMemData;
+
+        r3 := @parameter0: java.lang.String;
+
+        z0 := @parameter1: boolean;
+
+        f0 := @parameter2: float;
+
+        specialinvoke r0.<java.lang.Object: void <init>()>();
+
+        $r1 = new org.h2.store.fs.niomem.FileNioMemData$CompressLaterCache;
+
+        specialinvoke $r1.<org.h2.store.fs.niomem.FileNioMemData$CompressLaterCache: void <init>(int)>(8);
+
+        r0.<org.h2.store.fs.niomem.FileNioMemData: org.h2.store.fs.niomem.FileNioMemData$CompressLaterCache compressLaterCache> = $r1;
+
+        $r2 = new java.util.concurrent.locks.ReentrantReadWriteLock;
+
+        specialinvoke $r2.<java.util.concurrent.locks.ReentrantReadWriteLock: void <init>()>();
+
+        r0.<org.h2.store.fs.niomem.FileNioMemData: java.util.concurrent.locks.ReentrantReadWriteLock rwLock> = $r2;
+
+        r0.<org.h2.store.fs.niomem.FileNioMemData: java.lang.String name> = r3;
+
+        $i0 = virtualinvoke r3.<java.lang.String: int hashCode()>();
+
+        r0.<org.h2.store.fs.niomem.FileNioMemData: int nameHashCode> = $i0;
+
+        r0.<org.h2.store.fs.niomem.FileNioMemData: boolean compress> = z0;
+
+        r0.<org.h2.store.fs.niomem.FileNioMemData: float compressLaterCachePercent> = f0;
+
+        $r4 = newarray (java.util.concurrent.atomic.AtomicReference)[0];
+
+        r0.<org.h2.store.fs.niomem.FileNioMemData: java.util.concurrent.atomic.AtomicReference[] buffers> = $r4;
+
+        $l1 = staticinvoke <java.lang.System: long currentTimeMillis()>();
+
+        r0.<org.h2.store.fs.niomem.FileNioMemData: long lastModified> = $l1;
+
+        return;
+    }
+
+    synchronized boolean lockExclusive()
+    {
+        int $i0;
+        org.h2.store.fs.niomem.FileNioMemData r0;
+        boolean $z0;
+
+        r0 := @this: org.h2.store.fs.niomem.FileNioMemData;
+
+        $i0 = r0.<org.h2.store.fs.niomem.FileNioMemData: int sharedLockCount>;
+
+        if $i0 > 0 goto label1;
+
+        $z0 = r0.<org.h2.store.fs.niomem.FileNioMemData: boolean isLockedExclusive>;
+
+        if $z0 == false goto label2;
+
+     label1:
+        return 0;
+
+     label2:
+        r0.<org.h2.store.fs.niomem.FileNioMemData: boolean isLockedExclusive> = 1;
+
+        return 1;
+    }
+
+    synchronized boolean lockShared()
+    {
+        int $i0, $i1;
+        org.h2.store.fs.niomem.FileNioMemData r0;
+        boolean $z0;
+
+        r0 := @this: org.h2.store.fs.niomem.FileNioMemData;
+
+        $z0 = r0.<org.h2.store.fs.niomem.FileNioMemData: boolean isLockedExclusive>;
+
+        if $z0 == false goto label1;
+
+        return 0;
+
+     label1:
+        $i0 = r0.<org.h2.store.fs.niomem.FileNioMemData: int sharedLockCount>;
+
+        $i1 = $i0 + 1;
+
+        r0.<org.h2.store.fs.niomem.FileNioMemData: int sharedLockCount> = $i1;
+
+        return 1;
+    }
+
+    synchronized void unlock()
+    {
+        int $i0, $i1, $i2;
+        org.h2.store.fs.niomem.FileNioMemData r0;
+        boolean $z0;
+
+        r0 := @this: org.h2.store.fs.niomem.FileNioMemData;
+
+        $z0 = r0.<org.h2.store.fs.niomem.FileNioMemData: boolean isLockedExclusive>;
+
+        if $z0 == false goto label1;
+
+        r0.<org.h2.store.fs.niomem.FileNioMemData: boolean isLockedExclusive> = 0;
+
+        goto label2;
+
+     label1:
+        $i0 = r0.<org.h2.store.fs.niomem.FileNioMemData: int sharedLockCount>;
+
+        $i1 = $i0 - 1;
+
+        $i2 = staticinvoke <java.lang.Math: int max(int,int)>(0, $i1);
+
+        r0.<org.h2.store.fs.niomem.FileNioMemData: int sharedLockCount> = $i2;
+
+     label2:
+        return;
+    }
+
+    private void addToCompressLaterCache(int)
+    {
+        int i0;
+        org.h2.store.fs.niomem.FileNioMemData$CompressItem $r0;
+        org.h2.store.fs.niomem.FileNioMemData r1;
+        org.h2.store.fs.niomem.FileNioMemData$CompressLaterCache $r2;
+
+        r1 := @this: org.h2.store.fs.niomem.FileNioMemData;
+
+        i0 := @parameter0: int;
+
+        $r0 = new org.h2.store.fs.niomem.FileNioMemData$CompressItem;
+
+        specialinvoke $r0.<org.h2.store.fs.niomem.FileNioMemData$CompressItem: void <init>(org.h2.store.fs.niomem.FileNioMemData,int)>(r1, i0);
+
+        $r2 = r1.<org.h2.store.fs.niomem.FileNioMemData: org.h2.store.fs.niomem.FileNioMemData$CompressLaterCache compressLaterCache>;
+
+        virtualinvoke $r2.<org.h2.store.fs.niomem.FileNioMemData$CompressLaterCache: java.lang.Object put(java.lang.Object,java.lang.Object)>($r0, $r0);
+
+        return;
+    }
+
+    private java.nio.ByteBuffer expandPage(int)
+    {
+        java.lang.Throwable $r9;
+        org.h2.store.fs.niomem.FileNioMemData r0;
+        java.util.concurrent.atomic.AtomicReference $r2, $r8;
+        java.nio.ByteBuffer r4, r5, $r6;
+        java.util.concurrent.atomic.AtomicReference[] $r1, $r7;
+        int i0, $i1, $i2;
+        java.lang.Object $r3;
+
+        r0 := @this: org.h2.store.fs.niomem.FileNioMemData;
+
+        i0 := @parameter0: int;
+
+        $r1 = r0.<org.h2.store.fs.niomem.FileNioMemData: java.util.concurrent.atomic.AtomicReference[] buffers>;
+
+        $r2 = $r1[i0];
+
+        $r3 = virtualinvoke $r2.<java.util.concurrent.atomic.AtomicReference: java.lang.Object get()>();
+
+        r4 = (java.nio.ByteBuffer) $r3;
+
+        $i1 = virtualinvoke r4.<java.nio.ByteBuffer: int capacity()>();
+
+        if $i1 != 65536 goto label1;
+
+        return r4;
+
+     label1:
+        entermonitor r4;
+
+     label2:
+        $i2 = virtualinvoke r4.<java.nio.ByteBuffer: int capacity()>();
+
+        if $i2 != 65536 goto label4;
+
+        exitmonitor r4;
+
+     label3:
+        return r4;
+
+     label4:
+        r5 = staticinvoke <java.nio.ByteBuffer: java.nio.ByteBuffer allocateDirect(int)>(65536);
+
+        $r6 = <org.h2.store.fs.niomem.FileNioMemData: java.nio.ByteBuffer COMPRESSED_EMPTY_BLOCK>;
+
+        if r4 == $r6 goto label5;
+
+        virtualinvoke r4.<java.nio.ByteBuffer: java.nio.Buffer position(int)>(0);
+
+        staticinvoke <org.h2.compress.CompressLZF: void expand(java.nio.ByteBuffer,java.nio.ByteBuffer)>(r4, r5);
+
+     label5:
+        $r7 = r0.<org.h2.store.fs.niomem.FileNioMemData: java.util.concurrent.atomic.AtomicReference[] buffers>;
+
+        $r8 = $r7[i0];
+
+        virtualinvoke $r8.<java.util.concurrent.atomic.AtomicReference: boolean compareAndSet(java.lang.Object,java.lang.Object)>(r4, r5);
+
+        exitmonitor r4;
+
+     label6:
+        return r5;
+
+     label7:
+        $r9 := @caughtexception;
+
+        exitmonitor r4;
+
+     label8:
+        throw $r9;
+
+        catch java.lang.Throwable from label2 to label3 with label7;
+        catch java.lang.Throwable from label4 to label6 with label7;
+        catch java.lang.Throwable from label7 to label8 with label7;
+    }
+
+    void compressPage(int)
+    {
+        java.lang.Throwable $r14;
+        byte[] r7;
+        org.h2.store.fs.niomem.FileNioMemData r0;
+        java.util.concurrent.atomic.AtomicReference $r2, $r13;
+        java.nio.ByteBuffer r4, r11;
+        java.util.concurrent.atomic.AtomicReference[] $r1, $r12;
+        int i0, $i1, i2;
+        java.lang.ThreadLocal $r5, $r8;
+        java.lang.Object $r3, $r6, $r9;
+        org.h2.compress.CompressLZF $r10;
+
+        r0 := @this: org.h2.store.fs.niomem.FileNioMemData;
+
+        i0 := @parameter0: int;
+
+        $r1 = r0.<org.h2.store.fs.niomem.FileNioMemData: java.util.concurrent.atomic.AtomicReference[] buffers>;
+
+        $r2 = $r1[i0];
+
+        $r3 = virtualinvoke $r2.<java.util.concurrent.atomic.AtomicReference: java.lang.Object get()>();
+
+        r4 = (java.nio.ByteBuffer) $r3;
+
+        entermonitor r4;
+
+     label1:
+        $i1 = virtualinvoke r4.<java.nio.ByteBuffer: int capacity()>();
+
+        if $i1 == 65536 goto label3;
+
+        exitmonitor r4;
+
+     label2:
+        return;
+
+     label3:
+        $r5 = <org.h2.store.fs.niomem.FileNioMemData: java.lang.ThreadLocal COMPRESS_OUT_BUF_THREAD_LOCAL>;
+
+        $r6 = virtualinvoke $r5.<java.lang.ThreadLocal: java.lang.Object get()>();
+
+        r7 = (byte[]) $r6;
+
+        $r8 = <org.h2.store.fs.niomem.FileNioMemData: java.lang.ThreadLocal LZF_THREAD_LOCAL>;
+
+        $r9 = virtualinvoke $r8.<java.lang.ThreadLocal: java.lang.Object get()>();
+
+        $r10 = (org.h2.compress.CompressLZF) $r9;
+
+        i2 = virtualinvoke $r10.<org.h2.compress.CompressLZF: int compress(java.nio.ByteBuffer,int,byte[],int)>(r4, 0, r7, 0);
+
+        r11 = staticinvoke <java.nio.ByteBuffer: java.nio.ByteBuffer allocateDirect(int)>(i2);
+
+        virtualinvoke r11.<java.nio.ByteBuffer: java.nio.ByteBuffer put(byte[],int,int)>(r7, 0, i2);
+
+        $r12 = r0.<org.h2.store.fs.niomem.FileNioMemData: java.util.concurrent.atomic.AtomicReference[] buffers>;
+
+        $r13 = $r12[i0];
+
+        virtualinvoke $r13.<java.util.concurrent.atomic.AtomicReference: boolean compareAndSet(java.lang.Object,java.lang.Object)>(r4, r11);
+
+        exitmonitor r4;
+
+     label4:
+        goto label7;
+
+     label5:
+        $r14 := @caughtexception;
+
+        exitmonitor r4;
+
+     label6:
+        throw $r14;
+
+     label7:
+        return;
+
+        catch java.lang.Throwable from label1 to label2 with label5;
+        catch java.lang.Throwable from label3 to label4 with label5;
+        catch java.lang.Throwable from label5 to label6 with label5;
+    }
+
+    void touch(boolean)
+    {
+        long $l0;
+        java.nio.channels.NonWritableChannelException $r1;
+        org.h2.store.fs.niomem.FileNioMemData r0;
+        boolean $z0, z1;
+
+        r0 := @this: org.h2.store.fs.niomem.FileNioMemData;
+
+        z1 := @parameter0: boolean;
+
+        $z0 = r0.<org.h2.store.fs.niomem.FileNioMemData: boolean isReadOnly>;
+
+        if $z0 != 0 goto label1;
+
+        if z1 == false goto label2;
+
+     label1:
+        $r1 = new java.nio.channels.NonWritableChannelException;
+
+        specialinvoke $r1.<java.nio.channels.NonWritableChannelException: void <init>()>();
+
+        throw $r1;
+
+     label2:
+        $l0 = staticinvoke <java.lang.System: long currentTimeMillis()>();
+
+        r0.<org.h2.store.fs.niomem.FileNioMemData: long lastModified> = $l0;
+
+        return;
+    }
+
+    long length()
+    {
+        long $l0;
+        org.h2.store.fs.niomem.FileNioMemData r0;
+
+        r0 := @this: org.h2.store.fs.niomem.FileNioMemData;
+
+        $l0 = r0.<org.h2.store.fs.niomem.FileNioMemData: long length>;
+
+        return $l0;
+    }
+
+    void truncate(long)
+    {
+        java.lang.Throwable $r4;
+        long l0, l1, $l3, $l5;
+        java.util.concurrent.locks.ReentrantReadWriteLock $r1, $r5, $r7;
+        java.util.concurrent.locks.ReentrantReadWriteLock$WriteLock $r2, $r6, $r8;
+        org.h2.store.fs.niomem.FileNioMemData r0;
+        java.nio.ByteBuffer r3;
+        byte $b2;
+        int i4, i6;
+        boolean $z0;
+
+        r0 := @this: org.h2.store.fs.niomem.FileNioMemData;
+
+        l0 := @parameter0: long;
+
+        $r1 = r0.<org.h2.store.fs.niomem.FileNioMemData: java.util.concurrent.locks.ReentrantReadWriteLock rwLock>;
+
+        $r2 = virtualinvoke $r1.<java.util.concurrent.locks.ReentrantReadWriteLock: java.util.concurrent.locks.ReentrantReadWriteLock$WriteLock writeLock()>();
+
+        virtualinvoke $r2.<java.util.concurrent.locks.ReentrantReadWriteLock$WriteLock: void lock()>();
+
+     label1:
+        specialinvoke r0.<org.h2.store.fs.niomem.FileNioMemData: void changeLength(long)>(l0);
+
+        l1 = staticinvoke <org.h2.util.MathUtils: long roundUpLong(long,long)>(l0, 65536L);
+
+        $b2 = l1 cmp l0;
+
+        if $b2 == false goto label4;
+
+        $l3 = l0 >>> 16;
+
+        i4 = (int) $l3;
+
+        r3 = specialinvoke r0.<org.h2.store.fs.niomem.FileNioMemData: java.nio.ByteBuffer expandPage(int)>(i4);
+
+        $l5 = l0 & 65535L;
+
+        i6 = (int) $l5;
+
+     label2:
+        if i6 >= 65536 goto label3;
+
+        virtualinvoke r3.<java.nio.ByteBuffer: java.nio.ByteBuffer put(int,byte)>(i6, 0);
+
+        i6 = i6 + 1;
+
+        goto label2;
+
+     label3:
+        $z0 = r0.<org.h2.store.fs.niomem.FileNioMemData: boolean compress>;
+
+        if $z0 == false goto label4;
+
+        specialinvoke r0.<org.h2.store.fs.niomem.FileNioMemData: void addToCompressLaterCache(int)>(i4);
+
+     label4:
+        $r7 = r0.<org.h2.store.fs.niomem.FileNioMemData: java.util.concurrent.locks.ReentrantReadWriteLock rwLock>;
+
+        $r8 = virtualinvoke $r7.<java.util.concurrent.locks.ReentrantReadWriteLock: java.util.concurrent.locks.ReentrantReadWriteLock$WriteLock writeLock()>();
+
+        virtualinvoke $r8.<java.util.concurrent.locks.ReentrantReadWriteLock$WriteLock: void unlock()>();
+
+        goto label7;
+
+     label5:
+        $r4 := @caughtexception;
+
+     label6:
+        $r5 = r0.<org.h2.store.fs.niomem.FileNioMemData: java.util.concurrent.locks.ReentrantReadWriteLock rwLock>;
+
+        $r6 = virtualinvoke $r5.<java.util.concurrent.locks.ReentrantReadWriteLock: java.util.concurrent.locks.ReentrantReadWriteLock$WriteLock writeLock()>();
+
+        virtualinvoke $r6.<java.util.concurrent.locks.ReentrantReadWriteLock$WriteLock: void unlock()>();
+
+        throw $r4;
+
+     label7:
+        return;
+
+        catch java.lang.Throwable from label1 to label4 with label5;
+        catch java.lang.Throwable from label5 to label6 with label5;
+    }
+
+    private void changeLength(long)
+    {
+        long $l0, l8, l9;
+        org.h2.store.fs.niomem.FileNioMemData r0;
+        java.util.concurrent.atomic.AtomicReference $r7;
+        java.nio.ByteBuffer $r8;
+        java.util.concurrent.atomic.AtomicReference[] $r1, r3, $r4, $r5, $r6;
+        int i1, $i2, $i3, $i4, $i5, $i6, $i7, i10;
+        org.h2.store.fs.niomem.FileNioMemData$CompressLaterCache $r2;
+        float $f0, $f1, $f2, $f3;
+
+        r0 := @this: org.h2.store.fs.niomem.FileNioMemData;
+
+        l8 := @parameter0: long;
+
+        r0.<org.h2.store.fs.niomem.FileNioMemData: long length> = l8;
+
+        l9 = staticinvoke <org.h2.util.MathUtils: long roundUpLong(long,long)>(l8, 65536L);
+
+        $l0 = l9 >>> 16;
+
+        i1 = (int) $l0;
+
+        $r1 = r0.<org.h2.store.fs.niomem.FileNioMemData: java.util.concurrent.atomic.AtomicReference[] buffers>;
+
+        $i2 = lengthof $r1;
+
+        if i1 == $i2 goto label3;
+
+        r3 = newarray (java.util.concurrent.atomic.AtomicReference)[i1];
+
+        $r5 = r0.<org.h2.store.fs.niomem.FileNioMemData: java.util.concurrent.atomic.AtomicReference[] buffers>;
+
+        $r4 = r0.<org.h2.store.fs.niomem.FileNioMemData: java.util.concurrent.atomic.AtomicReference[] buffers>;
+
+        $i6 = lengthof $r4;
+
+        $i5 = lengthof r3;
+
+        $i7 = staticinvoke <java.lang.Math: int min(int,int)>($i6, $i5);
+
+        staticinvoke <java.lang.System: void arraycopy(java.lang.Object,int,java.lang.Object,int,int)>($r5, 0, r3, 0, $i7);
+
+        $r6 = r0.<org.h2.store.fs.niomem.FileNioMemData: java.util.concurrent.atomic.AtomicReference[] buffers>;
+
+        i10 = lengthof $r6;
+
+     label1:
+        if i10 >= i1 goto label2;
+
+        $r7 = new java.util.concurrent.atomic.AtomicReference;
+
+        $r8 = <org.h2.store.fs.niomem.FileNioMemData: java.nio.ByteBuffer COMPRESSED_EMPTY_BLOCK>;
+
+        specialinvoke $r7.<java.util.concurrent.atomic.AtomicReference: void <init>(java.lang.Object)>($r8);
+
+        r3[i10] = $r7;
+
+        i10 = i10 + 1;
+
+        goto label1;
+
+     label2:
+        r0.<org.h2.store.fs.niomem.FileNioMemData: java.util.concurrent.atomic.AtomicReference[] buffers> = r3;
+
+     label3:
+        $r2 = r0.<org.h2.store.fs.niomem.FileNioMemData: org.h2.store.fs.niomem.FileNioMemData$CompressLaterCache compressLaterCache>;
+
+        $f1 = (float) i1;
+
+        $f0 = r0.<org.h2.store.fs.niomem.FileNioMemData: float compressLaterCachePercent>;
+
+        $f2 = $f1 * $f0;
+
+        $f3 = $f2 / 100.0F;
+
+        $i3 = (int) $f3;
+
+        $i4 = staticinvoke <java.lang.Math: int max(int,int)>(8, $i3);
+
+        virtualinvoke $r2.<org.h2.store.fs.niomem.FileNioMemData$CompressLaterCache: void setCacheSize(int)>($i4);
+
+        return;
+    }
+
+    long readWrite(long, java.nio.ByteBuffer, int, int, boolean)
+    {
+        org.h2.store.fs.niomem.FileNioMemData r0;
+        java.nio.ByteBuffer r3, r4, r8, r9, r10;
+        byte $b2;
+        boolean z0, $z1;
+        java.lang.Throwable $r6;
+        long $l0, $l1, $l3, $l4, $l5, $l6, $l7, $l9, $l12, $l14, $l15, $l16, l17;
+        java.util.concurrent.locks.ReentrantReadWriteLock $r1, $r5;
+        int i8, i10, $i11, $i13, i18, i19, i20, i21, $i22;
+        java.util.concurrent.locks.Lock r2, $r7;
+
+        r0 := @this: org.h2.store.fs.niomem.FileNioMemData;
+
+        l17 := @parameter0: long;
+
+        r4 := @parameter1: java.nio.ByteBuffer;
+
+        i18 := @parameter2: int;
+
+        i19 := @parameter3: int;
+
+        z0 := @parameter4: boolean;
+
+        if z0 == false goto label01;
+
+        $r5 = r0.<org.h2.store.fs.niomem.FileNioMemData: java.util.concurrent.locks.ReentrantReadWriteLock rwLock>;
+
+        $r7 = virtualinvoke $r5.<java.util.concurrent.locks.ReentrantReadWriteLock: java.util.concurrent.locks.ReentrantReadWriteLock$WriteLock writeLock()>();
+
+        goto label02;
+
+     label01:
+        $r1 = r0.<org.h2.store.fs.niomem.FileNioMemData: java.util.concurrent.locks.ReentrantReadWriteLock rwLock>;
+
+        $r7 = virtualinvoke $r1.<java.util.concurrent.locks.ReentrantReadWriteLock: java.util.concurrent.locks.ReentrantReadWriteLock$ReadLock readLock()>();
+
+     label02:
+        r2 = $r7;
+
+        interfaceinvoke $r7.<java.util.concurrent.locks.Lock: void lock()>();
+
+     label03:
+        $l0 = (long) i19;
+
+        $l16 = l17 + $l0;
+
+        $l1 = r0.<org.h2.store.fs.niomem.FileNioMemData: long length>;
+
+        $b2 = $l16 cmp $l1;
+
+        $i22 = (int) $b2;
+
+        if $i22 <= 0 goto label05;
+
+        if z0 == false goto label04;
+
+        specialinvoke r0.<org.h2.store.fs.niomem.FileNioMemData: void changeLength(long)>($l16);
+
+        goto label05;
+
+     label04:
+        $l14 = r0.<org.h2.store.fs.niomem.FileNioMemData: long length>;
+
+        $l15 = $l14 - l17;
+
+        i19 = (int) $l15;
+
+     label05:
+        if i19 <= 0 goto label09;
+
+        $l5 = (long) i19;
+
+        $l3 = l17 & 65535L;
+
+        $l4 = 65536L - $l3;
+
+        $l6 = staticinvoke <java.lang.Math: long min(long,long)>($l5, $l4);
+
+        i20 = (int) $l6;
+
+        $l7 = l17 >>> 16;
+
+        i8 = (int) $l7;
+
+        r3 = specialinvoke r0.<org.h2.store.fs.niomem.FileNioMemData: java.nio.ByteBuffer expandPage(int)>(i8);
+
+        $l9 = l17 & 65535L;
+
+        i10 = (int) $l9;
+
+        if z0 == false goto label06;
+
+        r8 = virtualinvoke r4.<java.nio.ByteBuffer: java.nio.ByteBuffer slice()>();
+
+        r9 = virtualinvoke r3.<java.nio.ByteBuffer: java.nio.ByteBuffer duplicate()>();
+
+        virtualinvoke r8.<java.nio.ByteBuffer: java.nio.Buffer position(int)>(i18);
+
+        $i13 = i18 + i20;
+
+        virtualinvoke r8.<java.nio.ByteBuffer: java.nio.Buffer limit(int)>($i13);
+
+        virtualinvoke r9.<java.nio.ByteBuffer: java.nio.Buffer position(int)>(i10);
+
+        virtualinvoke r9.<java.nio.ByteBuffer: java.nio.ByteBuffer put(java.nio.ByteBuffer)>(r8);
+
+        goto label07;
+
+     label06:
+        r10 = virtualinvoke r3.<java.nio.ByteBuffer: java.nio.ByteBuffer duplicate()>();
+
+        virtualinvoke r10.<java.nio.ByteBuffer: java.nio.Buffer position(int)>(i10);
+
+        $i11 = i20 + i10;
+
+        virtualinvoke r10.<java.nio.ByteBuffer: java.nio.Buffer limit(int)>($i11);
+
+        i21 = virtualinvoke r4.<java.nio.ByteBuffer: int position()>();
+
+        virtualinvoke r4.<java.nio.ByteBuffer: java.nio.Buffer position(int)>(i18);
+
+        virtualinvoke r4.<java.nio.ByteBuffer: java.nio.ByteBuffer put(java.nio.ByteBuffer)>(r10);
+
+        virtualinvoke r4.<java.nio.ByteBuffer: java.nio.Buffer position(int)>(i21);
+
+     label07:
+        $z1 = r0.<org.h2.store.fs.niomem.FileNioMemData: boolean compress>;
+
+        if $z1 == false goto label08;
+
+        specialinvoke r0.<org.h2.store.fs.niomem.FileNioMemData: void addToCompressLaterCache(int)>(i8);
+
+     label08:
+        i18 = i18 + i20;
+
+        $l12 = (long) i20;
+
+        l17 = l17 + $l12;
+
+        i19 = i19 - i20;
+
+        goto label05;
+
+     label09:
+        interfaceinvoke r2.<java.util.concurrent.locks.Lock: void unlock()>();
+
+        return l17;
+
+     label10:
+        $r6 := @caughtexception;
+
+     label11:
+        interfaceinvoke r2.<java.util.concurrent.locks.Lock: void unlock()>();
+
+        throw $r6;
+
+        catch java.lang.Throwable from label03 to label09 with label10;
+        catch java.lang.Throwable from label10 to label11 with label10;
+    }
+
+    void setName(java.lang.String)
+    {
+        java.lang.String r1;
+        org.h2.store.fs.niomem.FileNioMemData r0;
+
+        r0 := @this: org.h2.store.fs.niomem.FileNioMemData;
+
+        r1 := @parameter0: java.lang.String;
+
+        r0.<org.h2.store.fs.niomem.FileNioMemData: java.lang.String name> = r1;
+
+        return;
+    }
+
+    java.lang.String getName()
+    {
+        java.lang.String $r1;
+        org.h2.store.fs.niomem.FileNioMemData r0;
+
+        r0 := @this: org.h2.store.fs.niomem.FileNioMemData;
+
+        $r1 = r0.<org.h2.store.fs.niomem.FileNioMemData: java.lang.String name>;
+
+        return $r1;
+    }
+
+    long getLastModified()
+    {
+        long $l0;
+        org.h2.store.fs.niomem.FileNioMemData r0;
+
+        r0 := @this: org.h2.store.fs.niomem.FileNioMemData;
+
+        $l0 = r0.<org.h2.store.fs.niomem.FileNioMemData: long lastModified>;
+
+        return $l0;
+    }
+
+    boolean canWrite()
+    {
+        org.h2.store.fs.niomem.FileNioMemData r0;
+        boolean $z0, $z1;
+
+        r0 := @this: org.h2.store.fs.niomem.FileNioMemData;
+
+        $z0 = r0.<org.h2.store.fs.niomem.FileNioMemData: boolean isReadOnly>;
+
+        if $z0 != 0 goto label1;
+
+        $z1 = 1;
+
+        goto label2;
+
+     label1:
+        $z1 = 0;
+
+     label2:
+        return $z1;
+    }
+
+    boolean setReadOnly()
+    {
+        org.h2.store.fs.niomem.FileNioMemData r0;
+
+        r0 := @this: org.h2.store.fs.niomem.FileNioMemData;
+
+        r0.<org.h2.store.fs.niomem.FileNioMemData: boolean isReadOnly> = 1;
+
+        return 1;
+    }
+
+    public static byte[] lambda$static$0()
+    {
+        byte[] $r0;
+
+        $r0 = newarray (byte)[131072];
+
+        return $r0;
+    }
+
+    static void <clinit>()
+    {
+        byte[] r4, r5;
+        java.lang.ThreadLocal $r1, $r3;
+        java.util.function.Supplier $r0, $r2;
+        java.nio.ByteBuffer $r7, $r8;
+        int i0;
+        org.h2.compress.CompressLZF $r6;
+
+        <org.h2.store.fs.niomem.FileNioMemData: int BLOCK_SIZE_MASK> = 65535;
+
+        <org.h2.store.fs.niomem.FileNioMemData: int BLOCK_SIZE> = 65536;
+
+        <org.h2.store.fs.niomem.FileNioMemData: int BLOCK_SIZE_SHIFT> = 16;
+
+        <org.h2.store.fs.niomem.FileNioMemData: int CACHE_MIN_SIZE> = 8;
+
+        $r0 = staticinvoke <org.h2.store.fs.niomem.FileNioMemData$init__51: java.util.function.Supplier bootstrap$()>();
+
+        $r1 = staticinvoke <java.lang.ThreadLocal: java.lang.ThreadLocal withInitial(java.util.function.Supplier)>($r0);
+
+        <org.h2.store.fs.niomem.FileNioMemData: java.lang.ThreadLocal LZF_THREAD_LOCAL> = $r1;
+
+        $r2 = staticinvoke <org.h2.store.fs.niomem.FileNioMemData$lambda_static_0__52: java.util.function.Supplier bootstrap$()>();
+
+        $r3 = staticinvoke <java.lang.ThreadLocal: java.lang.ThreadLocal withInitial(java.util.function.Supplier)>($r2);
+
+        <org.h2.store.fs.niomem.FileNioMemData: java.lang.ThreadLocal COMPRESS_OUT_BUF_THREAD_LOCAL> = $r3;
+
+        r4 = newarray (byte)[65536];
+
+        r5 = newarray (byte)[131072];
+
+        $r6 = new org.h2.compress.CompressLZF;
+
+        specialinvoke $r6.<org.h2.compress.CompressLZF: void <init>()>();
+
+        i0 = virtualinvoke $r6.<org.h2.compress.CompressLZF: int compress(byte[],int,int,byte[],int)>(r4, 0, 65536, r5, 0);
+
+        $r7 = staticinvoke <java.nio.ByteBuffer: java.nio.ByteBuffer allocateDirect(int)>(i0);
+
+        <org.h2.store.fs.niomem.FileNioMemData: java.nio.ByteBuffer COMPRESSED_EMPTY_BLOCK> = $r7;
+
+        $r8 = <org.h2.store.fs.niomem.FileNioMemData: java.nio.ByteBuffer COMPRESSED_EMPTY_BLOCK>;
+
+        virtualinvoke $r8.<java.nio.ByteBuffer: java.nio.ByteBuffer put(byte[],int,int)>(r5, 0, i0);
+
+        return;
+    }
+}

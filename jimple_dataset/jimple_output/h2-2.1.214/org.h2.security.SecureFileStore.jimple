@@ -1,0 +1,395 @@
+public class org.h2.security.SecureFileStore extends org.h2.store.FileStore
+{
+    private byte[] key;
+    private final org.h2.security.BlockCipher cipher;
+    private final org.h2.security.BlockCipher cipherForInitVector;
+    private byte[] buffer;
+    private long pos;
+    private final byte[] bufferForInitVector;
+    private final int keyIterations;
+
+    public void <init>(org.h2.store.DataHandler, java.lang.String, java.lang.String, java.lang.String, byte[], int)
+    {
+        byte[] $r4, r5, $r9;
+        org.h2.security.BlockCipher $r7, $r8;
+        org.h2.security.SecureFileStore r0;
+        org.h2.store.DataHandler r1;
+        int i0;
+        java.lang.String r2, r3, r6;
+
+        r0 := @this: org.h2.security.SecureFileStore;
+
+        r1 := @parameter0: org.h2.store.DataHandler;
+
+        r2 := @parameter1: java.lang.String;
+
+        r3 := @parameter2: java.lang.String;
+
+        r6 := @parameter3: java.lang.String;
+
+        r5 := @parameter4: byte[];
+
+        i0 := @parameter5: int;
+
+        specialinvoke r0.<org.h2.store.FileStore: void <init>(org.h2.store.DataHandler,java.lang.String,java.lang.String)>(r1, r2, r3);
+
+        $r4 = newarray (byte)[4];
+
+        r0.<org.h2.security.SecureFileStore: byte[] buffer> = $r4;
+
+        r0.<org.h2.security.SecureFileStore: byte[] key> = r5;
+
+        $r7 = staticinvoke <org.h2.security.CipherFactory: org.h2.security.BlockCipher getBlockCipher(java.lang.String)>(r6);
+
+        r0.<org.h2.security.SecureFileStore: org.h2.security.BlockCipher cipher> = $r7;
+
+        $r8 = staticinvoke <org.h2.security.CipherFactory: org.h2.security.BlockCipher getBlockCipher(java.lang.String)>(r6);
+
+        r0.<org.h2.security.SecureFileStore: org.h2.security.BlockCipher cipherForInitVector> = $r8;
+
+        r0.<org.h2.security.SecureFileStore: int keyIterations> = i0;
+
+        $r9 = newarray (byte)[16];
+
+        r0.<org.h2.security.SecureFileStore: byte[] bufferForInitVector> = $r9;
+
+        return;
+    }
+
+    protected byte[] generateSalt()
+    {
+        byte[] $r0;
+        org.h2.security.SecureFileStore r1;
+
+        r1 := @this: org.h2.security.SecureFileStore;
+
+        $r0 = staticinvoke <org.h2.util.MathUtils: byte[] secureRandomBytes(int)>(16);
+
+        return $r0;
+    }
+
+    protected void initKey(byte[])
+    {
+        byte[] r1, $r2, $r3, $r4, $r6, $r7, $r8, $r10, $r11;
+        org.h2.security.BlockCipher $r5, $r9;
+        org.h2.security.SecureFileStore r0;
+        int $i0, i1;
+
+        r0 := @this: org.h2.security.SecureFileStore;
+
+        r1 := @parameter0: byte[];
+
+        $r2 = r0.<org.h2.security.SecureFileStore: byte[] key>;
+
+        $r3 = staticinvoke <org.h2.security.SHA256: byte[] getHashWithSalt(byte[],byte[])>($r2, r1);
+
+        r0.<org.h2.security.SecureFileStore: byte[] key> = $r3;
+
+        i1 = 0;
+
+     label1:
+        $i0 = r0.<org.h2.security.SecureFileStore: int keyIterations>;
+
+        if i1 >= $i0 goto label2;
+
+        $r10 = r0.<org.h2.security.SecureFileStore: byte[] key>;
+
+        $r11 = staticinvoke <org.h2.security.SHA256: byte[] getHash(byte[],boolean)>($r10, 1);
+
+        r0.<org.h2.security.SecureFileStore: byte[] key> = $r11;
+
+        i1 = i1 + 1;
+
+        goto label1;
+
+     label2:
+        $r5 = r0.<org.h2.security.SecureFileStore: org.h2.security.BlockCipher cipher>;
+
+        $r4 = r0.<org.h2.security.SecureFileStore: byte[] key>;
+
+        interfaceinvoke $r5.<org.h2.security.BlockCipher: void setKey(byte[])>($r4);
+
+        $r6 = r0.<org.h2.security.SecureFileStore: byte[] key>;
+
+        $r7 = staticinvoke <org.h2.security.SHA256: byte[] getHash(byte[],boolean)>($r6, 1);
+
+        r0.<org.h2.security.SecureFileStore: byte[] key> = $r7;
+
+        $r9 = r0.<org.h2.security.SecureFileStore: org.h2.security.BlockCipher cipherForInitVector>;
+
+        $r8 = r0.<org.h2.security.SecureFileStore: byte[] key>;
+
+        interfaceinvoke $r9.<org.h2.security.BlockCipher: void setKey(byte[])>($r8);
+
+        return;
+    }
+
+    protected void writeDirect(byte[], int, int)
+    {
+        byte[] r1;
+        org.h2.security.SecureFileStore r0;
+        int i0, i1;
+        long $l2, $l3, $l4;
+
+        r0 := @this: org.h2.security.SecureFileStore;
+
+        r1 := @parameter0: byte[];
+
+        i0 := @parameter1: int;
+
+        i1 := @parameter2: int;
+
+        specialinvoke r0.<org.h2.store.FileStore: void write(byte[],int,int)>(r1, i0, i1);
+
+        $l3 = r0.<org.h2.security.SecureFileStore: long pos>;
+
+        $l2 = (long) i1;
+
+        $l4 = $l3 + $l2;
+
+        r0.<org.h2.security.SecureFileStore: long pos> = $l4;
+
+        return;
+    }
+
+    public void write(byte[], int, int)
+    {
+        byte[] $r1, r2, $r3, $r4, $r5, $r7, $r8;
+        long $l4, $l5, $l6, $l7;
+        int $i0, $i1, i2, i3;
+        org.h2.security.BlockCipher $r6;
+        org.h2.security.SecureFileStore r0;
+
+        r0 := @this: org.h2.security.SecureFileStore;
+
+        r2 := @parameter0: byte[];
+
+        i2 := @parameter1: int;
+
+        i3 := @parameter2: int;
+
+        $r1 = r0.<org.h2.security.SecureFileStore: byte[] buffer>;
+
+        $i1 = lengthof $r1;
+
+        $i0 = lengthof r2;
+
+        if $i1 >= $i0 goto label1;
+
+        $r8 = newarray (byte)[i3];
+
+        r0.<org.h2.security.SecureFileStore: byte[] buffer> = $r8;
+
+     label1:
+        $r3 = r0.<org.h2.security.SecureFileStore: byte[] buffer>;
+
+        staticinvoke <java.lang.System: void arraycopy(java.lang.Object,int,java.lang.Object,int,int)>(r2, i2, $r3, 0, i3);
+
+        $r4 = r0.<org.h2.security.SecureFileStore: byte[] buffer>;
+
+        $l4 = r0.<org.h2.security.SecureFileStore: long pos>;
+
+        specialinvoke r0.<org.h2.security.SecureFileStore: void xorInitVector(byte[],int,int,long)>($r4, 0, i3, $l4);
+
+        $r6 = r0.<org.h2.security.SecureFileStore: org.h2.security.BlockCipher cipher>;
+
+        $r5 = r0.<org.h2.security.SecureFileStore: byte[] buffer>;
+
+        interfaceinvoke $r6.<org.h2.security.BlockCipher: void encrypt(byte[],int,int)>($r5, 0, i3);
+
+        $r7 = r0.<org.h2.security.SecureFileStore: byte[] buffer>;
+
+        specialinvoke r0.<org.h2.store.FileStore: void write(byte[],int,int)>($r7, 0, i3);
+
+        $l6 = r0.<org.h2.security.SecureFileStore: long pos>;
+
+        $l5 = (long) i3;
+
+        $l7 = $l6 + $l5;
+
+        r0.<org.h2.security.SecureFileStore: long pos> = $l7;
+
+        return;
+    }
+
+    public void readFullyDirect(byte[], int, int)
+    {
+        byte[] r1;
+        org.h2.security.SecureFileStore r0;
+        int i0, i1;
+        long $l2, $l3, $l4;
+
+        r0 := @this: org.h2.security.SecureFileStore;
+
+        r1 := @parameter0: byte[];
+
+        i0 := @parameter1: int;
+
+        i1 := @parameter2: int;
+
+        specialinvoke r0.<org.h2.store.FileStore: void readFully(byte[],int,int)>(r1, i0, i1);
+
+        $l3 = r0.<org.h2.security.SecureFileStore: long pos>;
+
+        $l2 = (long) i1;
+
+        $l4 = $l3 + $l2;
+
+        r0.<org.h2.security.SecureFileStore: long pos> = $l4;
+
+        return;
+    }
+
+    public void readFully(byte[], int, int)
+    {
+        byte[] r1;
+        org.h2.security.BlockCipher $r2;
+        long $l2, $l3, $l4, $l6;
+        byte $b5;
+        org.h2.security.SecureFileStore r0;
+        int i0, i1, i7;
+
+        r0 := @this: org.h2.security.SecureFileStore;
+
+        r1 := @parameter0: byte[];
+
+        i0 := @parameter1: int;
+
+        i1 := @parameter2: int;
+
+        specialinvoke r0.<org.h2.store.FileStore: void readFully(byte[],int,int)>(r1, i0, i1);
+
+        i7 = 0;
+
+     label1:
+        if i7 >= i1 goto label3;
+
+        $b5 = r1[i7];
+
+        if $b5 == false goto label2;
+
+        $r2 = r0.<org.h2.security.SecureFileStore: org.h2.security.BlockCipher cipher>;
+
+        interfaceinvoke $r2.<org.h2.security.BlockCipher: void decrypt(byte[],int,int)>(r1, i0, i1);
+
+        $l6 = r0.<org.h2.security.SecureFileStore: long pos>;
+
+        specialinvoke r0.<org.h2.security.SecureFileStore: void xorInitVector(byte[],int,int,long)>(r1, i0, i1, $l6);
+
+        goto label3;
+
+     label2:
+        i7 = i7 + 1;
+
+        goto label1;
+
+     label3:
+        $l3 = r0.<org.h2.security.SecureFileStore: long pos>;
+
+        $l2 = (long) i1;
+
+        $l4 = $l3 + $l2;
+
+        r0.<org.h2.security.SecureFileStore: long pos> = $l4;
+
+        return;
+    }
+
+    public void seek(long)
+    {
+        long l0;
+        org.h2.security.SecureFileStore r0;
+
+        r0 := @this: org.h2.security.SecureFileStore;
+
+        l0 := @parameter0: long;
+
+        r0.<org.h2.security.SecureFileStore: long pos> = l0;
+
+        specialinvoke r0.<org.h2.store.FileStore: void seek(long)>(l0);
+
+        return;
+    }
+
+    private void xorInitVector(byte[], int, int, long)
+    {
+        byte[] r1, r3;
+        long $l5, $l6, $l7, l10;
+        byte $b1, $b2, $b3, $b4;
+        int $i0, i8, i9, i11, i12, $i14;
+        org.h2.security.BlockCipher $r2;
+        org.h2.security.SecureFileStore r0;
+
+        r0 := @this: org.h2.security.SecureFileStore;
+
+        r3 := @parameter0: byte[];
+
+        i8 := @parameter1: int;
+
+        i9 := @parameter2: int;
+
+        l10 := @parameter3: long;
+
+        r1 = r0.<org.h2.security.SecureFileStore: byte[] bufferForInitVector>;
+
+     label1:
+        if i9 <= 0 goto label6;
+
+        i11 = 0;
+
+     label2:
+        if i11 >= 16 goto label3;
+
+        $l5 = (long) i11;
+
+        $l6 = l10 + $l5;
+
+        $l7 = $l6 >>> 3;
+
+        staticinvoke <org.h2.util.Bits: void writeLong(byte[],int,long)>(r1, i11, $l7);
+
+        i11 = i11 + 8;
+
+        goto label2;
+
+     label3:
+        $r2 = r0.<org.h2.security.SecureFileStore: org.h2.security.BlockCipher cipherForInitVector>;
+
+        interfaceinvoke $r2.<org.h2.security.BlockCipher: void encrypt(byte[],int,int)>(r1, 0, 16);
+
+        i12 = 0;
+
+     label4:
+        if i12 >= 16 goto label5;
+
+        $i0 = i8 + i12;
+
+        $b2 = r3[$i0];
+
+        $b1 = r1[i12];
+
+        $b3 = $b2 ^ $b1;
+
+        $b4 = (byte) $b3;
+
+        r3[$i0] = $b4;
+
+        i12 = i12 + 1;
+
+        goto label4;
+
+     label5:
+        l10 = l10 + 16L;
+
+        i8 = i8 + 16;
+
+        $i14 = (int) -16;
+
+        i9 = i9 + $i14;
+
+        goto label1;
+
+     label6:
+        return;
+    }
+}

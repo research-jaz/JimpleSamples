@@ -1,0 +1,1206 @@
+public final class okhttp3.internal.http2.Http2Writer extends java.lang.Object implements java.io.Closeable
+{
+    private final okio.Buffer hpackBuffer;
+    private int maxFrameSize;
+    private boolean closed;
+    private final okhttp3.internal.http2.Hpack$Writer hpackWriter;
+    private final okio.BufferedSink sink;
+    private final boolean client;
+    private static final java.util.logging.Logger logger;
+    public static final okhttp3.internal.http2.Http2Writer$Companion Companion;
+
+    public final okhttp3.internal.http2.Hpack$Writer getHpackWriter()
+    {
+        okhttp3.internal.http2.Http2Writer r0;
+        okhttp3.internal.http2.Hpack$Writer $r1;
+
+        r0 := @this: okhttp3.internal.http2.Http2Writer;
+
+        $r1 = r0.<okhttp3.internal.http2.Http2Writer: okhttp3.internal.http2.Hpack$Writer hpackWriter>;
+
+        return $r1;
+    }
+
+    public final synchronized void connectionPreface() throws java.io.IOException
+    {
+        java.lang.Throwable $r16;
+        java.lang.Object[] $r12;
+        java.util.logging.Level $r1;
+        okio.BufferedSink $r4, $r5;
+        okio.ByteString $r3, $r8;
+        java.lang.String $r9, $r13, $r14;
+        boolean $z0, $z1, $z2;
+        java.io.IOException $r15;
+        java.util.logging.Logger $r2, $r7;
+        okhttp3.internal.http2.Http2Writer r0;
+        java.lang.StringBuilder $r6, $r10, $r11;
+
+        r0 := @this: okhttp3.internal.http2.Http2Writer;
+
+        $z0 = r0.<okhttp3.internal.http2.Http2Writer: boolean closed>;
+
+        if $z0 == false goto label1;
+
+        $r15 = new java.io.IOException;
+
+        specialinvoke $r15.<java.io.IOException: void <init>(java.lang.String)>("closed");
+
+        $r16 = (java.lang.Throwable) $r15;
+
+        throw $r16;
+
+     label1:
+        $z1 = r0.<okhttp3.internal.http2.Http2Writer: boolean client>;
+
+        if $z1 != 0 goto label2;
+
+        return;
+
+     label2:
+        $r2 = <okhttp3.internal.http2.Http2Writer: java.util.logging.Logger logger>;
+
+        $r1 = <java.util.logging.Level: java.util.logging.Level FINE>;
+
+        $z2 = virtualinvoke $r2.<java.util.logging.Logger: boolean isLoggable(java.util.logging.Level)>($r1);
+
+        if $z2 == false goto label3;
+
+        $r7 = <okhttp3.internal.http2.Http2Writer: java.util.logging.Logger logger>;
+
+        $r6 = new java.lang.StringBuilder;
+
+        specialinvoke $r6.<java.lang.StringBuilder: void <init>()>();
+
+        $r10 = virtualinvoke $r6.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(">> CONNECTION ");
+
+        $r8 = <okhttp3.internal.http2.Http2: okio.ByteString CONNECTION_PREFACE>;
+
+        $r9 = virtualinvoke $r8.<okio.ByteString: java.lang.String hex()>();
+
+        $r11 = virtualinvoke $r10.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r9);
+
+        $r13 = virtualinvoke $r11.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        $r12 = newarray (java.lang.Object)[0];
+
+        $r14 = staticinvoke <okhttp3.internal.Util: java.lang.String format(java.lang.String,java.lang.Object[])>($r13, $r12);
+
+        virtualinvoke $r7.<java.util.logging.Logger: void fine(java.lang.String)>($r14);
+
+     label3:
+        $r4 = r0.<okhttp3.internal.http2.Http2Writer: okio.BufferedSink sink>;
+
+        $r3 = <okhttp3.internal.http2.Http2: okio.ByteString CONNECTION_PREFACE>;
+
+        interfaceinvoke $r4.<okio.BufferedSink: okio.BufferedSink write(okio.ByteString)>($r3);
+
+        $r5 = r0.<okhttp3.internal.http2.Http2Writer: okio.BufferedSink sink>;
+
+        interfaceinvoke $r5.<okio.BufferedSink: void flush()>();
+
+        return;
+    }
+
+    public final synchronized void applyAndAckSettings(okhttp3.internal.http2.Settings) throws java.io.IOException
+    {
+        java.lang.Throwable $r5;
+        okhttp3.internal.http2.Settings r0;
+        java.io.IOException $r6;
+        okio.BufferedSink $r2;
+        okhttp3.internal.http2.Http2Writer r1;
+        int $i0, $i1, $i2, $i3, $i5;
+        okhttp3.internal.http2.Hpack$Writer $r3;
+        boolean $z0;
+
+        r1 := @this: okhttp3.internal.http2.Http2Writer;
+
+        r0 := @parameter0: okhttp3.internal.http2.Settings;
+
+        staticinvoke <kotlin.jvm.internal.Intrinsics: void checkNotNullParameter(java.lang.Object,java.lang.String)>(r0, "peerSettings");
+
+        $z0 = r1.<okhttp3.internal.http2.Http2Writer: boolean closed>;
+
+        if $z0 == false goto label1;
+
+        $r6 = new java.io.IOException;
+
+        specialinvoke $r6.<java.io.IOException: void <init>(java.lang.String)>("closed");
+
+        $r5 = (java.lang.Throwable) $r6;
+
+        throw $r5;
+
+     label1:
+        $i0 = r1.<okhttp3.internal.http2.Http2Writer: int maxFrameSize>;
+
+        $i1 = virtualinvoke r0.<okhttp3.internal.http2.Settings: int getMaxFrameSize(int)>($i0);
+
+        r1.<okhttp3.internal.http2.Http2Writer: int maxFrameSize> = $i1;
+
+        $i2 = virtualinvoke r0.<okhttp3.internal.http2.Settings: int getHeaderTableSize()>();
+
+        $i5 = (int) -1;
+
+        if $i2 == $i5 goto label2;
+
+        $r3 = r1.<okhttp3.internal.http2.Http2Writer: okhttp3.internal.http2.Hpack$Writer hpackWriter>;
+
+        $i3 = virtualinvoke r0.<okhttp3.internal.http2.Settings: int getHeaderTableSize()>();
+
+        virtualinvoke $r3.<okhttp3.internal.http2.Hpack$Writer: void resizeHeaderTable(int)>($i3);
+
+     label2:
+        virtualinvoke r1.<okhttp3.internal.http2.Http2Writer: void frameHeader(int,int,int,int)>(0, 0, 4, 1);
+
+        $r2 = r1.<okhttp3.internal.http2.Http2Writer: okio.BufferedSink sink>;
+
+        interfaceinvoke $r2.<okio.BufferedSink: void flush()>();
+
+        return;
+    }
+
+    public final synchronized void pushPromise(int, int, java.util.List) throws java.io.IOException
+    {
+        java.lang.Throwable $r8;
+        long l0, $l2, l3, $l4, $l7, $l12, $l13, $l15, $l16;
+        byte $b8, $b14, $b17;
+        okio.BufferedSink $r4, $r6;
+        int $i1, i5, i6, $i9, i10, $i11, $i18;
+        okhttp3.internal.http2.Hpack$Writer $r2;
+        boolean $z0;
+        okio.Buffer $r3, $r5;
+        java.io.IOException $r9;
+        java.util.List r0;
+        okhttp3.internal.http2.Http2Writer r1;
+
+        r1 := @this: okhttp3.internal.http2.Http2Writer;
+
+        i6 := @parameter0: int;
+
+        i10 := @parameter1: int;
+
+        r0 := @parameter2: java.util.List;
+
+        staticinvoke <kotlin.jvm.internal.Intrinsics: void checkNotNullParameter(java.lang.Object,java.lang.String)>(r0, "requestHeaders");
+
+        $z0 = r1.<okhttp3.internal.http2.Http2Writer: boolean closed>;
+
+        if $z0 == false goto label1;
+
+        $r9 = new java.io.IOException;
+
+        specialinvoke $r9.<java.io.IOException: void <init>(java.lang.String)>("closed");
+
+        $r8 = (java.lang.Throwable) $r9;
+
+        throw $r8;
+
+     label1:
+        $r2 = r1.<okhttp3.internal.http2.Http2Writer: okhttp3.internal.http2.Hpack$Writer hpackWriter>;
+
+        virtualinvoke $r2.<okhttp3.internal.http2.Hpack$Writer: void writeHeaders(java.util.List)>(r0);
+
+        $r3 = r1.<okhttp3.internal.http2.Http2Writer: okio.Buffer hpackBuffer>;
+
+        l0 = virtualinvoke $r3.<okio.Buffer: long size()>();
+
+        $i1 = r1.<okhttp3.internal.http2.Http2Writer: int maxFrameSize>;
+
+        $l2 = (long) $i1;
+
+        l3 = $l2 - 4L;
+
+        $l4 = staticinvoke <java.lang.Math: long min(long,long)>(l3, l0);
+
+        i5 = (int) $l4;
+
+        $i9 = i5 + 4;
+
+        $l7 = (long) i5;
+
+        $b8 = l0 cmp $l7;
+
+        if $b8 != 0 goto label2;
+
+        $b17 = 4;
+
+        goto label3;
+
+     label2:
+        $b17 = 0;
+
+     label3:
+        virtualinvoke r1.<okhttp3.internal.http2.Http2Writer: void frameHeader(int,int,int,int)>(i6, $i9, 5, $b17);
+
+        $r4 = r1.<okhttp3.internal.http2.Http2Writer: okio.BufferedSink sink>;
+
+        $i11 = i10 & 2147483647;
+
+        interfaceinvoke $r4.<okio.BufferedSink: okio.BufferedSink writeInt(int)>($i11);
+
+        $r6 = r1.<okhttp3.internal.http2.Http2Writer: okio.BufferedSink sink>;
+
+        $r5 = r1.<okhttp3.internal.http2.Http2Writer: okio.Buffer hpackBuffer>;
+
+        $l12 = (long) i5;
+
+        interfaceinvoke $r6.<okio.BufferedSink: void write(okio.Buffer,long)>($r5, $l12);
+
+        $l13 = (long) i5;
+
+        $b14 = l0 cmp $l13;
+
+        $i18 = (int) $b14;
+
+        if $i18 <= 0 goto label4;
+
+        $l15 = (long) i5;
+
+        $l16 = l0 - $l15;
+
+        specialinvoke r1.<okhttp3.internal.http2.Http2Writer: void writeContinuationFrames(int,long)>(i6, $l16);
+
+     label4:
+        return;
+    }
+
+    public final synchronized void flush() throws java.io.IOException
+    {
+        java.lang.Throwable $r3;
+        okio.BufferedSink $r1;
+        okhttp3.internal.http2.Http2Writer r0;
+        java.io.IOException $r2;
+        boolean $z0;
+
+        r0 := @this: okhttp3.internal.http2.Http2Writer;
+
+        $z0 = r0.<okhttp3.internal.http2.Http2Writer: boolean closed>;
+
+        if $z0 == false goto label1;
+
+        $r2 = new java.io.IOException;
+
+        specialinvoke $r2.<java.io.IOException: void <init>(java.lang.String)>("closed");
+
+        $r3 = (java.lang.Throwable) $r2;
+
+        throw $r3;
+
+     label1:
+        $r1 = r0.<okhttp3.internal.http2.Http2Writer: okio.BufferedSink sink>;
+
+        interfaceinvoke $r1.<okio.BufferedSink: void flush()>();
+
+        return;
+    }
+
+    public final synchronized void rstStream(int, okhttp3.internal.http2.ErrorCode) throws java.io.IOException
+    {
+        java.lang.Throwable $r6, $r8;
+        okhttp3.internal.http2.ErrorCode r0;
+        okio.BufferedSink $r2, $r3;
+        int $i0, i1, $i2, $i4;
+        java.lang.String $r5, r9;
+        boolean $z0, $z1;
+        java.io.IOException $r10;
+        java.lang.IllegalArgumentException $r11;
+        okhttp3.internal.http2.Http2Writer r1;
+
+        r1 := @this: okhttp3.internal.http2.Http2Writer;
+
+        i1 := @parameter0: int;
+
+        r0 := @parameter1: okhttp3.internal.http2.ErrorCode;
+
+        staticinvoke <kotlin.jvm.internal.Intrinsics: void checkNotNullParameter(java.lang.Object,java.lang.String)>(r0, "errorCode");
+
+        $z0 = r1.<okhttp3.internal.http2.Http2Writer: boolean closed>;
+
+        if $z0 == false goto label1;
+
+        $r10 = new java.io.IOException;
+
+        specialinvoke $r10.<java.io.IOException: void <init>(java.lang.String)>("closed");
+
+        $r8 = (java.lang.Throwable) $r10;
+
+        throw $r8;
+
+     label1:
+        $i0 = virtualinvoke r0.<okhttp3.internal.http2.ErrorCode: int getHttpCode()>();
+
+        $i4 = (int) -1;
+
+        if $i0 == $i4 goto label2;
+
+        $z1 = 1;
+
+        goto label3;
+
+     label2:
+        $z1 = 0;
+
+     label3:
+        if $z1 != 0 goto label4;
+
+        r9 = "Failed requirement.";
+
+        $r11 = new java.lang.IllegalArgumentException;
+
+        $r5 = virtualinvoke r9.<java.lang.Object: java.lang.String toString()>();
+
+        specialinvoke $r11.<java.lang.IllegalArgumentException: void <init>(java.lang.String)>($r5);
+
+        $r6 = (java.lang.Throwable) $r11;
+
+        throw $r6;
+
+     label4:
+        virtualinvoke r1.<okhttp3.internal.http2.Http2Writer: void frameHeader(int,int,int,int)>(i1, 4, 3, 0);
+
+        $r2 = r1.<okhttp3.internal.http2.Http2Writer: okio.BufferedSink sink>;
+
+        $i2 = virtualinvoke r0.<okhttp3.internal.http2.ErrorCode: int getHttpCode()>();
+
+        interfaceinvoke $r2.<okio.BufferedSink: okio.BufferedSink writeInt(int)>($i2);
+
+        $r3 = r1.<okhttp3.internal.http2.Http2Writer: okio.BufferedSink sink>;
+
+        interfaceinvoke $r3.<okio.BufferedSink: void flush()>();
+
+        return;
+    }
+
+    public final int maxDataLength()
+    {
+        okhttp3.internal.http2.Http2Writer r0;
+        int $i0;
+
+        r0 := @this: okhttp3.internal.http2.Http2Writer;
+
+        $i0 = r0.<okhttp3.internal.http2.Http2Writer: int maxFrameSize>;
+
+        return $i0;
+    }
+
+    public final synchronized void data(boolean, int, okio.Buffer, int) throws java.io.IOException
+    {
+        java.lang.Throwable $r3;
+        okio.Buffer r1;
+        java.io.IOException $r2;
+        byte b2;
+        okhttp3.internal.http2.Http2Writer r0;
+        int i0, i1;
+        boolean $z0, z1;
+
+        r0 := @this: okhttp3.internal.http2.Http2Writer;
+
+        z1 := @parameter0: boolean;
+
+        i0 := @parameter1: int;
+
+        r1 := @parameter2: okio.Buffer;
+
+        i1 := @parameter3: int;
+
+        $z0 = r0.<okhttp3.internal.http2.Http2Writer: boolean closed>;
+
+        if $z0 == false goto label1;
+
+        $r2 = new java.io.IOException;
+
+        specialinvoke $r2.<java.io.IOException: void <init>(java.lang.String)>("closed");
+
+        $r3 = (java.lang.Throwable) $r2;
+
+        throw $r3;
+
+     label1:
+        b2 = 0;
+
+        if z1 == false goto label2;
+
+        b2 = 1;
+
+     label2:
+        virtualinvoke r0.<okhttp3.internal.http2.Http2Writer: void dataFrame(int,int,okio.Buffer,int)>(i0, b2, r1, i1);
+
+        return;
+    }
+
+    public final void dataFrame(int, int, okio.Buffer, int) throws java.io.IOException
+    {
+        okio.Buffer r1;
+        okio.BufferedSink $r2;
+        okhttp3.internal.http2.Http2Writer r0;
+        int i0, i1, i2;
+        long $l3;
+
+        r0 := @this: okhttp3.internal.http2.Http2Writer;
+
+        i0 := @parameter0: int;
+
+        i2 := @parameter1: int;
+
+        r1 := @parameter2: okio.Buffer;
+
+        i1 := @parameter3: int;
+
+        virtualinvoke r0.<okhttp3.internal.http2.Http2Writer: void frameHeader(int,int,int,int)>(i0, i1, 0, i2);
+
+        if i1 <= 0 goto label1;
+
+        $r2 = r0.<okhttp3.internal.http2.Http2Writer: okio.BufferedSink sink>;
+
+        staticinvoke <kotlin.jvm.internal.Intrinsics: void checkNotNull(java.lang.Object)>(r1);
+
+        $l3 = (long) i1;
+
+        interfaceinvoke $r2.<okio.BufferedSink: void write(okio.Buffer,long)>(r1, $l3);
+
+     label1:
+        return;
+    }
+
+    public final synchronized void settings(okhttp3.internal.http2.Settings) throws java.io.IOException
+    {
+        java.lang.Throwable $r4;
+        okhttp3.internal.http2.Settings r0;
+        java.io.IOException $r3;
+        okio.BufferedSink $r2, $r5, $r6;
+        okhttp3.internal.http2.Http2Writer r1;
+        int $i0, $i1, i2, $i3, $i4;
+        boolean $z0, $z1;
+
+        r1 := @this: okhttp3.internal.http2.Http2Writer;
+
+        r0 := @parameter0: okhttp3.internal.http2.Settings;
+
+        staticinvoke <kotlin.jvm.internal.Intrinsics: void checkNotNullParameter(java.lang.Object,java.lang.String)>(r0, "settings");
+
+        $z0 = r1.<okhttp3.internal.http2.Http2Writer: boolean closed>;
+
+        if $z0 == false goto label1;
+
+        $r3 = new java.io.IOException;
+
+        specialinvoke $r3.<java.io.IOException: void <init>(java.lang.String)>("closed");
+
+        $r4 = (java.lang.Throwable) $r3;
+
+        throw $r4;
+
+     label1:
+        $i0 = virtualinvoke r0.<okhttp3.internal.http2.Settings: int size()>();
+
+        $i1 = $i0 * 6;
+
+        virtualinvoke r1.<okhttp3.internal.http2.Http2Writer: void frameHeader(int,int,int,int)>(0, $i1, 4, 0);
+
+        i2 = 0;
+
+     label2:
+        if i2 >= 10 goto label9;
+
+        $z1 = virtualinvoke r0.<okhttp3.internal.http2.Settings: boolean isSet(int)>(i2);
+
+        if $z1 != 0 goto label3;
+
+        goto label8;
+
+     label3:
+        tableswitch(i2)
+        {
+            case 4: goto label4;
+            case 5: goto label6;
+            case 6: goto label6;
+            case 7: goto label5;
+            default: goto label6;
+        };
+
+     label4:
+        $i3 = 3;
+
+        goto label7;
+
+     label5:
+        $i3 = 4;
+
+        goto label7;
+
+     label6:
+        $i3 = i2;
+
+     label7:
+        $r5 = r1.<okhttp3.internal.http2.Http2Writer: okio.BufferedSink sink>;
+
+        interfaceinvoke $r5.<okio.BufferedSink: okio.BufferedSink writeShort(int)>($i3);
+
+        $r6 = r1.<okhttp3.internal.http2.Http2Writer: okio.BufferedSink sink>;
+
+        $i4 = virtualinvoke r0.<okhttp3.internal.http2.Settings: int get(int)>(i2);
+
+        interfaceinvoke $r6.<okio.BufferedSink: okio.BufferedSink writeInt(int)>($i4);
+
+     label8:
+        i2 = i2 + 1;
+
+        goto label2;
+
+     label9:
+        $r2 = r1.<okhttp3.internal.http2.Http2Writer: okio.BufferedSink sink>;
+
+        interfaceinvoke $r2.<okio.BufferedSink: void flush()>();
+
+        return;
+    }
+
+    public final synchronized void ping(boolean, int, int) throws java.io.IOException
+    {
+        java.lang.Throwable $r5;
+        java.io.IOException $r4;
+        byte $b2;
+        okio.BufferedSink $r1, $r2, $r3;
+        okhttp3.internal.http2.Http2Writer r0;
+        int i0, i1;
+        boolean $z0, z1;
+
+        r0 := @this: okhttp3.internal.http2.Http2Writer;
+
+        z1 := @parameter0: boolean;
+
+        i0 := @parameter1: int;
+
+        i1 := @parameter2: int;
+
+        $z0 = r0.<okhttp3.internal.http2.Http2Writer: boolean closed>;
+
+        if $z0 == false goto label1;
+
+        $r4 = new java.io.IOException;
+
+        specialinvoke $r4.<java.io.IOException: void <init>(java.lang.String)>("closed");
+
+        $r5 = (java.lang.Throwable) $r4;
+
+        throw $r5;
+
+     label1:
+        if z1 == false goto label2;
+
+        $b2 = 1;
+
+        goto label3;
+
+     label2:
+        $b2 = 0;
+
+     label3:
+        virtualinvoke r0.<okhttp3.internal.http2.Http2Writer: void frameHeader(int,int,int,int)>(0, 8, 6, $b2);
+
+        $r1 = r0.<okhttp3.internal.http2.Http2Writer: okio.BufferedSink sink>;
+
+        interfaceinvoke $r1.<okio.BufferedSink: okio.BufferedSink writeInt(int)>(i0);
+
+        $r2 = r0.<okhttp3.internal.http2.Http2Writer: okio.BufferedSink sink>;
+
+        interfaceinvoke $r2.<okio.BufferedSink: okio.BufferedSink writeInt(int)>(i1);
+
+        $r3 = r0.<okhttp3.internal.http2.Http2Writer: okio.BufferedSink sink>;
+
+        interfaceinvoke $r3.<okio.BufferedSink: void flush()>();
+
+        return;
+    }
+
+    public final synchronized void goAway(int, okhttp3.internal.http2.ErrorCode, byte[]) throws java.io.IOException
+    {
+        java.lang.Throwable $r9, $r11;
+        byte[] r1;
+        okhttp3.internal.http2.ErrorCode r0;
+        okio.BufferedSink $r3, $r4, $r5, $r6;
+        int $i0, $i1, $i2, i3, $i4, $i5, $i7;
+        java.lang.String $r8, r12;
+        boolean $z0, $z1, $z2, $z3;
+        java.io.IOException $r13;
+        java.lang.IllegalArgumentException $r14;
+        okhttp3.internal.http2.Http2Writer r2;
+
+        r2 := @this: okhttp3.internal.http2.Http2Writer;
+
+        i3 := @parameter0: int;
+
+        r0 := @parameter1: okhttp3.internal.http2.ErrorCode;
+
+        r1 := @parameter2: byte[];
+
+        staticinvoke <kotlin.jvm.internal.Intrinsics: void checkNotNullParameter(java.lang.Object,java.lang.String)>(r0, "errorCode");
+
+        staticinvoke <kotlin.jvm.internal.Intrinsics: void checkNotNullParameter(java.lang.Object,java.lang.String)>(r1, "debugData");
+
+        $z0 = r2.<okhttp3.internal.http2.Http2Writer: boolean closed>;
+
+        if $z0 == false goto label1;
+
+        $r13 = new java.io.IOException;
+
+        specialinvoke $r13.<java.io.IOException: void <init>(java.lang.String)>("closed");
+
+        $r11 = (java.lang.Throwable) $r13;
+
+        throw $r11;
+
+     label1:
+        $i0 = virtualinvoke r0.<okhttp3.internal.http2.ErrorCode: int getHttpCode()>();
+
+        $i7 = (int) -1;
+
+        if $i0 == $i7 goto label2;
+
+        $z1 = 1;
+
+        goto label3;
+
+     label2:
+        $z1 = 0;
+
+     label3:
+        if $z1 != 0 goto label4;
+
+        r12 = "errorCode.httpCode == -1";
+
+        $r14 = new java.lang.IllegalArgumentException;
+
+        $r8 = virtualinvoke r12.<java.lang.Object: java.lang.String toString()>();
+
+        specialinvoke $r14.<java.lang.IllegalArgumentException: void <init>(java.lang.String)>($r8);
+
+        $r9 = (java.lang.Throwable) $r14;
+
+        throw $r9;
+
+     label4:
+        $i1 = lengthof r1;
+
+        $i2 = 8 + $i1;
+
+        virtualinvoke r2.<okhttp3.internal.http2.Http2Writer: void frameHeader(int,int,int,int)>(0, $i2, 7, 0);
+
+        $r3 = r2.<okhttp3.internal.http2.Http2Writer: okio.BufferedSink sink>;
+
+        interfaceinvoke $r3.<okio.BufferedSink: okio.BufferedSink writeInt(int)>(i3);
+
+        $r4 = r2.<okhttp3.internal.http2.Http2Writer: okio.BufferedSink sink>;
+
+        $i4 = virtualinvoke r0.<okhttp3.internal.http2.ErrorCode: int getHttpCode()>();
+
+        interfaceinvoke $r4.<okio.BufferedSink: okio.BufferedSink writeInt(int)>($i4);
+
+        $i5 = lengthof r1;
+
+        if $i5 != 0 goto label5;
+
+        $z2 = 1;
+
+        goto label6;
+
+     label5:
+        $z2 = 0;
+
+     label6:
+        if $z2 != 0 goto label7;
+
+        $z3 = 1;
+
+        goto label8;
+
+     label7:
+        $z3 = 0;
+
+     label8:
+        if $z3 == false goto label9;
+
+        $r6 = r2.<okhttp3.internal.http2.Http2Writer: okio.BufferedSink sink>;
+
+        interfaceinvoke $r6.<okio.BufferedSink: okio.BufferedSink write(byte[])>(r1);
+
+     label9:
+        $r5 = r2.<okhttp3.internal.http2.Http2Writer: okio.BufferedSink sink>;
+
+        interfaceinvoke $r5.<okio.BufferedSink: void flush()>();
+
+        return;
+    }
+
+    public final synchronized void windowUpdate(int, long) throws java.io.IOException
+    {
+        java.lang.Throwable $r8, $r10;
+        long l0;
+        byte $b1, $b4;
+        okio.BufferedSink $r1, $r2;
+        int i2, $i3, $i5;
+        java.lang.String $r7, r11;
+        boolean $z0, $z1;
+        java.io.IOException $r12;
+        java.lang.IllegalArgumentException $r14;
+        okhttp3.internal.http2.Http2Writer r0;
+        java.lang.StringBuilder $r4, $r5, $r13;
+
+        r0 := @this: okhttp3.internal.http2.Http2Writer;
+
+        i2 := @parameter0: int;
+
+        l0 := @parameter1: long;
+
+        $z0 = r0.<okhttp3.internal.http2.Http2Writer: boolean closed>;
+
+        if $z0 == false goto label1;
+
+        $r12 = new java.io.IOException;
+
+        specialinvoke $r12.<java.io.IOException: void <init>(java.lang.String)>("closed");
+
+        $r10 = (java.lang.Throwable) $r12;
+
+        throw $r10;
+
+     label1:
+        $b1 = l0 cmp 0L;
+
+        if $b1 == false goto label2;
+
+        $b4 = l0 cmp 2147483647L;
+
+        $i5 = (int) $b4;
+
+        if $i5 > 0 goto label2;
+
+        $z1 = 1;
+
+        goto label3;
+
+     label2:
+        $z1 = 0;
+
+     label3:
+        if $z1 != 0 goto label4;
+
+        $r13 = new java.lang.StringBuilder;
+
+        specialinvoke $r13.<java.lang.StringBuilder: void <init>()>();
+
+        $r4 = virtualinvoke $r13.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("windowSizeIncrement == 0 || windowSizeIncrement > 0x7fffffffL: ");
+
+        $r5 = virtualinvoke $r4.<java.lang.StringBuilder: java.lang.StringBuilder append(long)>(l0);
+
+        r11 = virtualinvoke $r5.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        $r14 = new java.lang.IllegalArgumentException;
+
+        $r7 = virtualinvoke r11.<java.lang.Object: java.lang.String toString()>();
+
+        specialinvoke $r14.<java.lang.IllegalArgumentException: void <init>(java.lang.String)>($r7);
+
+        $r8 = (java.lang.Throwable) $r14;
+
+        throw $r8;
+
+     label4:
+        virtualinvoke r0.<okhttp3.internal.http2.Http2Writer: void frameHeader(int,int,int,int)>(i2, 4, 8, 0);
+
+        $r1 = r0.<okhttp3.internal.http2.Http2Writer: okio.BufferedSink sink>;
+
+        $i3 = (int) l0;
+
+        interfaceinvoke $r1.<okio.BufferedSink: okio.BufferedSink writeInt(int)>($i3);
+
+        $r2 = r0.<okhttp3.internal.http2.Http2Writer: okio.BufferedSink sink>;
+
+        interfaceinvoke $r2.<okio.BufferedSink: void flush()>();
+
+        return;
+    }
+
+    public final void frameHeader(int, int, int, int) throws java.io.IOException
+    {
+        okhttp3.internal.http2.Http2 $r21;
+        okio.BufferedSink $r3, $r4, $r5, $r6;
+        boolean $z0, $z1, $z2;
+        java.util.logging.Logger $r1, $r22;
+        okhttp3.internal.http2.Http2Writer r2;
+        java.lang.StringBuilder $r7, $r8, $r9, $r13, $r14, $r15, $r16, $r17;
+        java.lang.Throwable $r12, $r20;
+        java.util.logging.Level $r0;
+        int i0, $i1, i2, $i3, $i4, i5, $i6, i7, $i8, $i9, $i10;
+        java.lang.String $r11, $r19, $r23, r24, r25;
+        java.lang.IllegalArgumentException $r10, $r18;
+
+        r2 := @this: okhttp3.internal.http2.Http2Writer;
+
+        i2 := @parameter0: int;
+
+        i0 := @parameter1: int;
+
+        i5 := @parameter2: int;
+
+        i7 := @parameter3: int;
+
+        $r1 = <okhttp3.internal.http2.Http2Writer: java.util.logging.Logger logger>;
+
+        $r0 = <java.util.logging.Level: java.util.logging.Level FINE>;
+
+        $z0 = virtualinvoke $r1.<java.util.logging.Logger: boolean isLoggable(java.util.logging.Level)>($r0);
+
+        if $z0 == false goto label1;
+
+        $r22 = <okhttp3.internal.http2.Http2Writer: java.util.logging.Logger logger>;
+
+        $r21 = <okhttp3.internal.http2.Http2: okhttp3.internal.http2.Http2 INSTANCE>;
+
+        $r23 = virtualinvoke $r21.<okhttp3.internal.http2.Http2: java.lang.String frameLog(boolean,int,int,int,int)>(0, i2, i0, i5, i7);
+
+        virtualinvoke $r22.<java.util.logging.Logger: void fine(java.lang.String)>($r23);
+
+     label1:
+        $i1 = r2.<okhttp3.internal.http2.Http2Writer: int maxFrameSize>;
+
+        if i0 > $i1 goto label2;
+
+        $z1 = 1;
+
+        goto label3;
+
+     label2:
+        $z1 = 0;
+
+     label3:
+        if $z1 != 0 goto label4;
+
+        $r13 = new java.lang.StringBuilder;
+
+        specialinvoke $r13.<java.lang.StringBuilder: void <init>()>();
+
+        $r14 = virtualinvoke $r13.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("FRAME_SIZE_ERROR length > ");
+
+        $i10 = r2.<okhttp3.internal.http2.Http2Writer: int maxFrameSize>;
+
+        $r15 = virtualinvoke $r14.<java.lang.StringBuilder: java.lang.StringBuilder append(int)>($i10);
+
+        $r16 = virtualinvoke $r15.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(": ");
+
+        $r17 = virtualinvoke $r16.<java.lang.StringBuilder: java.lang.StringBuilder append(int)>(i0);
+
+        r24 = virtualinvoke $r17.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        $r18 = new java.lang.IllegalArgumentException;
+
+        $r19 = virtualinvoke r24.<java.lang.Object: java.lang.String toString()>();
+
+        specialinvoke $r18.<java.lang.IllegalArgumentException: void <init>(java.lang.String)>($r19);
+
+        $r20 = (java.lang.Throwable) $r18;
+
+        throw $r20;
+
+     label4:
+        $i3 = (int) 2147483648L;
+
+        $i4 = i2 & $i3;
+
+        if $i4 != 0 goto label5;
+
+        $z2 = 1;
+
+        goto label6;
+
+     label5:
+        $z2 = 0;
+
+     label6:
+        if $z2 != 0 goto label7;
+
+        $r7 = new java.lang.StringBuilder;
+
+        specialinvoke $r7.<java.lang.StringBuilder: void <init>()>();
+
+        $r8 = virtualinvoke $r7.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("reserved bit set: ");
+
+        $r9 = virtualinvoke $r8.<java.lang.StringBuilder: java.lang.StringBuilder append(int)>(i2);
+
+        r25 = virtualinvoke $r9.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        $r10 = new java.lang.IllegalArgumentException;
+
+        $r11 = virtualinvoke r25.<java.lang.Object: java.lang.String toString()>();
+
+        specialinvoke $r10.<java.lang.IllegalArgumentException: void <init>(java.lang.String)>($r11);
+
+        $r12 = (java.lang.Throwable) $r10;
+
+        throw $r12;
+
+     label7:
+        $r3 = r2.<okhttp3.internal.http2.Http2Writer: okio.BufferedSink sink>;
+
+        staticinvoke <okhttp3.internal.Util: void writeMedium(okio.BufferedSink,int)>($r3, i0);
+
+        $r4 = r2.<okhttp3.internal.http2.Http2Writer: okio.BufferedSink sink>;
+
+        $i6 = i5 & 255;
+
+        interfaceinvoke $r4.<okio.BufferedSink: okio.BufferedSink writeByte(int)>($i6);
+
+        $r5 = r2.<okhttp3.internal.http2.Http2Writer: okio.BufferedSink sink>;
+
+        $i8 = i7 & 255;
+
+        interfaceinvoke $r5.<okio.BufferedSink: okio.BufferedSink writeByte(int)>($i8);
+
+        $r6 = r2.<okhttp3.internal.http2.Http2Writer: okio.BufferedSink sink>;
+
+        $i9 = i2 & 2147483647;
+
+        interfaceinvoke $r6.<okio.BufferedSink: okio.BufferedSink writeInt(int)>($i9);
+
+        return;
+    }
+
+    public synchronized void close() throws java.io.IOException
+    {
+        okhttp3.internal.http2.Http2Writer r0;
+        okio.BufferedSink $r1;
+
+        r0 := @this: okhttp3.internal.http2.Http2Writer;
+
+        r0.<okhttp3.internal.http2.Http2Writer: boolean closed> = 1;
+
+        $r1 = r0.<okhttp3.internal.http2.Http2Writer: okio.BufferedSink sink>;
+
+        interfaceinvoke $r1.<okio.BufferedSink: void close()>();
+
+        return;
+    }
+
+    private final void writeContinuationFrames(int, long) throws java.io.IOException
+    {
+        okio.Buffer $r1;
+        long l0, l3, l4, l8;
+        byte $b1, $b6, $b9;
+        okio.BufferedSink $r2;
+        okhttp3.internal.http2.Http2Writer r0;
+        int $i2, i5, $i7, $i10;
+
+        r0 := @this: okhttp3.internal.http2.Http2Writer;
+
+        i5 := @parameter0: int;
+
+        l0 := @parameter1: long;
+
+        l8 = l0;
+
+     label1:
+        $b1 = l8 cmp 0L;
+
+        $i10 = (int) $b1;
+
+        if $i10 <= 0 goto label4;
+
+        $i2 = r0.<okhttp3.internal.http2.Http2Writer: int maxFrameSize>;
+
+        l3 = (long) $i2;
+
+        l4 = staticinvoke <java.lang.Math: long min(long,long)>(l3, l8);
+
+        l8 = l8 - l4;
+
+        $i7 = (int) l4;
+
+        $b6 = l8 cmp 0L;
+
+        if $b6 != 0 goto label2;
+
+        $b9 = 4;
+
+        goto label3;
+
+     label2:
+        $b9 = 0;
+
+     label3:
+        virtualinvoke r0.<okhttp3.internal.http2.Http2Writer: void frameHeader(int,int,int,int)>(i5, $i7, 9, $b9);
+
+        $r2 = r0.<okhttp3.internal.http2.Http2Writer: okio.BufferedSink sink>;
+
+        $r1 = r0.<okhttp3.internal.http2.Http2Writer: okio.Buffer hpackBuffer>;
+
+        interfaceinvoke $r2.<okio.BufferedSink: void write(okio.Buffer,long)>($r1, l4);
+
+        goto label1;
+
+     label4:
+        return;
+    }
+
+    public final synchronized void headers(boolean, int, java.util.List) throws java.io.IOException
+    {
+        java.lang.Throwable $r7;
+        long l0, l2, $l7, l8;
+        byte $b3, $b6, b10, $b11, $b12;
+        okio.BufferedSink $r5;
+        int $i1, i4, $i5, $i13;
+        okhttp3.internal.http2.Hpack$Writer $r2;
+        boolean $z0, z1;
+        okio.Buffer $r3, $r4;
+        java.io.IOException $r8;
+        java.util.List r0;
+        okhttp3.internal.http2.Http2Writer r1;
+
+        r1 := @this: okhttp3.internal.http2.Http2Writer;
+
+        z1 := @parameter0: boolean;
+
+        i4 := @parameter1: int;
+
+        r0 := @parameter2: java.util.List;
+
+        staticinvoke <kotlin.jvm.internal.Intrinsics: void checkNotNullParameter(java.lang.Object,java.lang.String)>(r0, "headerBlock");
+
+        $z0 = r1.<okhttp3.internal.http2.Http2Writer: boolean closed>;
+
+        if $z0 == false goto label1;
+
+        $r8 = new java.io.IOException;
+
+        specialinvoke $r8.<java.io.IOException: void <init>(java.lang.String)>("closed");
+
+        $r7 = (java.lang.Throwable) $r8;
+
+        throw $r7;
+
+     label1:
+        $r2 = r1.<okhttp3.internal.http2.Http2Writer: okhttp3.internal.http2.Hpack$Writer hpackWriter>;
+
+        virtualinvoke $r2.<okhttp3.internal.http2.Hpack$Writer: void writeHeaders(java.util.List)>(r0);
+
+        $r3 = r1.<okhttp3.internal.http2.Http2Writer: okio.Buffer hpackBuffer>;
+
+        l0 = virtualinvoke $r3.<okio.Buffer: long size()>();
+
+        $i1 = r1.<okhttp3.internal.http2.Http2Writer: int maxFrameSize>;
+
+        l8 = (long) $i1;
+
+        l2 = staticinvoke <java.lang.Math: long min(long,long)>(l8, l0);
+
+        $b3 = l0 cmp l2;
+
+        if $b3 != 0 goto label2;
+
+        $b12 = 4;
+
+        $b11 = 4;
+
+        goto label3;
+
+     label2:
+        $b12 = 0;
+
+        $b11 = 0;
+
+     label3:
+        b10 = $b11;
+
+        if z1 == false goto label4;
+
+        b10 = $b12 | 1;
+
+     label4:
+        $i5 = (int) l2;
+
+        virtualinvoke r1.<okhttp3.internal.http2.Http2Writer: void frameHeader(int,int,int,int)>(i4, $i5, 1, b10);
+
+        $r5 = r1.<okhttp3.internal.http2.Http2Writer: okio.BufferedSink sink>;
+
+        $r4 = r1.<okhttp3.internal.http2.Http2Writer: okio.Buffer hpackBuffer>;
+
+        interfaceinvoke $r5.<okio.BufferedSink: void write(okio.Buffer,long)>($r4, l2);
+
+        $b6 = l0 cmp l2;
+
+        $i13 = (int) $b6;
+
+        if $i13 <= 0 goto label5;
+
+        $l7 = l0 - l2;
+
+        specialinvoke r1.<okhttp3.internal.http2.Http2Writer: void writeContinuationFrames(int,long)>(i4, $l7);
+
+     label5:
+        return;
+    }
+
+    public void <init>(okio.BufferedSink, boolean)
+    {
+        okio.Buffer $r2, $r4;
+        okio.BufferedSink r0;
+        okhttp3.internal.http2.Http2Writer r1;
+        okhttp3.internal.http2.Hpack$Writer $r3;
+        boolean z0;
+
+        r1 := @this: okhttp3.internal.http2.Http2Writer;
+
+        r0 := @parameter0: okio.BufferedSink;
+
+        z0 := @parameter1: boolean;
+
+        staticinvoke <kotlin.jvm.internal.Intrinsics: void checkNotNullParameter(java.lang.Object,java.lang.String)>(r0, "sink");
+
+        specialinvoke r1.<java.lang.Object: void <init>()>();
+
+        r1.<okhttp3.internal.http2.Http2Writer: okio.BufferedSink sink> = r0;
+
+        r1.<okhttp3.internal.http2.Http2Writer: boolean client> = z0;
+
+        $r2 = new okio.Buffer;
+
+        specialinvoke $r2.<okio.Buffer: void <init>()>();
+
+        r1.<okhttp3.internal.http2.Http2Writer: okio.Buffer hpackBuffer> = $r2;
+
+        r1.<okhttp3.internal.http2.Http2Writer: int maxFrameSize> = 16384;
+
+        $r3 = new okhttp3.internal.http2.Hpack$Writer;
+
+        $r4 = r1.<okhttp3.internal.http2.Http2Writer: okio.Buffer hpackBuffer>;
+
+        specialinvoke $r3.<okhttp3.internal.http2.Hpack$Writer: void <init>(int,boolean,okio.Buffer,int,kotlin.jvm.internal.DefaultConstructorMarker)>(0, 0, $r4, 3, null);
+
+        r1.<okhttp3.internal.http2.Http2Writer: okhttp3.internal.http2.Hpack$Writer hpackWriter> = $r3;
+
+        return;
+    }
+
+    static void <clinit>()
+    {
+        okhttp3.internal.http2.Http2Writer$Companion $r0;
+        java.lang.Class $r1;
+        java.lang.String $r2;
+        java.util.logging.Logger $r3;
+
+        $r0 = new okhttp3.internal.http2.Http2Writer$Companion;
+
+        specialinvoke $r0.<okhttp3.internal.http2.Http2Writer$Companion: void <init>(kotlin.jvm.internal.DefaultConstructorMarker)>(null);
+
+        <okhttp3.internal.http2.Http2Writer: okhttp3.internal.http2.Http2Writer$Companion Companion> = $r0;
+
+        $r1 = class "Lokhttp3/internal/http2/Http2;";
+
+        $r2 = virtualinvoke $r1.<java.lang.Class: java.lang.String getName()>();
+
+        $r3 = staticinvoke <java.util.logging.Logger: java.util.logging.Logger getLogger(java.lang.String)>($r2);
+
+        <okhttp3.internal.http2.Http2Writer: java.util.logging.Logger logger> = $r3;
+
+        return;
+    }
+}

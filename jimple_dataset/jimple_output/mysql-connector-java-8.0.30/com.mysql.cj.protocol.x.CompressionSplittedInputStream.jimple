@@ -1,0 +1,719 @@
+public class com.mysql.cj.protocol.x.CompressionSplittedInputStream extends java.io.FilterInputStream
+{
+    private com.mysql.cj.protocol.x.CompressorStreamsFactory compressorIoStreamsFactory;
+    private byte[] frameHeader;
+    private int frameHeaderConsumed;
+    private int framePayloadLength;
+    private int framePayloadConsumed;
+    private com.mysql.cj.protocol.x.XMessageHeader xMessageHeader;
+    private java.io.InputStream compressorIn;
+    private byte[] singleByte;
+    private boolean closed;
+
+    public void <init>(java.io.InputStream, com.mysql.cj.protocol.x.CompressorStreamsFactory)
+    {
+        byte[] $r2, $r3;
+        com.mysql.cj.protocol.x.CompressorStreamsFactory r4;
+        com.mysql.cj.protocol.x.CompressionSplittedInputStream r0;
+        java.io.InputStream r1;
+
+        r0 := @this: com.mysql.cj.protocol.x.CompressionSplittedInputStream;
+
+        r1 := @parameter0: java.io.InputStream;
+
+        r4 := @parameter1: com.mysql.cj.protocol.x.CompressorStreamsFactory;
+
+        specialinvoke r0.<java.io.FilterInputStream: void <init>(java.io.InputStream)>(r1);
+
+        $r2 = newarray (byte)[5];
+
+        r0.<com.mysql.cj.protocol.x.CompressionSplittedInputStream: byte[] frameHeader> = $r2;
+
+        r0.<com.mysql.cj.protocol.x.CompressionSplittedInputStream: int frameHeaderConsumed> = 0;
+
+        r0.<com.mysql.cj.protocol.x.CompressionSplittedInputStream: int framePayloadLength> = 0;
+
+        r0.<com.mysql.cj.protocol.x.CompressionSplittedInputStream: int framePayloadConsumed> = 0;
+
+        r0.<com.mysql.cj.protocol.x.CompressionSplittedInputStream: java.io.InputStream compressorIn> = null;
+
+        $r3 = newarray (byte)[1];
+
+        r0.<com.mysql.cj.protocol.x.CompressionSplittedInputStream: byte[] singleByte> = $r3;
+
+        r0.<com.mysql.cj.protocol.x.CompressionSplittedInputStream: boolean closed> = 0;
+
+        r0.<com.mysql.cj.protocol.x.CompressionSplittedInputStream: com.mysql.cj.protocol.x.CompressorStreamsFactory compressorIoStreamsFactory> = r4;
+
+        return;
+    }
+
+    public int available() throws java.io.IOException
+    {
+        com.mysql.cj.protocol.x.CompressionSplittedInputStream r0;
+        int $i0, $i1, $i2, $i3, $i4, $i5;
+        java.io.InputStream $r1, $r2, $r3;
+
+        r0 := @this: com.mysql.cj.protocol.x.CompressionSplittedInputStream;
+
+        specialinvoke r0.<com.mysql.cj.protocol.x.CompressionSplittedInputStream: void ensureOpen()>();
+
+        $r1 = r0.<com.mysql.cj.protocol.x.CompressionSplittedInputStream: java.io.InputStream compressorIn>;
+
+        if $r1 == null goto label1;
+
+        $r3 = r0.<com.mysql.cj.protocol.x.CompressionSplittedInputStream: java.io.InputStream compressorIn>;
+
+        $i4 = virtualinvoke $r3.<java.io.InputStream: int available()>();
+
+        return $i4;
+
+     label1:
+        $i0 = r0.<com.mysql.cj.protocol.x.CompressionSplittedInputStream: int frameHeaderConsumed>;
+
+        if $i0 <= 0 goto label2;
+
+        $i3 = r0.<com.mysql.cj.protocol.x.CompressionSplittedInputStream: int frameHeaderConsumed>;
+
+        $i5 = 5 - $i3;
+
+        goto label3;
+
+     label2:
+        $i5 = 0;
+
+     label3:
+        $r2 = r0.<com.mysql.cj.protocol.x.CompressionSplittedInputStream: java.io.InputStream in>;
+
+        $i1 = virtualinvoke $r2.<java.io.InputStream: int available()>();
+
+        $i2 = $i5 + $i1;
+
+        return $i2;
+    }
+
+    public void close() throws java.io.IOException
+    {
+        com.mysql.cj.protocol.x.CompressionSplittedInputStream r0;
+        boolean $z0;
+        java.io.InputStream $r1, $r2;
+
+        r0 := @this: com.mysql.cj.protocol.x.CompressionSplittedInputStream;
+
+        $z0 = r0.<com.mysql.cj.protocol.x.CompressionSplittedInputStream: boolean closed>;
+
+        if $z0 != 0 goto label2;
+
+        specialinvoke r0.<java.io.FilterInputStream: void close()>();
+
+        r0.<com.mysql.cj.protocol.x.CompressionSplittedInputStream: java.io.InputStream in> = null;
+
+        $r1 = r0.<com.mysql.cj.protocol.x.CompressionSplittedInputStream: java.io.InputStream compressorIn>;
+
+        if $r1 == null goto label1;
+
+        $r2 = r0.<com.mysql.cj.protocol.x.CompressionSplittedInputStream: java.io.InputStream compressorIn>;
+
+        virtualinvoke $r2.<java.io.InputStream: void close()>();
+
+     label1:
+        r0.<com.mysql.cj.protocol.x.CompressionSplittedInputStream: java.io.InputStream compressorIn> = null;
+
+        r0.<com.mysql.cj.protocol.x.CompressionSplittedInputStream: boolean closed> = 1;
+
+     label2:
+        return;
+    }
+
+    public int read() throws java.io.IOException
+    {
+        byte[] $r1, $r2;
+        com.mysql.cj.protocol.x.CompressionSplittedInputStream r0;
+        short $s2, $s3;
+        byte $b1;
+        int i0, $i4;
+
+        r0 := @this: com.mysql.cj.protocol.x.CompressionSplittedInputStream;
+
+        specialinvoke r0.<com.mysql.cj.protocol.x.CompressionSplittedInputStream: void ensureOpen()>();
+
+        $r1 = r0.<com.mysql.cj.protocol.x.CompressionSplittedInputStream: byte[] singleByte>;
+
+        i0 = virtualinvoke r0.<com.mysql.cj.protocol.x.CompressionSplittedInputStream: int read(byte[],int,int)>($r1, 0, 1);
+
+        if i0 < 0 goto label1;
+
+        $r2 = r0.<com.mysql.cj.protocol.x.CompressionSplittedInputStream: byte[] singleByte>;
+
+        $b1 = $r2[0];
+
+        $s3 = (short) $b1;
+
+        $s2 = $s3 & 255;
+
+        $i4 = (int) $s2;
+
+        return $i4;
+
+     label1:
+        return i0;
+    }
+
+    public int read(byte[]) throws java.io.IOException
+    {
+        byte[] r1;
+        com.mysql.cj.protocol.x.CompressionSplittedInputStream r0;
+        int $i0, $i1;
+
+        r0 := @this: com.mysql.cj.protocol.x.CompressionSplittedInputStream;
+
+        r1 := @parameter0: byte[];
+
+        specialinvoke r0.<com.mysql.cj.protocol.x.CompressionSplittedInputStream: void ensureOpen()>();
+
+        $i0 = lengthof r1;
+
+        $i1 = virtualinvoke r0.<com.mysql.cj.protocol.x.CompressionSplittedInputStream: int read(byte[],int,int)>(r1, 0, $i0);
+
+        return $i1;
+    }
+
+    public int read(byte[], int, int) throws java.io.IOException
+    {
+        byte[] r1, $r2;
+        com.mysql.cj.protocol.x.CompressionSplittedInputStream r0;
+        int $i0, $i1, $i2, $i3, $i4, $i5, $i6, $i7, $i8, i9, i10, i11, i12, i13;
+        boolean $z0, $z1, $z2;
+        java.io.IOException $r5;
+        java.io.InputStream $r3, $r4;
+
+        r0 := @this: com.mysql.cj.protocol.x.CompressionSplittedInputStream;
+
+        r1 := @parameter0: byte[];
+
+        i9 := @parameter1: int;
+
+        i10 := @parameter2: int;
+
+        specialinvoke r0.<com.mysql.cj.protocol.x.CompressionSplittedInputStream: void ensureOpen()>();
+
+        if i10 > 0 goto label1;
+
+        return 0;
+
+     label1:
+        specialinvoke r0.<com.mysql.cj.protocol.x.CompressionSplittedInputStream: void peekNextFrame()>();
+
+     label2:
+        $z0 = specialinvoke r0.<com.mysql.cj.protocol.x.CompressionSplittedInputStream: boolean isCompressedDataAvailable()>();
+
+        if $z0 == false goto label4;
+
+        $r3 = r0.<com.mysql.cj.protocol.x.CompressionSplittedInputStream: java.io.InputStream compressorIn>;
+
+        i11 = specialinvoke r0.<com.mysql.cj.protocol.x.CompressionSplittedInputStream: int readFully(java.io.InputStream,byte[],int,int)>($r3, r1, i9, i10);
+
+        $z2 = specialinvoke r0.<com.mysql.cj.protocol.x.CompressionSplittedInputStream: boolean isCompressedDataReadComplete()>();
+
+        if $z2 == false goto label3;
+
+        $r4 = r0.<com.mysql.cj.protocol.x.CompressionSplittedInputStream: java.io.InputStream compressorIn>;
+
+        virtualinvoke $r4.<java.io.InputStream: void close()>();
+
+        r0.<com.mysql.cj.protocol.x.CompressionSplittedInputStream: java.io.InputStream compressorIn> = null;
+
+     label3:
+        return i11;
+
+     label4:
+        goto label6;
+
+     label5:
+        $r5 := @caughtexception;
+
+        throw $r5;
+
+     label6:
+        i12 = 0;
+
+        $z1 = virtualinvoke r0.<com.mysql.cj.protocol.x.CompressionSplittedInputStream: boolean isFrameHeaderFullyConsumed()>();
+
+        if $z1 != 0 goto label7;
+
+        $i3 = r0.<com.mysql.cj.protocol.x.CompressionSplittedInputStream: int frameHeaderConsumed>;
+
+        $i4 = 5 - $i3;
+
+        i13 = staticinvoke <java.lang.Math: int min(int,int)>(i10, $i4);
+
+        $r2 = r0.<com.mysql.cj.protocol.x.CompressionSplittedInputStream: byte[] frameHeader>;
+
+        $i5 = r0.<com.mysql.cj.protocol.x.CompressionSplittedInputStream: int frameHeaderConsumed>;
+
+        staticinvoke <java.lang.System: void arraycopy(java.lang.Object,int,java.lang.Object,int,int)>($r2, $i5, r1, i9, i13);
+
+        i9 = i9 + i13;
+
+        i10 = i10 - i13;
+
+        $i6 = r0.<com.mysql.cj.protocol.x.CompressionSplittedInputStream: int frameHeaderConsumed>;
+
+        $i7 = $i6 + i13;
+
+        r0.<com.mysql.cj.protocol.x.CompressionSplittedInputStream: int frameHeaderConsumed> = $i7;
+
+        i12 = i13;
+
+     label7:
+        $i8 = specialinvoke r0.<com.mysql.cj.protocol.x.CompressionSplittedInputStream: int readFully(byte[],int,int)>(r1, i9, i10);
+
+        $i0 = r0.<com.mysql.cj.protocol.x.CompressionSplittedInputStream: int framePayloadConsumed>;
+
+        $i1 = $i0 + $i8;
+
+        r0.<com.mysql.cj.protocol.x.CompressionSplittedInputStream: int framePayloadConsumed> = $i1;
+
+        $i2 = i12 + $i8;
+
+        return $i2;
+
+        catch java.io.IOException from label2 to label3 with label5;
+    }
+
+    private void peekNextFrame() throws java.io.IOException
+    {
+        byte[] $r1, $r3, $r10;
+        com.mysql.cj.protocol.x.CompressorStreamsFactory $r8;
+        com.mysql.cj.protocol.x.CompressionSplittedInputStream r0;
+        long $l1;
+        com.mysql.cj.protocol.x.ConfinedInputStream $r6;
+        java.io.ByteArrayInputStream $r7;
+        int $i0, $i2, $i3;
+        boolean $z0, $z1;
+        com.google.protobuf.ByteString $r9;
+        com.mysql.cj.x.protobuf.MysqlxConnection$Compression r5;
+        com.mysql.cj.protocol.x.XMessageHeader $r2, $r4;
+        java.io.InputStream $r11;
+
+        r0 := @this: com.mysql.cj.protocol.x.CompressionSplittedInputStream;
+
+        $z0 = specialinvoke r0.<com.mysql.cj.protocol.x.CompressionSplittedInputStream: boolean isDataAvailable()>();
+
+        if $z0 == false goto label1;
+
+        return;
+
+     label1:
+        $r1 = r0.<com.mysql.cj.protocol.x.CompressionSplittedInputStream: byte[] frameHeader>;
+
+        specialinvoke r0.<com.mysql.cj.protocol.x.CompressionSplittedInputStream: int readFully(byte[],int,int)>($r1, 0, 5);
+
+        $r2 = new com.mysql.cj.protocol.x.XMessageHeader;
+
+        $r3 = r0.<com.mysql.cj.protocol.x.CompressionSplittedInputStream: byte[] frameHeader>;
+
+        specialinvoke $r2.<com.mysql.cj.protocol.x.XMessageHeader: void <init>(byte[])>($r3);
+
+        r0.<com.mysql.cj.protocol.x.CompressionSplittedInputStream: com.mysql.cj.protocol.x.XMessageHeader xMessageHeader> = $r2;
+
+        $r4 = r0.<com.mysql.cj.protocol.x.CompressionSplittedInputStream: com.mysql.cj.protocol.x.XMessageHeader xMessageHeader>;
+
+        $i0 = virtualinvoke $r4.<com.mysql.cj.protocol.x.XMessageHeader: int getMessageSize()>();
+
+        r0.<com.mysql.cj.protocol.x.CompressionSplittedInputStream: int framePayloadLength> = $i0;
+
+        r0.<com.mysql.cj.protocol.x.CompressionSplittedInputStream: int frameHeaderConsumed> = 0;
+
+        r0.<com.mysql.cj.protocol.x.CompressionSplittedInputStream: int framePayloadConsumed> = 0;
+
+        $z1 = specialinvoke r0.<com.mysql.cj.protocol.x.CompressionSplittedInputStream: boolean isCompressedFrame()>();
+
+        if $z1 == false goto label2;
+
+        r5 = specialinvoke r0.<com.mysql.cj.protocol.x.CompressionSplittedInputStream: com.mysql.cj.x.protobuf.MysqlxConnection$Compression parseCompressedMessage()>();
+
+        $r6 = new com.mysql.cj.protocol.x.ConfinedInputStream;
+
+        $r8 = r0.<com.mysql.cj.protocol.x.CompressionSplittedInputStream: com.mysql.cj.protocol.x.CompressorStreamsFactory compressorIoStreamsFactory>;
+
+        $r7 = new java.io.ByteArrayInputStream;
+
+        $r9 = virtualinvoke r5.<com.mysql.cj.x.protobuf.MysqlxConnection$Compression: com.google.protobuf.ByteString getPayload()>();
+
+        $r10 = virtualinvoke $r9.<com.google.protobuf.ByteString: byte[] toByteArray()>();
+
+        specialinvoke $r7.<java.io.ByteArrayInputStream: void <init>(byte[])>($r10);
+
+        $r11 = virtualinvoke $r8.<com.mysql.cj.protocol.x.CompressorStreamsFactory: java.io.InputStream getInputStreamInstance(java.io.InputStream)>($r7);
+
+        $l1 = virtualinvoke r5.<com.mysql.cj.x.protobuf.MysqlxConnection$Compression: long getUncompressedSize()>();
+
+        $i2 = (int) $l1;
+
+        specialinvoke $r6.<com.mysql.cj.protocol.x.ConfinedInputStream: void <init>(java.io.InputStream,int)>($r11, $i2);
+
+        r0.<com.mysql.cj.protocol.x.CompressionSplittedInputStream: java.io.InputStream compressorIn> = $r6;
+
+        r0.<com.mysql.cj.protocol.x.CompressionSplittedInputStream: int frameHeaderConsumed> = 5;
+
+        $i3 = r0.<com.mysql.cj.protocol.x.CompressionSplittedInputStream: int framePayloadLength>;
+
+        r0.<com.mysql.cj.protocol.x.CompressionSplittedInputStream: int framePayloadConsumed> = $i3;
+
+     label2:
+        return;
+    }
+
+    private boolean isCompressedFrame()
+    {
+        com.mysql.cj.protocol.x.XMessageHeader $r1;
+        com.mysql.cj.x.protobuf.Mysqlx$ServerMessages$Type $r2, $r3;
+        com.mysql.cj.protocol.x.CompressionSplittedInputStream r0;
+        int $i0;
+        boolean $z0;
+
+        r0 := @this: com.mysql.cj.protocol.x.CompressionSplittedInputStream;
+
+        $r1 = r0.<com.mysql.cj.protocol.x.CompressionSplittedInputStream: com.mysql.cj.protocol.x.XMessageHeader xMessageHeader>;
+
+        $i0 = virtualinvoke $r1.<com.mysql.cj.protocol.x.XMessageHeader: int getMessageType()>();
+
+        $r3 = staticinvoke <com.mysql.cj.x.protobuf.Mysqlx$ServerMessages$Type: com.mysql.cj.x.protobuf.Mysqlx$ServerMessages$Type forNumber(int)>($i0);
+
+        $r2 = <com.mysql.cj.x.protobuf.Mysqlx$ServerMessages$Type: com.mysql.cj.x.protobuf.Mysqlx$ServerMessages$Type COMPRESSION>;
+
+        if $r3 != $r2 goto label1;
+
+        $z0 = 1;
+
+        goto label2;
+
+     label1:
+        $z0 = 0;
+
+     label2:
+        return $z0;
+    }
+
+    private com.mysql.cj.x.protobuf.MysqlxConnection$Compression parseCompressedMessage()
+    {
+        java.lang.Throwable $r11;
+        byte[] r8;
+        com.mysql.cj.exceptions.CJException $r13, $r17;
+        com.mysql.cj.protocol.x.CompressionSplittedInputStream r6;
+        java.lang.Integer $r2;
+        java.util.Map $r0, $r1;
+        int $i0;
+        java.lang.String $r12, $r16;
+        com.mysql.cj.exceptions.WrongArgumentException $r14;
+        com.mysql.cj.exceptions.CJCommunicationsException $r18;
+        java.io.IOException $r15;
+        com.google.protobuf.Parser r5;
+        com.mysql.cj.x.protobuf.MysqlxConnection$Compression $r10;
+        com.mysql.cj.protocol.x.XMessageHeader $r7;
+        java.lang.Object $r3, $r4, $r9;
+
+        r6 := @this: com.mysql.cj.protocol.x.CompressionSplittedInputStream;
+
+        $r0 = <com.mysql.cj.protocol.x.MessageConstants: java.util.Map MESSAGE_CLASS_TO_PARSER>;
+
+        $r1 = <com.mysql.cj.protocol.x.MessageConstants: java.util.Map MESSAGE_TYPE_TO_CLASS>;
+
+        $r2 = staticinvoke <java.lang.Integer: java.lang.Integer valueOf(int)>(19);
+
+        $r3 = interfaceinvoke $r1.<java.util.Map: java.lang.Object get(java.lang.Object)>($r2);
+
+        $r4 = interfaceinvoke $r0.<java.util.Map: java.lang.Object get(java.lang.Object)>($r3);
+
+        r5 = (com.google.protobuf.Parser) $r4;
+
+        $r7 = r6.<com.mysql.cj.protocol.x.CompressionSplittedInputStream: com.mysql.cj.protocol.x.XMessageHeader xMessageHeader>;
+
+        $i0 = virtualinvoke $r7.<com.mysql.cj.protocol.x.XMessageHeader: int getMessageSize()>();
+
+        r8 = newarray (byte)[$i0];
+
+     label1:
+        virtualinvoke r6.<com.mysql.cj.protocol.x.CompressionSplittedInputStream: int readFully(byte[])>(r8);
+
+     label2:
+        goto label4;
+
+     label3:
+        $r15 := @caughtexception;
+
+        $r16 = staticinvoke <com.mysql.cj.Messages: java.lang.String getString(java.lang.String)>("Protocol.Compression.Streams.0");
+
+        $r17 = staticinvoke <com.mysql.cj.exceptions.ExceptionFactory: com.mysql.cj.exceptions.CJException createException(java.lang.Class,java.lang.String,java.lang.Throwable)>(class "Lcom/mysql/cj/exceptions/CJCommunicationsException;", $r16, $r15);
+
+        $r18 = (com.mysql.cj.exceptions.CJCommunicationsException) $r17;
+
+        throw $r18;
+
+     label4:
+        $r9 = interfaceinvoke r5.<com.google.protobuf.Parser: java.lang.Object parseFrom(byte[])>(r8);
+
+        $r10 = (com.mysql.cj.x.protobuf.MysqlxConnection$Compression) $r9;
+
+     label5:
+        return $r10;
+
+     label6:
+        $r11 := @caughtexception;
+
+        $r12 = staticinvoke <com.mysql.cj.Messages: java.lang.String getString(java.lang.String)>("Protocol.Compression.Streams.1");
+
+        $r13 = staticinvoke <com.mysql.cj.exceptions.ExceptionFactory: com.mysql.cj.exceptions.CJException createException(java.lang.Class,java.lang.String,java.lang.Throwable)>(class "Lcom/mysql/cj/exceptions/WrongArgumentException;", $r12, $r11);
+
+        $r14 = (com.mysql.cj.exceptions.WrongArgumentException) $r13;
+
+        throw $r14;
+
+        catch java.io.IOException from label1 to label2 with label3;
+        catch com.google.protobuf.InvalidProtocolBufferException from label4 to label5 with label6;
+    }
+
+    private boolean isDataAvailable() throws java.io.IOException
+    {
+        com.mysql.cj.protocol.x.CompressionSplittedInputStream r0;
+        int $i0, $i1, $i2, $i3;
+        boolean $z0, $z1, $z2;
+
+        r0 := @this: com.mysql.cj.protocol.x.CompressionSplittedInputStream;
+
+        $z0 = specialinvoke r0.<com.mysql.cj.protocol.x.CompressionSplittedInputStream: boolean isCompressedDataAvailable()>();
+
+        if $z0 != 0 goto label2;
+
+        $i0 = r0.<com.mysql.cj.protocol.x.CompressionSplittedInputStream: int frameHeaderConsumed>;
+
+        if $i0 <= 0 goto label1;
+
+        $i3 = r0.<com.mysql.cj.protocol.x.CompressionSplittedInputStream: int frameHeaderConsumed>;
+
+        if $i3 < 5 goto label2;
+
+     label1:
+        $z1 = virtualinvoke r0.<com.mysql.cj.protocol.x.CompressionSplittedInputStream: boolean isFrameHeaderFullyConsumed()>();
+
+        if $z1 == false goto label3;
+
+        $i2 = r0.<com.mysql.cj.protocol.x.CompressionSplittedInputStream: int framePayloadConsumed>;
+
+        $i1 = r0.<com.mysql.cj.protocol.x.CompressionSplittedInputStream: int framePayloadLength>;
+
+        if $i2 >= $i1 goto label3;
+
+     label2:
+        $z2 = 1;
+
+        goto label4;
+
+     label3:
+        $z2 = 0;
+
+     label4:
+        return $z2;
+    }
+
+    private boolean isCompressedDataAvailable() throws java.io.IOException
+    {
+        com.mysql.cj.protocol.x.CompressionSplittedInputStream r0;
+        int $i0;
+        java.io.InputStream $r1, $r2;
+        boolean $z0;
+
+        r0 := @this: com.mysql.cj.protocol.x.CompressionSplittedInputStream;
+
+        $r1 = r0.<com.mysql.cj.protocol.x.CompressionSplittedInputStream: java.io.InputStream compressorIn>;
+
+        if $r1 == null goto label1;
+
+        $r2 = r0.<com.mysql.cj.protocol.x.CompressionSplittedInputStream: java.io.InputStream compressorIn>;
+
+        $i0 = virtualinvoke $r2.<java.io.InputStream: int available()>();
+
+        if $i0 <= 0 goto label1;
+
+        $z0 = 1;
+
+        goto label2;
+
+     label1:
+        $z0 = 0;
+
+     label2:
+        return $z0;
+    }
+
+    private boolean isCompressedDataReadComplete() throws java.io.IOException
+    {
+        com.mysql.cj.protocol.x.CompressionSplittedInputStream r0;
+        int $i0;
+        java.io.InputStream $r1, $r2;
+        boolean $z0;
+
+        r0 := @this: com.mysql.cj.protocol.x.CompressionSplittedInputStream;
+
+        $r1 = r0.<com.mysql.cj.protocol.x.CompressionSplittedInputStream: java.io.InputStream compressorIn>;
+
+        if $r1 == null goto label1;
+
+        $r2 = r0.<com.mysql.cj.protocol.x.CompressionSplittedInputStream: java.io.InputStream compressorIn>;
+
+        $i0 = virtualinvoke $r2.<java.io.InputStream: int available()>();
+
+        if $i0 != 0 goto label1;
+
+        $z0 = 1;
+
+        goto label2;
+
+     label1:
+        $z0 = 0;
+
+     label2:
+        return $z0;
+    }
+
+    boolean isFrameHeaderFullyConsumed()
+    {
+        int $i0;
+        com.mysql.cj.protocol.x.CompressionSplittedInputStream r0;
+        boolean $z0;
+
+        r0 := @this: com.mysql.cj.protocol.x.CompressionSplittedInputStream;
+
+        $i0 = r0.<com.mysql.cj.protocol.x.CompressionSplittedInputStream: int frameHeaderConsumed>;
+
+        if $i0 != 5 goto label1;
+
+        $z0 = 1;
+
+        goto label2;
+
+     label1:
+        $z0 = 0;
+
+     label2:
+        return $z0;
+    }
+
+    public int readFully(byte[]) throws java.io.IOException
+    {
+        byte[] r1;
+        com.mysql.cj.protocol.x.CompressionSplittedInputStream r0;
+        int $i0, $i1;
+
+        r0 := @this: com.mysql.cj.protocol.x.CompressionSplittedInputStream;
+
+        r1 := @parameter0: byte[];
+
+        $i0 = lengthof r1;
+
+        $i1 = specialinvoke r0.<com.mysql.cj.protocol.x.CompressionSplittedInputStream: int readFully(byte[],int,int)>(r1, 0, $i0);
+
+        return $i1;
+    }
+
+    private final int readFully(byte[], int, int) throws java.io.IOException
+    {
+        byte[] r1;
+        com.mysql.cj.protocol.x.CompressionSplittedInputStream r0;
+        int i0, i1, $i2;
+        java.io.InputStream $r2;
+
+        r0 := @this: com.mysql.cj.protocol.x.CompressionSplittedInputStream;
+
+        r1 := @parameter0: byte[];
+
+        i0 := @parameter1: int;
+
+        i1 := @parameter2: int;
+
+        $r2 = r0.<com.mysql.cj.protocol.x.CompressionSplittedInputStream: java.io.InputStream in>;
+
+        $i2 = specialinvoke r0.<com.mysql.cj.protocol.x.CompressionSplittedInputStream: int readFully(java.io.InputStream,byte[],int,int)>($r2, r1, i0, i1);
+
+        return $i2;
+    }
+
+    private final int readFully(java.io.InputStream, byte[], int, int) throws java.io.IOException
+    {
+        byte[] r1;
+        java.lang.IndexOutOfBoundsException $r3;
+        com.mysql.cj.protocol.x.CompressionSplittedInputStream r4;
+        java.io.EOFException $r2;
+        int i0, i1, $i2, $i3, i4, i5;
+        java.io.InputStream r0;
+
+        r4 := @this: com.mysql.cj.protocol.x.CompressionSplittedInputStream;
+
+        r0 := @parameter0: java.io.InputStream;
+
+        r1 := @parameter1: byte[];
+
+        i1 := @parameter2: int;
+
+        i0 := @parameter3: int;
+
+        if i0 >= 0 goto label1;
+
+        $r3 = new java.lang.IndexOutOfBoundsException;
+
+        specialinvoke $r3.<java.lang.IndexOutOfBoundsException: void <init>()>();
+
+        throw $r3;
+
+     label1:
+        i5 = 0;
+
+     label2:
+        if i5 >= i0 goto label4;
+
+        $i3 = i1 + i5;
+
+        $i2 = i0 - i5;
+
+        i4 = virtualinvoke r0.<java.io.InputStream: int read(byte[],int,int)>(r1, $i3, $i2);
+
+        if i4 >= 0 goto label3;
+
+        $r2 = new java.io.EOFException;
+
+        specialinvoke $r2.<java.io.EOFException: void <init>()>();
+
+        throw $r2;
+
+     label3:
+        i5 = i5 + i4;
+
+        goto label2;
+
+     label4:
+        return i5;
+    }
+
+    private void ensureOpen() throws java.io.IOException
+    {
+        java.io.IOException $r1;
+        com.mysql.cj.protocol.x.CompressionSplittedInputStream r0;
+        boolean $z0;
+
+        r0 := @this: com.mysql.cj.protocol.x.CompressionSplittedInputStream;
+
+        $z0 = r0.<com.mysql.cj.protocol.x.CompressionSplittedInputStream: boolean closed>;
+
+        if $z0 == false goto label1;
+
+        $r1 = new java.io.IOException;
+
+        specialinvoke $r1.<java.io.IOException: void <init>(java.lang.String)>("Stream closed");
+
+        throw $r1;
+
+     label1:
+        return;
+    }
+}

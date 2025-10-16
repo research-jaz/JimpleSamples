@@ -1,0 +1,165 @@
+public class org.hibernate.event.internal.DefaultPostLoadEventListener extends java.lang.Object implements org.hibernate.event.spi.PostLoadEventListener, org.hibernate.jpa.event.spi.CallbackRegistryConsumer
+{
+    private org.hibernate.jpa.event.spi.CallbackRegistry callbackRegistry;
+
+    public void <init>()
+    {
+        org.hibernate.event.internal.DefaultPostLoadEventListener r0;
+
+        r0 := @this: org.hibernate.event.internal.DefaultPostLoadEventListener;
+
+        specialinvoke r0.<java.lang.Object: void <init>()>();
+
+        return;
+    }
+
+    public void injectCallbackRegistry(org.hibernate.jpa.event.spi.CallbackRegistry)
+    {
+        org.hibernate.jpa.event.spi.CallbackRegistry r1;
+        org.hibernate.event.internal.DefaultPostLoadEventListener r0;
+
+        r0 := @this: org.hibernate.event.internal.DefaultPostLoadEventListener;
+
+        r1 := @parameter0: org.hibernate.jpa.event.spi.CallbackRegistry;
+
+        r0.<org.hibernate.event.internal.DefaultPostLoadEventListener: org.hibernate.jpa.event.spi.CallbackRegistry callbackRegistry> = r1;
+
+        return;
+    }
+
+    public void onPostLoad(org.hibernate.event.spi.PostLoadEvent)
+    {
+        org.hibernate.event.internal.DefaultPostLoadEventListener r2;
+        org.hibernate.action.internal.EntityIncrementVersionProcess $r13;
+        org.hibernate.AssertionFailure $r18;
+        org.hibernate.persister.entity.EntityPersister r19;
+        org.hibernate.event.spi.PostLoadEvent r0;
+        org.hibernate.event.spi.EventSource r4;
+        org.hibernate.engine.spi.PersistenceContext $r5;
+        boolean $z0, $z1, $z2;
+        org.hibernate.engine.spi.ActionQueue $r12, $r14;
+        org.hibernate.LockMode r7, $r8, $r9, $r10;
+        org.hibernate.jpa.event.spi.CallbackRegistry $r3;
+        org.hibernate.action.internal.EntityVerifyVersionProcess $r11;
+        java.io.Serializable $r16;
+        org.hibernate.engine.spi.EntityEntry r6;
+        java.lang.Object r1, $r15, r17;
+
+        r2 := @this: org.hibernate.event.internal.DefaultPostLoadEventListener;
+
+        r0 := @parameter0: org.hibernate.event.spi.PostLoadEvent;
+
+        r1 = virtualinvoke r0.<org.hibernate.event.spi.PostLoadEvent: java.lang.Object getEntity()>();
+
+        $r3 = r2.<org.hibernate.event.internal.DefaultPostLoadEventListener: org.hibernate.jpa.event.spi.CallbackRegistry callbackRegistry>;
+
+        interfaceinvoke $r3.<org.hibernate.jpa.event.spi.CallbackRegistry: boolean postLoad(java.lang.Object)>(r1);
+
+        r4 = virtualinvoke r0.<org.hibernate.event.spi.PostLoadEvent: org.hibernate.event.spi.EventSource getSession()>();
+
+        $r5 = interfaceinvoke r4.<org.hibernate.event.spi.EventSource: org.hibernate.engine.spi.PersistenceContext getPersistenceContextInternal()>();
+
+        r6 = interfaceinvoke $r5.<org.hibernate.engine.spi.PersistenceContext: org.hibernate.engine.spi.EntityEntry getEntry(java.lang.Object)>(r1);
+
+        if r6 != null goto label1;
+
+        $r18 = new org.hibernate.AssertionFailure;
+
+        specialinvoke $r18.<org.hibernate.AssertionFailure: void <init>(java.lang.String)>("possible non-threadsafe access to the session");
+
+        throw $r18;
+
+     label1:
+        r7 = interfaceinvoke r6.<org.hibernate.engine.spi.EntityEntry: org.hibernate.LockMode getLockMode()>();
+
+        $r8 = <org.hibernate.LockMode: org.hibernate.LockMode PESSIMISTIC_FORCE_INCREMENT>;
+
+        $z0 = virtualinvoke $r8.<org.hibernate.LockMode: boolean equals(java.lang.Object)>(r7);
+
+        if $z0 == false goto label2;
+
+        r19 = interfaceinvoke r6.<org.hibernate.engine.spi.EntityEntry: org.hibernate.persister.entity.EntityPersister getPersister()>();
+
+        $r16 = interfaceinvoke r6.<org.hibernate.engine.spi.EntityEntry: java.io.Serializable getId()>();
+
+        $r15 = interfaceinvoke r6.<org.hibernate.engine.spi.EntityEntry: java.lang.Object getVersion()>();
+
+        r17 = interfaceinvoke r19.<org.hibernate.persister.entity.EntityPersister: java.lang.Object forceVersionIncrement(java.io.Serializable,java.lang.Object,org.hibernate.engine.spi.SharedSessionContractImplementor)>($r16, $r15, r4);
+
+        interfaceinvoke r6.<org.hibernate.engine.spi.EntityEntry: void forceLocked(java.lang.Object,java.lang.Object)>(r1, r17);
+
+        goto label4;
+
+     label2:
+        $r9 = <org.hibernate.LockMode: org.hibernate.LockMode OPTIMISTIC_FORCE_INCREMENT>;
+
+        $z1 = virtualinvoke $r9.<org.hibernate.LockMode: boolean equals(java.lang.Object)>(r7);
+
+        if $z1 == false goto label3;
+
+        $r13 = new org.hibernate.action.internal.EntityIncrementVersionProcess;
+
+        specialinvoke $r13.<org.hibernate.action.internal.EntityIncrementVersionProcess: void <init>(java.lang.Object)>(r1);
+
+        $r14 = interfaceinvoke r4.<org.hibernate.event.spi.EventSource: org.hibernate.engine.spi.ActionQueue getActionQueue()>();
+
+        virtualinvoke $r14.<org.hibernate.engine.spi.ActionQueue: void registerProcess(org.hibernate.action.spi.BeforeTransactionCompletionProcess)>($r13);
+
+        goto label4;
+
+     label3:
+        $r10 = <org.hibernate.LockMode: org.hibernate.LockMode OPTIMISTIC>;
+
+        $z2 = virtualinvoke $r10.<org.hibernate.LockMode: boolean equals(java.lang.Object)>(r7);
+
+        if $z2 == false goto label4;
+
+        $r11 = new org.hibernate.action.internal.EntityVerifyVersionProcess;
+
+        specialinvoke $r11.<org.hibernate.action.internal.EntityVerifyVersionProcess: void <init>(java.lang.Object)>(r1);
+
+        $r12 = interfaceinvoke r4.<org.hibernate.event.spi.EventSource: org.hibernate.engine.spi.ActionQueue getActionQueue()>();
+
+        virtualinvoke $r12.<org.hibernate.engine.spi.ActionQueue: void registerProcess(org.hibernate.action.spi.BeforeTransactionCompletionProcess)>($r11);
+
+     label4:
+        virtualinvoke r2.<org.hibernate.event.internal.DefaultPostLoadEventListener: void invokeLoadLifecycle(org.hibernate.event.spi.PostLoadEvent,org.hibernate.event.spi.EventSource)>(r0, r4);
+
+        return;
+    }
+
+    protected void invokeLoadLifecycle(org.hibernate.event.spi.PostLoadEvent, org.hibernate.event.spi.EventSource)
+    {
+        org.hibernate.event.internal.DefaultPostLoadEventListener r6;
+        org.hibernate.persister.entity.EntityPersister $r1;
+        org.hibernate.event.spi.PostLoadEvent r0;
+        org.hibernate.event.spi.EventSource r3;
+        org.hibernate.classic.Lifecycle $r5;
+        java.io.Serializable $r4;
+        java.lang.Object $r2;
+        boolean $z0;
+
+        r6 := @this: org.hibernate.event.internal.DefaultPostLoadEventListener;
+
+        r0 := @parameter0: org.hibernate.event.spi.PostLoadEvent;
+
+        r3 := @parameter1: org.hibernate.event.spi.EventSource;
+
+        $r1 = virtualinvoke r0.<org.hibernate.event.spi.PostLoadEvent: org.hibernate.persister.entity.EntityPersister getPersister()>();
+
+        $z0 = interfaceinvoke $r1.<org.hibernate.persister.entity.EntityPersister: boolean implementsLifecycle()>();
+
+        if $z0 == false goto label1;
+
+        $r2 = virtualinvoke r0.<org.hibernate.event.spi.PostLoadEvent: java.lang.Object getEntity()>();
+
+        $r5 = (org.hibernate.classic.Lifecycle) $r2;
+
+        $r4 = virtualinvoke r0.<org.hibernate.event.spi.PostLoadEvent: java.io.Serializable getId()>();
+
+        interfaceinvoke $r5.<org.hibernate.classic.Lifecycle: void onLoad(org.hibernate.Session,java.io.Serializable)>(r3, $r4);
+
+     label1:
+        return;
+    }
+}

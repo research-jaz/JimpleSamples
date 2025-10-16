@@ -1,0 +1,411 @@
+public class org.hibernate.event.internal.DefaultReplicateEventListener extends org.hibernate.event.internal.AbstractSaveEventListener implements org.hibernate.event.spi.ReplicateEventListener
+{
+    private static final org.hibernate.internal.CoreMessageLogger LOG;
+
+    public void <init>()
+    {
+        org.hibernate.event.internal.DefaultReplicateEventListener r0;
+
+        r0 := @this: org.hibernate.event.internal.DefaultReplicateEventListener;
+
+        specialinvoke r0.<org.hibernate.event.internal.AbstractSaveEventListener: void <init>()>();
+
+        return;
+    }
+
+    public void onReplicate(org.hibernate.event.spi.ReplicateEvent)
+    {
+        org.hibernate.persister.entity.EntityPersister r7;
+        org.hibernate.event.spi.EventSource r1;
+        org.hibernate.engine.spi.PersistenceContext r2;
+        org.hibernate.event.spi.ReplicateEvent r0;
+        org.hibernate.engine.spi.SessionFactoryImplementor $r14, $r22;
+        boolean $z0, $z1, $z2, $z3, $z4, $z5, $z6, $z7;
+        java.io.Serializable r8;
+        org.hibernate.TransientObjectException $r30;
+        java.lang.Throwable $r31;
+        org.hibernate.internal.CoreMessageLogger $r11, $r13, $r16, $r19, $r20, $r21, $r25, $r26;
+        org.hibernate.event.internal.DefaultReplicateEventListener r12;
+        java.lang.String $r6, $r15, $r23;
+        org.hibernate.engine.spi.EntityKey $r29;
+        org.hibernate.type.VersionType $r17;
+        java.lang.Object $r3, $r4, r5, $r18, r27, $r28;
+        org.hibernate.ReplicationMode r9, $r10;
+
+        r12 := @this: org.hibernate.event.internal.DefaultReplicateEventListener;
+
+        r0 := @parameter0: org.hibernate.event.spi.ReplicateEvent;
+
+        r1 = virtualinvoke r0.<org.hibernate.event.spi.ReplicateEvent: org.hibernate.event.spi.EventSource getSession()>();
+
+        r2 = interfaceinvoke r1.<org.hibernate.event.spi.EventSource: org.hibernate.engine.spi.PersistenceContext getPersistenceContextInternal()>();
+
+        $r3 = virtualinvoke r0.<org.hibernate.event.spi.ReplicateEvent: java.lang.Object getObject()>();
+
+        $z0 = interfaceinvoke r2.<org.hibernate.engine.spi.PersistenceContext: boolean reassociateIfUninitializedProxy(java.lang.Object)>($r3);
+
+        if $z0 == false goto label01;
+
+        $r26 = <org.hibernate.event.internal.DefaultReplicateEventListener: org.hibernate.internal.CoreMessageLogger LOG>;
+
+        interfaceinvoke $r26.<org.hibernate.internal.CoreMessageLogger: void trace(java.lang.Object)>("Uninitialized proxy passed to replicate()");
+
+        return;
+
+     label01:
+        $r4 = virtualinvoke r0.<org.hibernate.event.spi.ReplicateEvent: java.lang.Object getObject()>();
+
+        r5 = interfaceinvoke r2.<org.hibernate.engine.spi.PersistenceContext: java.lang.Object unproxyAndReassociate(java.lang.Object)>($r4);
+
+        $z1 = interfaceinvoke r2.<org.hibernate.engine.spi.PersistenceContext: boolean isEntryFor(java.lang.Object)>(r5);
+
+        if $z1 == false goto label02;
+
+        $r25 = <org.hibernate.event.internal.DefaultReplicateEventListener: org.hibernate.internal.CoreMessageLogger LOG>;
+
+        interfaceinvoke $r25.<org.hibernate.internal.CoreMessageLogger: void trace(java.lang.Object)>("Ignoring persistent instance passed to replicate()");
+
+        return;
+
+     label02:
+        $r6 = virtualinvoke r0.<org.hibernate.event.spi.ReplicateEvent: java.lang.String getEntityName()>();
+
+        r7 = interfaceinvoke r1.<org.hibernate.event.spi.EventSource: org.hibernate.persister.entity.EntityPersister getEntityPersister(java.lang.String,java.lang.Object)>($r6, r5);
+
+        r8 = interfaceinvoke r7.<org.hibernate.persister.entity.EntityPersister: java.io.Serializable getIdentifier(java.lang.Object,org.hibernate.engine.spi.SharedSessionContractImplementor)>(r5, r1);
+
+        if r8 != null goto label03;
+
+        $r30 = new org.hibernate.TransientObjectException;
+
+        specialinvoke $r30.<org.hibernate.TransientObjectException: void <init>(java.lang.String)>("instance with null id passed to replicate()");
+
+        $r31 = (java.lang.Throwable) $r30;
+
+        throw $r31;
+
+     label03:
+        r9 = virtualinvoke r0.<org.hibernate.event.spi.ReplicateEvent: org.hibernate.ReplicationMode getReplicationMode()>();
+
+        $r10 = <org.hibernate.ReplicationMode: org.hibernate.ReplicationMode EXCEPTION>;
+
+        if r9 != $r10 goto label04;
+
+        r27 = null;
+
+        goto label05;
+
+     label04:
+        r27 = interfaceinvoke r7.<org.hibernate.persister.entity.EntityPersister: java.lang.Object getCurrentVersion(java.io.Serializable,org.hibernate.engine.spi.SharedSessionContractImplementor)>(r8, r1);
+
+     label05:
+        if r27 == null goto label11;
+
+        $r16 = <org.hibernate.event.internal.DefaultReplicateEventListener: org.hibernate.internal.CoreMessageLogger LOG>;
+
+        $z4 = interfaceinvoke $r16.<org.hibernate.internal.CoreMessageLogger: boolean isTraceEnabled()>();
+
+        if $z4 == false goto label06;
+
+        $r21 = <org.hibernate.event.internal.DefaultReplicateEventListener: org.hibernate.internal.CoreMessageLogger LOG>;
+
+        $r22 = interfaceinvoke r1.<org.hibernate.event.spi.EventSource: org.hibernate.engine.spi.SessionFactoryImplementor getFactory()>();
+
+        $r23 = staticinvoke <org.hibernate.pretty.MessageHelper: java.lang.String infoString(org.hibernate.persister.entity.EntityPersister,java.lang.Object,org.hibernate.engine.spi.SessionFactoryImplementor)>(r7, r8, $r22);
+
+        interfaceinvoke $r21.<org.hibernate.internal.CoreMessageLogger: void tracev(java.lang.String,java.lang.Object)>("Found existing row for {0}", $r23);
+
+     label06:
+        $z5 = interfaceinvoke r7.<org.hibernate.persister.entity.EntityPersister: boolean isVersioned()>();
+
+        if $z5 == false goto label07;
+
+        $r28 = r27;
+
+        goto label08;
+
+     label07:
+        $r28 = null;
+
+     label08:
+        $r18 = interfaceinvoke r7.<org.hibernate.persister.entity.EntityPersister: java.lang.Object getVersion(java.lang.Object)>(r5);
+
+        $r17 = interfaceinvoke r7.<org.hibernate.persister.entity.EntityPersister: org.hibernate.type.VersionType getVersionType()>();
+
+        $z7 = virtualinvoke r9.<org.hibernate.ReplicationMode: boolean shouldOverwriteCurrentVersion(java.lang.Object,java.lang.Object,java.lang.Object,org.hibernate.type.VersionType)>(r5, $r28, $r18, $r17);
+
+        if $z7 == false goto label09;
+
+        specialinvoke r12.<org.hibernate.event.internal.DefaultReplicateEventListener: void performReplication(java.lang.Object,java.io.Serializable,java.lang.Object,org.hibernate.persister.entity.EntityPersister,org.hibernate.ReplicationMode,org.hibernate.event.spi.EventSource)>(r5, r8, $r28, r7, r9, r1);
+
+        goto label10;
+
+     label09:
+        $r19 = <org.hibernate.event.internal.DefaultReplicateEventListener: org.hibernate.internal.CoreMessageLogger LOG>;
+
+        $z6 = interfaceinvoke $r19.<org.hibernate.internal.CoreMessageLogger: boolean isTraceEnabled()>();
+
+        if $z6 == false goto label10;
+
+        $r20 = <org.hibernate.event.internal.DefaultReplicateEventListener: org.hibernate.internal.CoreMessageLogger LOG>;
+
+        interfaceinvoke $r20.<org.hibernate.internal.CoreMessageLogger: void trace(java.lang.Object)>("No need to replicate");
+
+     label10:
+        goto label15;
+
+     label11:
+        $r11 = <org.hibernate.event.internal.DefaultReplicateEventListener: org.hibernate.internal.CoreMessageLogger LOG>;
+
+        $z2 = interfaceinvoke $r11.<org.hibernate.internal.CoreMessageLogger: boolean isTraceEnabled()>();
+
+        if $z2 == false goto label12;
+
+        $r13 = <org.hibernate.event.internal.DefaultReplicateEventListener: org.hibernate.internal.CoreMessageLogger LOG>;
+
+        $r14 = interfaceinvoke r1.<org.hibernate.event.spi.EventSource: org.hibernate.engine.spi.SessionFactoryImplementor getFactory()>();
+
+        $r15 = staticinvoke <org.hibernate.pretty.MessageHelper: java.lang.String infoString(org.hibernate.persister.entity.EntityPersister,java.lang.Object,org.hibernate.engine.spi.SessionFactoryImplementor)>(r7, r8, $r14);
+
+        interfaceinvoke $r13.<org.hibernate.internal.CoreMessageLogger: void tracev(java.lang.String,java.lang.Object)>("No existing row, replicating new instance {0}", $r15);
+
+     label12:
+        $z3 = interfaceinvoke r7.<org.hibernate.persister.entity.EntityPersister: boolean isIdentifierAssignedByInsert()>();
+
+        if $z3 == false goto label13;
+
+        $r29 = null;
+
+        goto label14;
+
+     label13:
+        $r29 = interfaceinvoke r1.<org.hibernate.event.spi.EventSource: org.hibernate.engine.spi.EntityKey generateEntityKey(java.io.Serializable,org.hibernate.persister.entity.EntityPersister)>(r8, r7);
+
+     label14:
+        virtualinvoke r12.<org.hibernate.event.internal.DefaultReplicateEventListener: java.io.Serializable performSaveOrReplicate(java.lang.Object,org.hibernate.engine.spi.EntityKey,org.hibernate.persister.entity.EntityPersister,boolean,java.lang.Object,org.hibernate.event.spi.EventSource,boolean)>(r5, $r29, r7, $z3, r9, r1, 1);
+
+     label15:
+        return;
+    }
+
+    protected boolean visitCollectionsBeforeSave(java.lang.Object, java.io.Serializable, java.lang.Object[], org.hibernate.type.Type[], org.hibernate.event.spi.EventSource)
+    {
+        java.lang.Object[] r4;
+        org.hibernate.event.internal.DefaultReplicateEventListener r6;
+        org.hibernate.event.spi.EventSource r1;
+        org.hibernate.type.Type[] r5;
+        java.io.Serializable r2;
+        java.lang.Object r3;
+        org.hibernate.event.internal.OnReplicateVisitor $r0;
+        boolean $z0;
+
+        r6 := @this: org.hibernate.event.internal.DefaultReplicateEventListener;
+
+        r3 := @parameter0: java.lang.Object;
+
+        r2 := @parameter1: java.io.Serializable;
+
+        r4 := @parameter2: java.lang.Object[];
+
+        r5 := @parameter3: org.hibernate.type.Type[];
+
+        r1 := @parameter4: org.hibernate.event.spi.EventSource;
+
+        $r0 = new org.hibernate.event.internal.OnReplicateVisitor;
+
+        specialinvoke $r0.<org.hibernate.event.internal.OnReplicateVisitor: void <init>(org.hibernate.event.spi.EventSource,java.io.Serializable,java.lang.Object,boolean)>(r1, r2, r3, 0);
+
+        virtualinvoke $r0.<org.hibernate.event.internal.OnReplicateVisitor: void processEntityPropertyValues(java.lang.Object[],org.hibernate.type.Type[])>(r4, r5);
+
+        $z0 = specialinvoke r6.<org.hibernate.event.internal.AbstractSaveEventListener: boolean visitCollectionsBeforeSave(java.lang.Object,java.io.Serializable,java.lang.Object[],org.hibernate.type.Type[],org.hibernate.event.spi.EventSource)>(r3, r2, r4, r5, r1);
+
+        return $z0;
+    }
+
+    protected boolean substituteValuesIfNecessary(java.lang.Object, java.io.Serializable, java.lang.Object[], org.hibernate.persister.entity.EntityPersister, org.hibernate.engine.spi.SessionImplementor)
+    {
+        java.lang.Object[] r3;
+        org.hibernate.persister.entity.EntityPersister r4;
+        org.hibernate.event.internal.DefaultReplicateEventListener r0;
+        java.lang.Object r1;
+        org.hibernate.engine.spi.SessionImplementor r5;
+        java.io.Serializable r2;
+
+        r0 := @this: org.hibernate.event.internal.DefaultReplicateEventListener;
+
+        r1 := @parameter0: java.lang.Object;
+
+        r2 := @parameter1: java.io.Serializable;
+
+        r3 := @parameter2: java.lang.Object[];
+
+        r4 := @parameter3: org.hibernate.persister.entity.EntityPersister;
+
+        r5 := @parameter4: org.hibernate.engine.spi.SessionImplementor;
+
+        return 0;
+    }
+
+    protected boolean isVersionIncrementDisabled()
+    {
+        org.hibernate.event.internal.DefaultReplicateEventListener r0;
+
+        r0 := @this: org.hibernate.event.internal.DefaultReplicateEventListener;
+
+        return 1;
+    }
+
+    private void performReplication(java.lang.Object, java.io.Serializable, java.lang.Object, org.hibernate.persister.entity.EntityPersister, org.hibernate.ReplicationMode, org.hibernate.event.spi.EventSource) throws org.hibernate.HibernateException
+    {
+        org.hibernate.internal.CoreMessageLogger $r0, $r12;
+        org.hibernate.persister.entity.EntityPersister r5;
+        org.hibernate.event.internal.DefaultReplicateEventListener r10;
+        org.hibernate.event.spi.EventSource r2;
+        org.hibernate.engine.spi.PersistenceContext $r9;
+        java.lang.String $r14;
+        org.hibernate.engine.spi.Status $r15;
+        org.hibernate.engine.spi.SessionFactoryImplementor $r13;
+        boolean $z0, $z1;
+        org.hibernate.LockMode $r7;
+        org.hibernate.engine.spi.EntityKey $r8;
+        java.io.Serializable r3;
+        java.lang.Object r4, r6;
+        org.hibernate.event.internal.OnReplicateVisitor $r1;
+        org.hibernate.ReplicationMode r11;
+
+        r10 := @this: org.hibernate.event.internal.DefaultReplicateEventListener;
+
+        r4 := @parameter0: java.lang.Object;
+
+        r3 := @parameter1: java.io.Serializable;
+
+        r6 := @parameter2: java.lang.Object;
+
+        r5 := @parameter3: org.hibernate.persister.entity.EntityPersister;
+
+        r11 := @parameter4: org.hibernate.ReplicationMode;
+
+        r2 := @parameter5: org.hibernate.event.spi.EventSource;
+
+        $r0 = <org.hibernate.event.internal.DefaultReplicateEventListener: org.hibernate.internal.CoreMessageLogger LOG>;
+
+        $z0 = interfaceinvoke $r0.<org.hibernate.internal.CoreMessageLogger: boolean isTraceEnabled()>();
+
+        if $z0 == false goto label1;
+
+        $r12 = <org.hibernate.event.internal.DefaultReplicateEventListener: org.hibernate.internal.CoreMessageLogger LOG>;
+
+        $r13 = interfaceinvoke r2.<org.hibernate.event.spi.EventSource: org.hibernate.engine.spi.SessionFactoryImplementor getFactory()>();
+
+        $r14 = staticinvoke <org.hibernate.pretty.MessageHelper: java.lang.String infoString(org.hibernate.persister.entity.EntityPersister,java.lang.Object,org.hibernate.engine.spi.SessionFactoryImplementor)>(r5, r3, $r13);
+
+        interfaceinvoke $r12.<org.hibernate.internal.CoreMessageLogger: void tracev(java.lang.String,java.lang.Object)>("Replicating changes to {0}", $r14);
+
+     label1:
+        $r1 = new org.hibernate.event.internal.OnReplicateVisitor;
+
+        specialinvoke $r1.<org.hibernate.event.internal.OnReplicateVisitor: void <init>(org.hibernate.event.spi.EventSource,java.io.Serializable,java.lang.Object,boolean)>(r2, r3, r4, 1);
+
+        virtualinvoke $r1.<org.hibernate.event.internal.OnReplicateVisitor: void process(java.lang.Object,org.hibernate.persister.entity.EntityPersister)>(r4, r5);
+
+        $r9 = interfaceinvoke r2.<org.hibernate.event.spi.EventSource: org.hibernate.engine.spi.PersistenceContext getPersistenceContextInternal()>();
+
+        $z1 = interfaceinvoke r5.<org.hibernate.persister.entity.EntityPersister: boolean isMutable()>();
+
+        if $z1 == false goto label2;
+
+        $r15 = <org.hibernate.engine.spi.Status: org.hibernate.engine.spi.Status MANAGED>;
+
+        goto label3;
+
+     label2:
+        $r15 = <org.hibernate.engine.spi.Status: org.hibernate.engine.spi.Status READ_ONLY>;
+
+     label3:
+        $r8 = interfaceinvoke r2.<org.hibernate.event.spi.EventSource: org.hibernate.engine.spi.EntityKey generateEntityKey(java.io.Serializable,org.hibernate.persister.entity.EntityPersister)>(r3, r5);
+
+        $r7 = <org.hibernate.LockMode: org.hibernate.LockMode NONE>;
+
+        interfaceinvoke $r9.<org.hibernate.engine.spi.PersistenceContext: org.hibernate.engine.spi.EntityEntry addEntity(java.lang.Object,org.hibernate.engine.spi.Status,java.lang.Object[],org.hibernate.engine.spi.EntityKey,java.lang.Object,org.hibernate.LockMode,boolean,org.hibernate.persister.entity.EntityPersister,boolean)>(r4, $r15, null, $r8, r6, $r7, 1, r5, 1);
+
+        specialinvoke r10.<org.hibernate.event.internal.DefaultReplicateEventListener: void cascadeAfterReplicate(java.lang.Object,org.hibernate.persister.entity.EntityPersister,org.hibernate.ReplicationMode,org.hibernate.event.spi.EventSource)>(r4, r5, r11, r2);
+
+        return;
+    }
+
+    private void cascadeAfterReplicate(java.lang.Object, org.hibernate.persister.entity.EntityPersister, org.hibernate.ReplicationMode, org.hibernate.event.spi.EventSource)
+    {
+        java.lang.Throwable $r7;
+        org.hibernate.persister.entity.EntityPersister r2;
+        org.hibernate.event.internal.DefaultReplicateEventListener r8;
+        org.hibernate.event.spi.EventSource r0;
+        org.hibernate.engine.spi.CascadingAction $r6;
+        org.hibernate.engine.spi.PersistenceContext r1;
+        java.lang.Object r3;
+        org.hibernate.engine.internal.CascadePoint $r5;
+        org.hibernate.ReplicationMode r4;
+
+        r8 := @this: org.hibernate.event.internal.DefaultReplicateEventListener;
+
+        r3 := @parameter0: java.lang.Object;
+
+        r2 := @parameter1: org.hibernate.persister.entity.EntityPersister;
+
+        r4 := @parameter2: org.hibernate.ReplicationMode;
+
+        r0 := @parameter3: org.hibernate.event.spi.EventSource;
+
+        r1 = interfaceinvoke r0.<org.hibernate.event.spi.EventSource: org.hibernate.engine.spi.PersistenceContext getPersistenceContextInternal()>();
+
+        interfaceinvoke r1.<org.hibernate.engine.spi.PersistenceContext: int incrementCascadeLevel()>();
+
+     label1:
+        $r6 = <org.hibernate.engine.spi.CascadingActions: org.hibernate.engine.spi.CascadingAction REPLICATE>;
+
+        $r5 = <org.hibernate.engine.internal.CascadePoint: org.hibernate.engine.internal.CascadePoint AFTER_UPDATE>;
+
+        staticinvoke <org.hibernate.engine.internal.Cascade: void cascade(org.hibernate.engine.spi.CascadingAction,org.hibernate.engine.internal.CascadePoint,org.hibernate.event.spi.EventSource,org.hibernate.persister.entity.EntityPersister,java.lang.Object,java.lang.Object)>($r6, $r5, r0, r2, r3, r4);
+
+     label2:
+        interfaceinvoke r1.<org.hibernate.engine.spi.PersistenceContext: int decrementCascadeLevel()>();
+
+        goto label5;
+
+     label3:
+        $r7 := @caughtexception;
+
+     label4:
+        interfaceinvoke r1.<org.hibernate.engine.spi.PersistenceContext: int decrementCascadeLevel()>();
+
+        throw $r7;
+
+     label5:
+        return;
+
+        catch java.lang.Throwable from label1 to label2 with label3;
+        catch java.lang.Throwable from label3 to label4 with label3;
+    }
+
+    protected org.hibernate.engine.spi.CascadingAction getCascadeAction()
+    {
+        org.hibernate.engine.spi.CascadingAction $r0;
+        org.hibernate.event.internal.DefaultReplicateEventListener r1;
+
+        r1 := @this: org.hibernate.event.internal.DefaultReplicateEventListener;
+
+        $r0 = <org.hibernate.engine.spi.CascadingActions: org.hibernate.engine.spi.CascadingAction REPLICATE>;
+
+        return $r0;
+    }
+
+    static void <clinit>()
+    {
+        org.hibernate.internal.CoreMessageLogger $r0;
+
+        $r0 = staticinvoke <org.hibernate.internal.CoreLogging: org.hibernate.internal.CoreMessageLogger messageLogger(java.lang.Class)>(class "Lorg/hibernate/event/internal/DefaultReplicateEventListener;");
+
+        <org.hibernate.event.internal.DefaultReplicateEventListener: org.hibernate.internal.CoreMessageLogger LOG> = $r0;
+
+        return;
+    }
+}

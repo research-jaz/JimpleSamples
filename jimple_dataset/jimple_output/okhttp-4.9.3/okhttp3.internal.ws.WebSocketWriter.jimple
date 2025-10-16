@@ -1,0 +1,624 @@
+public final class okhttp3.internal.ws.WebSocketWriter extends java.lang.Object implements java.io.Closeable
+{
+    private final okio.Buffer messageBuffer;
+    private final okio.Buffer sinkBuffer;
+    private boolean writerClosed;
+    private okhttp3.internal.ws.MessageDeflater messageDeflater;
+    private final byte[] maskKey;
+    private final okio.Buffer$UnsafeCursor maskCursor;
+    private final boolean isClient;
+    private final okio.BufferedSink sink;
+    private final java.util.Random random;
+    private final boolean perMessageDeflate;
+    private final boolean noContextTakeover;
+    private final long minimumDeflateSize;
+
+    public final void writePing(okio.ByteString) throws java.io.IOException
+    {
+        okhttp3.internal.ws.WebSocketWriter r1;
+        okio.ByteString r0;
+
+        r1 := @this: okhttp3.internal.ws.WebSocketWriter;
+
+        r0 := @parameter0: okio.ByteString;
+
+        staticinvoke <kotlin.jvm.internal.Intrinsics: void checkNotNullParameter(java.lang.Object,java.lang.String)>(r0, "payload");
+
+        specialinvoke r1.<okhttp3.internal.ws.WebSocketWriter: void writeControlFrame(int,okio.ByteString)>(9, r0);
+
+        return;
+    }
+
+    public final void writePong(okio.ByteString) throws java.io.IOException
+    {
+        okhttp3.internal.ws.WebSocketWriter r1;
+        okio.ByteString r0;
+
+        r1 := @this: okhttp3.internal.ws.WebSocketWriter;
+
+        r0 := @parameter0: okio.ByteString;
+
+        staticinvoke <kotlin.jvm.internal.Intrinsics: void checkNotNullParameter(java.lang.Object,java.lang.String)>(r0, "payload");
+
+        specialinvoke r1.<okhttp3.internal.ws.WebSocketWriter: void writeControlFrame(int,okio.ByteString)>(10, r0);
+
+        return;
+    }
+
+    public final void writeClose(int, okio.ByteString) throws java.io.IOException
+    {
+        java.lang.Throwable $r4;
+        okio.Buffer $r0;
+        okhttp3.internal.ws.WebSocketProtocol $r3;
+        okio.ByteString r1, r5;
+        int i0;
+        okhttp3.internal.ws.WebSocketWriter r2;
+
+        r2 := @this: okhttp3.internal.ws.WebSocketWriter;
+
+        i0 := @parameter0: int;
+
+        r1 := @parameter1: okio.ByteString;
+
+        r5 = <okio.ByteString: okio.ByteString EMPTY>;
+
+        if i0 != 0 goto label1;
+
+        if r1 == null goto label4;
+
+     label1:
+        if i0 == false goto label2;
+
+        $r3 = <okhttp3.internal.ws.WebSocketProtocol: okhttp3.internal.ws.WebSocketProtocol INSTANCE>;
+
+        virtualinvoke $r3.<okhttp3.internal.ws.WebSocketProtocol: void validateCloseCode(int)>(i0);
+
+     label2:
+        $r0 = new okio.Buffer;
+
+        specialinvoke $r0.<okio.Buffer: void <init>()>();
+
+        virtualinvoke $r0.<okio.Buffer: okio.Buffer writeShort(int)>(i0);
+
+        if r1 == null goto label3;
+
+        virtualinvoke $r0.<okio.Buffer: okio.Buffer write(okio.ByteString)>(r1);
+
+     label3:
+        r5 = virtualinvoke $r0.<okio.Buffer: okio.ByteString readByteString()>();
+
+     label4:
+        specialinvoke r2.<okhttp3.internal.ws.WebSocketWriter: void writeControlFrame(int,okio.ByteString)>(8, r5);
+
+     label5:
+        r2.<okhttp3.internal.ws.WebSocketWriter: boolean writerClosed> = 1;
+
+        goto label8;
+
+     label6:
+        $r4 := @caughtexception;
+
+     label7:
+        r2.<okhttp3.internal.ws.WebSocketWriter: boolean writerClosed> = 1;
+
+        throw $r4;
+
+     label8:
+        return;
+
+        catch java.lang.Throwable from label4 to label5 with label6;
+        catch java.lang.Throwable from label6 to label7 with label6;
+    }
+
+    private final void writeControlFrame(int, okio.ByteString) throws java.io.IOException
+    {
+        byte[] $r6, $r8, $r15;
+        okhttp3.internal.ws.WebSocketWriter r0;
+        java.util.Random $r7;
+        okio.Buffer$UnsafeCursor $r12, $r14, $r16, $r18;
+        byte $b2;
+        okio.BufferedSink $r25;
+        boolean $z0, $z1, $z2;
+        java.lang.Throwable $r21, $r23;
+        long $l1, l6;
+        okio.ByteString r1;
+        int i0, i3, i4, i5, $i7;
+        java.lang.String $r20, r24;
+        okio.Buffer $r2, $r3, $r4, $r5, $r9, $r10, $r11, $r13;
+        okhttp3.internal.ws.WebSocketProtocol $r17;
+        java.io.IOException $r26;
+        java.lang.IllegalArgumentException $r27;
+
+        r0 := @this: okhttp3.internal.ws.WebSocketWriter;
+
+        i3 := @parameter0: int;
+
+        r1 := @parameter1: okio.ByteString;
+
+        $z0 = r0.<okhttp3.internal.ws.WebSocketWriter: boolean writerClosed>;
+
+        if $z0 == false goto label1;
+
+        $r26 = new java.io.IOException;
+
+        specialinvoke $r26.<java.io.IOException: void <init>(java.lang.String)>("closed");
+
+        $r23 = (java.lang.Throwable) $r26;
+
+        throw $r23;
+
+     label1:
+        i0 = virtualinvoke r1.<okio.ByteString: int size()>();
+
+        $l1 = (long) i0;
+
+        $b2 = $l1 cmp 125L;
+
+        $i7 = (int) $b2;
+
+        if $i7 > 0 goto label2;
+
+        $z2 = 1;
+
+        goto label3;
+
+     label2:
+        $z2 = 0;
+
+     label3:
+        if $z2 != 0 goto label4;
+
+        r24 = "Payload size must be less than or equal to 125";
+
+        $r27 = new java.lang.IllegalArgumentException;
+
+        $r20 = virtualinvoke r24.<java.lang.Object: java.lang.String toString()>();
+
+        specialinvoke $r27.<java.lang.IllegalArgumentException: void <init>(java.lang.String)>($r20);
+
+        $r21 = (java.lang.Throwable) $r27;
+
+        throw $r21;
+
+     label4:
+        i4 = 128 | i3;
+
+        $r2 = r0.<okhttp3.internal.ws.WebSocketWriter: okio.Buffer sinkBuffer>;
+
+        virtualinvoke $r2.<okio.Buffer: okio.Buffer writeByte(int)>(i4);
+
+        $z1 = r0.<okhttp3.internal.ws.WebSocketWriter: boolean isClient>;
+
+        if $z1 == false goto label5;
+
+        i5 = i0 | 128;
+
+        $r5 = r0.<okhttp3.internal.ws.WebSocketWriter: okio.Buffer sinkBuffer>;
+
+        virtualinvoke $r5.<okio.Buffer: okio.Buffer writeByte(int)>(i5);
+
+        $r7 = r0.<okhttp3.internal.ws.WebSocketWriter: java.util.Random random>;
+
+        $r6 = r0.<okhttp3.internal.ws.WebSocketWriter: byte[] maskKey>;
+
+        staticinvoke <kotlin.jvm.internal.Intrinsics: void checkNotNull(java.lang.Object)>($r6);
+
+        virtualinvoke $r7.<java.util.Random: void nextBytes(byte[])>($r6);
+
+        $r9 = r0.<okhttp3.internal.ws.WebSocketWriter: okio.Buffer sinkBuffer>;
+
+        $r8 = r0.<okhttp3.internal.ws.WebSocketWriter: byte[] maskKey>;
+
+        virtualinvoke $r9.<okio.Buffer: okio.Buffer write(byte[])>($r8);
+
+        if i0 <= 0 goto label6;
+
+        $r10 = r0.<okhttp3.internal.ws.WebSocketWriter: okio.Buffer sinkBuffer>;
+
+        l6 = virtualinvoke $r10.<okio.Buffer: long size()>();
+
+        $r11 = r0.<okhttp3.internal.ws.WebSocketWriter: okio.Buffer sinkBuffer>;
+
+        virtualinvoke $r11.<okio.Buffer: okio.Buffer write(okio.ByteString)>(r1);
+
+        $r13 = r0.<okhttp3.internal.ws.WebSocketWriter: okio.Buffer sinkBuffer>;
+
+        $r12 = r0.<okhttp3.internal.ws.WebSocketWriter: okio.Buffer$UnsafeCursor maskCursor>;
+
+        staticinvoke <kotlin.jvm.internal.Intrinsics: void checkNotNull(java.lang.Object)>($r12);
+
+        virtualinvoke $r13.<okio.Buffer: okio.Buffer$UnsafeCursor readAndWriteUnsafe(okio.Buffer$UnsafeCursor)>($r12);
+
+        $r14 = r0.<okhttp3.internal.ws.WebSocketWriter: okio.Buffer$UnsafeCursor maskCursor>;
+
+        virtualinvoke $r14.<okio.Buffer$UnsafeCursor: int seek(long)>(l6);
+
+        $r17 = <okhttp3.internal.ws.WebSocketProtocol: okhttp3.internal.ws.WebSocketProtocol INSTANCE>;
+
+        $r16 = r0.<okhttp3.internal.ws.WebSocketWriter: okio.Buffer$UnsafeCursor maskCursor>;
+
+        $r15 = r0.<okhttp3.internal.ws.WebSocketWriter: byte[] maskKey>;
+
+        virtualinvoke $r17.<okhttp3.internal.ws.WebSocketProtocol: void toggleMask(okio.Buffer$UnsafeCursor,byte[])>($r16, $r15);
+
+        $r18 = r0.<okhttp3.internal.ws.WebSocketWriter: okio.Buffer$UnsafeCursor maskCursor>;
+
+        virtualinvoke $r18.<okio.Buffer$UnsafeCursor: void close()>();
+
+        goto label6;
+
+     label5:
+        $r3 = r0.<okhttp3.internal.ws.WebSocketWriter: okio.Buffer sinkBuffer>;
+
+        virtualinvoke $r3.<okio.Buffer: okio.Buffer writeByte(int)>(i0);
+
+        $r4 = r0.<okhttp3.internal.ws.WebSocketWriter: okio.Buffer sinkBuffer>;
+
+        virtualinvoke $r4.<okio.Buffer: okio.Buffer write(okio.ByteString)>(r1);
+
+     label6:
+        $r25 = r0.<okhttp3.internal.ws.WebSocketWriter: okio.BufferedSink sink>;
+
+        interfaceinvoke $r25.<okio.BufferedSink: void flush()>();
+
+        return;
+    }
+
+    public final void writeMessageFrame(int, okio.ByteString) throws java.io.IOException
+    {
+        byte[] $r5, $r7, $r12;
+        okhttp3.internal.ws.MessageDeflater $r23, $r30;
+        okhttp3.internal.ws.WebSocketWriter r1;
+        java.util.Random $r6;
+        okio.Buffer$UnsafeCursor $r9, $r11, $r13, $r15;
+        byte $b1, $b2, $b3, $b9;
+        okio.BufferedSink $r28;
+        boolean $z0, $z1, $z2, $z3, $z4;
+        java.lang.Throwable $r22;
+        long $l7, $l8, $l11;
+        short s12, s14, s15, s16, s17, s18;
+        okio.ByteString r0;
+        int i0, $i4, $i5, $i6, i10, i13, $i19, $i20, $i21, $i22;
+        okio.Buffer $r2, $r3, $r4, $r8, $r10, $r16, $r17, $r18, $r20, $r24, $r25, $r26, $r27;
+        okhttp3.internal.ws.WebSocketProtocol $r14;
+        java.io.IOException $r29;
+
+        r1 := @this: okhttp3.internal.ws.WebSocketWriter;
+
+        i0 := @parameter0: int;
+
+        r0 := @parameter1: okio.ByteString;
+
+        staticinvoke <kotlin.jvm.internal.Intrinsics: void checkNotNullParameter(java.lang.Object,java.lang.String)>(r0, "data");
+
+        $z0 = r1.<okhttp3.internal.ws.WebSocketWriter: boolean writerClosed>;
+
+        if $z0 == false goto label1;
+
+        $r29 = new java.io.IOException;
+
+        specialinvoke $r29.<java.io.IOException: void <init>(java.lang.String)>("closed");
+
+        $r22 = (java.lang.Throwable) $r29;
+
+        throw $r22;
+
+     label1:
+        $r2 = r1.<okhttp3.internal.ws.WebSocketWriter: okio.Buffer messageBuffer>;
+
+        virtualinvoke $r2.<okio.Buffer: okio.Buffer write(okio.ByteString)>(r0);
+
+        i10 = i0 | 128;
+
+        $z1 = r1.<okhttp3.internal.ws.WebSocketWriter: boolean perMessageDeflate>;
+
+        if $z1 == false goto label4;
+
+        $i6 = virtualinvoke r0.<okio.ByteString: int size()>();
+
+        $l8 = (long) $i6;
+
+        $l7 = r1.<okhttp3.internal.ws.WebSocketWriter: long minimumDeflateSize>;
+
+        $b9 = $l8 cmp $l7;
+
+        $i19 = (int) $b9;
+
+        if $i19 < 0 goto label4;
+
+        $r23 = r1.<okhttp3.internal.ws.WebSocketWriter: okhttp3.internal.ws.MessageDeflater messageDeflater>;
+
+        if $r23 == null goto label2;
+
+        goto label3;
+
+     label2:
+        $r30 = new okhttp3.internal.ws.MessageDeflater;
+
+        $z2 = r1.<okhttp3.internal.ws.WebSocketWriter: boolean noContextTakeover>;
+
+        specialinvoke $r30.<okhttp3.internal.ws.MessageDeflater: void <init>(boolean)>($z2);
+
+        r1.<okhttp3.internal.ws.WebSocketWriter: okhttp3.internal.ws.MessageDeflater messageDeflater> = $r30;
+
+        $r23 = $r30;
+
+     label3:
+        $r20 = r1.<okhttp3.internal.ws.WebSocketWriter: okio.Buffer messageBuffer>;
+
+        virtualinvoke $r23.<okhttp3.internal.ws.MessageDeflater: void deflate(okio.Buffer)>($r20);
+
+        i10 = i10 | 64;
+
+     label4:
+        $r24 = r1.<okhttp3.internal.ws.WebSocketWriter: okio.Buffer messageBuffer>;
+
+        $l11 = virtualinvoke $r24.<okio.Buffer: long size()>();
+
+        $r25 = r1.<okhttp3.internal.ws.WebSocketWriter: okio.Buffer sinkBuffer>;
+
+        virtualinvoke $r25.<okio.Buffer: okio.Buffer writeByte(int)>(i10);
+
+        s12 = 0;
+
+        s18 = 0;
+
+        s17 = 0;
+
+        s16 = 0;
+
+        $z3 = r1.<okhttp3.internal.ws.WebSocketWriter: boolean isClient>;
+
+        if $z3 == false goto label5;
+
+        s12 = 128;
+
+        s18 = 128;
+
+        s17 = 128;
+
+        s16 = 128;
+
+     label5:
+        $b1 = $l11 cmp 125L;
+
+        $i20 = (int) $b1;
+
+        if $i20 > 0 goto label6;
+
+        $i5 = (int) $l11;
+
+        i13 = s17 | $i5;
+
+        $r18 = r1.<okhttp3.internal.ws.WebSocketWriter: okio.Buffer sinkBuffer>;
+
+        virtualinvoke $r18.<okio.Buffer: okio.Buffer writeByte(int)>(i13);
+
+        goto label8;
+
+     label6:
+        $b2 = $l11 cmp 65535L;
+
+        $i21 = (int) $b2;
+
+        if $i21 > 0 goto label7;
+
+        s14 = s16 | 126;
+
+        $r16 = r1.<okhttp3.internal.ws.WebSocketWriter: okio.Buffer sinkBuffer>;
+
+        virtualinvoke $r16.<okio.Buffer: okio.Buffer writeByte(int)>(s14);
+
+        $r17 = r1.<okhttp3.internal.ws.WebSocketWriter: okio.Buffer sinkBuffer>;
+
+        $i4 = (int) $l11;
+
+        virtualinvoke $r17.<okio.Buffer: okio.Buffer writeShort(int)>($i4);
+
+        goto label8;
+
+     label7:
+        s15 = s18 | 127;
+
+        $r3 = r1.<okhttp3.internal.ws.WebSocketWriter: okio.Buffer sinkBuffer>;
+
+        virtualinvoke $r3.<okio.Buffer: okio.Buffer writeByte(int)>(s15);
+
+        $r4 = r1.<okhttp3.internal.ws.WebSocketWriter: okio.Buffer sinkBuffer>;
+
+        virtualinvoke $r4.<okio.Buffer: okio.Buffer writeLong(long)>($l11);
+
+     label8:
+        $z4 = r1.<okhttp3.internal.ws.WebSocketWriter: boolean isClient>;
+
+        if $z4 == false goto label9;
+
+        $r6 = r1.<okhttp3.internal.ws.WebSocketWriter: java.util.Random random>;
+
+        $r5 = r1.<okhttp3.internal.ws.WebSocketWriter: byte[] maskKey>;
+
+        staticinvoke <kotlin.jvm.internal.Intrinsics: void checkNotNull(java.lang.Object)>($r5);
+
+        virtualinvoke $r6.<java.util.Random: void nextBytes(byte[])>($r5);
+
+        $r8 = r1.<okhttp3.internal.ws.WebSocketWriter: okio.Buffer sinkBuffer>;
+
+        $r7 = r1.<okhttp3.internal.ws.WebSocketWriter: byte[] maskKey>;
+
+        virtualinvoke $r8.<okio.Buffer: okio.Buffer write(byte[])>($r7);
+
+        $b3 = $l11 cmp 0L;
+
+        $i22 = (int) $b3;
+
+        if $i22 <= 0 goto label9;
+
+        $r10 = r1.<okhttp3.internal.ws.WebSocketWriter: okio.Buffer messageBuffer>;
+
+        $r9 = r1.<okhttp3.internal.ws.WebSocketWriter: okio.Buffer$UnsafeCursor maskCursor>;
+
+        staticinvoke <kotlin.jvm.internal.Intrinsics: void checkNotNull(java.lang.Object)>($r9);
+
+        virtualinvoke $r10.<okio.Buffer: okio.Buffer$UnsafeCursor readAndWriteUnsafe(okio.Buffer$UnsafeCursor)>($r9);
+
+        $r11 = r1.<okhttp3.internal.ws.WebSocketWriter: okio.Buffer$UnsafeCursor maskCursor>;
+
+        virtualinvoke $r11.<okio.Buffer$UnsafeCursor: int seek(long)>(0L);
+
+        $r14 = <okhttp3.internal.ws.WebSocketProtocol: okhttp3.internal.ws.WebSocketProtocol INSTANCE>;
+
+        $r13 = r1.<okhttp3.internal.ws.WebSocketWriter: okio.Buffer$UnsafeCursor maskCursor>;
+
+        $r12 = r1.<okhttp3.internal.ws.WebSocketWriter: byte[] maskKey>;
+
+        virtualinvoke $r14.<okhttp3.internal.ws.WebSocketProtocol: void toggleMask(okio.Buffer$UnsafeCursor,byte[])>($r13, $r12);
+
+        $r15 = r1.<okhttp3.internal.ws.WebSocketWriter: okio.Buffer$UnsafeCursor maskCursor>;
+
+        virtualinvoke $r15.<okio.Buffer$UnsafeCursor: void close()>();
+
+     label9:
+        $r26 = r1.<okhttp3.internal.ws.WebSocketWriter: okio.Buffer sinkBuffer>;
+
+        $r27 = r1.<okhttp3.internal.ws.WebSocketWriter: okio.Buffer messageBuffer>;
+
+        virtualinvoke $r26.<okio.Buffer: void write(okio.Buffer,long)>($r27, $l11);
+
+        $r28 = r1.<okhttp3.internal.ws.WebSocketWriter: okio.BufferedSink sink>;
+
+        interfaceinvoke $r28.<okio.BufferedSink: okio.BufferedSink emit()>();
+
+        return;
+    }
+
+    public void close()
+    {
+        okhttp3.internal.ws.WebSocketWriter r0;
+        okhttp3.internal.ws.MessageDeflater $r1;
+
+        r0 := @this: okhttp3.internal.ws.WebSocketWriter;
+
+        $r1 = r0.<okhttp3.internal.ws.WebSocketWriter: okhttp3.internal.ws.MessageDeflater messageDeflater>;
+
+        if $r1 == null goto label1;
+
+        virtualinvoke $r1.<okhttp3.internal.ws.MessageDeflater: void close()>();
+
+        goto label1;
+
+     label1:
+        return;
+    }
+
+    public final okio.BufferedSink getSink()
+    {
+        okhttp3.internal.ws.WebSocketWriter r0;
+        okio.BufferedSink $r1;
+
+        r0 := @this: okhttp3.internal.ws.WebSocketWriter;
+
+        $r1 = r0.<okhttp3.internal.ws.WebSocketWriter: okio.BufferedSink sink>;
+
+        return $r1;
+    }
+
+    public final java.util.Random getRandom()
+    {
+        okhttp3.internal.ws.WebSocketWriter r0;
+        java.util.Random $r1;
+
+        r0 := @this: okhttp3.internal.ws.WebSocketWriter;
+
+        $r1 = r0.<okhttp3.internal.ws.WebSocketWriter: java.util.Random random>;
+
+        return $r1;
+    }
+
+    public void <init>(boolean, okio.BufferedSink, java.util.Random, boolean, boolean, long)
+    {
+        byte[] $r6;
+        okio.Buffer $r3, $r5;
+        okhttp3.internal.ws.WebSocketWriter r2;
+        java.util.Random r1;
+        long l0;
+        okio.Buffer$UnsafeCursor $r7;
+        okio.BufferedSink r0, $r4;
+        boolean z0, z1, z2, $z3, $z4;
+
+        r2 := @this: okhttp3.internal.ws.WebSocketWriter;
+
+        z0 := @parameter0: boolean;
+
+        r0 := @parameter1: okio.BufferedSink;
+
+        r1 := @parameter2: java.util.Random;
+
+        z1 := @parameter3: boolean;
+
+        z2 := @parameter4: boolean;
+
+        l0 := @parameter5: long;
+
+        staticinvoke <kotlin.jvm.internal.Intrinsics: void checkNotNullParameter(java.lang.Object,java.lang.String)>(r0, "sink");
+
+        staticinvoke <kotlin.jvm.internal.Intrinsics: void checkNotNullParameter(java.lang.Object,java.lang.String)>(r1, "random");
+
+        specialinvoke r2.<java.lang.Object: void <init>()>();
+
+        r2.<okhttp3.internal.ws.WebSocketWriter: boolean isClient> = z0;
+
+        r2.<okhttp3.internal.ws.WebSocketWriter: okio.BufferedSink sink> = r0;
+
+        r2.<okhttp3.internal.ws.WebSocketWriter: java.util.Random random> = r1;
+
+        r2.<okhttp3.internal.ws.WebSocketWriter: boolean perMessageDeflate> = z1;
+
+        r2.<okhttp3.internal.ws.WebSocketWriter: boolean noContextTakeover> = z2;
+
+        r2.<okhttp3.internal.ws.WebSocketWriter: long minimumDeflateSize> = l0;
+
+        $r3 = new okio.Buffer;
+
+        specialinvoke $r3.<okio.Buffer: void <init>()>();
+
+        r2.<okhttp3.internal.ws.WebSocketWriter: okio.Buffer messageBuffer> = $r3;
+
+        $r4 = r2.<okhttp3.internal.ws.WebSocketWriter: okio.BufferedSink sink>;
+
+        $r5 = interfaceinvoke $r4.<okio.BufferedSink: okio.Buffer getBuffer()>();
+
+        r2.<okhttp3.internal.ws.WebSocketWriter: okio.Buffer sinkBuffer> = $r5;
+
+        $z3 = r2.<okhttp3.internal.ws.WebSocketWriter: boolean isClient>;
+
+        if $z3 == false goto label1;
+
+        $r6 = newarray (byte)[4];
+
+        goto label2;
+
+     label1:
+        $r6 = null;
+
+     label2:
+        r2.<okhttp3.internal.ws.WebSocketWriter: byte[] maskKey> = $r6;
+
+        $z4 = r2.<okhttp3.internal.ws.WebSocketWriter: boolean isClient>;
+
+        if $z4 == false goto label3;
+
+        $r7 = new okio.Buffer$UnsafeCursor;
+
+        specialinvoke $r7.<okio.Buffer$UnsafeCursor: void <init>()>();
+
+        goto label4;
+
+     label3:
+        $r7 = null;
+
+     label4:
+        r2.<okhttp3.internal.ws.WebSocketWriter: okio.Buffer$UnsafeCursor maskCursor> = $r7;
+
+        return;
+    }
+}

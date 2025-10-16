@@ -1,0 +1,2087 @@
+public class org.h2.server.TcpServerThread extends java.lang.Object implements java.lang.Runnable
+{
+    protected final org.h2.value.Transfer transfer;
+    private final org.h2.server.TcpServer server;
+    private org.h2.engine.SessionLocal session;
+    private boolean stop;
+    private java.lang.Thread thread;
+    private org.h2.command.Command commit;
+    private final org.h2.util.SmallMap cache;
+    private final org.h2.util.SmallLRUCache lobs;
+    private final int threadId;
+    private int clientVersion;
+    private java.lang.String sessionId;
+    private long lastRemoteSettingsId;
+
+    void <init>(java.net.Socket, org.h2.server.TcpServer, int)
+    {
+        org.h2.server.TcpServer r3;
+        java.net.Socket r5;
+        org.h2.util.SmallMap $r1;
+        org.h2.value.Transfer $r4;
+        org.h2.server.TcpServerThread r0;
+        org.h2.util.SmallLRUCache $r2;
+        int $i0, $i1, $i2, $i3, $i4, i5;
+
+        r0 := @this: org.h2.server.TcpServerThread;
+
+        r5 := @parameter0: java.net.Socket;
+
+        r3 := @parameter1: org.h2.server.TcpServer;
+
+        i5 := @parameter2: int;
+
+        specialinvoke r0.<java.lang.Object: void <init>()>();
+
+        $r1 = new org.h2.util.SmallMap;
+
+        $i0 = <org.h2.engine.SysProperties: int SERVER_CACHED_OBJECTS>;
+
+        specialinvoke $r1.<org.h2.util.SmallMap: void <init>(int)>($i0);
+
+        r0.<org.h2.server.TcpServerThread: org.h2.util.SmallMap cache> = $r1;
+
+        $i3 = <org.h2.engine.SysProperties: int SERVER_CACHED_OBJECTS>;
+
+        $i1 = <org.h2.engine.SysProperties: int SERVER_RESULT_SET_FETCH_SIZE>;
+
+        $i2 = $i1 * 5;
+
+        $i4 = staticinvoke <java.lang.Math: int max(int,int)>($i3, $i2);
+
+        $r2 = staticinvoke <org.h2.util.SmallLRUCache: org.h2.util.SmallLRUCache newInstance(int)>($i4);
+
+        r0.<org.h2.server.TcpServerThread: org.h2.util.SmallLRUCache lobs> = $r2;
+
+        r0.<org.h2.server.TcpServerThread: org.h2.server.TcpServer server> = r3;
+
+        r0.<org.h2.server.TcpServerThread: int threadId> = i5;
+
+        $r4 = new org.h2.value.Transfer;
+
+        specialinvoke $r4.<org.h2.value.Transfer: void <init>(org.h2.engine.Session,java.net.Socket)>(null, r5);
+
+        r0.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer> = $r4;
+
+        return;
+    }
+
+    private void trace(java.lang.String)
+    {
+        org.h2.server.TcpServer $r2;
+        org.h2.server.TcpServerThread r0;
+        java.lang.StringBuilder $r1, $r3, $r5, $r6;
+        java.lang.String r4, $r7;
+
+        r0 := @this: org.h2.server.TcpServerThread;
+
+        r4 := @parameter0: java.lang.String;
+
+        $r2 = r0.<org.h2.server.TcpServerThread: org.h2.server.TcpServer server>;
+
+        $r1 = new java.lang.StringBuilder;
+
+        specialinvoke $r1.<java.lang.StringBuilder: void <init>()>();
+
+        $r3 = virtualinvoke $r1.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.Object)>(r0);
+
+        $r5 = virtualinvoke $r3.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(" ");
+
+        $r6 = virtualinvoke $r5.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r4);
+
+        $r7 = virtualinvoke $r6.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        virtualinvoke $r2.<org.h2.server.TcpServer: void trace(java.lang.String)>($r7);
+
+        return;
+    }
+
+    public void run()
+    {
+        byte[] $r16, $r18, $r24, $r29, $r38, $r48;
+        org.h2.message.DbException $r65, $r68, $r71, $r72;
+        java.net.InetAddress $r28, $r33;
+        org.h2.engine.Database $r46;
+        org.h2.engine.SessionLocal $r40, $r41, $r45;
+        java.lang.StringBuilder $r26, $r30, $r31, $r32, $r34, $r35, $r36;
+        java.lang.Throwable $r73, $r74, $r76, $r77;
+        long $l9;
+        java.lang.String $r14, $r37, $r39, $r44, $r51, $r52, $r53, $r61, $r62, $r64, $r67, $r70, r81, r82, $r84, r85, $r86;
+        java.lang.OutOfMemoryError $r78;
+        org.h2.server.TcpServerThread r0;
+        org.h2.util.NetworkConnectionInfo $r25;
+        boolean $z0, $z1, $z2, $z3, $z4;
+        java.net.Socket $r5, r80;
+        java.lang.String[] $r63, $r66, $r69;
+        int i0, i1, $i2, $i3, $i4, $i5, $i6, $i7, $i8, $i10, i11, i12, i13;
+        org.h2.server.TcpServer $r4, $r11, $r20, $r27, $r43, $r56, $r60, $r75, $r79, $r83;
+        org.h2.value.Transfer $r1, $r2, $r3, $r6, $r7, $r8, $r9, $r10, $r13, $r15, $r17, $r19, $r21, $r22, $r23, $r42, $r47, $r49, $r50, $r54, $r55, $r57, $r58, $r59;
+        org.h2.engine.ConnectionInfo $r12;
+
+        r0 := @this: org.h2.server.TcpServerThread;
+
+     label01:
+        $r1 = r0.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        virtualinvoke $r1.<org.h2.value.Transfer: void init()>();
+
+        specialinvoke r0.<org.h2.server.TcpServerThread: void trace(java.lang.String)>("Connect");
+
+     label02:
+        $r2 = r0.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        r80 = virtualinvoke $r2.<org.h2.value.Transfer: java.net.Socket getSocket()>();
+
+        if r80 != null goto label04;
+
+     label03:
+        virtualinvoke r0.<org.h2.server.TcpServerThread: void close()>();
+
+        return;
+
+     label04:
+        $r4 = r0.<org.h2.server.TcpServerThread: org.h2.server.TcpServer server>;
+
+        $r3 = r0.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        $r5 = virtualinvoke $r3.<org.h2.value.Transfer: java.net.Socket getSocket()>();
+
+        $z0 = virtualinvoke $r4.<org.h2.server.TcpServer: boolean allow(java.net.Socket)>($r5);
+
+        if $z0 != 0 goto label05;
+
+        $r72 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException get(int)>(90117);
+
+        throw $r72;
+
+     label05:
+        $r6 = r0.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        i0 = virtualinvoke $r6.<org.h2.value.Transfer: int readInt()>();
+
+        if i0 >= 6 goto label06;
+
+        $r69 = newarray (java.lang.String)[2];
+
+        $r70 = staticinvoke <java.lang.Integer: java.lang.String toString(int)>(i0);
+
+        $r69[0] = $r70;
+
+        $r69[1] = "17";
+
+        $r71 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException get(int,java.lang.String[])>(90047, $r69);
+
+        throw $r71;
+
+     label06:
+        $r7 = r0.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        i1 = virtualinvoke $r7.<org.h2.value.Transfer: int readInt()>();
+
+        if i1 >= 17 goto label07;
+
+        $r66 = newarray (java.lang.String)[2];
+
+        $r67 = staticinvoke <java.lang.Integer: java.lang.String toString(int)>(i1);
+
+        $r66[0] = $r67;
+
+        $r66[1] = "17";
+
+        $r68 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException get(int,java.lang.String[])>(90047, $r66);
+
+        throw $r68;
+
+     label07:
+        if i0 <= 20 goto label08;
+
+        $r63 = newarray (java.lang.String)[2];
+
+        $r64 = staticinvoke <java.lang.Integer: java.lang.String toString(int)>(i0);
+
+        $r63[0] = $r64;
+
+        $r63[1] = "20";
+
+        $r65 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException get(int,java.lang.String[])>(90047, $r63);
+
+        throw $r65;
+
+     label08:
+        if i1 < 20 goto label09;
+
+        r0.<org.h2.server.TcpServerThread: int clientVersion> = 20;
+
+        goto label10;
+
+     label09:
+        r0.<org.h2.server.TcpServerThread: int clientVersion> = i1;
+
+     label10:
+        $r8 = r0.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        $i2 = r0.<org.h2.server.TcpServerThread: int clientVersion>;
+
+        virtualinvoke $r8.<org.h2.value.Transfer: void setVersion(int)>($i2);
+
+        $r9 = r0.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        $r61 = virtualinvoke $r9.<org.h2.value.Transfer: java.lang.String readString()>();
+
+        r81 = $r61;
+
+        $r10 = r0.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        $r62 = virtualinvoke $r10.<org.h2.value.Transfer: java.lang.String readString()>();
+
+        if $r61 != null goto label13;
+
+        if $r62 != null goto label13;
+
+        $r54 = r0.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        r82 = virtualinvoke $r54.<org.h2.value.Transfer: java.lang.String readString()>();
+
+        $r55 = r0.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        i11 = virtualinvoke $r55.<org.h2.value.Transfer: int readInt()>();
+
+        r0.<org.h2.server.TcpServerThread: boolean stop> = 1;
+
+        if i11 != 13 goto label11;
+
+        $r59 = r0.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        i12 = virtualinvoke $r59.<org.h2.value.Transfer: int readInt()>();
+
+        $r60 = r0.<org.h2.server.TcpServerThread: org.h2.server.TcpServer server>;
+
+        virtualinvoke $r60.<org.h2.server.TcpServer: void cancelStatement(java.lang.String,int)>(r82, i12);
+
+        goto label13;
+
+     label11:
+        if i11 != 14 goto label13;
+
+        $r56 = r0.<org.h2.server.TcpServerThread: org.h2.server.TcpServer server>;
+
+        r81 = virtualinvoke $r56.<org.h2.server.TcpServer: java.lang.String checkKeyAndGetDatabaseName(java.lang.String)>(r82);
+
+        $z3 = virtualinvoke r82.<java.lang.String: boolean equals(java.lang.Object)>(r81);
+
+        if $z3 != 0 goto label12;
+
+        $r58 = r0.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        virtualinvoke $r58.<org.h2.value.Transfer: org.h2.value.Transfer writeInt(int)>(1);
+
+        goto label13;
+
+     label12:
+        $r57 = r0.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        virtualinvoke $r57.<org.h2.value.Transfer: org.h2.value.Transfer writeInt(int)>(0);
+
+     label13:
+        $r83 = r0.<org.h2.server.TcpServerThread: org.h2.server.TcpServer server>;
+
+        $r84 = virtualinvoke $r83.<org.h2.server.TcpServer: java.lang.String getBaseDir()>();
+
+        r85 = $r84;
+
+        if $r84 != null goto label14;
+
+        r85 = staticinvoke <org.h2.engine.SysProperties: java.lang.String getBaseDir()>();
+
+     label14:
+        $r11 = r0.<org.h2.server.TcpServerThread: org.h2.server.TcpServer server>;
+
+        $r53 = virtualinvoke $r11.<org.h2.server.TcpServer: java.lang.String checkKeyAndGetDatabaseName(java.lang.String)>(r81);
+
+        $r12 = new org.h2.engine.ConnectionInfo;
+
+        specialinvoke $r12.<org.h2.engine.ConnectionInfo: void <init>(java.lang.String)>($r53);
+
+        virtualinvoke $r12.<org.h2.engine.ConnectionInfo: void setOriginalURL(java.lang.String)>($r62);
+
+        $r13 = r0.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        $r14 = virtualinvoke $r13.<org.h2.value.Transfer: java.lang.String readString()>();
+
+        virtualinvoke $r12.<org.h2.engine.ConnectionInfo: void setUserName(java.lang.String)>($r14);
+
+        $r15 = r0.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        $r16 = virtualinvoke $r15.<org.h2.value.Transfer: byte[] readBytes()>();
+
+        virtualinvoke $r12.<org.h2.engine.ConnectionInfo: void setUserPasswordHash(byte[])>($r16);
+
+        $r17 = r0.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        $r18 = virtualinvoke $r17.<org.h2.value.Transfer: byte[] readBytes()>();
+
+        virtualinvoke $r12.<org.h2.engine.ConnectionInfo: void setFilePasswordHash(byte[])>($r18);
+
+        $r19 = r0.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        $i10 = virtualinvoke $r19.<org.h2.value.Transfer: int readInt()>();
+
+        i13 = 0;
+
+     label15:
+        if i13 >= $i10 goto label16;
+
+        $r49 = r0.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        $r52 = virtualinvoke $r49.<org.h2.value.Transfer: java.lang.String readString()>();
+
+        $r50 = r0.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        $r51 = virtualinvoke $r50.<org.h2.value.Transfer: java.lang.String readString()>();
+
+        virtualinvoke $r12.<org.h2.engine.ConnectionInfo: void setProperty(java.lang.String,java.lang.String)>($r52, $r51);
+
+        i13 = i13 + 1;
+
+        goto label15;
+
+     label16:
+        if r85 == null goto label17;
+
+        virtualinvoke $r12.<org.h2.engine.ConnectionInfo: void setBaseDir(java.lang.String)>(r85);
+
+     label17:
+        $r20 = r0.<org.h2.server.TcpServerThread: org.h2.server.TcpServer server>;
+
+        $z1 = virtualinvoke $r20.<org.h2.server.TcpServer: boolean getIfExists()>();
+
+        if $z1 == false goto label18;
+
+        virtualinvoke $r12.<org.h2.engine.ConnectionInfo: void setProperty(java.lang.String,java.lang.String)>("FORBID_CREATION", "TRUE");
+
+     label18:
+        $r21 = r0.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        virtualinvoke $r21.<org.h2.value.Transfer: org.h2.value.Transfer writeInt(int)>(1);
+
+        $r22 = r0.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        $i3 = r0.<org.h2.server.TcpServerThread: int clientVersion>;
+
+        virtualinvoke $r22.<org.h2.value.Transfer: org.h2.value.Transfer writeInt(int)>($i3);
+
+        $r23 = r0.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        virtualinvoke $r23.<org.h2.value.Transfer: void flush()>();
+
+        $r24 = virtualinvoke $r12.<org.h2.engine.ConnectionInfo: byte[] getFilePasswordHash()>();
+
+        if $r24 == null goto label19;
+
+        $r47 = r0.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        $r48 = virtualinvoke $r47.<org.h2.value.Transfer: byte[] readBytes()>();
+
+        virtualinvoke $r12.<org.h2.engine.ConnectionInfo: void setFileEncryptionKey(byte[])>($r48);
+
+     label19:
+        $r25 = new org.h2.util.NetworkConnectionInfo;
+
+        $r26 = new java.lang.StringBuilder;
+
+        $r27 = r0.<org.h2.server.TcpServerThread: org.h2.server.TcpServer server>;
+
+        $z2 = virtualinvoke $r27.<org.h2.server.TcpServer: boolean getSSL()>();
+
+        if $z2 == false goto label20;
+
+        $r86 = "ssl://";
+
+        goto label21;
+
+     label20:
+        $r86 = "tcp://";
+
+     label21:
+        specialinvoke $r26.<java.lang.StringBuilder: void <init>(java.lang.String)>($r86);
+
+        $r28 = virtualinvoke r80.<java.net.Socket: java.net.InetAddress getLocalAddress()>();
+
+        $r29 = virtualinvoke $r28.<java.net.InetAddress: byte[] getAddress()>();
+
+        $r30 = staticinvoke <org.h2.util.NetUtils: java.lang.StringBuilder ipToShortForm(java.lang.StringBuilder,byte[],boolean)>($r26, $r29, 1);
+
+        $r31 = virtualinvoke $r30.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(58);
+
+        $i4 = virtualinvoke r80.<java.net.Socket: int getLocalPort()>();
+
+        $r32 = virtualinvoke $r31.<java.lang.StringBuilder: java.lang.StringBuilder append(int)>($i4);
+
+        $r39 = virtualinvoke $r32.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        $r33 = virtualinvoke r80.<java.net.Socket: java.net.InetAddress getInetAddress()>();
+
+        $r38 = virtualinvoke $r33.<java.net.InetAddress: byte[] getAddress()>();
+
+        $i6 = virtualinvoke r80.<java.net.Socket: int getPort()>();
+
+        $r34 = new java.lang.StringBuilder;
+
+        specialinvoke $r34.<java.lang.StringBuilder: void <init>()>();
+
+        $r35 = virtualinvoke $r34.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(80);
+
+        $i5 = r0.<org.h2.server.TcpServerThread: int clientVersion>;
+
+        $r36 = virtualinvoke $r35.<java.lang.StringBuilder: java.lang.StringBuilder append(int)>($i5);
+
+        $r37 = virtualinvoke $r36.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        specialinvoke $r25.<org.h2.util.NetworkConnectionInfo: void <init>(java.lang.String,byte[],int,java.lang.String)>($r39, $r38, $i6, $r37);
+
+        virtualinvoke $r12.<org.h2.engine.ConnectionInfo: void setNetworkConnectionInfo(org.h2.util.NetworkConnectionInfo)>($r25);
+
+        $i7 = r0.<org.h2.server.TcpServerThread: int clientVersion>;
+
+        if $i7 >= 20 goto label22;
+
+        virtualinvoke $r12.<org.h2.engine.ConnectionInfo: void setProperty(java.lang.String,java.lang.String)>("OLD_INFORMATION_SCHEMA", "TRUE");
+
+        virtualinvoke $r12.<org.h2.engine.ConnectionInfo: void setProperty(java.lang.String,java.lang.String)>("NON_KEYWORDS", "VALUE");
+
+     label22:
+        $r40 = staticinvoke <org.h2.engine.Engine: org.h2.engine.SessionLocal createSession(org.h2.engine.ConnectionInfo)>($r12);
+
+        r0.<org.h2.server.TcpServerThread: org.h2.engine.SessionLocal session> = $r40;
+
+        $r42 = r0.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        $r41 = r0.<org.h2.server.TcpServerThread: org.h2.engine.SessionLocal session>;
+
+        virtualinvoke $r42.<org.h2.value.Transfer: void setSession(org.h2.engine.Session)>($r41);
+
+        $r43 = r0.<org.h2.server.TcpServerThread: org.h2.server.TcpServer server>;
+
+        $i8 = r0.<org.h2.server.TcpServerThread: int threadId>;
+
+        $r44 = virtualinvoke $r12.<org.h2.engine.ConnectionInfo: java.lang.String getUserName()>();
+
+        virtualinvoke $r43.<org.h2.server.TcpServer: void addConnection(int,java.lang.String,java.lang.String)>($i8, $r62, $r44);
+
+        specialinvoke r0.<org.h2.server.TcpServerThread: void trace(java.lang.String)>("Connected");
+
+        $r45 = r0.<org.h2.server.TcpServerThread: org.h2.engine.SessionLocal session>;
+
+        $r46 = virtualinvoke $r45.<org.h2.engine.SessionLocal: org.h2.engine.Database getDatabase()>();
+
+        $l9 = virtualinvoke $r46.<org.h2.engine.Database: long getRemoteSettingsId()>();
+
+        r0.<org.h2.server.TcpServerThread: long lastRemoteSettingsId> = $l9;
+
+     label23:
+        goto label26;
+
+     label24:
+        $r78 := @caughtexception;
+
+        $r79 = r0.<org.h2.server.TcpServerThread: org.h2.server.TcpServer server>;
+
+        virtualinvoke $r79.<org.h2.server.TcpServer: void traceError(java.lang.Throwable)>($r78);
+
+        specialinvoke r0.<org.h2.server.TcpServerThread: void sendError(java.lang.Throwable,boolean)>($r78, 1);
+
+        r0.<org.h2.server.TcpServerThread: boolean stop> = 1;
+
+        goto label26;
+
+     label25:
+        $r77 := @caughtexception;
+
+        specialinvoke r0.<org.h2.server.TcpServerThread: void sendError(java.lang.Throwable,boolean)>($r77, 1);
+
+        r0.<org.h2.server.TcpServerThread: boolean stop> = 1;
+
+     label26:
+        $z4 = r0.<org.h2.server.TcpServerThread: boolean stop>;
+
+        if $z4 != 0 goto label30;
+
+     label27:
+        specialinvoke r0.<org.h2.server.TcpServerThread: void process()>();
+
+     label28:
+        goto label26;
+
+     label29:
+        $r76 := @caughtexception;
+
+        specialinvoke r0.<org.h2.server.TcpServerThread: void sendError(java.lang.Throwable,boolean)>($r76, 1);
+
+        goto label26;
+
+     label30:
+        specialinvoke r0.<org.h2.server.TcpServerThread: void trace(java.lang.String)>("Disconnect");
+
+     label31:
+        virtualinvoke r0.<org.h2.server.TcpServerThread: void close()>();
+
+        goto label36;
+
+     label32:
+        $r74 := @caughtexception;
+
+        $r75 = r0.<org.h2.server.TcpServerThread: org.h2.server.TcpServer server>;
+
+        virtualinvoke $r75.<org.h2.server.TcpServer: void traceError(java.lang.Throwable)>($r74);
+
+     label33:
+        virtualinvoke r0.<org.h2.server.TcpServerThread: void close()>();
+
+        goto label36;
+
+     label34:
+        $r73 := @caughtexception;
+
+     label35:
+        virtualinvoke r0.<org.h2.server.TcpServerThread: void close()>();
+
+        throw $r73;
+
+     label36:
+        return;
+
+        catch java.lang.OutOfMemoryError from label02 to label03 with label24;
+        catch java.lang.OutOfMemoryError from label04 to label23 with label24;
+        catch java.lang.Throwable from label02 to label03 with label25;
+        catch java.lang.Throwable from label04 to label23 with label25;
+        catch java.lang.Throwable from label27 to label28 with label29;
+        catch java.lang.Throwable from label01 to label03 with label32;
+        catch java.lang.Throwable from label04 to label31 with label32;
+        catch java.lang.Throwable from label32 to label33 with label34;
+        catch java.lang.Throwable from label34 to label35 with label34;
+    }
+
+    private void closeSession()
+    {
+        org.h2.server.TcpServer $r3, $r6, $r8;
+        java.lang.Throwable $r4;
+        org.h2.server.TcpServerThread r0;
+        org.h2.engine.SessionLocal $r1, $r2;
+        java.lang.RuntimeException $r7, r9;
+        java.lang.Exception $r5;
+        int $i0;
+
+        r0 := @this: org.h2.server.TcpServerThread;
+
+        $r1 = r0.<org.h2.server.TcpServerThread: org.h2.engine.SessionLocal session>;
+
+        if $r1 == null goto label9;
+
+        r9 = null;
+
+     label1:
+        $r2 = r0.<org.h2.server.TcpServerThread: org.h2.engine.SessionLocal session>;
+
+        virtualinvoke $r2.<org.h2.engine.SessionLocal: void close()>();
+
+        $r3 = r0.<org.h2.server.TcpServerThread: org.h2.server.TcpServer server>;
+
+        $i0 = r0.<org.h2.server.TcpServerThread: int threadId>;
+
+        virtualinvoke $r3.<org.h2.server.TcpServer: void removeConnection(int)>($i0);
+
+     label2:
+        r0.<org.h2.server.TcpServerThread: org.h2.engine.SessionLocal session> = null;
+
+        goto label8;
+
+     label3:
+        $r7 := @caughtexception;
+
+        r9 = $r7;
+
+        $r8 = r0.<org.h2.server.TcpServerThread: org.h2.server.TcpServer server>;
+
+        virtualinvoke $r8.<org.h2.server.TcpServer: void traceError(java.lang.Throwable)>($r7);
+
+     label4:
+        r0.<org.h2.server.TcpServerThread: org.h2.engine.SessionLocal session> = null;
+
+        goto label8;
+
+     label5:
+        $r5 := @caughtexception;
+
+        $r6 = r0.<org.h2.server.TcpServerThread: org.h2.server.TcpServer server>;
+
+        virtualinvoke $r6.<org.h2.server.TcpServer: void traceError(java.lang.Throwable)>($r5);
+
+     label6:
+        r0.<org.h2.server.TcpServerThread: org.h2.engine.SessionLocal session> = null;
+
+        goto label8;
+
+     label7:
+        $r4 := @caughtexception;
+
+        r0.<org.h2.server.TcpServerThread: org.h2.engine.SessionLocal session> = null;
+
+        throw $r4;
+
+     label8:
+        if r9 == null goto label9;
+
+        throw r9;
+
+     label9:
+        return;
+
+        catch java.lang.RuntimeException from label1 to label2 with label3;
+        catch java.lang.Exception from label1 to label2 with label5;
+        catch java.lang.Throwable from label1 to label2 with label7;
+        catch java.lang.Throwable from label3 to label4 with label7;
+        catch java.lang.Throwable from label5 to label6 with label7;
+    }
+
+    void close()
+    {
+        org.h2.server.TcpServer $r2, $r5, $r7, $r9;
+        java.lang.Throwable $r3;
+        org.h2.value.Transfer $r1, $r4, $r8;
+        org.h2.server.TcpServerThread r0;
+        java.lang.Exception $r6;
+
+        r0 := @this: org.h2.server.TcpServerThread;
+
+     label1:
+        r0.<org.h2.server.TcpServerThread: boolean stop> = 1;
+
+        specialinvoke r0.<org.h2.server.TcpServerThread: void closeSession()>();
+
+     label2:
+        $r1 = r0.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        virtualinvoke $r1.<org.h2.value.Transfer: void close()>();
+
+        specialinvoke r0.<org.h2.server.TcpServerThread: void trace(java.lang.String)>("Close");
+
+        $r2 = r0.<org.h2.server.TcpServerThread: org.h2.server.TcpServer server>;
+
+        virtualinvoke $r2.<org.h2.server.TcpServer: void remove(org.h2.server.TcpServerThread)>(r0);
+
+        goto label6;
+
+     label3:
+        $r6 := @caughtexception;
+
+        $r7 = r0.<org.h2.server.TcpServerThread: org.h2.server.TcpServer server>;
+
+        virtualinvoke $r7.<org.h2.server.TcpServer: void traceError(java.lang.Throwable)>($r6);
+
+     label4:
+        $r8 = r0.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        virtualinvoke $r8.<org.h2.value.Transfer: void close()>();
+
+        specialinvoke r0.<org.h2.server.TcpServerThread: void trace(java.lang.String)>("Close");
+
+        $r9 = r0.<org.h2.server.TcpServerThread: org.h2.server.TcpServer server>;
+
+        virtualinvoke $r9.<org.h2.server.TcpServer: void remove(org.h2.server.TcpServerThread)>(r0);
+
+        goto label6;
+
+     label5:
+        $r3 := @caughtexception;
+
+        $r4 = r0.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        virtualinvoke $r4.<org.h2.value.Transfer: void close()>();
+
+        specialinvoke r0.<org.h2.server.TcpServerThread: void trace(java.lang.String)>("Close");
+
+        $r5 = r0.<org.h2.server.TcpServerThread: org.h2.server.TcpServer server>;
+
+        virtualinvoke $r5.<org.h2.server.TcpServer: void remove(org.h2.server.TcpServerThread)>(r0);
+
+        throw $r3;
+
+     label6:
+        return;
+
+        catch java.lang.Exception from label1 to label2 with label3;
+        catch java.lang.Throwable from label1 to label2 with label5;
+        catch java.lang.Throwable from label3 to label4 with label5;
+    }
+
+    private void sendError(java.lang.Throwable, boolean)
+    {
+        java.lang.Throwable r0;
+        org.h2.message.DbException $r1;
+        org.h2.server.TcpServerThread r5;
+        java.sql.SQLException r18;
+        int $i0;
+        org.h2.jdbc.JdbcException r14;
+        java.lang.String r4, $r7, r19, r20;
+        boolean $z0, z1, $z2;
+        java.io.PrintWriter $r3;
+        org.h2.server.TcpServer $r17;
+        java.io.StringWriter $r2;
+        org.h2.value.Transfer $r6, $r8, $r9, $r10, $r11, $r12, $r13, $r16;
+        java.lang.Exception $r15;
+
+        r5 := @this: org.h2.server.TcpServerThread;
+
+        r0 := @parameter0: java.lang.Throwable;
+
+        z1 := @parameter1: boolean;
+
+     label1:
+        $r1 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException convert(java.lang.Throwable)>(r0);
+
+        r18 = virtualinvoke $r1.<org.h2.message.DbException: java.sql.SQLException getSQLException()>();
+
+        $r2 = new java.io.StringWriter;
+
+        specialinvoke $r2.<java.io.StringWriter: void <init>()>();
+
+        $r3 = new java.io.PrintWriter;
+
+        specialinvoke $r3.<java.io.PrintWriter: void <init>(java.io.Writer)>($r2);
+
+        virtualinvoke r18.<java.sql.SQLException: void printStackTrace(java.io.PrintWriter)>($r3);
+
+        r4 = virtualinvoke $r2.<java.io.StringWriter: java.lang.String toString()>();
+
+        $z0 = r18 instanceof org.h2.jdbc.JdbcException;
+
+        if $z0 == false goto label2;
+
+        r14 = (org.h2.jdbc.JdbcException) r18;
+
+        r19 = interfaceinvoke r14.<org.h2.jdbc.JdbcException: java.lang.String getOriginalMessage()>();
+
+        r20 = interfaceinvoke r14.<org.h2.jdbc.JdbcException: java.lang.String getSQL()>();
+
+        goto label3;
+
+     label2:
+        r19 = virtualinvoke r18.<java.sql.SQLException: java.lang.String getMessage()>();
+
+        r20 = null;
+
+     label3:
+        if z1 == false goto label4;
+
+        $r13 = r5.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        virtualinvoke $r13.<org.h2.value.Transfer: org.h2.value.Transfer writeInt(int)>(0);
+
+     label4:
+        $r6 = r5.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        $r7 = virtualinvoke r18.<java.sql.SQLException: java.lang.String getSQLState()>();
+
+        $r8 = virtualinvoke $r6.<org.h2.value.Transfer: org.h2.value.Transfer writeString(java.lang.String)>($r7);
+
+        $r9 = virtualinvoke $r8.<org.h2.value.Transfer: org.h2.value.Transfer writeString(java.lang.String)>(r19);
+
+        $r10 = virtualinvoke $r9.<org.h2.value.Transfer: org.h2.value.Transfer writeString(java.lang.String)>(r20);
+
+        $i0 = virtualinvoke r18.<java.sql.SQLException: int getErrorCode()>();
+
+        $r11 = virtualinvoke $r10.<org.h2.value.Transfer: org.h2.value.Transfer writeInt(int)>($i0);
+
+        $r12 = virtualinvoke $r11.<org.h2.value.Transfer: org.h2.value.Transfer writeString(java.lang.String)>(r4);
+
+        virtualinvoke $r12.<org.h2.value.Transfer: void flush()>();
+
+     label5:
+        goto label8;
+
+     label6:
+        $r15 := @caughtexception;
+
+        $r16 = r5.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        $z2 = virtualinvoke $r16.<org.h2.value.Transfer: boolean isClosed()>();
+
+        if $z2 != 0 goto label7;
+
+        $r17 = r5.<org.h2.server.TcpServerThread: org.h2.server.TcpServer server>;
+
+        virtualinvoke $r17.<org.h2.server.TcpServer: void traceError(java.lang.Throwable)>($r15);
+
+     label7:
+        r5.<org.h2.server.TcpServerThread: boolean stop> = 1;
+
+     label8:
+        return;
+
+        catch java.lang.Exception from label1 to label5 with label6;
+    }
+
+    private void setParameters(org.h2.command.Command) throws java.io.IOException
+    {
+        org.h2.value.Transfer $r1, $r6;
+        org.h2.server.TcpServerThread r0;
+        java.util.ArrayList r3;
+        org.h2.expression.Parameter r5;
+        int i0, i1;
+        java.lang.Object $r4;
+        org.h2.command.Command r2;
+        org.h2.value.Value $r7;
+
+        r0 := @this: org.h2.server.TcpServerThread;
+
+        r2 := @parameter0: org.h2.command.Command;
+
+        $r1 = r0.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        i0 = virtualinvoke $r1.<org.h2.value.Transfer: int readInt()>();
+
+        r3 = virtualinvoke r2.<org.h2.command.Command: java.util.ArrayList getParameters()>();
+
+        i1 = 0;
+
+     label1:
+        if i1 >= i0 goto label2;
+
+        $r4 = virtualinvoke r3.<java.util.ArrayList: java.lang.Object get(int)>(i1);
+
+        r5 = (org.h2.expression.Parameter) $r4;
+
+        $r6 = r0.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        $r7 = virtualinvoke $r6.<org.h2.value.Transfer: org.h2.value.Value readValue(org.h2.value.TypeInfo)>(null);
+
+        virtualinvoke r5.<org.h2.expression.Parameter: void setValue(org.h2.value.Value)>($r7);
+
+        i1 = i1 + 1;
+
+        goto label1;
+
+     label2:
+        return;
+    }
+
+    private void process() throws java.io.IOException
+    {
+        byte[] r167, $r169;
+        byte $b2, $b9, $b49;
+        java.lang.Long $r20, $r26;
+        org.h2.engine.SessionLocal $r4, $r5, $r6, $r22, $r30, $r34, $r40, $r44, $r63, $r67, $r91, $r94, $r115, $r116, $r127, $r128, $r158, $r159;
+        java.io.Serializable r155;
+        java.lang.StringBuilder $r105, $r106, $r140, $r141, $r176, $r178;
+        long $l1, $l6, $l7, $l10, l22, $l27, l28, $l30, l40, l50, l51, l61;
+        org.h2.util.SmallLRUCache $r19, $r25;
+        org.h2.value.Value $r13;
+        org.h2.util.SmallMap $r49, $r51, $r59, $r60, $r61, $r70, $r72, $r74, $r78, $r83, $r85, $r87, $r113, $r117, $r129;
+        org.h2.server.TcpServerThread$CachedInputStream r168, $r177;
+        org.h2.server.TcpServerThread r0;
+        int[] r156;
+        org.h2.result.ResultInterface r151, r153, r161, r163, r164, r165, r175;
+        org.h2.util.TimeZoneProvider $r46;
+        int i0, $i3, $i4, $i5, $i8, $i11, $i12, $i13, i14, i15, i16, i17, i18, i19, i20, i21, i23, i24, i25, i26, i29, i31, i32, i33, i34, i35, i36, $i37, i38, i39, i41, i42, i43, i44, i45, i46, i47, i48, i52, $i53, $i54, i55, i56, i57, i58, i59, i60, i62, $i63;
+        org.h2.value.Transfer $r1, $r2, $r3, $r7, $r8, $r9, $r10, $r11, $r12, $r14, $r15, $r16, $r17, $r18, $r29, $r31, $r32, $r33, $r35, $r36, $r37, $r39, $r41, $r42, $r43, $r47, $r48, $r52, $r53, $r54, $r55, $r56, $r57, $r58, $r65, $r66, $r69, $r73, $r76, $r77, $r80, $r81, $r82, $r86, $r89, $r90, $r92, $r93, $r95, $r96, $r97, $r98, $r99, $r100, $r102, $r103, $r109, $r110, $r111, $r112, $r118, $r119, $r120, $r121, $r122, $r123, $r124, $r125, $r126, $r130, $r131, $r132, $r133, $r134, $r136, $r137, $r170, $r171, $r172, $r173;
+        java.lang.Object $r21, $r50, $r71, $r75, $r79, $r84, $r88, $r114, $r135, r166;
+        org.h2.message.DbException $r108;
+        java.lang.Throwable $r143, $r144, $r145;
+        java.util.ArrayList $r138;
+        java.lang.String $r38, $r45, $r101, $r107, $r142, r146;
+        org.h2.result.ResultWithGeneratedKeys $r160;
+        org.h2.store.DataHandler $r23;
+        org.h2.command.Command $r62, $r64, $r68, r147, r150, r152, r154, r162;
+        boolean $z0, $z1, $z2, $z3, $z4, $z5, z6, z7, z8, z9;
+        org.h2.store.LobStorageInterface $r27;
+        java.lang.String[] r157;
+        org.h2.expression.ParameterInterface r149;
+        java.util.Iterator r148;
+        org.h2.value.Value[] r174;
+        java.io.InputStream $r28;
+
+        r0 := @this: org.h2.server.TcpServerThread;
+
+        $r1 = r0.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        i0 = virtualinvoke $r1.<org.h2.value.Transfer: int readInt()>();
+
+        tableswitch(i0)
+        {
+            case 0: goto label01;
+            case 1: goto label05;
+            case 2: goto label11;
+            case 3: goto label23;
+            case 4: goto label44;
+            case 5: goto label45;
+            case 6: goto label46;
+            case 7: goto label47;
+            case 8: goto label06;
+            case 9: goto label48;
+            case 10: goto label08;
+            case 11: goto label68;
+            case 12: goto label49;
+            case 13: goto label68;
+            case 14: goto label68;
+            case 15: goto label51;
+            case 16: goto label52;
+            case 17: goto label55;
+            case 18: goto label01;
+            case 19: goto label58;
+            default: goto label68;
+        };
+
+     label01:
+        $r125 = r0.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        i14 = virtualinvoke $r125.<org.h2.value.Transfer: int readInt()>();
+
+        $r126 = r0.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        r146 = virtualinvoke $r126.<org.h2.value.Transfer: java.lang.String readString()>();
+
+        $r127 = r0.<org.h2.server.TcpServerThread: org.h2.engine.SessionLocal session>;
+
+        i15 = virtualinvoke $r127.<org.h2.engine.SessionLocal: int getModificationId()>();
+
+        $r128 = r0.<org.h2.server.TcpServerThread: org.h2.engine.SessionLocal session>;
+
+        r147 = virtualinvoke $r128.<org.h2.engine.SessionLocal: org.h2.command.Command prepareLocal(java.lang.String)>(r146);
+
+        z6 = virtualinvoke r147.<org.h2.command.Command: boolean isReadOnly()>();
+
+        $r129 = r0.<org.h2.server.TcpServerThread: org.h2.util.SmallMap cache>;
+
+        virtualinvoke $r129.<org.h2.util.SmallMap: int addObject(int,java.lang.Object)>(i14, r147);
+
+        z7 = virtualinvoke r147.<org.h2.command.Command: boolean isQuery()>();
+
+        $r130 = r0.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        $i11 = specialinvoke r0.<org.h2.server.TcpServerThread: int getState(int)>(i15);
+
+        $r131 = virtualinvoke $r130.<org.h2.value.Transfer: org.h2.value.Transfer writeInt(int)>($i11);
+
+        $r132 = virtualinvoke $r131.<org.h2.value.Transfer: org.h2.value.Transfer writeBoolean(boolean)>(z7);
+
+        virtualinvoke $r132.<org.h2.value.Transfer: org.h2.value.Transfer writeBoolean(boolean)>(z6);
+
+        if i0 == false goto label02;
+
+        $r137 = r0.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        $i13 = virtualinvoke r147.<org.h2.command.Command: int getCommandType()>();
+
+        virtualinvoke $r137.<org.h2.value.Transfer: org.h2.value.Transfer writeInt(int)>($i13);
+
+     label02:
+        $r138 = virtualinvoke r147.<org.h2.command.Command: java.util.ArrayList getParameters()>();
+
+        $r133 = r0.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        $i12 = virtualinvoke $r138.<java.util.ArrayList: int size()>();
+
+        virtualinvoke $r133.<org.h2.value.Transfer: org.h2.value.Transfer writeInt(int)>($i12);
+
+        if i0 == false goto label04;
+
+        r148 = virtualinvoke $r138.<java.util.ArrayList: java.util.Iterator iterator()>();
+
+     label03:
+        $z5 = interfaceinvoke r148.<java.util.Iterator: boolean hasNext()>();
+
+        if $z5 == false goto label04;
+
+        $r135 = interfaceinvoke r148.<java.util.Iterator: java.lang.Object next()>();
+
+        r149 = (org.h2.expression.ParameterInterface) $r135;
+
+        $r136 = r0.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        staticinvoke <org.h2.expression.ParameterRemote: void writeMetaData(org.h2.value.Transfer,org.h2.expression.ParameterInterface)>($r136, r149);
+
+        goto label03;
+
+     label04:
+        $r134 = r0.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        virtualinvoke $r134.<org.h2.value.Transfer: void flush()>();
+
+        goto label69;
+
+     label05:
+        r0.<org.h2.server.TcpServerThread: boolean stop> = 1;
+
+        specialinvoke r0.<org.h2.server.TcpServerThread: void closeSession()>();
+
+        $r123 = r0.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        $r124 = virtualinvoke $r123.<org.h2.value.Transfer: org.h2.value.Transfer writeInt(int)>(1);
+
+        virtualinvoke $r124.<org.h2.value.Transfer: void flush()>();
+
+        virtualinvoke r0.<org.h2.server.TcpServerThread: void close()>();
+
+        goto label69;
+
+     label06:
+        $r62 = r0.<org.h2.server.TcpServerThread: org.h2.command.Command commit>;
+
+        if $r62 != null goto label07;
+
+        $r67 = r0.<org.h2.server.TcpServerThread: org.h2.engine.SessionLocal session>;
+
+        $r68 = virtualinvoke $r67.<org.h2.engine.SessionLocal: org.h2.command.Command prepareLocal(java.lang.String)>("COMMIT");
+
+        r0.<org.h2.server.TcpServerThread: org.h2.command.Command commit> = $r68;
+
+     label07:
+        $r63 = r0.<org.h2.server.TcpServerThread: org.h2.engine.SessionLocal session>;
+
+        $i5 = virtualinvoke $r63.<org.h2.engine.SessionLocal: int getModificationId()>();
+
+        $r64 = r0.<org.h2.server.TcpServerThread: org.h2.command.Command commit>;
+
+        virtualinvoke $r64.<org.h2.command.Command: org.h2.result.ResultWithGeneratedKeys executeUpdate(java.lang.Object)>(null);
+
+        $r65 = r0.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        $i4 = specialinvoke r0.<org.h2.server.TcpServerThread: int getState(int)>($i5);
+
+        $r66 = virtualinvoke $r65.<org.h2.value.Transfer: org.h2.value.Transfer writeInt(int)>($i4);
+
+        virtualinvoke $r66.<org.h2.value.Transfer: void flush()>();
+
+        goto label69;
+
+     label08:
+        $r47 = r0.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        i16 = virtualinvoke $r47.<org.h2.value.Transfer: int readInt()>();
+
+        $r48 = r0.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        i17 = virtualinvoke $r48.<org.h2.value.Transfer: int readInt()>();
+
+        $r49 = r0.<org.h2.server.TcpServerThread: org.h2.util.SmallMap cache>;
+
+        $r50 = virtualinvoke $r49.<org.h2.util.SmallMap: java.lang.Object getObject(int,boolean)>(i16, 0);
+
+        r150 = (org.h2.command.Command) $r50;
+
+        r151 = virtualinvoke r150.<org.h2.command.Command: org.h2.result.ResultInterface getMetaData()>();
+
+        $r51 = r0.<org.h2.server.TcpServerThread: org.h2.util.SmallMap cache>;
+
+        virtualinvoke $r51.<org.h2.util.SmallMap: int addObject(int,java.lang.Object)>(i17, r151);
+
+        i18 = interfaceinvoke r151.<org.h2.result.ResultInterface: int getVisibleColumnCount()>();
+
+        $r52 = r0.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        $r53 = virtualinvoke $r52.<org.h2.value.Transfer: org.h2.value.Transfer writeInt(int)>(1);
+
+        $r54 = virtualinvoke $r53.<org.h2.value.Transfer: org.h2.value.Transfer writeInt(int)>(i18);
+
+        virtualinvoke $r54.<org.h2.value.Transfer: org.h2.value.Transfer writeRowCount(long)>(0L);
+
+        i19 = 0;
+
+     label09:
+        if i19 >= i18 goto label10;
+
+        $r56 = r0.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        staticinvoke <org.h2.result.ResultColumn: void writeColumn(org.h2.value.Transfer,org.h2.result.ResultInterface,int)>($r56, r151, i19);
+
+        i19 = i19 + 1;
+
+        goto label09;
+
+     label10:
+        $r55 = r0.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        virtualinvoke $r55.<org.h2.value.Transfer: void flush()>();
+
+        goto label69;
+
+     label11:
+        $r109 = r0.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        i20 = virtualinvoke $r109.<org.h2.value.Transfer: int readInt()>();
+
+        $r110 = r0.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        i21 = virtualinvoke $r110.<org.h2.value.Transfer: int readInt()>();
+
+        $r111 = r0.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        l22 = virtualinvoke $r111.<org.h2.value.Transfer: long readRowCount()>();
+
+        $r112 = r0.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        i23 = virtualinvoke $r112.<org.h2.value.Transfer: int readInt()>();
+
+        $r113 = r0.<org.h2.server.TcpServerThread: org.h2.util.SmallMap cache>;
+
+        $r114 = virtualinvoke $r113.<org.h2.util.SmallMap: java.lang.Object getObject(int,boolean)>(i20, 0);
+
+        r152 = (org.h2.command.Command) $r114;
+
+        specialinvoke r0.<org.h2.server.TcpServerThread: void setParameters(org.h2.command.Command)>(r152);
+
+        $r115 = r0.<org.h2.server.TcpServerThread: org.h2.engine.SessionLocal session>;
+
+        i24 = virtualinvoke $r115.<org.h2.engine.SessionLocal: int getModificationId()>();
+
+        $r116 = r0.<org.h2.server.TcpServerThread: org.h2.engine.SessionLocal session>;
+
+        entermonitor $r116;
+
+     label12:
+        r153 = virtualinvoke r152.<org.h2.command.Command: org.h2.result.ResultInterface executeQuery(long,boolean)>(l22, 0);
+
+        exitmonitor $r116;
+
+     label13:
+        goto label16;
+
+     label14:
+        $r145 := @caughtexception;
+
+        exitmonitor $r116;
+
+     label15:
+        throw $r145;
+
+     label16:
+        $r117 = r0.<org.h2.server.TcpServerThread: org.h2.util.SmallMap cache>;
+
+        virtualinvoke $r117.<org.h2.util.SmallMap: int addObject(int,java.lang.Object)>(i21, r153);
+
+        i25 = interfaceinvoke r153.<org.h2.result.ResultInterface: int getVisibleColumnCount()>();
+
+        i26 = specialinvoke r0.<org.h2.server.TcpServerThread: int getState(int)>(i24);
+
+        $r118 = r0.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        $r119 = virtualinvoke $r118.<org.h2.value.Transfer: org.h2.value.Transfer writeInt(int)>(i26);
+
+        virtualinvoke $r119.<org.h2.value.Transfer: org.h2.value.Transfer writeInt(int)>(i25);
+
+        $z4 = interfaceinvoke r153.<org.h2.result.ResultInterface: boolean isLazy()>();
+
+        if $z4 == false goto label17;
+
+        $l27 = -1L;
+
+        goto label18;
+
+     label17:
+        $l27 = interfaceinvoke r153.<org.h2.result.ResultInterface: long getRowCount()>();
+
+     label18:
+        l28 = $l27;
+
+        $r120 = r0.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        virtualinvoke $r120.<org.h2.value.Transfer: org.h2.value.Transfer writeRowCount(long)>($l27);
+
+        i29 = 0;
+
+     label19:
+        if i29 >= i25 goto label20;
+
+        $r122 = r0.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        staticinvoke <org.h2.result.ResultColumn: void writeColumn(org.h2.value.Transfer,org.h2.result.ResultInterface,int)>($r122, r153, i29);
+
+        i29 = i29 + 1;
+
+        goto label19;
+
+     label20:
+        $b9 = l28 cmp 0L;
+
+        $i63 = (int) $b9;
+
+        if $i63 < 0 goto label21;
+
+        $l10 = (long) i23;
+
+        $l30 = staticinvoke <java.lang.Math: long min(long,long)>(l28, $l10);
+
+        goto label22;
+
+     label21:
+        $l30 = (long) i23;
+
+     label22:
+        specialinvoke r0.<org.h2.server.TcpServerThread: void sendRows(org.h2.result.ResultInterface,long)>(r153, $l30);
+
+        $r121 = r0.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        virtualinvoke $r121.<org.h2.value.Transfer: void flush()>();
+
+        goto label69;
+
+     label23:
+        $r86 = r0.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        i31 = virtualinvoke $r86.<org.h2.value.Transfer: int readInt()>();
+
+        $r87 = r0.<org.h2.server.TcpServerThread: org.h2.util.SmallMap cache>;
+
+        $r88 = virtualinvoke $r87.<org.h2.util.SmallMap: java.lang.Object getObject(int,boolean)>(i31, 0);
+
+        r154 = (org.h2.command.Command) $r88;
+
+        specialinvoke r0.<org.h2.server.TcpServerThread: void setParameters(org.h2.command.Command)>(r154);
+
+        z8 = 1;
+
+        $r89 = r0.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        i32 = virtualinvoke $r89.<org.h2.value.Transfer: int readInt()>();
+
+        tableswitch(i32)
+        {
+            case 0: goto label24;
+            case 1: goto label25;
+            case 2: goto label26;
+            case 3: goto label29;
+            default: goto label32;
+        };
+
+     label24:
+        r155 = staticinvoke <java.lang.Boolean: java.lang.Boolean valueOf(boolean)>(0);
+
+        z8 = 0;
+
+        goto label33;
+
+     label25:
+        r155 = staticinvoke <java.lang.Boolean: java.lang.Boolean valueOf(boolean)>(1);
+
+        goto label33;
+
+     label26:
+        $r102 = r0.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        i33 = virtualinvoke $r102.<org.h2.value.Transfer: int readInt()>();
+
+        r156 = newarray (int)[i33];
+
+        i34 = 0;
+
+     label27:
+        if i34 >= i33 goto label28;
+
+        $r103 = r0.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        $i8 = virtualinvoke $r103.<org.h2.value.Transfer: int readInt()>();
+
+        r156[i34] = $i8;
+
+        i34 = i34 + 1;
+
+        goto label27;
+
+     label28:
+        r155 = r156;
+
+        goto label33;
+
+     label29:
+        $r90 = r0.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        i35 = virtualinvoke $r90.<org.h2.value.Transfer: int readInt()>();
+
+        r157 = newarray (java.lang.String)[i35];
+
+        i36 = 0;
+
+     label30:
+        if i36 >= i35 goto label31;
+
+        $r100 = r0.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        $r101 = virtualinvoke $r100.<org.h2.value.Transfer: java.lang.String readString()>();
+
+        r157[i36] = $r101;
+
+        i36 = i36 + 1;
+
+        goto label30;
+
+     label31:
+        r155 = r157;
+
+        goto label33;
+
+     label32:
+        $r176 = new java.lang.StringBuilder;
+
+        specialinvoke $r176.<java.lang.StringBuilder: void <init>()>();
+
+        $r105 = virtualinvoke $r176.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("Unsupported generated keys\' mode ");
+
+        $r106 = virtualinvoke $r105.<java.lang.StringBuilder: java.lang.StringBuilder append(int)>(i32);
+
+        $r107 = virtualinvoke $r106.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        $r108 = staticinvoke <org.h2.message.DbException: org.h2.message.DbException get(int,java.lang.String)>(90067, $r107);
+
+        throw $r108;
+
+     label33:
+        $r158 = r0.<org.h2.server.TcpServerThread: org.h2.engine.SessionLocal session>;
+
+        $i37 = virtualinvoke $r158.<org.h2.engine.SessionLocal: int getModificationId()>();
+
+        $r159 = r0.<org.h2.server.TcpServerThread: org.h2.engine.SessionLocal session>;
+
+        entermonitor $r159;
+
+     label34:
+        $r160 = virtualinvoke r154.<org.h2.command.Command: org.h2.result.ResultWithGeneratedKeys executeUpdate(java.lang.Object)>(r155);
+
+        exitmonitor $r159;
+
+     label35:
+        goto label38;
+
+     label36:
+        $r144 := @caughtexception;
+
+        exitmonitor $r159;
+
+     label37:
+        throw $r144;
+
+     label38:
+        $r91 = r0.<org.h2.server.TcpServerThread: org.h2.engine.SessionLocal session>;
+
+        $z2 = virtualinvoke $r91.<org.h2.engine.SessionLocal: boolean isClosed()>();
+
+        if $z2 == false goto label39;
+
+        i38 = 2;
+
+        r0.<org.h2.server.TcpServerThread: boolean stop> = 1;
+
+        goto label40;
+
+     label39:
+        i38 = specialinvoke r0.<org.h2.server.TcpServerThread: int getState(int)>($i37);
+
+     label40:
+        $r92 = r0.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        virtualinvoke $r92.<org.h2.value.Transfer: org.h2.value.Transfer writeInt(int)>(i38);
+
+        $r93 = r0.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        $l7 = virtualinvoke $r160.<org.h2.result.ResultWithGeneratedKeys: long getUpdateCount()>();
+
+        virtualinvoke $r93.<org.h2.value.Transfer: org.h2.value.Transfer writeRowCount(long)>($l7);
+
+        $r95 = r0.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        $r94 = r0.<org.h2.server.TcpServerThread: org.h2.engine.SessionLocal session>;
+
+        $z3 = virtualinvoke $r94.<org.h2.engine.SessionLocal: boolean getAutoCommit()>();
+
+        virtualinvoke $r95.<org.h2.value.Transfer: org.h2.value.Transfer writeBoolean(boolean)>($z3);
+
+        if z8 == false goto label43;
+
+        r161 = virtualinvoke $r160.<org.h2.result.ResultWithGeneratedKeys: org.h2.result.ResultInterface getGeneratedKeys()>();
+
+        i39 = interfaceinvoke r161.<org.h2.result.ResultInterface: int getVisibleColumnCount()>();
+
+        $r97 = r0.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        virtualinvoke $r97.<org.h2.value.Transfer: org.h2.value.Transfer writeInt(int)>(i39);
+
+        l40 = interfaceinvoke r161.<org.h2.result.ResultInterface: long getRowCount()>();
+
+        $r98 = r0.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        virtualinvoke $r98.<org.h2.value.Transfer: org.h2.value.Transfer writeRowCount(long)>(l40);
+
+        i41 = 0;
+
+     label41:
+        if i41 >= i39 goto label42;
+
+        $r99 = r0.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        staticinvoke <org.h2.result.ResultColumn: void writeColumn(org.h2.value.Transfer,org.h2.result.ResultInterface,int)>($r99, r161, i41);
+
+        i41 = i41 + 1;
+
+        goto label41;
+
+     label42:
+        specialinvoke r0.<org.h2.server.TcpServerThread: void sendRows(org.h2.result.ResultInterface,long)>(r161, l40);
+
+        interfaceinvoke r161.<org.h2.result.ResultInterface: void close()>();
+
+     label43:
+        $r96 = r0.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        virtualinvoke $r96.<org.h2.value.Transfer: void flush()>();
+
+        goto label69;
+
+     label44:
+        $r82 = r0.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        i42 = virtualinvoke $r82.<org.h2.value.Transfer: int readInt()>();
+
+        $r83 = r0.<org.h2.server.TcpServerThread: org.h2.util.SmallMap cache>;
+
+        $r84 = virtualinvoke $r83.<org.h2.util.SmallMap: java.lang.Object getObject(int,boolean)>(i42, 1);
+
+        r162 = (org.h2.command.Command) $r84;
+
+        if r162 == null goto label69;
+
+        virtualinvoke r162.<org.h2.command.Command: void close()>();
+
+        $r85 = r0.<org.h2.server.TcpServerThread: org.h2.util.SmallMap cache>;
+
+        virtualinvoke $r85.<org.h2.util.SmallMap: void freeObject(int)>(i42);
+
+        goto label69;
+
+     label45:
+        $r76 = r0.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        i43 = virtualinvoke $r76.<org.h2.value.Transfer: int readInt()>();
+
+        $r77 = r0.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        i44 = virtualinvoke $r77.<org.h2.value.Transfer: int readInt()>();
+
+        $r78 = r0.<org.h2.server.TcpServerThread: org.h2.util.SmallMap cache>;
+
+        $r79 = virtualinvoke $r78.<org.h2.util.SmallMap: java.lang.Object getObject(int,boolean)>(i43, 0);
+
+        r163 = (org.h2.result.ResultInterface) $r79;
+
+        $r80 = r0.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        virtualinvoke $r80.<org.h2.value.Transfer: org.h2.value.Transfer writeInt(int)>(1);
+
+        $l6 = (long) i44;
+
+        specialinvoke r0.<org.h2.server.TcpServerThread: void sendRows(org.h2.result.ResultInterface,long)>(r163, $l6);
+
+        $r81 = r0.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        virtualinvoke $r81.<org.h2.value.Transfer: void flush()>();
+
+        goto label69;
+
+     label46:
+        $r73 = r0.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        i45 = virtualinvoke $r73.<org.h2.value.Transfer: int readInt()>();
+
+        $r74 = r0.<org.h2.server.TcpServerThread: org.h2.util.SmallMap cache>;
+
+        $r75 = virtualinvoke $r74.<org.h2.util.SmallMap: java.lang.Object getObject(int,boolean)>(i45, 0);
+
+        r164 = (org.h2.result.ResultInterface) $r75;
+
+        interfaceinvoke r164.<org.h2.result.ResultInterface: void reset()>();
+
+        goto label69;
+
+     label47:
+        $r69 = r0.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        i46 = virtualinvoke $r69.<org.h2.value.Transfer: int readInt()>();
+
+        $r70 = r0.<org.h2.server.TcpServerThread: org.h2.util.SmallMap cache>;
+
+        $r71 = virtualinvoke $r70.<org.h2.util.SmallMap: java.lang.Object getObject(int,boolean)>(i46, 1);
+
+        r165 = (org.h2.result.ResultInterface) $r71;
+
+        if r165 == null goto label69;
+
+        interfaceinvoke r165.<org.h2.result.ResultInterface: void close()>();
+
+        $r72 = r0.<org.h2.server.TcpServerThread: org.h2.util.SmallMap cache>;
+
+        virtualinvoke $r72.<org.h2.util.SmallMap: void freeObject(int)>(i46);
+
+        goto label69;
+
+     label48:
+        $r57 = r0.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        i47 = virtualinvoke $r57.<org.h2.value.Transfer: int readInt()>();
+
+        $r58 = r0.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        i48 = virtualinvoke $r58.<org.h2.value.Transfer: int readInt()>();
+
+        $r59 = r0.<org.h2.server.TcpServerThread: org.h2.util.SmallMap cache>;
+
+        r166 = virtualinvoke $r59.<org.h2.util.SmallMap: java.lang.Object getObject(int,boolean)>(i47, 0);
+
+        $r60 = r0.<org.h2.server.TcpServerThread: org.h2.util.SmallMap cache>;
+
+        virtualinvoke $r60.<org.h2.util.SmallMap: void freeObject(int)>(i47);
+
+        $r61 = r0.<org.h2.server.TcpServerThread: org.h2.util.SmallMap cache>;
+
+        virtualinvoke $r61.<org.h2.util.SmallMap: int addObject(int,java.lang.Object)>(i48, r166);
+
+        goto label69;
+
+     label49:
+        $r37 = r0.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        $r38 = virtualinvoke $r37.<org.h2.value.Transfer: java.lang.String readString()>();
+
+        r0.<org.h2.server.TcpServerThread: java.lang.String sessionId> = $r38;
+
+        $i3 = r0.<org.h2.server.TcpServerThread: int clientVersion>;
+
+        if $i3 < 20 goto label50;
+
+        $r44 = r0.<org.h2.server.TcpServerThread: org.h2.engine.SessionLocal session>;
+
+        $r43 = r0.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        $r45 = virtualinvoke $r43.<org.h2.value.Transfer: java.lang.String readString()>();
+
+        $r46 = staticinvoke <org.h2.util.TimeZoneProvider: org.h2.util.TimeZoneProvider ofId(java.lang.String)>($r45);
+
+        virtualinvoke $r44.<org.h2.engine.SessionLocal: void setTimeZone(org.h2.util.TimeZoneProvider)>($r46);
+
+     label50:
+        $r39 = r0.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        $r41 = virtualinvoke $r39.<org.h2.value.Transfer: org.h2.value.Transfer writeInt(int)>(1);
+
+        $r40 = r0.<org.h2.server.TcpServerThread: org.h2.engine.SessionLocal session>;
+
+        $z1 = virtualinvoke $r40.<org.h2.engine.SessionLocal: boolean getAutoCommit()>();
+
+        $r42 = virtualinvoke $r41.<org.h2.value.Transfer: org.h2.value.Transfer writeBoolean(boolean)>($z1);
+
+        virtualinvoke $r42.<org.h2.value.Transfer: void flush()>();
+
+        goto label69;
+
+     label51:
+        $r33 = r0.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        z9 = virtualinvoke $r33.<org.h2.value.Transfer: boolean readBoolean()>();
+
+        $r34 = r0.<org.h2.server.TcpServerThread: org.h2.engine.SessionLocal session>;
+
+        virtualinvoke $r34.<org.h2.engine.SessionLocal: void setAutoCommit(boolean)>(z9);
+
+        $r35 = r0.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        $r36 = virtualinvoke $r35.<org.h2.value.Transfer: org.h2.value.Transfer writeInt(int)>(1);
+
+        virtualinvoke $r36.<org.h2.value.Transfer: void flush()>();
+
+        goto label69;
+
+     label52:
+        $r29 = r0.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        $r31 = virtualinvoke $r29.<org.h2.value.Transfer: org.h2.value.Transfer writeInt(int)>(1);
+
+        $r30 = r0.<org.h2.server.TcpServerThread: org.h2.engine.SessionLocal session>;
+
+        $z0 = virtualinvoke $r30.<org.h2.engine.SessionLocal: boolean hasPendingTransaction()>();
+
+        if $z0 == false goto label53;
+
+        $b49 = 1;
+
+        goto label54;
+
+     label53:
+        $b49 = 0;
+
+     label54:
+        $r32 = virtualinvoke $r31.<org.h2.value.Transfer: org.h2.value.Transfer writeInt(int)>($b49);
+
+        virtualinvoke $r32.<org.h2.value.Transfer: void flush()>();
+
+        goto label69;
+
+     label55:
+        $r14 = r0.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        l50 = virtualinvoke $r14.<org.h2.value.Transfer: long readLong()>();
+
+        $r15 = r0.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        r167 = virtualinvoke $r15.<org.h2.value.Transfer: byte[] readBytes()>();
+
+        $r16 = r0.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        l51 = virtualinvoke $r16.<org.h2.value.Transfer: long readLong()>();
+
+        $r17 = r0.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        i52 = virtualinvoke $r17.<org.h2.value.Transfer: int readInt()>();
+
+        $r18 = r0.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        virtualinvoke $r18.<org.h2.value.Transfer: void verifyLobMac(byte[],long)>(r167, l50);
+
+        $r19 = r0.<org.h2.server.TcpServerThread: org.h2.util.SmallLRUCache lobs>;
+
+        $r20 = staticinvoke <java.lang.Long: java.lang.Long valueOf(long)>(l50);
+
+        $r21 = virtualinvoke $r19.<org.h2.util.SmallLRUCache: java.lang.Object get(java.lang.Object)>($r20);
+
+        r168 = (org.h2.server.TcpServerThread$CachedInputStream) $r21;
+
+        if r168 == null goto label56;
+
+        $l1 = virtualinvoke r168.<org.h2.server.TcpServerThread$CachedInputStream: long getPos()>();
+
+        $b2 = $l1 cmp l51;
+
+        if $b2 == false goto label57;
+
+     label56:
+        $r22 = r0.<org.h2.server.TcpServerThread: org.h2.engine.SessionLocal session>;
+
+        $r23 = virtualinvoke $r22.<org.h2.engine.SessionLocal: org.h2.store.DataHandler getDataHandler()>();
+
+        $r27 = interfaceinvoke $r23.<org.h2.store.DataHandler: org.h2.store.LobStorageInterface getLobStorage()>();
+
+        $r28 = interfaceinvoke $r27.<org.h2.store.LobStorageInterface: java.io.InputStream getInputStream(long,long)>(l50, -1L);
+
+        $r177 = new org.h2.server.TcpServerThread$CachedInputStream;
+
+        specialinvoke $r177.<org.h2.server.TcpServerThread$CachedInputStream: void <init>(java.io.InputStream)>($r28);
+
+        r168 = $r177;
+
+        $r25 = r0.<org.h2.server.TcpServerThread: org.h2.util.SmallLRUCache lobs>;
+
+        $r26 = staticinvoke <java.lang.Long: java.lang.Long valueOf(long)>(l50);
+
+        virtualinvoke $r25.<org.h2.util.SmallLRUCache: java.lang.Object put(java.lang.Object,java.lang.Object)>($r26, $r177);
+
+        virtualinvoke $r28.<java.io.InputStream: long skip(long)>(l51);
+
+     label57:
+        $i53 = staticinvoke <java.lang.Math: int min(int,int)>(65536, i52);
+
+        $r169 = newarray (byte)[$i53];
+
+        $i54 = staticinvoke <org.h2.util.IOUtils: int readFully(java.io.InputStream,byte[],int)>(r168, $r169, $i53);
+
+        $r170 = r0.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        virtualinvoke $r170.<org.h2.value.Transfer: org.h2.value.Transfer writeInt(int)>(1);
+
+        $r171 = r0.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        virtualinvoke $r171.<org.h2.value.Transfer: org.h2.value.Transfer writeInt(int)>($i54);
+
+        $r172 = r0.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        virtualinvoke $r172.<org.h2.value.Transfer: org.h2.value.Transfer writeBytes(byte[],int,int)>($r169, 0, $i54);
+
+        $r173 = r0.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        virtualinvoke $r173.<org.h2.value.Transfer: void flush()>();
+
+        goto label69;
+
+     label58:
+        $r2 = r0.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        i55 = virtualinvoke $r2.<org.h2.value.Transfer: int readInt()>();
+
+        $r3 = r0.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        i56 = virtualinvoke $r3.<org.h2.value.Transfer: int readInt()>();
+
+        r174 = newarray (org.h2.value.Value)[i56];
+
+        i57 = 0;
+
+     label59:
+        if i57 >= i56 goto label60;
+
+        $r12 = r0.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        $r13 = virtualinvoke $r12.<org.h2.value.Transfer: org.h2.value.Value readValue(org.h2.value.TypeInfo)>(null);
+
+        r174[i57] = $r13;
+
+        i57 = i57 + 1;
+
+        goto label59;
+
+     label60:
+        $r4 = r0.<org.h2.server.TcpServerThread: org.h2.engine.SessionLocal session>;
+
+        i58 = virtualinvoke $r4.<org.h2.engine.SessionLocal: int getModificationId()>();
+
+        $r5 = r0.<org.h2.server.TcpServerThread: org.h2.engine.SessionLocal session>;
+
+        entermonitor $r5;
+
+     label61:
+        $r6 = r0.<org.h2.server.TcpServerThread: org.h2.engine.SessionLocal session>;
+
+        r175 = staticinvoke <org.h2.jdbc.meta.DatabaseMetaServer: org.h2.result.ResultInterface process(org.h2.engine.SessionLocal,int,org.h2.value.Value[])>($r6, i55, r174);
+
+        exitmonitor $r5;
+
+     label62:
+        goto label65;
+
+     label63:
+        $r143 := @caughtexception;
+
+        exitmonitor $r5;
+
+     label64:
+        throw $r143;
+
+     label65:
+        i59 = interfaceinvoke r175.<org.h2.result.ResultInterface: int getVisibleColumnCount()>();
+
+        i60 = specialinvoke r0.<org.h2.server.TcpServerThread: int getState(int)>(i58);
+
+        $r7 = r0.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        $r8 = virtualinvoke $r7.<org.h2.value.Transfer: org.h2.value.Transfer writeInt(int)>(i60);
+
+        virtualinvoke $r8.<org.h2.value.Transfer: org.h2.value.Transfer writeInt(int)>(i59);
+
+        l61 = interfaceinvoke r175.<org.h2.result.ResultInterface: long getRowCount()>();
+
+        $r9 = r0.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        virtualinvoke $r9.<org.h2.value.Transfer: org.h2.value.Transfer writeRowCount(long)>(l61);
+
+        i62 = 0;
+
+     label66:
+        if i62 >= i59 goto label67;
+
+        $r11 = r0.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        staticinvoke <org.h2.result.ResultColumn: void writeColumn(org.h2.value.Transfer,org.h2.result.ResultInterface,int)>($r11, r175, i62);
+
+        i62 = i62 + 1;
+
+        goto label66;
+
+     label67:
+        specialinvoke r0.<org.h2.server.TcpServerThread: void sendRows(org.h2.result.ResultInterface,long)>(r175, l61);
+
+        $r10 = r0.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        virtualinvoke $r10.<org.h2.value.Transfer: void flush()>();
+
+        goto label69;
+
+     label68:
+        $r178 = new java.lang.StringBuilder;
+
+        specialinvoke $r178.<java.lang.StringBuilder: void <init>()>();
+
+        $r140 = virtualinvoke $r178.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("Unknown operation: ");
+
+        $r141 = virtualinvoke $r140.<java.lang.StringBuilder: java.lang.StringBuilder append(int)>(i0);
+
+        $r142 = virtualinvoke $r141.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        specialinvoke r0.<org.h2.server.TcpServerThread: void trace(java.lang.String)>($r142);
+
+        virtualinvoke r0.<org.h2.server.TcpServerThread: void close()>();
+
+     label69:
+        return;
+
+        catch java.lang.Throwable from label12 to label13 with label14;
+        catch java.lang.Throwable from label14 to label15 with label14;
+        catch java.lang.Throwable from label34 to label35 with label36;
+        catch java.lang.Throwable from label36 to label37 with label36;
+        catch java.lang.Throwable from label61 to label62 with label63;
+        catch java.lang.Throwable from label63 to label64 with label63;
+    }
+
+    private int getState(int)
+    {
+        long l2, $l3;
+        org.h2.server.TcpServerThread r0;
+        org.h2.engine.SessionLocal $r1, $r2, $r3;
+        byte $b4;
+        org.h2.engine.Database $r4;
+        int i0, $i1;
+
+        r0 := @this: org.h2.server.TcpServerThread;
+
+        i0 := @parameter0: int;
+
+        $r1 = r0.<org.h2.server.TcpServerThread: org.h2.engine.SessionLocal session>;
+
+        if $r1 != null goto label1;
+
+        return 2;
+
+     label1:
+        $r2 = r0.<org.h2.server.TcpServerThread: org.h2.engine.SessionLocal session>;
+
+        $i1 = virtualinvoke $r2.<org.h2.engine.SessionLocal: int getModificationId()>();
+
+        if $i1 != i0 goto label3;
+
+        $r3 = r0.<org.h2.server.TcpServerThread: org.h2.engine.SessionLocal session>;
+
+        $r4 = virtualinvoke $r3.<org.h2.engine.SessionLocal: org.h2.engine.Database getDatabase()>();
+
+        l2 = virtualinvoke $r4.<org.h2.engine.Database: long getRemoteSettingsId()>();
+
+        $l3 = r0.<org.h2.server.TcpServerThread: long lastRemoteSettingsId>;
+
+        $b4 = $l3 cmp l2;
+
+        if $b4 != 0 goto label2;
+
+        return 1;
+
+     label2:
+        r0.<org.h2.server.TcpServerThread: long lastRemoteSettingsId> = l2;
+
+     label3:
+        return 3;
+    }
+
+    private void sendRows(org.h2.result.ResultInterface, long) throws java.io.IOException
+    {
+        java.lang.Throwable $r10;
+        long l1, $l2;
+        org.h2.server.TcpServerThread r2;
+        org.h2.engine.Session r1, $r14;
+        byte $b3;
+        int i0, i4, $i5;
+        org.h2.value.ValueLob $r6, r7;
+        org.h2.value.Value r16;
+        boolean z0, z1, $z2;
+        org.h2.value.Transfer $r4, $r5, $r13, $r17;
+        org.h2.value.Value[] r15;
+        org.h2.engine.SessionLocal $r3, $r8, $r9, $r11;
+        org.h2.result.ResultInterface r0;
+        java.lang.Exception $r12;
+
+        r2 := @this: org.h2.server.TcpServerThread;
+
+        r0 := @parameter0: org.h2.result.ResultInterface;
+
+        l1 := @parameter1: long;
+
+        i0 = interfaceinvoke r0.<org.h2.result.ResultInterface: int getVisibleColumnCount()>();
+
+        z0 = interfaceinvoke r0.<org.h2.result.ResultInterface: boolean isLazy()>();
+
+        if z0 == false goto label01;
+
+        $r9 = r2.<org.h2.server.TcpServerThread: org.h2.engine.SessionLocal session>;
+
+        $r14 = virtualinvoke $r9.<org.h2.engine.SessionLocal: org.h2.engine.Session setThreadLocalSession()>();
+
+        goto label02;
+
+     label01:
+        $r14 = null;
+
+     label02:
+        r1 = $r14;
+
+     label03:
+        $l2 = l1;
+
+        l1 = l1 - 1L;
+
+        $b3 = $l2 cmp 0L;
+
+        $i5 = (int) $b3;
+
+        if $i5 <= 0 goto label13;
+
+     label04:
+        z1 = interfaceinvoke r0.<org.h2.result.ResultInterface: boolean next()>();
+
+     label05:
+        goto label07;
+
+     label06:
+        $r12 := @caughtexception;
+
+        $r13 = r2.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        virtualinvoke $r13.<org.h2.value.Transfer: org.h2.value.Transfer writeByte(byte)>(-1);
+
+        specialinvoke r2.<org.h2.server.TcpServerThread: void sendError(java.lang.Throwable,boolean)>($r12, 0);
+
+        goto label13;
+
+     label07:
+        if z1 == false goto label11;
+
+        $r5 = r2.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        virtualinvoke $r5.<org.h2.value.Transfer: org.h2.value.Transfer writeByte(byte)>(1);
+
+        r15 = interfaceinvoke r0.<org.h2.result.ResultInterface: org.h2.value.Value[] currentRow()>();
+
+        i4 = 0;
+
+     label08:
+        if i4 >= i0 goto label10;
+
+        r16 = r15[i4];
+
+        if z0 == false goto label09;
+
+        $z2 = r16 instanceof org.h2.value.ValueLob;
+
+        if $z2 == false goto label09;
+
+        $r6 = (org.h2.value.ValueLob) r16;
+
+        r7 = virtualinvoke $r6.<org.h2.value.ValueLob: org.h2.value.ValueLob copyToResult()>();
+
+        if r7 == r16 goto label09;
+
+        $r8 = r2.<org.h2.server.TcpServerThread: org.h2.engine.SessionLocal session>;
+
+        r16 = virtualinvoke $r8.<org.h2.engine.SessionLocal: org.h2.value.ValueLob addTemporaryLob(org.h2.value.ValueLob)>(r7);
+
+     label09:
+        $r17 = r2.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        virtualinvoke $r17.<org.h2.value.Transfer: void writeValue(org.h2.value.Value)>(r16);
+
+        i4 = i4 + 1;
+
+        goto label08;
+
+     label10:
+        goto label12;
+
+     label11:
+        $r4 = r2.<org.h2.server.TcpServerThread: org.h2.value.Transfer transfer>;
+
+        virtualinvoke $r4.<org.h2.value.Transfer: org.h2.value.Transfer writeByte(byte)>(0);
+
+        goto label13;
+
+     label12:
+        goto label03;
+
+     label13:
+        if z0 == false goto label17;
+
+        $r3 = r2.<org.h2.server.TcpServerThread: org.h2.engine.SessionLocal session>;
+
+        virtualinvoke $r3.<org.h2.engine.SessionLocal: void resetThreadLocalSession(org.h2.engine.Session)>(r1);
+
+        goto label17;
+
+     label14:
+        $r10 := @caughtexception;
+
+     label15:
+        if z0 == false goto label16;
+
+        $r11 = r2.<org.h2.server.TcpServerThread: org.h2.engine.SessionLocal session>;
+
+        virtualinvoke $r11.<org.h2.engine.SessionLocal: void resetThreadLocalSession(org.h2.engine.Session)>(r1);
+
+     label16:
+        throw $r10;
+
+     label17:
+        return;
+
+        catch java.lang.Exception from label04 to label05 with label06;
+        catch java.lang.Throwable from label03 to label13 with label14;
+        catch java.lang.Throwable from label14 to label15 with label14;
+    }
+
+    void setThread(java.lang.Thread)
+    {
+        org.h2.server.TcpServerThread r0;
+        java.lang.Thread r1;
+
+        r0 := @this: org.h2.server.TcpServerThread;
+
+        r1 := @parameter0: java.lang.Thread;
+
+        r0.<org.h2.server.TcpServerThread: java.lang.Thread thread> = r1;
+
+        return;
+    }
+
+    java.lang.Thread getThread()
+    {
+        org.h2.server.TcpServerThread r0;
+        java.lang.Thread $r1;
+
+        r0 := @this: org.h2.server.TcpServerThread;
+
+        $r1 = r0.<org.h2.server.TcpServerThread: java.lang.Thread thread>;
+
+        return $r1;
+    }
+
+    void cancelStatement(java.lang.String, int)
+    {
+        org.h2.util.SmallMap $r3;
+        org.h2.server.TcpServerThread r1;
+        int i0;
+        java.lang.Object $r4;
+        java.lang.String r0, $r2;
+        org.h2.command.Command r5;
+        boolean $z0;
+
+        r1 := @this: org.h2.server.TcpServerThread;
+
+        r0 := @parameter0: java.lang.String;
+
+        i0 := @parameter1: int;
+
+        $r2 = r1.<org.h2.server.TcpServerThread: java.lang.String sessionId>;
+
+        $z0 = staticinvoke <java.util.Objects: boolean equals(java.lang.Object,java.lang.Object)>(r0, $r2);
+
+        if $z0 == false goto label1;
+
+        $r3 = r1.<org.h2.server.TcpServerThread: org.h2.util.SmallMap cache>;
+
+        $r4 = virtualinvoke $r3.<org.h2.util.SmallMap: java.lang.Object getObject(int,boolean)>(i0, 0);
+
+        r5 = (org.h2.command.Command) $r4;
+
+        virtualinvoke r5.<org.h2.command.Command: void cancel()>();
+
+     label1:
+        return;
+    }
+}

@@ -1,0 +1,1302 @@
+public final class org.h2.tools.Upgrade extends java.lang.Object
+{
+    private static final java.lang.String[] CHECKSUMS;
+    private static final java.lang.String REPOSITORY;
+
+    public static boolean upgrade(java.lang.String, java.util.Properties, int) throws java.lang.Exception
+    {
+        java.sql.Connection $r32;
+        org.h2.jdbc.JdbcConnection $r26;
+        java.nio.file.Path $r38, $r54;
+        boolean $z0, $z1, $z2;
+        java.util.UUID $r15;
+        java.lang.StringBuilder $r6, $r7, $r8, $r10, $r11, r12, $r14, $r16, $r17, $r18, $r21, $r22, $r23, $r27, $r28, r52;
+        java.lang.Throwable $r36, $r39, $r40, $r41, $r42, $r44, $r45, $r46, $r47, r50, r51;
+        java.lang.String[] $r37, $r53;
+        int i0;
+        java.lang.String r4, r5, r9, r13, r19, $r20, $r24, $r29, $r49;
+        java.util.Properties $r0, r1;
+        org.h2.engine.ConnectionInfo $r3;
+        java.sql.Driver $r31;
+        java.sql.Statement $r25, $r30;
+        char[] $r33, $r34;
+        java.lang.Object r2, $r35;
+
+        r4 := @parameter0: java.lang.String;
+
+        r1 := @parameter1: java.util.Properties;
+
+        i0 := @parameter2: int;
+
+        $r0 = new java.util.Properties;
+
+        specialinvoke $r0.<java.util.Properties: void <init>()>();
+
+        virtualinvoke $r0.<java.util.Properties: void putAll(java.util.Map)>(r1);
+
+        r2 = virtualinvoke r1.<java.util.Properties: java.lang.Object get(java.lang.Object)>("password");
+
+        $z0 = r2 instanceof char[];
+
+        if $z0 == false goto label01;
+
+        $r33 = (char[]) r2;
+
+        $r34 = (char[]) $r33;
+
+        $r35 = virtualinvoke $r34.<java.lang.Object: java.lang.Object clone()>();
+
+        virtualinvoke $r0.<java.util.Properties: java.lang.Object put(java.lang.Object,java.lang.Object)>("password", $r35);
+
+     label01:
+        $r3 = new org.h2.engine.ConnectionInfo;
+
+        specialinvoke $r3.<org.h2.engine.ConnectionInfo: void <init>(java.lang.String,java.util.Properties,java.lang.String,java.lang.Object)>(r4, r1, null, null);
+
+        $z1 = virtualinvoke $r3.<org.h2.engine.ConnectionInfo: boolean isPersistent()>();
+
+        if $z1 == false goto label02;
+
+        $z2 = virtualinvoke $r3.<org.h2.engine.ConnectionInfo: boolean isRemote()>();
+
+        if $z2 == false goto label03;
+
+     label02:
+        return 0;
+
+     label03:
+        r5 = virtualinvoke $r3.<org.h2.engine.ConnectionInfo: java.lang.String getName()>();
+
+        $r6 = new java.lang.StringBuilder;
+
+        specialinvoke $r6.<java.lang.StringBuilder: void <init>()>();
+
+        $r7 = virtualinvoke $r6.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r5);
+
+        $r8 = virtualinvoke $r7.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(".script.sql");
+
+        r9 = virtualinvoke $r8.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        $r10 = new java.lang.StringBuilder;
+
+        specialinvoke $r10.<java.lang.StringBuilder: void <init>(java.lang.String)>("jdbc:h2:");
+
+        $r11 = virtualinvoke $r10.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r5);
+
+        r12 = virtualinvoke $r11.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(";ACCESS_MODE_DATA=r");
+
+        staticinvoke <org.h2.tools.Upgrade: java.lang.String copyProperty(org.h2.engine.ConnectionInfo,java.lang.StringBuilder,java.lang.String)>($r3, r12, "FILE_LOCK");
+
+        staticinvoke <org.h2.tools.Upgrade: java.lang.String copyProperty(org.h2.engine.ConnectionInfo,java.lang.StringBuilder,java.lang.String)>($r3, r12, "MV_STORE");
+
+        r13 = staticinvoke <org.h2.tools.Upgrade: java.lang.String copyProperty(org.h2.engine.ConnectionInfo,java.lang.StringBuilder,java.lang.String)>($r3, r12, "CIPHER");
+
+        if r13 != null goto label04;
+
+        $r49 = "";
+
+        goto label05;
+
+     label04:
+        $r14 = new java.lang.StringBuilder;
+
+        specialinvoke $r14.<java.lang.StringBuilder: void <init>()>();
+
+        $r16 = virtualinvoke $r14.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(" CIPHER AES PASSWORD \'");
+
+        $r15 = staticinvoke <java.util.UUID: java.util.UUID randomUUID()>();
+
+        $r17 = virtualinvoke $r16.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.Object)>($r15);
+
+        $r18 = virtualinvoke $r17.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("\' --hide--");
+
+        $r49 = virtualinvoke $r18.<java.lang.StringBuilder: java.lang.String toString()>();
+
+     label05:
+        r19 = $r49;
+
+        $r31 = staticinvoke <org.h2.tools.Upgrade: java.sql.Driver loadH2(int)>(i0);
+
+     label06:
+        $r20 = virtualinvoke r12.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        $r32 = interfaceinvoke $r31.<java.sql.Driver: java.sql.Connection connect(java.lang.String,java.util.Properties)>($r20, $r0);
+
+        r50 = null;
+
+     label07:
+        $r25 = interfaceinvoke $r32.<java.sql.Connection: java.sql.Statement createStatement()>();
+
+        $r21 = new java.lang.StringBuilder;
+
+        specialinvoke $r21.<java.lang.StringBuilder: void <init>(java.lang.String)>("SCRIPT TO ");
+
+        $r22 = staticinvoke <org.h2.util.StringUtils: java.lang.StringBuilder quoteStringSQL(java.lang.StringBuilder,java.lang.String)>($r21, r9);
+
+        $r23 = virtualinvoke $r22.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r49);
+
+        $r24 = virtualinvoke $r23.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        interfaceinvoke $r25.<java.sql.Statement: boolean execute(java.lang.String)>($r24);
+
+     label08:
+        if $r32 == null goto label18;
+
+        goto label09;
+
+     label09:
+        interfaceinvoke $r32.<java.sql.Connection: void close()>();
+
+        goto label18;
+
+     label10:
+        $r47 := @caughtexception;
+
+        r50 = $r47;
+
+        throw $r47;
+
+     label11:
+        $r46 := @caughtexception;
+
+     label12:
+        if $r32 == null goto label17;
+
+        if r50 == null goto label16;
+
+     label13:
+        interfaceinvoke $r32.<java.sql.Connection: void close()>();
+
+     label14:
+        goto label17;
+
+     label15:
+        $r45 := @caughtexception;
+
+        virtualinvoke r50.<java.lang.Throwable: void addSuppressed(java.lang.Throwable)>($r45);
+
+        goto label17;
+
+     label16:
+        interfaceinvoke $r32.<java.sql.Connection: void close()>();
+
+     label17:
+        throw $r46;
+
+     label18:
+        staticinvoke <org.h2.tools.Upgrade: void unloadH2(java.sql.Driver)>($r31);
+
+        goto label21;
+
+     label19:
+        $r44 := @caughtexception;
+
+     label20:
+        staticinvoke <org.h2.tools.Upgrade: void unloadH2(java.sql.Driver)>($r31);
+
+        throw $r44;
+
+     label21:
+        staticinvoke <org.h2.tools.Upgrade: void rename(java.lang.String,boolean)>(r5, 0);
+
+     label22:
+        $r26 = new org.h2.jdbc.JdbcConnection;
+
+        specialinvoke $r26.<org.h2.jdbc.JdbcConnection: void <init>(java.lang.String,java.util.Properties,java.lang.String,java.lang.Object,boolean)>(r4, r1, null, null, 0);
+
+        r51 = null;
+
+     label23:
+        $r27 = new java.lang.StringBuilder;
+
+        specialinvoke $r27.<java.lang.StringBuilder: void <init>(java.lang.String)>("RUNSCRIPT FROM ");
+
+        $r28 = staticinvoke <org.h2.util.StringUtils: java.lang.StringBuilder quoteStringSQL(java.lang.StringBuilder,java.lang.String)>($r27, r9);
+
+        r52 = virtualinvoke $r28.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r19);
+
+        if i0 > 200 goto label24;
+
+        virtualinvoke r52.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(" FROM_1X");
+
+     label24:
+        $r30 = virtualinvoke $r26.<org.h2.jdbc.JdbcConnection: java.sql.Statement createStatement()>();
+
+        $r29 = virtualinvoke r52.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        interfaceinvoke $r30.<java.sql.Statement: boolean execute(java.lang.String)>($r29);
+
+     label25:
+        if $r26 == null goto label35;
+
+        goto label26;
+
+     label26:
+        virtualinvoke $r26.<org.h2.jdbc.JdbcConnection: void close()>();
+
+        goto label35;
+
+     label27:
+        $r42 := @caughtexception;
+
+        r51 = $r42;
+
+        throw $r42;
+
+     label28:
+        $r41 := @caughtexception;
+
+     label29:
+        if $r26 == null goto label34;
+
+        if r51 == null goto label33;
+
+     label30:
+        virtualinvoke $r26.<org.h2.jdbc.JdbcConnection: void close()>();
+
+     label31:
+        goto label34;
+
+     label32:
+        $r40 := @caughtexception;
+
+        virtualinvoke r51.<java.lang.Throwable: void addSuppressed(java.lang.Throwable)>($r40);
+
+        goto label34;
+
+     label33:
+        virtualinvoke $r26.<org.h2.jdbc.JdbcConnection: void close()>();
+
+     label34:
+        throw $r41;
+
+     label35:
+        $r53 = newarray (java.lang.String)[0];
+
+        $r54 = staticinvoke <java.nio.file.Paths: java.nio.file.Path get(java.lang.String,java.lang.String[])>(r9, $r53);
+
+        staticinvoke <java.nio.file.Files: boolean deleteIfExists(java.nio.file.Path)>($r54);
+
+        goto label39;
+
+     label36:
+        $r39 := @caughtexception;
+
+        staticinvoke <org.h2.tools.Upgrade: void rename(java.lang.String,boolean)>(r5, 1);
+
+        throw $r39;
+
+     label37:
+        $r36 := @caughtexception;
+
+     label38:
+        $r37 = newarray (java.lang.String)[0];
+
+        $r38 = staticinvoke <java.nio.file.Paths: java.nio.file.Path get(java.lang.String,java.lang.String[])>(r9, $r37);
+
+        staticinvoke <java.nio.file.Files: boolean deleteIfExists(java.nio.file.Path)>($r38);
+
+        throw $r36;
+
+     label39:
+        return 1;
+
+        catch java.lang.Throwable from label07 to label08 with label10;
+        catch java.lang.Throwable from label13 to label14 with label15;
+        catch java.lang.Throwable from label10 to label12 with label11;
+        catch java.lang.Throwable from label06 to label18 with label19;
+        catch java.lang.Throwable from label19 to label20 with label19;
+        catch java.lang.Throwable from label23 to label25 with label27;
+        catch java.lang.Throwable from label30 to label31 with label32;
+        catch java.lang.Throwable from label27 to label29 with label28;
+        catch java.lang.Throwable from label22 to label35 with label36;
+        catch java.lang.Throwable from label36 to label38 with label37;
+    }
+
+    private static void rename(java.lang.String, boolean) throws java.io.IOException
+    {
+        java.lang.String r0;
+        boolean z0;
+
+        r0 := @parameter0: java.lang.String;
+
+        z0 := @parameter1: boolean;
+
+        staticinvoke <org.h2.tools.Upgrade: void rename(java.lang.String,java.lang.String,boolean)>(r0, ".mv.db", z0);
+
+        staticinvoke <org.h2.tools.Upgrade: void rename(java.lang.String,java.lang.String,boolean)>(r0, ".lobs.db", z0);
+
+        return;
+    }
+
+    private static void rename(java.lang.String, java.lang.String, boolean) throws java.io.IOException
+    {
+        java.nio.file.CopyOption[] $r11;
+        java.lang.String[] $r8, $r10;
+        java.nio.file.StandardCopyOption $r12;
+        java.lang.String r1, r2, r15, r16, r17;
+        java.nio.file.Path $r13, $r14;
+        boolean z0, $z1;
+        java.nio.file.LinkOption[] $r9;
+        java.lang.StringBuilder $r0, $r3, $r4, $r5, $r6, $r7;
+
+        r1 := @parameter0: java.lang.String;
+
+        r2 := @parameter1: java.lang.String;
+
+        z0 := @parameter2: boolean;
+
+        $r0 = new java.lang.StringBuilder;
+
+        specialinvoke $r0.<java.lang.StringBuilder: void <init>()>();
+
+        $r3 = virtualinvoke $r0.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r1);
+
+        $r4 = virtualinvoke $r3.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r2);
+
+        r15 = virtualinvoke $r4.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        $r5 = new java.lang.StringBuilder;
+
+        specialinvoke $r5.<java.lang.StringBuilder: void <init>()>();
+
+        $r6 = virtualinvoke $r5.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r15);
+
+        $r7 = virtualinvoke $r6.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(".bak");
+
+        r16 = virtualinvoke $r7.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        if z0 == false goto label1;
+
+        r17 = r15;
+
+        r15 = r16;
+
+        r16 = r17;
+
+     label1:
+        $r8 = newarray (java.lang.String)[0];
+
+        $r14 = staticinvoke <java.nio.file.Paths: java.nio.file.Path get(java.lang.String,java.lang.String[])>(r15, $r8);
+
+        $r9 = newarray (java.nio.file.LinkOption)[0];
+
+        $z1 = staticinvoke <java.nio.file.Files: boolean exists(java.nio.file.Path,java.nio.file.LinkOption[])>($r14, $r9);
+
+        if $z1 == false goto label2;
+
+        $r10 = newarray (java.lang.String)[0];
+
+        $r13 = staticinvoke <java.nio.file.Paths: java.nio.file.Path get(java.lang.String,java.lang.String[])>(r16, $r10);
+
+        $r11 = newarray (java.nio.file.CopyOption)[1];
+
+        $r12 = <java.nio.file.StandardCopyOption: java.nio.file.StandardCopyOption ATOMIC_MOVE>;
+
+        $r11[0] = $r12;
+
+        staticinvoke <java.nio.file.Files: java.nio.file.Path move(java.nio.file.Path,java.nio.file.Path,java.nio.file.CopyOption[])>($r14, $r13, $r11);
+
+     label2:
+        return;
+    }
+
+    private static java.lang.String copyProperty(org.h2.engine.ConnectionInfo, java.lang.StringBuilder, java.lang.String)
+    {
+        java.lang.Exception $r6;
+        org.h2.engine.ConnectionInfo r0;
+        java.lang.StringBuilder r2, $r3, $r4, $r5;
+        java.lang.String r1, r7;
+
+        r0 := @parameter0: org.h2.engine.ConnectionInfo;
+
+        r2 := @parameter1: java.lang.StringBuilder;
+
+        r1 := @parameter2: java.lang.String;
+
+     label1:
+        r7 = virtualinvoke r0.<org.h2.engine.ConnectionInfo: java.lang.String getProperty(java.lang.String,java.lang.String)>(r1, null);
+
+        if r7 == null goto label2;
+
+        $r3 = virtualinvoke r2.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(59);
+
+        $r4 = virtualinvoke $r3.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r1);
+
+        $r5 = virtualinvoke $r4.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(61);
+
+        virtualinvoke $r5.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r7);
+
+     label2:
+        return r7;
+
+     label3:
+        $r6 := @caughtexception;
+
+        return null;
+
+        catch java.lang.Exception from label1 to label2 with label3;
+    }
+
+    public static java.sql.Driver loadH2(int) throws java.io.IOException, java.lang.ReflectiveOperationException
+    {
+        byte[] $r14, $r28;
+        java.io.ByteArrayInputStream $r30;
+        java.lang.reflect.Method $r11;
+        java.util.zip.ZipEntry $r31;
+        boolean $z0;
+        java.lang.StringBuilder $r1, $r2, $r3, $r17, $r18, $r19, $r22, $r23, $r24;
+        java.lang.Object[] $r10;
+        java.util.zip.ZipInputStream $r29;
+        java.io.ByteArrayOutputStream $r6;
+        java.util.HashMap $r5;
+        java.lang.String[] $r26;
+        short $s3;
+        int i0, $i1, $i2;
+        java.lang.String $r4, $r15, $r20, r21, $r25, $r27;
+        java.lang.Class[] $r8;
+        java.lang.IllegalArgumentException $r0, $r16;
+        org.h2.tools.Upgrade$1 $r7;
+        java.sql.Driver $r13;
+        java.lang.Class $r9;
+        java.lang.Object $r12;
+
+        i0 := @parameter0: int;
+
+        if i0 < 201 goto label03;
+
+        $i1 = i0 & 1;
+
+        if $i1 != 0 goto label01;
+
+        if i0 <= 214 goto label02;
+
+     label01:
+        $r16 = new java.lang.IllegalArgumentException;
+
+        $r17 = new java.lang.StringBuilder;
+
+        specialinvoke $r17.<java.lang.StringBuilder: void <init>()>();
+
+        $r18 = virtualinvoke $r17.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("version=");
+
+        $r19 = virtualinvoke $r18.<java.lang.StringBuilder: java.lang.StringBuilder append(int)>(i0);
+
+        $r20 = virtualinvoke $r19.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        specialinvoke $r16.<java.lang.IllegalArgumentException: void <init>(java.lang.String)>($r20);
+
+        throw $r16;
+
+     label02:
+        r21 = "2.0.";
+
+        goto label07;
+
+     label03:
+        if i0 < 177 goto label04;
+
+        r21 = "1.4.";
+
+        goto label07;
+
+     label04:
+        if i0 < 146 goto label05;
+
+        if i0 == 147 goto label05;
+
+        r21 = "1.3.";
+
+        goto label07;
+
+     label05:
+        if i0 < 120 goto label06;
+
+        r21 = "1.2.";
+
+        goto label07;
+
+     label06:
+        $r0 = new java.lang.IllegalArgumentException;
+
+        $r1 = new java.lang.StringBuilder;
+
+        specialinvoke $r1.<java.lang.StringBuilder: void <init>()>();
+
+        $r2 = virtualinvoke $r1.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("version=");
+
+        $r3 = virtualinvoke $r2.<java.lang.StringBuilder: java.lang.StringBuilder append(int)>(i0);
+
+        $r4 = virtualinvoke $r3.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        specialinvoke $r0.<java.lang.IllegalArgumentException: void <init>(java.lang.String)>($r4);
+
+        throw $r0;
+
+     label07:
+        $r22 = new java.lang.StringBuilder;
+
+        specialinvoke $r22.<java.lang.StringBuilder: void <init>()>();
+
+        $r23 = virtualinvoke $r22.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r21);
+
+        $r24 = virtualinvoke $r23.<java.lang.StringBuilder: java.lang.StringBuilder append(int)>(i0);
+
+        $r25 = virtualinvoke $r24.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        $r26 = <org.h2.tools.Upgrade: java.lang.String[] CHECKSUMS>;
+
+        $i2 = i0 - 120;
+
+        $r27 = $r26[$i2];
+
+        $r28 = staticinvoke <org.h2.tools.Upgrade: byte[] downloadUsingMaven(java.lang.String,java.lang.String,java.lang.String,java.lang.String)>("com.h2database", "h2", $r25, $r27);
+
+        $r29 = new java.util.zip.ZipInputStream;
+
+        $r30 = new java.io.ByteArrayInputStream;
+
+        specialinvoke $r30.<java.io.ByteArrayInputStream: void <init>(byte[])>($r28);
+
+        specialinvoke $r29.<java.util.zip.ZipInputStream: void <init>(java.io.InputStream)>($r30);
+
+        $r5 = new java.util.HashMap;
+
+        if i0 < 198 goto label08;
+
+        $s3 = 2048;
+
+        goto label09;
+
+     label08:
+        $s3 = 1024;
+
+     label09:
+        specialinvoke $r5.<java.util.HashMap: void <init>(int)>($s3);
+
+        $r6 = new java.io.ByteArrayOutputStream;
+
+        specialinvoke $r6.<java.io.ByteArrayOutputStream: void <init>()>();
+
+     label10:
+        $r31 = virtualinvoke $r29.<java.util.zip.ZipInputStream: java.util.zip.ZipEntry getNextEntry()>();
+
+        if $r31 == null goto label12;
+
+        $z0 = virtualinvoke $r31.<java.util.zip.ZipEntry: boolean isDirectory()>();
+
+        if $z0 == false goto label11;
+
+        goto label10;
+
+     label11:
+        staticinvoke <org.h2.util.IOUtils: long copy(java.io.InputStream,java.io.OutputStream)>($r29, $r6);
+
+        $r15 = virtualinvoke $r31.<java.util.zip.ZipEntry: java.lang.String getName()>();
+
+        $r14 = virtualinvoke $r6.<java.io.ByteArrayOutputStream: byte[] toByteArray()>();
+
+        virtualinvoke $r5.<java.util.HashMap: java.lang.Object put(java.lang.Object,java.lang.Object)>($r15, $r14);
+
+        virtualinvoke $r6.<java.io.ByteArrayOutputStream: void reset()>();
+
+        goto label10;
+
+     label12:
+        $r7 = new org.h2.tools.Upgrade$1;
+
+        specialinvoke $r7.<org.h2.tools.Upgrade$1: void <init>(java.lang.ClassLoader,java.util.HashMap)>(null, $r5);
+
+        $r9 = virtualinvoke $r7.<java.lang.ClassLoader: java.lang.Class loadClass(java.lang.String)>("org.h2.Driver");
+
+        $r8 = newarray (java.lang.Class)[0];
+
+        $r11 = virtualinvoke $r9.<java.lang.Class: java.lang.reflect.Method getDeclaredMethod(java.lang.String,java.lang.Class[])>("load", $r8);
+
+        $r10 = newarray (java.lang.Object)[0];
+
+        $r12 = virtualinvoke $r11.<java.lang.reflect.Method: java.lang.Object invoke(java.lang.Object,java.lang.Object[])>(null, $r10);
+
+        $r13 = (java.sql.Driver) $r12;
+
+        return $r13;
+    }
+
+    public static void unloadH2(java.sql.Driver) throws java.lang.ReflectiveOperationException
+    {
+        java.lang.Object[] $r3;
+        java.sql.Driver r0;
+        java.lang.Class[] $r1;
+        java.lang.Class $r2;
+        java.lang.reflect.Method $r4;
+
+        r0 := @parameter0: java.sql.Driver;
+
+        $r2 = virtualinvoke r0.<java.lang.Object: java.lang.Class getClass()>();
+
+        $r1 = newarray (java.lang.Class)[0];
+
+        $r4 = virtualinvoke $r2.<java.lang.Class: java.lang.reflect.Method getDeclaredMethod(java.lang.String,java.lang.Class[])>("unload", $r1);
+
+        $r3 = newarray (java.lang.Object)[0];
+
+        virtualinvoke $r4.<java.lang.reflect.Method: java.lang.Object invoke(java.lang.Object,java.lang.Object[])>(null, $r3);
+
+        return;
+    }
+
+    private static byte[] downloadUsingMaven(java.lang.String, java.lang.String, java.lang.String, java.lang.String) throws java.io.IOException
+    {
+        byte[] $r29, $r34, $r35;
+        java.nio.file.Path r22, r30, $r32;
+        boolean $z0, $z1, $z2, $z3;
+        java.lang.StringBuilder $r0, $r3, $r5, $r6, $r8, $r9, $r10, $r11, $r12, $r13, $r14, $r16, $r18, $r19, $r24, $r25, $r26, $r39, $r40, $r41, $r42, $r43, $r44, $r45, $r48, $r51, $r52;
+        java.lang.String[] $r20;
+        java.util.ArrayList $r36;
+        java.lang.String r1, $r2, r4, r7, r15, $r17, $r21, r27, $r28, $r33, $r37, $r38, $r46, $r50, $r53;
+        java.io.PrintStream $r49;
+        java.nio.file.LinkOption[] $r23, $r31, $r54;
+        java.lang.RuntimeException $r47;
+
+        r1 := @parameter0: java.lang.String;
+
+        r4 := @parameter1: java.lang.String;
+
+        r7 := @parameter2: java.lang.String;
+
+        r27 := @parameter3: java.lang.String;
+
+        $r0 = new java.lang.StringBuilder;
+
+        specialinvoke $r0.<java.lang.StringBuilder: void <init>()>();
+
+        $r2 = virtualinvoke r1.<java.lang.String: java.lang.String replace(char,char)>(46, 47);
+
+        $r3 = virtualinvoke $r0.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r2);
+
+        $r5 = virtualinvoke $r3.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(47);
+
+        $r6 = virtualinvoke $r5.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r4);
+
+        $r8 = virtualinvoke $r6.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(47);
+
+        $r9 = virtualinvoke $r8.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r7);
+
+        $r10 = virtualinvoke $r9.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(47);
+
+        $r11 = virtualinvoke $r10.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r4);
+
+        $r12 = virtualinvoke $r11.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(45);
+
+        $r13 = virtualinvoke $r12.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r7);
+
+        $r14 = virtualinvoke $r13.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(".jar");
+
+        r15 = virtualinvoke $r14.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        $r16 = new java.lang.StringBuilder;
+
+        specialinvoke $r16.<java.lang.StringBuilder: void <init>()>();
+
+        $r17 = staticinvoke <java.lang.System: java.lang.String getProperty(java.lang.String)>("user.home");
+
+        $r18 = virtualinvoke $r16.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r17);
+
+        $r19 = virtualinvoke $r18.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("/.m2/repository");
+
+        $r21 = virtualinvoke $r19.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        $r20 = newarray (java.lang.String)[0];
+
+        r22 = staticinvoke <java.nio.file.Paths: java.nio.file.Path get(java.lang.String,java.lang.String[])>($r21, $r20);
+
+        $r23 = newarray (java.nio.file.LinkOption)[0];
+
+        $z0 = staticinvoke <java.nio.file.Files: boolean isDirectory(java.nio.file.Path,java.nio.file.LinkOption[])>(r22, $r23);
+
+        if $z0 == false goto label6;
+
+        r30 = interfaceinvoke r22.<java.nio.file.Path: java.nio.file.Path resolve(java.lang.String)>(r15);
+
+        $r31 = newarray (java.nio.file.LinkOption)[0];
+
+        $z1 = staticinvoke <java.nio.file.Files: boolean exists(java.nio.file.Path,java.nio.file.LinkOption[])>(r30, $r31);
+
+        if $z1 != 0 goto label5;
+
+     label1:
+        $r36 = new java.util.ArrayList;
+
+        specialinvoke $r36.<java.util.ArrayList: void <init>()>();
+
+        $r37 = staticinvoke <java.lang.System: java.lang.String getProperty(java.lang.String)>("os.name");
+
+        $r38 = virtualinvoke $r37.<java.lang.String: java.lang.String toLowerCase()>();
+
+        $z2 = virtualinvoke $r38.<java.lang.String: boolean contains(java.lang.CharSequence)>("windows");
+
+        if $z2 == false goto label2;
+
+        virtualinvoke $r36.<java.util.ArrayList: boolean add(java.lang.Object)>("cmd");
+
+        virtualinvoke $r36.<java.util.ArrayList: boolean add(java.lang.Object)>("/C");
+
+     label2:
+        virtualinvoke $r36.<java.util.ArrayList: boolean add(java.lang.Object)>("mvn");
+
+        virtualinvoke $r36.<java.util.ArrayList: boolean add(java.lang.Object)>("org.apache.maven.plugins:maven-dependency-plugin:2.1:get");
+
+        virtualinvoke $r36.<java.util.ArrayList: boolean add(java.lang.Object)>("-DrepoUrl=https://repo1.maven.org/maven2");
+
+        $r39 = new java.lang.StringBuilder;
+
+        specialinvoke $r39.<java.lang.StringBuilder: void <init>()>();
+
+        $r40 = virtualinvoke $r39.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("-Dartifact=");
+
+        $r41 = virtualinvoke $r40.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r1);
+
+        $r42 = virtualinvoke $r41.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(58);
+
+        $r43 = virtualinvoke $r42.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r4);
+
+        $r44 = virtualinvoke $r43.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(58);
+
+        $r45 = virtualinvoke $r44.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r7);
+
+        $r46 = virtualinvoke $r45.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        virtualinvoke $r36.<java.util.ArrayList: boolean add(java.lang.Object)>($r46);
+
+        staticinvoke <org.h2.tools.Upgrade: int exec(java.util.ArrayList)>($r36);
+
+     label3:
+        goto label5;
+
+     label4:
+        $r47 := @caughtexception;
+
+        $r49 = <java.lang.System: java.io.PrintStream out>;
+
+        $r48 = new java.lang.StringBuilder;
+
+        specialinvoke $r48.<java.lang.StringBuilder: void <init>()>();
+
+        $r51 = virtualinvoke $r48.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("Could not download using Maven: ");
+
+        $r50 = virtualinvoke $r47.<java.lang.RuntimeException: java.lang.String toString()>();
+
+        $r52 = virtualinvoke $r51.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>($r50);
+
+        $r53 = virtualinvoke $r52.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        virtualinvoke $r49.<java.io.PrintStream: void println(java.lang.String)>($r53);
+
+     label5:
+        $r54 = newarray (java.nio.file.LinkOption)[0];
+
+        $z3 = staticinvoke <java.nio.file.Files: boolean exists(java.nio.file.Path,java.nio.file.LinkOption[])>(r30, $r54);
+
+        if $z3 == false goto label6;
+
+        $r34 = staticinvoke <java.nio.file.Files: byte[] readAllBytes(java.nio.file.Path)>(r30);
+
+        $r32 = interfaceinvoke r30.<java.nio.file.Path: java.nio.file.Path toAbsolutePath()>();
+
+        $r33 = interfaceinvoke $r32.<java.nio.file.Path: java.lang.String toString()>();
+
+        $r35 = staticinvoke <org.h2.tools.Upgrade: byte[] check(byte[],java.lang.String,java.lang.String)>($r34, r27, $r33);
+
+        return $r35;
+
+     label6:
+        $r24 = new java.lang.StringBuilder;
+
+        specialinvoke $r24.<java.lang.StringBuilder: void <init>()>();
+
+        $r25 = virtualinvoke $r24.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("https://repo1.maven.org/maven2/");
+
+        $r26 = virtualinvoke $r25.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r15);
+
+        $r28 = virtualinvoke $r26.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        $r29 = staticinvoke <org.h2.tools.Upgrade: byte[] download(java.lang.String,java.lang.String)>($r28, r27);
+
+        return $r29;
+
+        catch java.lang.RuntimeException from label1 to label3 with label4;
+    }
+
+    private static int exec(java.util.ArrayList)
+    {
+        java.lang.Object[] $r4;
+        java.lang.Process r6;
+        java.lang.String[] $r1, $r3, $r5;
+        java.lang.RuntimeException $r8;
+        java.lang.Exception $r7;
+        java.util.ArrayList r2;
+        int $i0;
+        java.lang.ProcessBuilder $r0;
+
+        r2 := @parameter0: java.util.ArrayList;
+
+     label1:
+        $r0 = new java.lang.ProcessBuilder;
+
+        $r1 = newarray (java.lang.String)[0];
+
+        specialinvoke $r0.<java.lang.ProcessBuilder: void <init>(java.lang.String[])>($r1);
+
+        $r3 = newarray (java.lang.String)[0];
+
+        $r4 = virtualinvoke r2.<java.util.ArrayList: java.lang.Object[] toArray(java.lang.Object[])>($r3);
+
+        $r5 = (java.lang.String[]) $r4;
+
+        virtualinvoke $r0.<java.lang.ProcessBuilder: java.lang.ProcessBuilder command(java.lang.String[])>($r5);
+
+        virtualinvoke $r0.<java.lang.ProcessBuilder: java.lang.ProcessBuilder inheritIO()>();
+
+        r6 = virtualinvoke $r0.<java.lang.ProcessBuilder: java.lang.Process start()>();
+
+        virtualinvoke r6.<java.lang.Process: int waitFor()>();
+
+        $i0 = virtualinvoke r6.<java.lang.Process: int exitValue()>();
+
+     label2:
+        return $i0;
+
+     label3:
+        $r7 := @caughtexception;
+
+        $r8 = new java.lang.RuntimeException;
+
+        specialinvoke $r8.<java.lang.RuntimeException: void <init>(java.lang.Throwable)>($r7);
+
+        throw $r8;
+
+        catch java.lang.Exception from label1 to label2 with label3;
+    }
+
+    private static byte[] download(java.lang.String, java.lang.String)
+    {
+        byte[] $r11, $r12;
+        java.io.BufferedInputStream $r28;
+        java.net.URL $r27;
+        byte $b1;
+        java.lang.StringBuilder $r4, $r5, $r15, $r16, $r17, $r22, $r23, $r26, $r29, $r30;
+        java.io.ByteArrayOutputStream $r25;
+        long $l0, $l2, l4;
+        int $i3, i5, $i6;
+        java.lang.String r3, $r6, r10, $r18, $r24;
+        java.io.PrintStream $r2, $r14;
+        java.io.IOException $r19;
+        java.lang.RuntimeException $r31;
+        java.io.InputStream $r9;
+
+        r3 := @parameter0: java.lang.String;
+
+        r10 := @parameter1: java.lang.String;
+
+        $r25 = new java.io.ByteArrayOutputStream;
+
+        specialinvoke $r25.<java.io.ByteArrayOutputStream: void <init>()>();
+
+     label1:
+        $r2 = <java.lang.System: java.io.PrintStream out>;
+
+        $r26 = new java.lang.StringBuilder;
+
+        specialinvoke $r26.<java.lang.StringBuilder: void <init>()>();
+
+        $r4 = virtualinvoke $r26.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("Downloading ");
+
+        $r5 = virtualinvoke $r4.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r3);
+
+        $r6 = virtualinvoke $r5.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        virtualinvoke $r2.<java.io.PrintStream: void println(java.lang.String)>($r6);
+
+        $r27 = new java.net.URL;
+
+        specialinvoke $r27.<java.net.URL: void <init>(java.lang.String)>(r3);
+
+        $r28 = new java.io.BufferedInputStream;
+
+        $r9 = virtualinvoke $r27.<java.net.URL: java.io.InputStream openStream()>();
+
+        specialinvoke $r28.<java.io.BufferedInputStream: void <init>(java.io.InputStream)>($r9);
+
+        l4 = staticinvoke <java.lang.System: long nanoTime()>();
+
+        i5 = 0;
+
+     label2:
+        $l2 = staticinvoke <java.lang.System: long nanoTime()>();
+
+        $l0 = $l2 - l4;
+
+        $b1 = $l0 cmp 1000000000L;
+
+        $i6 = (int) $b1;
+
+        if $i6 <= 0 goto label3;
+
+        $r14 = <java.lang.System: java.io.PrintStream out>;
+
+        $r29 = new java.lang.StringBuilder;
+
+        specialinvoke $r29.<java.lang.StringBuilder: void <init>()>();
+
+        $r15 = virtualinvoke $r29.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("Downloaded ");
+
+        $r16 = virtualinvoke $r15.<java.lang.StringBuilder: java.lang.StringBuilder append(int)>(i5);
+
+        $r17 = virtualinvoke $r16.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(" bytes");
+
+        $r18 = virtualinvoke $r17.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        virtualinvoke $r14.<java.io.PrintStream: void println(java.lang.String)>($r18);
+
+        l4 = $l2;
+
+     label3:
+        $i3 = virtualinvoke $r28.<java.io.InputStream: int read()>();
+
+        i5 = i5 + 1;
+
+        if $i3 >= 0 goto label4;
+
+        goto label5;
+
+     label4:
+        virtualinvoke $r25.<java.io.ByteArrayOutputStream: void write(int)>($i3);
+
+        goto label2;
+
+     label5:
+        virtualinvoke $r28.<java.io.InputStream: void close()>();
+
+     label6:
+        goto label8;
+
+     label7:
+        $r19 := @caughtexception;
+
+        $r31 = new java.lang.RuntimeException;
+
+        $r30 = new java.lang.StringBuilder;
+
+        specialinvoke $r30.<java.lang.StringBuilder: void <init>()>();
+
+        $r22 = virtualinvoke $r30.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("Error downloading ");
+
+        $r23 = virtualinvoke $r22.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r3);
+
+        $r24 = virtualinvoke $r23.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        specialinvoke $r31.<java.lang.RuntimeException: void <init>(java.lang.String,java.lang.Throwable)>($r24, $r19);
+
+        throw $r31;
+
+     label8:
+        $r11 = virtualinvoke $r25.<java.io.ByteArrayOutputStream: byte[] toByteArray()>();
+
+        $r12 = staticinvoke <org.h2.tools.Upgrade: byte[] check(byte[],java.lang.String,java.lang.String)>($r11, r10, null);
+
+        return $r12;
+
+        catch java.io.IOException from label1 to label6 with label7;
+    }
+
+    private static byte[] check(byte[], java.lang.String, java.lang.String)
+    {
+        byte[] r0;
+        java.lang.String r1, r2, r8, $r10, $r17;
+        boolean $z0;
+        java.io.PrintStream $r13;
+        java.lang.RuntimeException $r9;
+        java.lang.StringBuilder $r3, $r4, $r5, $r6, r7, $r11, $r12, $r14, $r15, $r16;
+
+        r0 := @parameter0: byte[];
+
+        r2 := @parameter1: java.lang.String;
+
+        r8 := @parameter2: java.lang.String;
+
+        r1 = staticinvoke <org.h2.tools.Upgrade: java.lang.String getSHA256(byte[])>(r0);
+
+        if r2 != null goto label1;
+
+        $r13 = <java.lang.System: java.io.PrintStream out>;
+
+        $r12 = new java.lang.StringBuilder;
+
+        specialinvoke $r12.<java.lang.StringBuilder: void <init>()>();
+
+        $r14 = virtualinvoke $r12.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(34);
+
+        $r15 = virtualinvoke $r14.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r1);
+
+        $r16 = virtualinvoke $r15.<java.lang.StringBuilder: java.lang.StringBuilder append(char)>(34);
+
+        $r17 = virtualinvoke $r16.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        virtualinvoke $r13.<java.io.PrintStream: void println(java.lang.String)>($r17);
+
+        goto label3;
+
+     label1:
+        $z0 = virtualinvoke r1.<java.lang.String: boolean equals(java.lang.Object)>(r2);
+
+        if $z0 != 0 goto label3;
+
+        $r3 = new java.lang.StringBuilder;
+
+        specialinvoke $r3.<java.lang.StringBuilder: void <init>()>();
+
+        $r4 = virtualinvoke $r3.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>("SHA-256 checksum mismatch; got: ");
+
+        $r5 = virtualinvoke $r4.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r1);
+
+        $r6 = virtualinvoke $r5.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(" expected: ");
+
+        r7 = virtualinvoke $r6.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r2);
+
+        if r8 == null goto label2;
+
+        $r11 = virtualinvoke r7.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(" for file ");
+
+        virtualinvoke $r11.<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>(r8);
+
+     label2:
+        $r9 = new java.lang.RuntimeException;
+
+        $r10 = virtualinvoke r7.<java.lang.StringBuilder: java.lang.String toString()>();
+
+        specialinvoke $r9.<java.lang.RuntimeException: void <init>(java.lang.String)>($r10);
+
+        throw $r9;
+
+     label3:
+        return r0;
+    }
+
+    private static java.lang.String getSHA256(byte[])
+    {
+        byte[] r0, $r2;
+        java.security.MessageDigest $r1;
+        java.security.NoSuchAlgorithmException $r4;
+        java.lang.String $r3;
+        java.lang.RuntimeException $r5;
+
+        r0 := @parameter0: byte[];
+
+     label1:
+        $r1 = staticinvoke <java.security.MessageDigest: java.security.MessageDigest getInstance(java.lang.String)>("SHA-256");
+
+        $r2 = virtualinvoke $r1.<java.security.MessageDigest: byte[] digest(byte[])>(r0);
+
+        $r3 = staticinvoke <org.h2.util.StringUtils: java.lang.String convertBytesToHex(byte[])>($r2);
+
+     label2:
+        return $r3;
+
+     label3:
+        $r4 := @caughtexception;
+
+        $r5 = new java.lang.RuntimeException;
+
+        specialinvoke $r5.<java.lang.RuntimeException: void <init>(java.lang.Throwable)>($r4);
+
+        throw $r5;
+
+        catch java.security.NoSuchAlgorithmException from label1 to label2 with label3;
+    }
+
+    private void <init>()
+    {
+        org.h2.tools.Upgrade r0;
+
+        r0 := @this: org.h2.tools.Upgrade;
+
+        specialinvoke r0.<java.lang.Object: void <init>()>();
+
+        return;
+    }
+
+    static void <clinit>()
+    {
+        java.lang.String[] $r0;
+
+        <org.h2.tools.Upgrade: java.lang.String REPOSITORY> = "https://repo1.maven.org/maven2";
+
+        $r0 = newarray (java.lang.String)[81];
+
+        $r0[0] = "6fca37906aa3916ba609f47258c4abb4c749cd51aa28718a2339d9aa234a480c";
+
+        $r0[1] = "3233d38ee11e15243f66c98ad388da9f12cf038a203cf507415081e3329ac4f4";
+
+        $r0[2] = "7451e9f234f32fd9f07e4e5e682c0595806a803de656228a43887a525019ea74";
+
+        $r0[3] = "5a4dfaf211d32860623fdc5627f12a9cf8446b9cfabc742e7c0bad26835a8bb1";
+
+        $r0[4] = "f75efcaf9ccb91d94de920322c32328435e9705c19cc06b510c5f09c0a6245bf";
+
+        $r0[5] = "0ca368055dd72d539084c916642147780c944b90d98d2306da86814b174d1145";
+
+        $r0[6] = "4d9143f5b80f8878ca56edc383ae6d0a183a3b5879e83228dbacbe288007455c";
+
+        $r0[7] = "3df7aedd564cf61a464f4e95ec364eb7bb2b51d36863ed54edeb6ff2fed7b376";
+
+        $r0[8] = "7e8af7b5eca6334013fc024dab02e173a017b2d1c22c8481ed64a6af873d0819";
+
+        $r0[9] = "9a705009830ae80a368b1b66c8ba63071845fe25d8f6b0964aa14a3f31b46bdd";
+
+        $r0[10] = "8810d72867508b033a68830024e7fe7dd5a99e6f5bbb38c5a933aeb23badff00";
+
+        $r0[11] = "c8debc05829db1db2e6b6507a3f0561e1f72bd966d36f322bdf294baca29ed22";
+
+        $r0[12] = "75819d4adbf76d66af904e76b52b57afe26e9bc0e15aceed4e3c72cd7586b0d3";
+
+        $r0[13] = "c9ea3e95e77ae560322bca37d51601ae4b1d07ae90988af1e9fe1ceda80cd9ce";
+
+        $r0[14] = "1f4753d8d862d7d22d234625f617d3d7e91b73799c89b8a6036895f944a863eb";
+
+        $r0[15] = "eed53fcd3cf6e1159c90e57ef2b4cbd1fa3aff7a936988bb018af6fc17a2b6d9";
+
+        $r0[16] = "d3101d540ed004493952732d28bdf90a7968990bab7a2e04d16805469aa4eedd";
+
+        $r0[17] = "035dd78af874ada48339b90e8e4f1ffba0f32bb0fa37dec37ed523afa96a9c32";
+
+        $r0[18] = "1d03156b22b40812e39cca4d250eededfed4db8476bfbae78d60a24975cbe6d8";
+
+        $r0[19] = "8102cc96257d71caeff04f02c97020ae39268a32c1f0aa8fcdfda4e948ce48c8";
+
+        $r0[20] = "134ceafcae6ca661d8acd64c8e67d30f6ead609065dba9f6d3a0cde0d7bef6e3";
+
+        $r0[21] = "e453faccaaf7d8fe4eb8be744549c4a2395c7b3dcfcbc19173588c3756baff1e";
+
+        $r0[22] = "5973b4b467f1e0a69cf8c7b02d03d9dcadb4171d8a9635c85442a5829200e76f";
+
+        $r0[23] = "711cc225d8fe5325458c3947dda2093ef3a1cd4923e916082b27e87e41ca6735";
+
+        $r0[24] = "682f6997495a8389f4881b93cb8224685b9c6cbed487bcb445712402e52a4b80";
+
+        $r0[25] = "1407913cc6ba2f8c2928e8ad544c232273365d6eb66fdf84ec4213abf71449d5";
+
+        $r0[26] = "7756a89f10d5d5df23936bbb613de8b481e32d1099e5228968046fee62fee882";
+
+        $r0[27] = "2649d19db9eebbddc826029d236886dfece9404cd108ca590e82d3fd7d888278";
+
+        $r0[28] = "66f9389748f176c11c66c201a3737ebad0b1f4ace37cc2cd3da8962c92c72128";
+
+        $r0[29] = "7c3e3b93ffaf617393126870be7f8e1708bbe8e05b931c51c638a8cb03f79a36";
+
+        $r0[30] = "1d6dc1095d3d4b105a99034ab61ab5943c4dbb31551e7b244b403cb3c324964f";
+
+        $r0[31] = "8eabfde7cf64cedb7c25dc25ee7fe75a633c5cbeb18a1060da2045293fd53b14";
+
+        $r0[32] = "a9840c6024f8570ad3aa4d54388b4dd605640cb5ab163c444a123f7d4739aa09";
+
+        $r0[33] = "33d80491417eb117a0d64442dc3e60b78cf014ad099bb36a55d3835bb69e6248";
+
+        $r0[34] = "f153d03466acc00b66e699213fe092277e457502b5caf48c417ed3745f50eaac";
+
+        $r0[35] = "244b29d22939b43ecdcd3b0bfd279899df18e3af20a50241278b5b27bcf1a902";
+
+        $r0[36] = "070f9e4898044880e01232b269fea5285dbf7b814b7092701e755aa7d6941832";
+
+        $r0[37] = "4666d8f01c661054b973bc0f01f8b20f298d8e134e6fd26d78c74d43eeffd54e";
+
+        $r0[38] = "b0d95f18474beea619fcfba83f033e5702483457e0f0a1d1ffb4b757c5182582";
+
+        $r0[39] = "17aa5ced25f13f9adc2820e0ccc3010e3ce55944d10c9e2c0c631b77674d039b";
+
+        $r0[40] = "7fe66e211202733c52f02a328b55b30975287d9c509751bf87507e6227c6a2a7";
+
+        $r0[41] = "42e2ebbb7bdf29dd2de4ab16fc8fb511af6337d223afd66a5ee5fe183de05d57";
+
+        $r0[42] = "89e362f9525adf36d58487ff756ee93254bf92595a7098258a4c030e08e0742e";
+
+        $r0[43] = "1d1be843af365e8881e22732c8640e2b04c2821a0d7aa61d4152ac3f991bb735";
+
+        $r0[44] = "dbc88bb8cd8177b5f13b655d6afb525637129369422f0b7be0fe187950ea5132";
+
+        $r0[45] = "03f60ca37c0124fd2b9b177726396a51853ed0cade444e1674a090b73d341b08";
+
+        $r0[46] = "35103656071f1ffd1078b1a8c8028c9577297f31c5f8c7dcc845c7b4b6392619";
+
+        $r0[47] = "fa97521a2e72174485a96276bcf6f573d5e44ca6aba2f62de87b33b5bb0d4b91";
+
+        $r0[48] = "46d7ff55ccd910def16f9afd21d983f2eb2f9a6850fb501916f6673caebc2694";
+
+        $r0[49] = "0d99d51b8d7b8e94732d048438b9f555e031ecd52225613d7bea45290571886d";
+
+        $r0[50] = "0aca5eea86e8619e91ad61b82b77fb9d0e51e939c5603ab8da41be32c6f25664";
+
+        $r0[51] = "144d4ddb5d9f610b8b26809f1c65f442864cc55136325d3f02d7a93fb878a1db";
+
+        $r0[52] = "6ca30e38ccaa0c6f4264ef013327ef9ba5303f4be3d8fdbce0c3ae6451178c1e";
+
+        $r0[53] = "43908ee9db698cb335e2b85375d68a9d03d818869a0542b85d8d4e416619795b";
+
+        $r0[54] = "990b94cdfc89987281af4168fc2f6c9067be96a8533f5a6eb0f33da4d30d3e4b";
+
+        $r0[55] = "cc329a8742fb6e7168b00ebd0015816ff0d2462409add7c9d223826486de4691";
+
+        $r0[56] = "6ae3cc11a8bbaa5bd1d8494e62bccea4d354eaf042da468eac3bc5009fd33b67";
+
+        $r0[57] = "f281673f3248a4b5cb03fdc0cc39b944fe978366be959d0e8106fcc3197f4705";
+
+        $r0[58] = "da08fef0b2bc0ff8876f895e17605daf514405a064e3c2c11d2275a19d301be6";
+
+        $r0[59] = "2b76304ce4256ee9fd61156f9b6ef82c049ffdc8dc89af07fcf59e9532c7e7cd";
+
+        $r0[60] = "16428fd1e6a3e5baa8067c1c2e777e1e99af68c6ef3ff7fbbf1938937a048a82";
+
+        $r0[61] = "44673ff2834428fdb7f11dac3b9d679fb3039ea32194a69452971fdd7150a08b";
+
+        $r0[62] = "1025d0d70a4e899c41bc8fd7370cd3768826e78da91b66fd9357e44d03d79d30";
+
+        $r0[63] = "b3ff2ebe161976124965a9a841877ec4f6e913dbadcc31af27f1b99f6abd57e9";
+
+        $r0[64] = "9e47e14d5b4b9ead127b15a33b107ff06f0a7dd3f98b5d6c149e6ccae05dc0a2";
+
+        $r0[65] = "c4ac74be5971445e270bbd4344be58d9a06dc927223614217e5a87257a7edc03";
+
+        $r0[66] = "e3b7a39a2b45b61fa1521ef33b3ba676a5a9e1a397bc3ef4fb678d861a1b0ae4";
+
+        $r0[67] = "6204d0c206443681911fb9e04a3af5198b253b5627d16d8d8d79180d13319212";
+
+        $r0[68] = "11d6bff477f7ca392288f5f6d42ee61d0ccb63a34c99ba2d91710b2409673897";
+
+        $r0[69] = "c8dac03b66c8011cca4e44dcc7a8b1c8f8df769927c7672be1704e76f9ee7926";
+
+        $r0[70] = "23ba495a07bbbb3bd6c3084d10a96dad7a23741b8b6d64b213459a784195a98c";
+
+        $r0[71] = "e21ea665b74ec0115344b5afda5ec70ea27b528c3f103524e74c9854b1c4a284";
+
+        $r0[72] = "225b22e9857235c46c93861410b60b8c81c10dc8985f4faf188985ba5445126c";
+
+        $r0[73] = "b1cf34c64871014aa73580281cc464dfa72450d8860cc0752fc175e87edd6544";
+
+        $r0[74] = "b5b0c1836cead6831a50bd3e1b6c16fe6e583d4d2b7c4f41b4f838745c27cd01";
+
+        $r0[75] = "b99ea1f785c62b2a021664e72de696f8ea896f0da392a1c7baa3d4d47020b126";
+
+        $r0[76] = "0a05f4a0d5b85840148aadce63a423b5d3c36ef44756389b4faad08d2733faf5";
+
+        $r0[77] = "37f5216e14af2772930dff9b8734353f0a80e89ba3f33e065441de6537c5e842";
+
+        $r0[78] = "32dd6b149cb722aa4c2dd4d40a74a9cd41e32ac59a4e755a66e5753660d61d46";
+
+        $r0[79] = "3125a16743bc6b4cfbb61abba783203f1fb68230aa0fdc97898f796f99a5d42e";
+
+        $r0[80] = "3ad9ac4b6aae9cd9d3ac1c447465e1ed06019b851b893dd6a8d76ddb6d85bca6";
+
+        <org.h2.tools.Upgrade: java.lang.String[] CHECKSUMS> = $r0;
+
+        return;
+    }
+}
